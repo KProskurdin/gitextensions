@@ -219,6 +219,12 @@ public sealed partial class DiffViewModel : ObservableObject
     public double ViewerWidth { get; set; }
 
     /// <summary>
+    ///  The width of a character in the viewer's font, in pixels, for Difftastic's columns (upstream's
+    ///  <c>DifftasticWidth.MeasureCharWidth</c>). Set by the view.
+    /// </summary>
+    public double ViewerCharWidth { get; set; }
+
+    /// <summary>
     ///  The whitespace, context and entire file choices in effect.
     /// </summary>
     public DiffOptions Options => _options;
@@ -833,7 +839,7 @@ public sealed partial class DiffViewModel : ObservableObject
             Histogram = _preferences.UseHistogramDiffAlgorithm,
             UseGitColoring = _preferences.UseGitColoring,
             Appearance = _preferences.DiffDisplayAppearance,
-            DifftasticWidth = Difftastic.WidthFor(ViewerWidth),
+            DifftasticWidth = Difftastic.WidthFor(ViewerWidth, ViewerCharWidth),
         };
         ShowDifftasticEnabled(request.RepositoryPath);
         await (request.Read is { } read
@@ -920,10 +926,13 @@ public sealed partial class DiffViewModel : ObservableObject
         return ++_contentVersion;
     }
 
+    // The viewer's options with upstream's MaxDiffFileSizeMb as it is set now (6b4f8bd55).
+    private DiffOptions FileOptions() => _options with { MaxFileSizeMb = _preferences.MaxDiffFileSizeMb };
+
     private async Task LoadFileAsync(int version, string repositoryPath, FileRevision revision, string filePath, string title,
         bool showLarge)
     {
-        ViewedFile file = await _services.ReadFile(repositoryPath, revision, filePath, _options, showLarge);
+        ViewedFile file = await _services.ReadFile(repositoryPath, revision, filePath, FileOptions(), showLarge);
         if (version == _contentVersion)
         {
             await ShowViewedFileAsync(version, file, repositoryPath, revision, filePath, title);
@@ -935,7 +944,7 @@ public sealed partial class DiffViewModel : ObservableObject
     private async Task<bool> ShowImageInsteadOfDiffAsync(int version, string repositoryPath, FileRevision revision,
         string filePath, string title)
     {
-        ViewedFile file = await _services.ReadFile(repositoryPath, revision, filePath, _options, false);
+        ViewedFile file = await _services.ReadFile(repositoryPath, revision, filePath, FileOptions(), false);
         if (version != _contentVersion)
         {
             return true;

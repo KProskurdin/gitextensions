@@ -77,8 +77,13 @@ public static partial class FileContent
     public const string Bytes = "bytes";
     public const string LargeFileSizeWarning = "This file is {0:N1} MB. Showing large files can be slow. Click to show anyway.";
 
-    // Upstream's ShowOrDeferAsync.
-    private const long MaxShownLength = 5 * 1024 * 1024;
+    /// <summary>
+    ///  The default of upstream's <c>MaxDiffFileSizeMb</c>, the limit upstream's <c>ShowOrDeferAsync</c> had before
+    ///  6b4f8bd55 made it a setting.
+    /// </summary>
+    public const int DefaultMaxFileSizeMb = 5;
+
+    private const long BytesPerMbLong = 1024 * 1024;
     private const double BytesPerMb = 1024d * 1024;
     private const double MinShownMb = 0.1;
 
@@ -90,6 +95,12 @@ public static partial class FileContent
 
     [GeneratedRegex(@"\x1B\[[0-9;]*[A-Za-z]")]
     private static partial Regex AnsiEscapeRegex { get; }
+
+    /// <summary>
+    ///  Upstream's <c>ShowOrDeferAsync</c> since 6b4f8bd55: the largest file shown without asking, in bytes, for a limit
+    ///  in MB; 0 is no limit.
+    /// </summary>
+    public static long MaxShownLength(int maxFileSizeMb) => maxFileSizeMb == 0 ? long.MaxValue : maxFileSizeMb * BytesPerMbLong;
 
     /// <summary>
     ///  Reads the file of <paramref name="revision"/> for the viewer.
@@ -122,7 +133,7 @@ public static partial class FileContent
                 }
 
                 bytes = stream.ToArray();
-                if (!showLarge && !isImage && bytes.Length > MaxShownLength)
+                if (!showLarge && !isImage && bytes.Length > MaxShownLength(options.MaxFileSizeMb))
                 {
                     return new ViewedFile { TooLarge = bytes.Length };
                 }
@@ -147,7 +158,7 @@ public static partial class FileContent
                 }
 
                 FileInfo info = new(fullPath);
-                if (!showLarge && info.Length > MaxShownLength)
+                if (!showLarge && info.Length > MaxShownLength(options.MaxFileSizeMb))
                 {
                     return new ViewedFile { TooLarge = info.Length };
                 }

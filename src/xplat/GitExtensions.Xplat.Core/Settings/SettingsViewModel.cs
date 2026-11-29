@@ -777,6 +777,12 @@ public sealed partial class SettingsViewModel : DialogViewModel
     [ObservableProperty]
     public partial decimal? DiffVerticalRulerPosition { get; set; }
 
+    /// <summary>
+    ///  Upstream's "Max file size for diff view [MB]" (6b4f8bd55).
+    /// </summary>
+    [ObservableProperty]
+    public partial decimal? MaxDiffFileSizeMb { get; set; }
+
     [ObservableProperty]
     public partial decimal? RecentRepositoriesHistorySize { get; set; }
 
@@ -1123,6 +1129,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
         ShowDiffForAllParents = p.ShowDiffForAllParents;
         OmitUninterestingDiff = p.OmitUninterestingDiff;
         DiffVerticalRulerPosition = p.DiffVerticalRulerPosition;
+        MaxDiffFileSizeMb = p.MaxDiffFileSizeMb;
         RecentRepositoriesHistorySize = p.RecentRepositoriesHistorySize;
         ShowRepoCurrentBranch = p.ShowRepoCurrentBranch;
         ShowCurrentBranchInVisualStudio = p.ShowCurrentBranchInVisualStudio;
@@ -1344,6 +1351,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
         p.ShowDiffForAllParents = ShowDiffForAllParents;
         p.OmitUninterestingDiff = OmitUninterestingDiff;
         p.DiffVerticalRulerPosition = (int)(DiffVerticalRulerPosition ?? 0);
+        p.MaxDiffFileSizeMb = (int)(MaxDiffFileSizeMb ?? Diff.FileContent.DefaultMaxFileSizeMb);
         p.RecentRepositoriesHistorySize = (int)(RecentRepositoriesHistorySize ?? p.RecentRepositoriesHistorySize);
         StoreGitAndSshPages();
         p.BlameOptions = new BlameOptions(BlameIgnoreWhitespace, BlameDetectMoveInFile, BlameDetectMoveInAllFiles,

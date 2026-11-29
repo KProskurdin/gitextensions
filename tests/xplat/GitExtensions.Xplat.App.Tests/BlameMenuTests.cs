@@ -229,6 +229,11 @@ internal sealed class BlameMenuTests
         // Tall enough for every line to have its container.
         history.Height = 3000;
         WaitUntil(() => lines.ContainerFromIndex(4) is not null);
+
+        // The commit information's splitter takes its stored or default place at the first layout (upstream b1fba546b),
+        // which moves the lines; the point is taken after that.
+        Dispatcher.UIThread.RunJobs();
+        history.UpdateLayout();
         Control first = lines.ContainerFromIndex(1)!;
         Point point = first.TranslatePoint(new Point(5, first.Bounds.Height / 2), history)!.Value;
 

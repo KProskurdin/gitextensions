@@ -140,8 +140,9 @@ internal sealed class CommitGraphTests
     public void The_settings_and_sizes_are_upstreams()
     {
         string root = RepositoryRoot();
-        string settings =
-            File.ReadAllText(Path.Combine(root, "src", "app", "GitCommands", "Settings", "AppSettings.cs"));
+        // Upstream splits AppSettings into files by category (ce67fe93a), so every part is read.
+        string settings = string.Concat(Directory.GetFiles(Path.Combine(root, "src", "app", "GitCommands", "Settings"),
+            "AppSettings*.cs").Order(StringComparer.Ordinal).Select(File.ReadAllText));
         string page = File.ReadAllText(Path.Combine(root, "src", "app", "GitUI", "CommandsDialogs", "SettingsDialog",
             "Pages", "DetailedSettingsPage.Designer.cs"));
         string renderer = File.ReadAllText(Path.Combine(root, "src", "app", "GitUI", "UserControls", "RevisionGrid",

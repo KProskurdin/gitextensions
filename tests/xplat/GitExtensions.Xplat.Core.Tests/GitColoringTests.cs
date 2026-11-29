@@ -144,12 +144,15 @@ internal sealed class GitColoringTests
         (lines[3].OldNumber, lines[3].NewNumber, lines[3].Text).Should().Be(((int?)null, 2, "new"));
     }
 
-    [TestCase(0, 88)]
-    [TestCase(1000, 142)]
-    [TestCase(1001, 142)]
-    [TestCase(5000, 200)]
-    public void Difftastic_WidthFor_should_be_even_and_between_upstreams_limits(double pixels, int width)
-        => Difftastic.WidthFor(pixels).Should().Be(width);
+    [TestCase(0, 7, 88)]
+    [TestCase(1000, 7, 142)]
+    [TestCase(1001, 7, 142)]
+    [TestCase(1000, 9.5, 104)]
+    [TestCase(1000, 0, 88)]
+    [TestCase(5000, 7, 200)]
+    public void Difftastic_WidthFor_should_be_the_even_columns_that_fit_within_upstreams_limits(double pixels, double charWidth,
+        int width)
+        => Difftastic.WidthFor(pixels, charWidth).Should().Be(width);
 
     // A color of its own for each of the theme's.
     private static Color ThemeColor(AppColor name) => Color.FromArgb(255, 100, (int)name % 256, 50);

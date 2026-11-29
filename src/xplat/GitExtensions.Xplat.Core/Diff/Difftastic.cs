@@ -25,7 +25,6 @@ public static partial class Difftastic
     private const int EntireFileContext = 9000;
     private const int MinWidth = 88;
     private const int MaxWidth = 200;
-    private const int PixelsPerColumn = 7;
 
     [GeneratedRegex(@"^(\s*(?<matchStart>(?<lineNo>\d+)|(\.+)) )", RegexOptions.ExplicitCapture)]
     private static partial Regex LineNoRegex { get; }
@@ -36,10 +35,15 @@ public static partial class Difftastic
     public static bool IsEnabled(IGitModule module) => !string.IsNullOrEmpty(module.GetEffectiveSetting(ToolSetting));
 
     /// <summary>
-    ///  Upstream's guess of a reasonable even width in columns from the viewer's width, so that the scroll bar is barely used.
+    ///  Upstream's <c>DifftasticWidth.ComputeSideBySideWidth</c> (90c14ca0b): the even number of columns of
+    ///  <paramref name="charWidth"/> that fit the viewer's width, within upstream's limits; the narrowest without a
+    ///  character width.
     /// </summary>
-    public static int WidthFor(double viewerPixels)
-        => Math.Max(MinWidth, Math.Min(MaxWidth, (int)viewerPixels / PixelsPerColumn)) / 2 * 2;
+    public static int WidthFor(double viewerPixels, double charWidth)
+    {
+        double columns = charWidth > 0 ? viewerPixels / charWidth : MinWidth;
+        return Math.Clamp((int)columns, MinWidth, MaxWidth) / 2 * 2;
+    }
 
     /// <summary>
     ///  Upstream's <c>GetSelectedPatchAsync</c> for Difftastic: the tool's output between two revisions as lines, or its error.

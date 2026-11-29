@@ -15,4 +15,9 @@
     <EmbeddedResource Remove="$(UpstreamDir)DeleteUnusedBranchesForm.resx" />
   </ItemGroup>
 
+  <!-- The window's view model (DeleteUnusedBranchesViewModel); the app ships the library, as it does Avalonia. -->
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
 </Project>

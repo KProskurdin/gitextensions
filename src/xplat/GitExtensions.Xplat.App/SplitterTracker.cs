@@ -36,13 +36,14 @@ public sealed class SplitterTracker
     ///  grid): whether it is hidden, and the distance it keeps meanwhile, read and set in device-independent pixels.</param>
     /// <param name="panel1Collapsed">For a panel 1 upstream stores as collapsed (the left panel): whether it is, and how
     ///  to collapse or show it.</param>
+    /// <param name="defaultDistance">Upstream's <c>defaultDistance</c>, in pixels: the distance while nothing is stored.</param>
     public void Add(string name, Grid grid, bool rows, SplitterFixedPanel fixedPanel,
         int splitterWidth = DefaultSplitterWidth, int panel1MinSize = DefaultPanelMinSize,
         int panel2MinSize = DefaultPanelMinSize, HiddenPanel? hidden = null,
-        (Func<bool> Get, Action<bool> Set)? panel1Collapsed = null)
+        (Func<bool> Get, Action<bool> Set)? panel1Collapsed = null, int? defaultDistance = null)
     {
         Splitter splitter = new(name, grid, rows, fixedPanel, splitterWidth, panel1MinSize, panel2MinSize, hidden,
-            panel1Collapsed);
+            panel1Collapsed, defaultDistance);
         _splitters.Add(splitter);
         grid.SizeChanged += (_, _) =>
         {
@@ -91,6 +92,10 @@ public sealed class SplitterTracker
             { } pixels)
         {
             SetDistance(splitter, pixels / scale);
+        }
+        else if (splitter.DefaultDistance is { } defaultDistance && stored is { Size: null, Distance: null })
+        {
+            SetDistance(splitter, defaultDistance / scale);
         }
         else
         {
@@ -159,7 +164,8 @@ public sealed class SplitterTracker
         int Panel1MinSize,
         int Panel2MinSize,
         HiddenPanel? Hidden,
-        (Func<bool> Get, Action<bool> Set)? Panel1Collapsed)
+        (Func<bool> Get, Action<bool> Set)? Panel1Collapsed,
+        int? DefaultDistance)
     {
         public bool Restored { get; set; }
 

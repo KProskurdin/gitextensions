@@ -32,9 +32,14 @@ public sealed record DiffOptions(
     public DiffDisplayAppearance Appearance { get; init; }
 
     /// <summary>
+    ///  Upstream's <c>MaxDiffFileSizeMb</c> (6b4f8bd55): a larger file is shown only when asked; 0 for no limit.
+    /// </summary>
+    public int MaxFileSizeMb { get; init; } = FileContent.DefaultMaxFileSizeMb;
+
+    /// <summary>
     ///  The width Difftastic gets, from the viewer's (upstream's <c>DFT_WIDTH</c>).
     /// </summary>
-    public int DifftasticWidth { get; init; } = Difftastic.WidthFor(0);
+    public int DifftasticWidth { get; init; } = Difftastic.WidthFor(0, 0);
 
     /// <summary>
     ///  Upstream's "Git word diff", which takes git's colors whatever the setting says.

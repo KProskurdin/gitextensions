@@ -11,8 +11,8 @@ and the items still open; the full entries before that are in git history.
 
 | Item | Value |
 |---|---|
-| Fork base (last upstream commit the fork contains) | `bd69886b7` fix(merge): offer commit dialog after a squash merge (merged 2026-11-24) |
-| Upstream `master` at last check | `2d895ad4e` (2026-11-29, 8 ahead of the fork base; not merged) |
+| Fork base (last upstream commit the fork contains) | `2d895ad4e` fix(RevisionReader): skip additional gitlog record (merged 2026-11-29, `373c7f3f8`) |
+| Upstream `master` at last check | `2d895ad4e` (2026-11-29, the fork base) |
 | Fork changes in upstream folders (`src/app`, `src/plugins`, `tests/app`, `setup`, `eng`) | 0 |
 | Changes at other upstream paths | `.gitignore` (one line) and `CLAUDE.md`; `PLAN.md` section 5 |
 | Seams (PLAN.md section 5) | 9 |
@@ -21,13 +21,10 @@ and the items still open; the full entries before that are in git history.
 
 ## Open from the last merge
 
-Kept in `PLAN.md` section 12.2 (items 3, 6 and 7): the suites on Linux, and the ported features at the screen. On macOS
-every suite passes on the merged tree (2026-11-29). The reference pictures were retaken after the merge (item 4).
-
-For the next merge: 5 upstream commits after the fork base touch mapped files (`port-drift.sh` on `2d895ad4e`, 23 rows):
-`ce67fe93a` (`AppSettings` split into category files; the 5 anchors of seams S1 and S2 are still in `AppSettings.cs`, checked by text), `6b4f8bd55` (a setting for the
-largest diffed file), `90c14ca0b` (difftastic's width), `b1fba546b` (the blame splitter kept), `f00065009` (Delete unused
-branches offers agent session refs).
+Kept in `PLAN.md` section 12.2 (items 3, 4, 6 and 7): the suites on Linux; the reference pictures of the two forms the
+merge of `2d895ad4e` changed (the Diff viewer settings page, the Delete obsolete branches plugin's page); and the ported features at the
+screen, among them this merge's: "Max file size for diff view", difftastic's width, the blame splitter kept, and "Include
+agentic session refs". On macOS every suite passes on the merged tree (2026-11-29).
 
 ## Checks
 
@@ -45,3 +42,4 @@ branches offers agent session refs).
 | 2026-11-29 | `2d895ad4e` (8 ahead; not merged) | macOS | `port-drift.sh` found to check only the first file of a row's "Upstream file" cell, so 95 of 147 rows were checked in part since the map began. Fixed to check every file a cell names (384); on the fork base `bd69886b7` the fixed script found 58 rows with 36 upstream commits after their base, 14 of them decided at the merge of 2026-11-24 and 22 never decided. After the work below: core 1550, app 897, all passing | The 22 decided, 58 rows rebased to `bd69886b7`, notes in `PORTING-MAP.md`. Ported: `065da3680` and `645715232` (the main worktree is never deleted; removal through git), `554c33041` (`SessionRefsFilters`, "Show agentic sessions"), `35ae6a77f` (GPG "Loading data..."), `c584b9740` (bisect labels after their image, skipped refs labelled), `1cdac5aba` (the settings level kept per page), `130f9ba7d` (untracked files' setting read after the settings), `a9c0918f4` (the remote cloud; not its arrow layout rework), `750cf7349` (the Bisect tree), `b862ae895` (Copy AI prompt, the Detailed page's prompts). Already so: `f425acf4a`, `1b5d6c659`; through the shadow projects: `1a80a42d3`, `c54e27e85`, `e2bd84b07` (the fork's default and a comment followed); not applicable: `1f4c48971`, `5e40ffe58`, `1c98cad37` (WinForms), `6c01caffe` (ConEmu), `e1a5c00c7` (no index watcher), `be3a5c940` (the prompt window takes typed answers), `c07913203` (no owned settings caches) |
 | 2026-11-29 | `2d895ad4e` (8 ahead; not merged) | macOS | `xplat-drift.sh` made to run on bash 3.2 and macOS's regular expressions (no `\b`, which had made every class look missing), and to check every file of a partial class (it took the first one found). 23 mirrored classes: 0 need review on `2d895ad4e`; with an earlier base it lists the three the merge of 2026-11-24 reviewed (`CommandsTests` through `CommandsTests.TryRemoveWorktree.cs`, `ExecutableTests`, `GitModuleTests`) | None |
 | 2026-11-29 | `2d895ad4e` (8 ahead; not merged) | macOS | `verify-upstream.sh` pass: 12 of 12 projects build and pass, 3961 passed, 226 ignored with reasons (`GitCommands.Tests` 3442 and 174); every seam anchor found, also in the `AppSettings.cs` that `ce67fe93a` split | None |
+| 2026-11-29 | `2d895ad4e` merged into `feature/cross-os-ui` (`373c7f3f8`) | macOS | Core 1553, app 899, shadow 12 of 12 projects 3965 passed (226 ignored with reasons), all passing. `port-drift.sh`: 23 rows had upstream changes, now 0; `xplat-drift.sh`: 0 of 23 mirrored classes. Every seam anchor found | Fork code follows upstream's API: `CommitInfoPosition` and `ShowSplitViewLayout` are `Setting<T>` (`.Value`). The 5 commits decided, the 23 rows rebased to `2d895ad4e`: ported `6b4f8bd55` ("Max file size for diff view"), `90c14ca0b` (difftastic's width from the font), `b1fba546b` (the blame and file history windows keep the blame splitter; `SplitterTracker` got upstream's default distance), `f00065009` ("Include agentic session refs"; the window moved to MVVM, `DeleteUnusedBranchesViewModel`); refactor only `ce67fe93a` (AppSettings in files by category; a fork test that read `AppSettings.cs` reads every part). A blame test took its mouse point before the splitter's first layout and now waits for it |

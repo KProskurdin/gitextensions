@@ -122,7 +122,10 @@ Every window, dialog and user control of the app has its view model since 2026-1
 commands; the per-window log of the move is in git history (this file before 2026-11-24). Exceptions:
 
 - `ViewTextWindow` has no view model: it only hands its text to `DiffView`.
-- The plugins' own windows are not moved; they move when they are reworked.
+- The plugins' own windows are not moved; they move when they are reworked. Moved: `DeleteUnusedBranchesWindow`
+  (2026-11-29). A plugin's view model lives in the plugin's project, as core cannot reference the plugin's types, still
+  without Avalonia types; it gets upstream's texts through a function, and its plain tests go in the plugin's shadow test
+  project as `Xplat*Tests.cs`.
 - View concerns still on a click handler: the commit message box's editing items; find, replace and go to line in
   `DiffView` and `EditorWindow`, with the editor's cut, copy and paste; `HelpImageView`'s show and hide;
   `OverflowToolStrip`; the filter toolbar's branch button and the dashboard's "Actions" link (each only opens its menu);

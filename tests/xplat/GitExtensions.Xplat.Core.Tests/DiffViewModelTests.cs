@@ -24,6 +24,7 @@ internal sealed class DiffViewModelTests
     private RecordingDiffService _diff = null!;
     private InMemoryAppPreferences _preferences = null!;
     private List<(string Path, bool ShowLarge)> _fileReads = null!;
+    private List<int> _fileReadLimits = null!;
     private ViewedFile _file = null!;
     private DateTime _now;
 
@@ -33,6 +34,7 @@ internal sealed class DiffViewModelTests
         _diff = new RecordingDiffService(DiffParser.Parse(SampleDiff));
         _preferences = new InMemoryAppPreferences();
         _fileReads = [];
+        _fileReadLimits = [];
         _file = new ViewedFile { Text = "text\n" };
         _now = new DateTime(2026, 11, 15, 12, 0, 0, DateTimeKind.Local);
     }
@@ -301,6 +303,20 @@ internal sealed class DiffViewModelTests
     }
 
     [Test]
+    public async Task A_file_should_be_read_with_the_size_limit_set_now()
+    {
+        DiffViewModel viewModel = NewViewModel();
+        _preferences.MaxDiffFileSizeMb = 0;
+
+        await viewModel.ShowFileAsync(RepositoryPath, commitHash: "abc", staged: false, "big.txt");
+
+        _fileReadLimits.Should().Equal(0);
+        FileContent.MaxShownLength(0).Should().Be(long.MaxValue, "upstream's 0 is no limit (6b4f8bd55)");
+        FileContent.MaxShownLength(FileContent.DefaultMaxFileSizeMb).Should().Be(5 * 1024 * 1024);
+        new InMemoryAppPreferences().MaxDiffFileSizeMb.Should().Be(5, "upstream's default");
+    }
+
+    [Test]
     public async Task A_failed_read_should_show_gits_error_instead_of_the_lines()
     {
         _diff = new RecordingDiffService(new InvalidOperationException("fatal: bad revision"));
@@ -323,9 +339,10 @@ internal sealed class DiffViewModelTests
     private DiffViewModel NewViewModel()
         => new(_diff, _preferences, new DiffViewModelServices
         {
-            ReadFile = (_, _, path, _, showLarge) =>
+            ReadFile = (_, _, path, options, showLarge) =>
             {
                 _fileReads.Add((path, showLarge));
+                _fileReadLimits.Add(options.MaxFileSizeMb);
                 return Task.FromResult(_file);
             },
             IsDifftasticEnabled = _ => false,

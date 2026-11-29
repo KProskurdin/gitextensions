@@ -15,6 +15,8 @@
     <ProjectReference Include="..\..\..\..\src\xplat\GitUIPluginInterfaces\GitUIPluginInterfaces.csproj" />
     <ProjectReference Include="..\..\..\..\src\xplat\ResourceManager\ResourceManager.csproj" />
     <ProjectReference Include="..\..\CommonTestUtils\CommonTestUtils.csproj" />
+    <!-- The fork's DeleteUnusedBranchesViewModel (XplatDeleteUnusedBranchesViewModelTests.cs); the plugin leaves it to the app. -->
+    <PackageReference Include="CommunityToolkit.Mvvm" />
   </ItemGroup>
 
 </Project>

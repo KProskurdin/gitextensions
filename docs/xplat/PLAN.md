@@ -19,11 +19,11 @@ Make Git Extensions run on Windows, Linux and macOS, while the fork keeps mergin
 
 | Area | State | Evidence |
 |---|---|---|
-| Shared core (`GitCommands`, `GitExtUtils`, `ResourceManager`, `GitExtensions.Extensibility`, `GitUIPluginInterfaces`) as `net10.0` | Done | `src/xplat/*` shadow projects. Every non-UI upstream test project has a shadow in `GitExtensions.xplat.slnx` (section 8). On the tree merged with upstream `bd69886b7`, 2026-11-24: Windows `GitCommands.Tests` 3565 of 3567 (1 skipped, 1 known Windows failure in `AsyncLoaderTests`), the other 11 projects pass; Linux (WSL) `GitCommands.Tests` 3424 pass, 174 ignored with reasons. macOS 2026-11-29 (merged tree): 12 of 12 projects, 3931 pass, 226 ignored with reasons, `GitCommands.Tests` 3424 pass and 174 ignored |
-| Avalonia app | M1 to M6 done; UI parity with the WinForms app done | `src/xplat/GitExtensions.Xplat.App`. `PORTING-MAP.md`: every row `ported`, `windows-only` or skipped with a reason, all based on `bd69886b7` (decided in full on 2026-11-29, after `port-drift.sh` was found to have checked only each row's first file; `SYNC-LOG.md`). macOS 2026-11-29: the merged tree before that day's ports, core 1536 and app 890; after them, core 1550 and app 897, all passing. Windows 2026-11-24 (merged tree): core 1530, app 891. Linux (WSL) 2026-11-22: core 1533, app 882 |
+| Shared core (`GitCommands`, `GitExtUtils`, `ResourceManager`, `GitExtensions.Extensibility`, `GitUIPluginInterfaces`) as `net10.0` | Done | `src/xplat/*` shadow projects. Every non-UI upstream test project has a shadow in `GitExtensions.xplat.slnx` (section 8). On the tree merged with upstream `bd69886b7`, 2026-11-24: Windows `GitCommands.Tests` 3565 of 3567 (1 skipped, 1 known Windows failure in `AsyncLoaderTests`), the other 11 projects pass; Linux (WSL) `GitCommands.Tests` 3424 pass, 174 ignored with reasons. macOS 2026-11-29 (tree merged with `2d895ad4e`): 12 of 12 projects, 3965 pass, 226 ignored with reasons, `GitCommands.Tests` 3442 pass and 174 ignored |
+| Avalonia app | M1 to M6 done; UI parity with the WinForms app done | `src/xplat/GitExtensions.Xplat.App`. `PORTING-MAP.md`: every row `ported`, `windows-only` or skipped with a reason, all following upstream up to `2d895ad4e` (decided in full on 2026-11-29, after `port-drift.sh` was found to have checked only each row's first file; `SYNC-LOG.md`). macOS 2026-11-29, on the tree merged with `2d895ad4e`: core 1553 and app 899, all passing. Windows 2026-11-24 (merged tree): core 1530, app 891. Linux (WSL) 2026-11-22: core 1533, app 882 |
 | Upstream files | Clean but for the files in section 5 | The 13 upstream workflows are back to upstream's content; `.gitignore` (one line) and `CLAUDE.md` (fork file) are the changes at upstream paths |
 | Seams | 9 | Section 5 |
-| Fork workflow | Set up but for CI | `master` mirrors `upstream/master` (moved by the user); `bd69886b7` merged into `feature/cross-os-ui` on 2026-11-24 (`c387592b0`), the fork base in `SYNC-LOG.md`; on the fork base `port-drift.sh` (checking every file of a row since 2026-11-29) reports nothing open; upstream is 8 ahead (`2d895ad4e`, 2026-11-29), 5 of them on mapped files, for the next merge; `verify-upstream.sh` passes against it on macOS (2026-11-29) |
+| Fork workflow | Set up but for CI | `master` mirrors `upstream/master` (moved by the user); `2d895ad4e` merged into `feature/cross-os-ui` on 2026-11-29 (`373c7f3f8`), the fork base in `SYNC-LOG.md`; `port-drift.sh` (checking every file of a row since 2026-11-29) and `xplat-drift.sh` report nothing open against upstream `master`, which is the fork base |
 | CI | **Off on purpose** since 2026-11-08 | `.github/workflows/xplat.yml` is commented out until the user sets CI up by hand (question 16, decided 2026-11-24). Windows and macOS are checked by local runs, Linux by WSL on the Windows machine (question 12; last run 2026-11-22) |
 
 The shared core is portable. The UI is where upstream changes most often, which is why the plan keeps the WinForms UI
@@ -132,7 +132,9 @@ by an additive file.
 Rule: a new seam needs a line in this table, a reason, and a note on whether it is an upstream
 candidate. Seams S2, S3 and S4 are bug fixes that would help upstream users on Linux too.
 
-*Status 2026-11-24 (fork base `bd69886b7`, merged that day):* the seams patch 5 upstream files with 13 `XplatPatch` items
+*Status 2026-11-29 (fork base `2d895ad4e`, merged that day):* unchanged since 2026-11-24. Upstream split `AppSettings` into
+files by category (`ce67fe93a`); the S1 and S2 anchors stayed in `AppSettings.cs`. *2026-11-24 (fork base `bd69886b7`):*
+the seams patch 5 upstream files with 13 `XplatPatch` items
 (S1 4 and S2 1 in `AppSettings.cs`, S4 3 in `PathEqualityComparer.cs`, S3 1 in `DebugHelpers.cs`, S8 2 anchor-only in
 `ManagedExtensibility.cs`, S9 2 in the Azure DevOps plugin's `ApiClient.cs`), and every anchor is found: the merged tree
 builds. The merge brought upstream's `Setting<T>` refactor of `AppSettings.cs` (`c249cc986`), which left the anchors in
@@ -405,7 +407,7 @@ sync that was done during the milestone.
 ### 12.1 User actions
 
 1. Set CI up by hand, when wanted (question 16; `MACOS.md`, MAC1). It is off on purpose until then.
-2. The next upstream sync, when wanted (section 11.3; overdue after 3 months, i.e. after 2027-02-24).
+2. The next upstream sync, when wanted (section 11.3; overdue after 3 months, i.e. after 2027-02-28).
 
 ### 12.2 Checks not run yet
 
@@ -428,6 +430,9 @@ sync that was done during the milestone.
    the `settings` verb loads no plugin, so Settings was opened from a browse window). Retaken by the script on
    2026-11-24 after the merge of `bd69886b7`, from a Release build of the merged tree: 98 pictures, 29 of them changed
    (among them the Git > Advanced page's new value lists); the two taken by hand were not affected by the merge.
+   **Due again** after the merge of `2d895ad4e`: the Diff viewer page (`FormSettings-GitExtensions-Detailed-Diffviewer`,
+   "Max file size for diff view") and the Delete obsolete branches plugin's page (taken by hand, its new "Include agentic
+   session refs").
 5. **On Windows, at the screen.** Done 2026-11-24 by the user, all passing: the Shell extension page and the Explorer
    menu; the Checklist's Repair buttons for git, the linux tools and PuTTY (not the install folder's, which would point
    upstream's `InstallDir` at this app; side by side, question of 2026-11-24 in M7); the PuTTY windows against a real server
@@ -445,7 +450,12 @@ sync that was done during the milestone.
    Done: the Git > Advanced page in the real app (screenshot aid, `XPLAT_SCREENSHOT_WINDOW=settings:Fast-forward
    behavior`), which found two defects, both fixed: the settings search did not find the page before it was shown, and
    its values waited for the Config page's tool lists (about 25 seconds on this machine).
-7. **Linux (WSL), on the merged tree:** the core and app suites (only `GitCommands.Tests` ran there after the merge).
+7. **Linux (WSL), on the merged tree:** the core and app suites (only `GitCommands.Tests` ran there after the merge of
+   `bd69886b7`; nothing since the merge of `2d895ad4e`).
+8. **At the screen, the features ported at the merge of `2d895ad4e`** (2026-11-29; logic covered by the tests): "Max
+   file size for diff view" (0 shows a large file without asking); difftastic's side-by-side width filling the viewer
+   with the diff font; the blame and file history windows reopening with the commit information's splitter where it was
+   left; Delete obsolete branches with "Include agentic session refs", its warning and the deletion.
 
 ### 12.3 M7, packaging and distribution
 

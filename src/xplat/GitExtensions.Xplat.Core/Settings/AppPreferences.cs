@@ -580,6 +580,12 @@ public interface IAppPreferences
     int DiffVerticalRulerPosition { get; set; }
 
     /// <summary>
+    ///  Upstream <c>maxdifffilesize</c> (6b4f8bd55): the largest file in MB the viewer shows without asking, 0 for no limit;
+    ///  upstream keeps it within 0 to 100.
+    /// </summary>
+    int MaxDiffFileSizeMb { get; set; }
+
+    /// <summary>
     ///  Upstream <c>difftools.showavailable</c>: "Open in diff tool" offers every diff tool git knows besides the default.
     /// </summary>
     bool ShowAvailableDiffTools { get; set; }
@@ -1613,6 +1619,12 @@ public sealed class SettingsAppPreferences : IAppPreferences
         set => AppSettings.DiffVerticalRulerPosition = value;
     }
 
+    public int MaxDiffFileSizeMb
+    {
+        get => AppSettings.MaxDiffFileSizeMb;
+        set => AppSettings.MaxDiffFileSizeMb = value;
+    }
+
     public bool ShowAvailableDiffTools
     {
         get => AppSettings.ShowAvailableDiffTools;
@@ -1699,14 +1711,14 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public CommitInfoPosition CommitInfoPosition
     {
-        get => AppSettings.CommitInfoPosition;
-        set => AppSettings.CommitInfoPosition = value;
+        get => AppSettings.CommitInfoPosition.Value;
+        set => AppSettings.CommitInfoPosition.Value = value;
     }
 
     public bool ShowSplitViewLayout
     {
-        get => AppSettings.ShowSplitViewLayout;
-        set => AppSettings.ShowSplitViewLayout = value;
+        get => AppSettings.ShowSplitViewLayout.Value;
+        set => AppSettings.ShowSplitViewLayout.Value = value;
     }
 
     public IReadOnlyList<string> RevisionFilterDropdowns
@@ -2382,6 +2394,8 @@ public sealed class InMemoryAppPreferences : IAppPreferences
     public bool RememberShowSyntaxHighlightingInDiff { get; set; } = true;
 
     public int DiffVerticalRulerPosition { get; set; }
+
+    public int MaxDiffFileSizeMb { get; set; } = Diff.FileContent.DefaultMaxFileSizeMb;
 
     public bool ShowAvailableDiffTools { get; set; } = true;
 

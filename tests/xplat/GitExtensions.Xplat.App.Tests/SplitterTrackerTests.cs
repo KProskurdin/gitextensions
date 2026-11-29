@@ -47,6 +47,41 @@ internal sealed class SplitterTrackerTests
     }
 
     [AvaloniaTest]
+    public void The_default_distance_is_taken_only_while_nothing_is_stored()
+    {
+        Grid rows = new() { RowDefinitions = new RowDefinitions("160,5,*") };
+        Window window = new() { Width = 600, Height = 400, Content = rows };
+        new SplitterTracker(window, TestAppBuilder.Splitters, Form).Add("rows", rows, rows: true, SplitterFixedPanel.Panel1,
+            defaultDistance: 26);
+        window.Show();
+        WaitUntil(() => rows.RowDefinitions[0].ActualHeight == 26);
+        window.Close();
+
+        TestAppBuilder.Splitters.Store(Form, "rows", new SplitterSettings(400, 96, 120, null, null));
+        Grid stored = new() { RowDefinitions = new RowDefinitions("160,5,*") };
+        window = new() { Width = 600, Height = 400, Content = stored };
+        new SplitterTracker(window, TestAppBuilder.Splitters, Form).Add("rows", stored, rows: true, SplitterFixedPanel.Panel1,
+            defaultDistance: 26);
+        window.Show();
+        WaitUntil(() => stored.RowDefinitions[0].ActualHeight == 120);
+        window.Close();
+    }
+
+    [AvaloniaTest]
+    public void The_blame_views_splitter_is_kept_under_upstreams_name_and_starts_at_its_minimum()
+    {
+        BlameView blame = new();
+        Window window = new() { Width = 600, Height = 400, Content = blame };
+        blame.TrackSplitter(new SplitterTracker(window, TestAppBuilder.Splitters, "FormBlame"), "FormBlame.blameControl1");
+        window.Show();
+        WaitUntil(() => blame.FindControl<Grid>("Layout")!.RowDefinitions[0].ActualHeight == 26);
+        window.Close();
+
+        TestAppBuilder.Splitters.Saved["FormBlame.FormBlame.blameControl1.splitContainer1"].Distance.Should()
+            .Be(26, "upstream b1fba546b: Panel1MinSize + 1 while nothing is stored");
+    }
+
+    [AvaloniaTest]
     public void A_stored_distance_too_large_for_the_first_layout_is_restored_once_the_window_is_enlarged()
     {
         TestAppBuilder.Splitters.Store(Form, "columns", new SplitterSettings(1200, 96, 900, null, null));

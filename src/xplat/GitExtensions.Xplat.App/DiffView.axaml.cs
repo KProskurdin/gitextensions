@@ -17,6 +17,9 @@ namespace GitExtensions.Xplat.App;
 /// </summary>
 public partial class DiffView : UserControl
 {
+    // Upstream's MonospaceSample: long enough that rounding the measured run's width is negligible per character.
+    private const int CharWidthSampleLength = 100;
+
     // Upstream's line argument of ViewChangesAsync: the line to go to when the next lines are shown.
     private int? _lineToGoTo;
 
@@ -42,6 +45,7 @@ public partial class DiffView : UserControl
         DiffList.SizeChanged += (_, _) =>
         {
             ViewModel.ViewerWidth = DiffList.Bounds.Width;
+            ViewModel.ViewerCharWidth = CharWidth();
             ShowVerticalRuler();
         };
         DiffList.ScrollChanged += (_, _) => ShowVerticalRuler();
@@ -49,6 +53,7 @@ public partial class DiffView : UserControl
         {
             if (e.Property == FontSizeProperty || e.Property == FontFamilyProperty)
             {
+                ViewModel.ViewerCharWidth = CharWidth();
                 ShowVerticalRuler();
             }
         };
@@ -213,6 +218,7 @@ public partial class DiffView : UserControl
             ? clipboard.SetTextAsync(text)
             : Task.CompletedTask;
         viewModel.ViewerWidth = DiffList.Bounds.Width;
+        viewModel.ViewerCharWidth = CharWidth();
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.SelectLineRequested += OnSelectLineRequested;
         viewModel.LinesRequested += OnLinesRequested;
@@ -537,6 +543,12 @@ public partial class DiffView : UserControl
         => NonPrintingCharacters.EndOfLineMark(line.Ending, AppServices.Preferences.ShowEolMarkerAsGlyph);
 
     // Upstream's ruler at the column the setting gives, counted from the line's start as upstream's editor counts it.
+    // Upstream's DifftasticWidth.MeasureCharWidth: a long run of one digit, divided, so a monospace font's advance is exact.
+    private double CharWidth()
+        => new FormattedText(new string('0', CharWidthSampleLength), CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            new Typeface(DiffList.FontFamily, DiffList.FontStyle, DiffList.FontWeight), DiffList.FontSize, null)
+            .WidthIncludingTrailingWhitespace / CharWidthSampleLength;
+
     private void ShowVerticalRuler()
     {
         int column = AppServices.Preferences.DiffVerticalRulerPosition;

@@ -19,6 +19,9 @@ namespace GitExtensions.Xplat.App;
 /// </summary>
 public partial class BlameView : UserControl
 {
+    // WinForms' Panel1MinSize of upstream's splitContainer1, which its designer leaves at the default.
+    private const int CommitInfoMinSize = 25;
+
     /// <summary>
     ///  The blame's state and commands. A view model that owns the view's (a window's) binds it here; without one the view
     ///  makes its own.
@@ -241,6 +244,17 @@ public partial class BlameView : UserControl
     private void OnOptionsChanged(object? sender, EventArgs e) => OptionsChanged?.Invoke(this, e);
 
     private void OnErrorOccurred(object? sender, string message) => ErrorOccurred?.Invoke(this, message);
+
+    /// <summary>
+    ///  Upstream's <c>BlameControl.InitSplitterManager</c> (b1fba546b for the blame and file history windows): the commit
+    ///  information's splitter (upstream's <c>splitContainer1</c>) kept under <paramref name="prefix"/> in the window's
+    ///  splitter settings, its panel at its minimum while nothing is stored, as upstream's.
+    /// </summary>
+    /// <param name="prefix">Upstream's <c>NestedSplitterManager</c> names: the form's and the control's, e.g.
+    ///  "FormBlame.blameControl1".</param>
+    public void TrackSplitter(SplitterTracker splitters, string prefix)
+        => splitters.Add($"{prefix}.splitContainer1", Layout, rows: true, SplitterFixedPanel.Panel1,
+            defaultDistance: CommitInfoMinSize + 1);
 
     // The rows of the commit information and its splitter take no room while it is hidden.
     private void ShowCommitInfoArea()

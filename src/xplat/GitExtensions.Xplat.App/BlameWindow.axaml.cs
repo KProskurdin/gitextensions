@@ -24,6 +24,7 @@ public partial class BlameWindow : Window
     {
         InitializeComponent();
         WindowPlacementTracker.Attach(this, "Xplat.BlameWindow");
+        Blame.TrackSplitter(new SplitterTracker(this, AppServices.Splitters, "FormBlame"), "FormBlame.blameControl1");
         BlameWindowViewModel viewModel = new(BlameView.NewViewModel(), repositoryPath, hash, filePath);
         DataContext = viewModel;
         Blame.RepositoryHost = repositoryHost;

@@ -195,10 +195,13 @@ internal sealed class DiffViewOptionsTests
         Find<CheckBox>(settings, "chkOmitUninterestingDiff").IsChecked.Should().BeFalse();
         Find<CheckBox>(settings, "chkOmitUninterestingDiff").IsChecked = true;
         Find<NumericUpDown>(settings, "VerticalRulerBox").Value = 72;
+        Find<NumericUpDown>(settings, "MaxDiffFileSize").Value.Should().Be(5, "upstream's default");
+        Find<NumericUpDown>(settings, "MaxDiffFileSize").Value = 0;
         UiClicks.Raise(Find<Button>(settings, "SaveButton"), Button.ClickEvent);
         WaitUntil(() => !window.OwnedWindows.OfType<SettingsWindow>().Any());
         TestAppBuilder.Preferences.RememberShowNonPrintingCharsPreference.Should().BeTrue();
         TestAppBuilder.Preferences.DiffVerticalRulerPosition.Should().Be(72);
+        TestAppBuilder.Preferences.MaxDiffFileSizeMb.Should().Be(0, "0 is upstream's \"no limit\" (6b4f8bd55)");
         TestAppBuilder.Preferences.OmitUninterestingDiff.Should().BeTrue();
 
         Button choices = Find<Button>(window, "CommitDiffToolChoiceButton");
