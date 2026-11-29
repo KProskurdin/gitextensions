@@ -204,6 +204,9 @@ public sealed class CommitInfoReader
     private const string CommitNotSigned = "Commit is not signed";
     private const string TagNotSigned = "Tag is not signed";
 
+    // Upstream's TranslatedStrings.LoadingData.
+    private const string LoadingData = "Loading data...";
+
     private readonly LinkFactory _linkFactory = new();
     private readonly Func<string, string> _translate;
 
@@ -241,6 +244,14 @@ public sealed class CommitInfoReader
             GpgInfo? info = await new GpgInfoProvider(new GitGpgController(() => module)).LoadGpgInfoAsync(revision, CancellationToken.None);
             return Display(info, translate);
         });
+
+    /// <summary>
+    ///  Upstream's <c>RevisionGpgInfoControl.DisplayVerificationPending</c> (35ae6a77f): shown while the signatures are
+    ///  verified, which takes seconds while the agent is cold, so neither the previous commit's result nor "not signed"
+    ///  passes for this commit's. No images and no tag row.
+    /// </summary>
+    public static GpgDisplay VerificationPending(Func<string, string>? translate = null)
+        => new(null, translate?.Invoke(LoadingData) ?? LoadingData, null, null);
 
     /// <summary>
     ///  Upstream's <c>RevisionGpgInfoControl.DisplayGpgInfo</c>, its texts through <paramref name="translate"/>.

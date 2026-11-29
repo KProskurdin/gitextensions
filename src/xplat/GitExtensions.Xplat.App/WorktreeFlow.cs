@@ -59,11 +59,23 @@ public sealed class WorktreeFlow(
     }
 
     /// <summary>
-    ///  Upstream's <c>WorktreeDelete</c>: after the question, deletes the worktree's folder and prunes, so git forgets it.
-    ///  True when it was deleted.
+    ///  Upstream's <c>WorktreeDelete</c>: refuses the main worktree (065da3680), then after the question removes the
+    ///  worktree through git, or deletes its folder and prunes where git refuses (645715232). True when it was deleted.
     /// </summary>
     public async Task<bool> DeleteAsync(Window owner, string repositoryPath, string worktreePath)
     {
+        if (ManageWorktreeDialog.IsMainWorktreeFolder(worktreePath))
+        {
+            await new MessageBoxWindow(new TaskDialogPage
+            {
+                Text = string.Format(UpstreamTranslation.ByText(ManageWorktreeDialog.DeleteMainWorktreeRefused), worktreePath),
+                Caption = UpstreamTranslation.ByText(ManageWorktreeDialog.DeleteCaption),
+                Icon = TaskDialogIcon.Error,
+                SizeToContent = true,
+            }).ShowDialog(owner);
+            return false;
+        }
+
         MessageBoxWindow question = new(new TaskDialogPage
         {
             Text = string.Format(UpstreamTranslation.ByText(ManageWorktreeDialog.DeleteQuestion), worktreePath),
@@ -79,9 +91,7 @@ public sealed class WorktreeFlow(
             return false;
         }
 
-        (bool deleted, string? errorMessage) = await Task.Run(() =>
-            (worktreePath.TryDeleteDirectory(out string? error), error));
-        if (!deleted)
+        if (await RemoveAsync(repositoryPath, worktreePath) is { } errorMessage)
         {
             await new MessageBoxWindow(
                 $"{string.Format(UpstreamTranslation.ByText(ManageWorktreeDialog.DeleteFailed), worktreePath)}\n{errorMessage}",
@@ -89,9 +99,14 @@ public sealed class WorktreeFlow(
             return false;
         }
 
-        await PruneAsync(repositoryPath);
         return true;
     }
+
+    /// <summary>
+    ///  Upstream's <c>Commands.TryRemoveWorktree</c>, without a question: null when removed, otherwise the error.
+    /// </summary>
+    public Task<string?> RemoveAsync(string repositoryPath, string worktreePath)
+        => actions.RemoveWorktreeAsync(repositoryPath, worktreePath);
 
     /// <summary>
     ///  Upstream's <c>worktree prune</c>: git forgets the worktrees whose folders are gone.

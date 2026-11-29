@@ -10,7 +10,7 @@ internal sealed class RevisionFilterTests
     public void The_default_should_show_every_branch_but_notes_the_stash_and_agent_refs()
     {
         RevisionFilter.AllBranches.ToRevisionArguments().Should().Be(
-            "--exclude=refs/notes/ --exclude=refs/stash --exclude=refs/agents/** --exclude=refs/sessions/** --exclude=refs/copilot/checkpoints/** --all");
+            "--exclude=refs/notes/ --exclude=refs/stash --exclude=refs/agents/** --exclude=refs/sessions/** --exclude=refs/*/checkpoints/** --exclude=refs/copilot/** --exclude=refs/jj/keep/** --all");
         RevisionFilter.AllBranches.IsNarrowed.Should().BeFalse();
     }
 
@@ -18,16 +18,27 @@ internal sealed class RevisionFilterTests
     public void Show_git_notes_should_list_the_notes_refs_commits_too()
     {
         RevisionFilter.AllBranches.ToRevisionArguments(showGitNotes: true).Should().Be(
-            "--exclude=refs/stash --exclude=refs/agents/** --exclude=refs/sessions/** --exclude=refs/copilot/checkpoints/** --all");
+            "--exclude=refs/stash --exclude=refs/agents/** --exclude=refs/sessions/** --exclude=refs/*/checkpoints/** --exclude=refs/copilot/** --exclude=refs/jj/keep/** --all");
     }
 
     [Test]
-    public void Show_session_checkpoints_should_list_the_agent_refs_commits_too()
+    public void Show_agentic_sessions_should_list_the_agent_refs_commits_too()
     {
         RevisionFilter.AllBranches.ToRevisionArguments(showSessionRefs: true).Should().Be(
             "--exclude=refs/notes/ --exclude=refs/stash --all");
         new RevisionFilter(CurrentBranchOnly: true).ToRevisionArguments(showSessionRefs: true).Should().Be("HEAD",
             "as upstream, the exclusions only apply to all branches");
+    }
+
+    [Test]
+    public void The_agent_refs_left_out_should_be_the_ones_the_SessionRefsFilters_setting_names()
+    {
+        RevisionFilter.AllBranches.ToRevisionArguments(sessionRefsFilters: " --exclude=refs/mine/** ").Should().Be(
+            "--exclude=refs/notes/ --exclude=refs/stash --exclude=refs/mine/** --all");
+        RevisionFilter.AllBranches.ToRevisionArguments(sessionRefsFilters: "").Should().Be(
+            "--exclude=refs/notes/ --exclude=refs/stash --all");
+        RevisionFilter.DefaultSessionRefsFilters.Should().Be(GitCommands.AppSettings.SessionRefsFilters.Default,
+            "upstream's default");
     }
 
     [Test]

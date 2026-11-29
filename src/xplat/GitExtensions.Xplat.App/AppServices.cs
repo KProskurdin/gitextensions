@@ -89,6 +89,12 @@ public static class AppServices
     }
 
     /// <summary>
+    ///  The settings level last chosen on each settings page, which the settings windows share while the app runs, as
+    ///  upstream's is static.
+    /// </summary>
+    public static SettingsLevelMemory SettingsLevels { get; set; } = new();
+
+    /// <summary>
     ///  The URLs of remotes used before (upstream's remote history), which the remotes window adds to.
     /// </summary>
     public static IRemoteUrlHistory RemoteUrls { get; set; } = new UpstreamRemoteUrlHistory();

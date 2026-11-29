@@ -14,8 +14,8 @@ namespace GitExtensions.Xplat.App.Tests;
 ///  Keeps each test from carrying the ones before it. The windows a test left open are closed after it: an open window
 ///  stays in Avalonia's render loop with its view models, its repository's data and its timers, and through the app's
 ///  shared output history every window opened before it; the test host grew to 7 GB, and the windows left open slowed
-///  later tests down by reacting to them. Most tests end with their window open. Each test also gets an empty recent
-///  repositories list, which every opened repository joined, so that the Start menu and the dashboard of a late test
+///  later tests down by reacting to them. Most tests end with their window open. Each test also gets an empty memory of
+///  the settings levels last chosen, and an empty recent repositories list, which every opened repository joined, so that the Start menu and the dashboard of a late test
 ///  listed hundreds (the recent repositories test took a minute).
 /// </summary>
 [AttributeUsage(AttributeTargets.Assembly)]
@@ -35,6 +35,7 @@ internal sealed class TestIsolationAttribute : Attribute, ITestAction
         // but never shows never opens nor closes, so each test gets a history of its own, which drops such windows with it.
         AppServices.OutputHistory = new OutputHistory(TestAppBuilder.Preferences.OutputHistoryDepth);
         AppServices.RecentRepositories = new InMemoryRecentRepositoryStore();
+        AppServices.SettingsLevels = new Core.Settings.SettingsLevelMemory();
         if (_tracking)
         {
             return;

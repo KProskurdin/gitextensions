@@ -17,7 +17,7 @@ namespace GitExtensions.Xplat.App;
 ///  A ref label of the revision grid as upstream's <c>RevisionGridRefRenderer.DrawRefEx</c> draws it: the outline of its
 ///  shape in a light shade of the ref's color (filled when <c>FillRefLabels</c> is on, or with the window color on a
 ///  selected row), the text in a darker shade, the checked-out branch bold after a filled arrow, and the label nestled
-///  against it (dashed when it only shows ahead and behind arrows). A bisect mark is upstream's image instead. The label
+///  against it (dashed when it only shows ahead and behind arrows). A good or bad bisect mark has upstream's image first. The label
 ///  under the pointer gets upstream's highlight frame and its tooltip (<see cref="RefLabelTooltips"/>). In a submodule a
 ///  label the superproject has is dashed, and the superproject's own labels take no frame, as upstream draws them without
 ///  a hit box.
@@ -42,6 +42,13 @@ public sealed class RefLabelView : Control
             "RemoteColors", inherits: true);
 
     /// <summary>
+    ///  The repository's remotes (upstream's <c>MessageColumnProvider.GetRemoteNames</c>), whose colors decide whether a
+    ///  remote branch's label shows a cloud instead of its remote's name. Set on the grid and inherited by its labels.
+    /// </summary>
+    public static readonly AttachedProperty<IReadOnlyList<string>?> RemoteNamesProperty =
+        AvaloniaProperty.RegisterAttached<RefLabelView, Control, IReadOnlyList<string>?>("RemoteNames", inherits: true);
+
+    /// <summary>
     ///  Upstream's <c>ShowRevisionGridTooltips</c>, set on the grid and inherited by its labels: while it is off the grid's
     ///  tooltips are off, but a label still shows how its branch tracks or is tracked, as upstream's.
     /// </summary>
@@ -53,6 +60,13 @@ public sealed class RefLabelView : Control
     private const double CornerRadius = 2.5;
     private const double MarginRight = 5;
     private const double ImageMargin = 4;
+
+    // Upstream's RefLabelIconRenderer: the padding on both sides of an icon, the small gap between an icon and the text,
+    // the cloud's width and its flat bottom, relative to its size.
+    private const double IconPaddingLeftRight = 3;
+    private const double IconTextGap = 1;
+    private const double CloudUsedWidth = 0.834;
+    private const double CloudBottom = 0.760;
     private static readonly double[] _dashPattern = [4, 4];
 
     // The part under the pointer (the label or the one nestled against it), which upstream frames in its color.
@@ -60,7 +74,8 @@ public sealed class RefLabelView : Control
 
     static RefLabelView()
     {
-        AffectsMeasure<RefLabelView>(LabelProperty, TextElement.FontSizeProperty, TextElement.FontFamilyProperty);
+        AffectsMeasure<RefLabelView>(LabelProperty, TextElement.FontSizeProperty, TextElement.FontFamilyProperty,
+            RemoteColorsProperty, RemoteNamesProperty);
         AffectsRender<RefLabelView>(LabelProperty, IsRowSelectedProperty, FillProperty, RemoteColorsProperty);
     }
 
@@ -84,6 +99,9 @@ public sealed class RefLabelView : Control
 
     public static void SetRemoteColors(Control control, IReadOnlyDictionary<string, DrawingColor>? colors)
         => control.SetValue(RemoteColorsProperty, colors);
+
+    public static void SetRemoteNames(Control control, IReadOnlyList<string>? remotes)
+        => control.SetValue(RemoteNamesProperty, remotes);
 
     public static void SetShowRevisionTooltips(Control control, bool show)
         => control.SetValue(ShowRevisionTooltipsProperty, show);
@@ -131,7 +149,14 @@ public sealed class RefLabelView : Control
     {
         if (!ReferenceEquals(label, _hovered))
         {
+            // A remote label shows its remote's name instead of the cloud while it is under the pointer, as upstream's.
+            bool resize = CloudText(label) is not null || CloudText(_hovered) is not null;
             _hovered = label;
+            if (resize)
+            {
+                InvalidateMeasure();
+            }
+
             InvalidateVisual();
         }
     }
@@ -145,7 +170,7 @@ public sealed class RefLabelView : Control
     /// <summary>
     ///  The label at <paramref name="point"/>, as upstream's grid finds the ref under a right-click: the label nestled
     ///  against this one when it stands for a ref, otherwise this label (also for upstream's virtual ahead and behind
-    ///  label); null outside both and for a bisect mark.
+    ///  label); null outside both.
     /// </summary>
     public GridLabel? LabelAt(Point point)
     {
@@ -199,17 +224,17 @@ public sealed class RefLabelView : Control
             return parts;
         }
 
-        if (label.Kind is RefKind.BisectGood or RefKind.BisectBad)
+        // Upstream c584b9740: a good or bad bisect mark's image, then its label.
+        double start = 0;
+        if (label.Kind is RefKind.BisectGood or RefKind.BisectBad
+            && UpstreamImages.Named(label.Kind == RefKind.BisectGood ? "BisectGood" : "BisectBad") is { } image)
         {
-            if (UpstreamImages.Named(label.Kind == RefKind.BisectGood ? "BisectGood" : "BisectBad") is { } image)
-            {
-                parts.Add(new ImagePart(image, cellHeight));
-            }
-
-            return parts;
+            ImagePart imagePart = new(image, cellHeight);
+            parts.Add(imagePart);
+            start = imagePart.End;
         }
 
-        LabelPart first = Shape(label, 0, cellHeight, dashed: label.InSuperproject);
+        LabelPart first = Shape(label, start, cellHeight, dashed: label.InSuperproject);
         parts.Add(first);
         if (label.Nestled is { } nested)
         {
@@ -224,10 +249,27 @@ public sealed class RefLabelView : Control
 
     private LabelPart Shape(GridLabel label, double x, double cellHeight, bool dashed)
     {
-        FormattedText text = Text(label.Text, label.IsCurrent);
-        double paddingLeftRight = label.Text.Length == 0 ? 1 : 4;
-        double iconWidth = label.IsCurrent || label.IsMergeSource ? cellHeight / 2 : 0;
-        double height = text.Height + PaddingTopBottom + PaddingTopBottom - 1;
+        // Upstream a9c0918f4: a cloud for the remote's name, when it takes no more room than the name.
+        string shown = label.Text;
+        double? cloudSize = null;
+        if (CloudText(label) is { } shortText)
+        {
+            double size = TextHeight() + 1;
+            if (Text(shortText, label.IsCurrent).Width + CloudWidth(size) + (2 * IconPaddingLeftRight) + (2 * Padding(shortText))
+                <= Text(label.Text, label.IsCurrent).Width + (2 * Padding(label.Text)))
+            {
+                shown = shortText;
+                cloudSize = size;
+            }
+        }
+
+        FormattedText text = Text(shown, label.IsCurrent);
+        double paddingLeftRight = Padding(shown);
+        double iconWidth = cloudSize is { } cloud ? CloudWidth(cloud) + (2 * IconPaddingLeftRight)
+            : label.IsCurrent || label.IsMergeSource ? cellHeight / 2
+            : 0;
+        double leadingPadding = cloudSize is null ? paddingLeftRight : IconTextGap;
+        double height = (shown.Length == 0 ? TextHeight() : text.Height) + PaddingTopBottom + PaddingTopBottom - 1;
         double pointWidth = height / 2;
         double extraWidth = label.Shape switch
         {
@@ -235,16 +277,40 @@ public sealed class RefLabelView : Control
             GridLabelShape.PointLeft or GridLabelShape.PointRight => pointWidth / 2,
             _ => 0,
         };
-        Rect rect = new(x, (cellHeight - height) / 2, text.Width + iconWidth + paddingLeftRight + paddingLeftRight + extraWidth - 1, height);
-        double iconOffset = label.Shape is GridLabelShape.NotchLeft or GridLabelShape.PointLeft ? pointWidth : 0;
-        double textX = rect.X + iconOffset + iconWidth + paddingLeftRight
+        Rect rect = new(x, (cellHeight - height) / 2, text.Width + iconWidth + leadingPadding + paddingLeftRight + extraWidth - 1, height);
+        double iconOffset = label.Shape is GridLabelShape.NotchLeft or GridLabelShape.PointLeft ? pointWidth
+            : cloudSize is null ? 0
+            : IconTextGap;
+        double textX = rect.X + iconOffset + iconWidth + leadingPadding
                        - (label.Shape == GridLabelShape.PointLeft ? pointWidth / 2 : 0);
-        return new LabelPart(label, rect, pointWidth, iconOffset, text, new Point(textX, rect.Y + PaddingTopBottom - 1),
-            ColorOf(label), dashed, Fill, IsRowSelected)
+        Point textOrigin = new(textX, rect.Y + PaddingTopBottom - 1);
+
+        // Upstream's CloudIconRenderer: its flat bottom on the text's baseline, the pen centred on the path.
+        Cloud? cloudPart = cloudSize is { } s
+            ? new Cloud(new Point(rect.X + iconOffset + IconPaddingLeftRight,
+                textOrigin.Y + Text(" ", label.IsCurrent).Baseline - Math.Round(CloudBottom * s) - 1), s)
+            : null;
+        return new LabelPart(label, rect, pointWidth, iconOffset, text, textOrigin, ColorOf(label), dashed, Fill, IsRowSelected,
+            cloudPart)
         {
             End = rect.Right + MarginRight,
         };
+
+        static double Padding(string text) => text.Length == 0 ? 1 : 4;
+
+        static double CloudWidth(double size) => Math.Round(CloudUsedWidth * size);
     }
+
+    // The label's text without its remote's name, when a cloud can stand for the remote (RemoteIcons); null otherwise, also
+    // under the pointer, for the remote branch the checked-out one tracks (upstream's outlined arrow) and for the ahead and
+    // behind label, which is no ref.
+    private string? CloudText(GridLabel? label)
+        => label is { Kind: RefKind.RemoteBranch, Ref: not null, Remote: { } remote, IsMergeSource: false, IsCurrent: false }
+           && !ReferenceEquals(label, _hovered)
+           && GetValue(RemoteNamesProperty) is { } remotes
+           && RemoteIcons.IsColorUnique(remote, remotes, GetValue(RemoteColorsProperty), ColorOf(RefKind.RemoteBranch))
+            ? RemoteIcons.ShortName(label.Text, remote)
+            : null;
 
     // Upstream's DrawRef: the color set on the label's remote, else its kind's; DrawSuperprojectInfo's orange red adapted to
     // the background.
@@ -303,7 +369,8 @@ public sealed class RefLabelView : Control
         DrawingColor color,
         bool dashed,
         bool fill,
-        bool rowSelected) : Part
+        bool rowSelected,
+        Cloud? cloud = null) : Part
     {
         public GridLabel Label { get; } = label;
 
@@ -349,6 +416,12 @@ public sealed class RefLabelView : Control
 
                 SolidColorBrush arrowBrush = new(ToColor(color));
                 context.DrawGeometry(Label.IsCurrent ? arrowBrush : null, Label.IsCurrent ? null : new Pen(arrowBrush, 1), arrow);
+            }
+
+            if (cloud is { } icon)
+            {
+                context.DrawGeometry(null, new Pen(new SolidColorBrush(ToColor(color)), 1, lineJoin: PenLineJoin.Round),
+                    icon.Geometry());
             }
 
             text.SetForegroundBrush(new SolidColorBrush(ToColor(fill ? color : ColorHelper.Lerp(color, DrawingColor.Black, 0.25f))));
@@ -434,5 +507,30 @@ public sealed class RefLabelView : Control
                 context.ArcTo(new Point(left + r, top), corner, 0, false, SweepDirection.Clockwise);
             }
         }
+    }
+
+    // Upstream's CloudIconRenderer outline: Bezier curves traced from a cloud (72x72), as fractions of its size, from its
+    // top left.
+    private sealed record Cloud(Point Origin, double Size)
+    {
+        public Geometry Geometry()
+        {
+            StreamGeometry geometry = new();
+            using StreamGeometryContext path = geometry.Open();
+            path.BeginFigure(At(0.138, 0.420), isFilled: false);
+            path.CubicBezierTo(At(0.056, 0.439), At(0.000, 0.510), At(0.000, 0.596));
+            path.CubicBezierTo(At(0.000, 0.687), At(0.063, CloudBottom), At(0.141, CloudBottom));
+            path.LineTo(At(0.679, CloudBottom));
+            path.CubicBezierTo(At(0.764, CloudBottom), At(CloudUsedWidth, 0.682), At(CloudUsedWidth, 0.586));
+            path.CubicBezierTo(At(0.834, 0.494), At(0.770, 0.419), At(0.690, 0.413));
+            path.CubicBezierTo(At(0.660, 0.309), At(0.577, 0.240), At(0.478, 0.240));
+            path.CubicBezierTo(At(0.415, 0.240), At(0.358, 0.269), At(0.321, 0.315));
+            path.LineTo(At(0.260, 0.310));
+            path.CubicBezierTo(At(0.197, 0.310), At(0.145, 0.358), At(0.138, 0.420));
+            path.EndFigure(isClosed: true);
+            return geometry;
+        }
+
+        private Point At(double x, double y) => new(Origin.X + (x * Size), Origin.Y + (y * Size));
     }
 }

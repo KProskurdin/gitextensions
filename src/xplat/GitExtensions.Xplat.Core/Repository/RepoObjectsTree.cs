@@ -33,6 +33,17 @@ public enum RepoObjectKind
     ///  Upstream's <c>SubmoduleFolderNode</c>: a folder of the submodule paths that is not a submodule itself.
     /// </summary>
     SubmoduleFolder,
+
+    /// <summary>
+    ///  Upstream's <c>BisectTree</c> (750cf7349): shown while a bisect is in progress, always first, and not one of the
+    ///  trees the user orders or hides.
+    /// </summary>
+    BisectRoot,
+
+    /// <summary>
+    ///  Upstream's <c>BisectNode</c>: a ref of the bisect.
+    /// </summary>
+    Bisect,
 }
 
 /// <summary>
@@ -150,7 +161,7 @@ public sealed class RepoObjectNode : ObservableObject
     /// </summary>
     public string Key { get; init; } = "";
 
-    public bool IsRoot => Kind <= RepoObjectKind.StashesRoot;
+    public bool IsRoot => Kind <= RepoObjectKind.StashesRoot || Kind == RepoObjectKind.BisectRoot;
 
     public bool IsExpanded
     {
@@ -234,7 +245,8 @@ public sealed record RepoObjects(
     IReadOnlyDictionary<string, string> RemoteUrls,
     string RepositoryPath,
     IReadOnlyList<string>? InactiveRemotes = null,
-    IReadOnlyDictionary<string, string>? RelatedBranches = null);
+    IReadOnlyDictionary<string, string>? RelatedBranches = null,
+    IReadOnlyList<BisectRef>? BisectRefs = null);
 
 /// <summary>
 ///  Builds upstream's left panel (<c>RepoObjectsTree</c> and its trees): the shown trees in their order, each with
@@ -249,6 +261,7 @@ public static class RepoObjectsTree
     public const string TagsText = "Tags";
     public const string SubmodulesText = "Submodules";
     public const string StashesText = "Stashes";
+    public const string BisectText = "Bisect";
     public const string InactiveText = "[ Inactive ]";
     public const string ContainedInCurrentCommitText = "'{0}' is contained in the currently selected commit";
     public const string InvisibleCommitText = "'{0}' is not currently visible";
@@ -276,6 +289,7 @@ public static class RepoObjectsTree
         RepoObjectKind.TagsRoot => (TagsText, "TagHorizontal"),
         RepoObjectKind.SubmodulesRoot => (SubmodulesText, "FolderSubmodule"),
         RepoObjectKind.StashesRoot => (StashesText, "Stash"),
+        RepoObjectKind.BisectRoot => (BisectText, "Bisect"),
         _ => throw new ArgumentOutOfRangeException(nameof(root)),
     };
 
@@ -337,6 +351,26 @@ public static class RepoObjectsTree
             roots.Add(root);
         }
 
+        // Upstream's RefreshBisectTree: while a bisect is in progress its tree is the first one, expanded.
+        if (objects.BisectRefs is { Count: > 0 } bisectRefs)
+        {
+            (string text, string image) = RootOf(RepoObjectKind.BisectRoot);
+            RepoObjectNode root = new(RepoObjectKind.BisectRoot, translate(text), image, isExpanded: true)
+            {
+                Key = nameof(RepoObjectKind.BisectRoot),
+            };
+            foreach (BisectRef bisect in bisectRefs)
+            {
+                root.Children.Add(new RepoObjectNode(RepoObjectKind.Bisect, bisect.Display, bisect.Image, bisect)
+                {
+                    Key = $"{root.Key}/{bisect.CompleteName}",
+                    ToolTip = bisect.CompleteName,
+                });
+            }
+
+            roots.Insert(0, root);
+        }
+
         return roots;
     }
 
@@ -374,6 +408,7 @@ public static class RepoObjectsTree
             { Kind: RepoObjectKind.Tag, Item: string tag } => tag,
             { Kind: RepoObjectKind.Stash, Item: StashInfo stash } => stash.Name,
             { Kind: RepoObjectKind.Worktree, Item: WorktreeInfo { Sha1: { Length: > 0 } sha1 } } => sha1,
+            { Kind: RepoObjectKind.Bisect, Item: BisectRef bisect } => bisect.Sha,
             _ => null,
         };
 
@@ -427,8 +462,9 @@ public static class RepoObjectsTree
     }
 
     /// <summary>
-    ///  Upstream's <c>BaseRevisionTree.UpdateVisibility</c> after the grid has loaded: a local or remote branch, a tag or a
-    ///  stash whose commit is not among <paramref name="loaded"/> (the grid's rows) is hidden; the others are shown. The
+    ///  Upstream's <c>BaseRevisionTree.UpdateVisibility</c> after the grid has loaded: a local or remote branch, a tag, a
+    ///  stash or a bisect ref whose commit is not among <paramref name="loaded"/> (the grid's rows) is hidden; the others
+    ///  are shown. The
     ///  rows' labels name every ref at their commit, and a stash row its stash, which stands in for upstream's check of
     ///  the node's object id (<c>ICheckRefs.Contains</c>). A hidden branch gets upstream's <c>InvisibleCommit</c> tooltip
     ///  with its full name.
@@ -438,8 +474,10 @@ public static class RepoObjectsTree
     {
         HashSet<string> refs = new(StringComparer.Ordinal);
         HashSet<string> stashes = new(StringComparer.Ordinal);
+        HashSet<string> commits = new(StringComparer.Ordinal);
         foreach (CommitRow row in loaded)
         {
+            commits.Add(row.Hash);
             foreach (RefLabel label in row.Labels ?? [])
             {
                 if (CompleteNameOf(label) is { } name)
@@ -468,6 +506,9 @@ public static class RepoObjectsTree
                     break;
                 case { Kind: RepoObjectKind.Stash, Item: StashInfo stash }:
                     node.SetHidden(!stashes.Contains(stash.Name), hiddenToolTip: null);
+                    break;
+                case { Kind: RepoObjectKind.Bisect, Item: BisectRef bisect }:
+                    node.SetHidden(!commits.Contains(bisect.Sha), hiddenToolTip: null);
                     break;
             }
         }

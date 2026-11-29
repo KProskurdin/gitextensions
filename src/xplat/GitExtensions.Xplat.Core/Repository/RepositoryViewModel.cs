@@ -30,6 +30,7 @@ public sealed class RepositoryViewModel : ObservableObject
     private IReadOnlyList<SubmoduleInfo> _submodules = [];
     private IReadOnlyDictionary<string, string> _aheadBehind = new Dictionary<string, string>();
     private IReadOnlyDictionary<string, string> _relatedBranches = new Dictionary<string, string>();
+    private IReadOnlyList<BisectRef> _bisectRefs = [];
     private IReadOnlyList<WorktreeInfo> _worktrees = [];
     private IReadOnlyDictionary<string, string> _remoteUrls = new Dictionary<string, string>();
     private IReadOnlyDictionary<string, System.Drawing.Color> _remoteColors = new Dictionary<string, System.Drawing.Color>();
@@ -152,6 +153,15 @@ public sealed class RepositoryViewModel : ObservableObject
         private set => SetProperty(ref _relatedBranches, value);
     }
 
+    /// <summary>
+    ///  The refs of a bisect in progress, for the left panel's Bisect tree (see <see cref="RepositorySnapshot.BisectRefs"/>).
+    /// </summary>
+    public IReadOnlyList<BisectRef> BisectRefs
+    {
+        get => _bisectRefs;
+        private set => SetProperty(ref _bisectRefs, value);
+    }
+
     public IReadOnlyList<WorktreeInfo> Worktrees
     {
         get => _worktrees;
@@ -260,6 +270,7 @@ public sealed class RepositoryViewModel : ObservableObject
         Submodules = [];
         AheadBehind = new Dictionary<string, string>();
         RelatedBranches = new Dictionary<string, string>();
+        BisectRefs = [];
         Worktrees = [];
         RemoteUrls = new Dictionary<string, string>();
         RemoteColors = new Dictionary<string, System.Drawing.Color>();
@@ -325,6 +336,7 @@ public sealed class RepositoryViewModel : ObservableObject
             Submodules = snapshot.Submodules ?? [];
             AheadBehind = snapshot.AheadBehind ?? new Dictionary<string, string>();
             RelatedBranches = snapshot.RelatedBranches ?? new Dictionary<string, string>();
+            BisectRefs = snapshot.BisectRefs ?? [];
             Worktrees = snapshot.Worktrees ?? [];
             RemoteUrls = snapshot.RemoteUrls ?? new Dictionary<string, string>();
             RemoteColors = snapshot.RemoteColors ?? new Dictionary<string, System.Drawing.Color>();

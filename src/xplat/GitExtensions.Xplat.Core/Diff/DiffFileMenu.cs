@@ -111,7 +111,13 @@ public sealed record DiffFileMenuState(
     bool InteractiveAddReset,
     bool IndexFlags,
     bool SkipWorktreeChecked,
-    bool AssumeUnchangedChecked);
+    bool AssumeUnchangedChecked)
+{
+    /// <summary>
+    ///  Upstream's "Copy AI prompt with selected diffs to clipboard" is enabled (b862ae895): files are selected.
+    /// </summary>
+    public bool CopyAiPrompt { get; init; }
+}
 
 /// <summary>
 ///  Upstream's file list item menu (<c>FileStatusList.ContextMenu.cs</c>) for the browse window's Diff tab: the state of
@@ -209,7 +215,10 @@ public static class DiffFileMenu
             InteractiveAddReset: interactiveAddReset,
             IndexFlags: indexFlags,
             SkipWorktreeChecked: items.Any(item => item.Item.IsSkipWorktree),
-            AssumeUnchangedChecked: items.Any(item => item.Item.IsAssumeUnchanged));
+            AssumeUnchangedChecked: items.Any(item => item.Item.IsAssumeUnchanged))
+        {
+            CopyAiPrompt = info.SelectedGitItemCount > 0,
+        };
     }
 
     /// <summary>

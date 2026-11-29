@@ -64,6 +64,34 @@ internal sealed class GitOperationsTests
     }
 
     [AvaloniaTest]
+    public void RemoveWorktree_should_remove_a_linked_worktree_through_git()
+    {
+        string worktree = _repo.Path.TrimEnd('/', '\\') + "-wt";
+        _folders.Add(worktree);
+        _repo.Run("worktree", "add", "-q", "--detach", worktree);
+
+        string? error = GitUI.ThreadHelper.JoinableTaskFactory.Run(() => _operations.RemoveWorktreeAsync(_repo.Path, worktree));
+
+        error.Should().BeNull();
+        Directory.Exists(worktree).Should().BeFalse();
+        _repo.Run("worktree", "list", "--porcelain").Should().NotContain("-wt", "git forgot it without a prune");
+    }
+
+    [AvaloniaTest]
+    public void RemoveWorktree_should_refuse_the_main_worktree_and_leave_it_untouched()
+    {
+        string worktree = _repo.Path.TrimEnd('/', '\\') + "-wt";
+        _folders.Add(worktree);
+        _repo.Run("worktree", "add", "-q", "--detach", worktree);
+
+        string? error = GitUI.ThreadHelper.JoinableTaskFactory.Run(() => _operations.RemoveWorktreeAsync(worktree, _repo.Path));
+
+        error.Should().Be(string.Format(ManageWorktreeDialog.DeleteMainWorktreeRefused, _repo.Path));
+        Directory.Exists(Path.Combine(_repo.Path, ".git")).Should().BeTrue();
+        _repo.Run("rev-list", "--count", "HEAD").Trim().Should().Be("2");
+    }
+
+    [AvaloniaTest]
     public void ResetAllChanges_should_drop_unstaged_or_all_changes_and_delete_new_files_when_asked()
     {
         File.WriteAllText(Path.Combine(_repo.Path, "a.txt"), "staged");

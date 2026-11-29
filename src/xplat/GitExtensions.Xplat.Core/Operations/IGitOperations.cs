@@ -174,6 +174,13 @@ public interface IGitOperations
     Task PruneWorktreesAsync(string repositoryPath);
 
     /// <summary>
+    ///  Upstream's <c>Commands.TryRemoveWorktree</c> (645715232): <c>git worktree remove --force</c>, or deleting the folder
+    ///  and pruning where git refuses. A folder that holds a repository (<see cref="ManageWorktreeDialog.IsMainWorktreeFolder"/>)
+    ///  is refused untouched, as the fallback would delete the repository. Null when removed, otherwise the error.
+    /// </summary>
+    Task<string?> RemoveWorktreeAsync(string repositoryPath, string worktreePath);
+
+    /// <summary>
     ///  Initializes and updates every submodule (recursively), or only <paramref name="path"/> when given.
     /// </summary>
     Task UpdateSubmodulesAsync(string repositoryPath, string? path, IProgress<GitOutputLine>? output = null,

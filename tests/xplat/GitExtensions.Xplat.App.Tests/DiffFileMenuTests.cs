@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
@@ -206,6 +207,31 @@ internal sealed class DiffFileMenuTests
                 return null;
             }
         }
+    }
+
+    [AvaloniaTest]
+    public async Task Copy_AI_prompt_puts_the_commits_diff_between_the_prompts_on_the_clipboard_and_tells_its_length()
+    {
+        MainWindow window = OpenWindow();
+        ListBox files = SelectCommitFile(window, "second", "a.txt");
+        OpenMenu(files);
+        Item(files, "tsmiCopyAiPromptToClipboard").IsEnabled.Should().BeTrue();
+
+        Click(Item(files, "tsmiCopyAiPromptToClipboard"));
+
+        WaitUntil(() => window.OwnedWindows.OfType<MessageBoxWindow>().Any());
+        MessageBoxWindow message = window.OwnedWindows.OfType<MessageBoxWindow>().Single();
+        Dispatcher.UIThread.RunJobs();
+        Task<string?> read = TopLevel.GetTopLevel(window)!.Clipboard!.TryGetTextAsync();
+        WaitUntil(() => read.IsCompleted);
+        string prompt = (await read).Should().NotBeNull().And.Subject!;
+        prompt.Should().StartWith(GitCommands.Settings.DetailedSettings.AiDiffPromptPrefix.DefaultValue)
+            .And.Contain("-one").And.Contain("+two")
+            .And.EndWith(GitCommands.Settings.DetailedSettings.AiDiffPromptSuffix.DefaultValue);
+        Find<SelectableTextBlock>(message, "MessageText").Text.Should()
+            .Be($"AI prompt with {prompt.Length} chars copied to clipboard.");
+        message.Close();
+        window.Close();
     }
 
     [AvaloniaTest]

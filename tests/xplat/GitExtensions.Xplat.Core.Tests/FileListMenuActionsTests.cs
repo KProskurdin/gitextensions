@@ -54,6 +54,41 @@ internal sealed class FileListMenuActionsTests
     }
 
     [Test]
+    public async Task AiDiffPrompt_should_put_an_untracked_files_lines_as_a_new_files_diff_between_the_prompts()
+    {
+        File.WriteAllText(Path.Combine(_workingDir, "new.txt"), "one\ntwo\n");
+        DiffMenuSelection selection = new(ObjectId.IndexId, ObjectId.WorkTreeId, [],
+            [new DiffMenuFile("?", "new.txt", null, IsTracked: false)]);
+
+        string? prompt = await AiDiffPrompt.BuildAsync(selection, Repository.GitModules.Open(_workingDir), "PREFIX", "SUFFIX");
+
+        prompt.Should().Be($"PREFIX{Environment.NewLine}--- /dev/null{Environment.NewLine}+++ b/new.txt{Environment.NewLine}"
+                           + $"@@ -0,0 +1,2 @@{Environment.NewLine}+one{Environment.NewLine}+two{Environment.NewLine}SUFFIX");
+    }
+
+    [Test]
+    public async Task AiDiffPrompt_should_be_null_when_the_selected_files_have_no_changes()
+    {
+        DiffMenuSelection selection = new(ObjectId.IndexId, ObjectId.WorkTreeId, [],
+            [new DiffMenuFile("?", "gone.txt", null, IsTracked: false)]);
+
+        (await AiDiffPrompt.BuildAsync(selection, Repository.GitModules.Open(_workingDir), "PREFIX", "SUFFIX")).Should().BeNull();
+    }
+
+    [Test]
+    public void CopyAiPrompt_should_be_enabled_only_with_files_selected()
+    {
+        _selection = WorkTreeSelection("a.txt");
+        FileListMenuViewModel viewModel = NewViewModel();
+
+        viewModel.Refresh();
+        viewModel.IsCopyAiPromptEnabled.Should().BeTrue();
+        _selection = null;
+        viewModel.Refresh();
+        viewModel.IsCopyAiPromptEnabled.Should().BeFalse();
+    }
+
+    [Test]
     public async Task Delete_answered_no_should_leave_the_files()
     {
         File.WriteAllText(Path.Combine(_workingDir, "a.txt"), "a");
@@ -354,6 +389,20 @@ internal sealed class FileListMenuActionsTests
 
         public Task RunInteractivePatchAsync(string repositoryPath, string path, bool reset) => Task.CompletedTask;
 
-        public Task SetClipboardAsync(string text) => Task.CompletedTask;
+        public Task SetClipboardAsync(string text)
+        {
+            Clipboard = text;
+            return Task.CompletedTask;
+        }
+
+        public string? Clipboard { get; private set; }
+
+        public List<string> Messages { get; } = [];
+
+        public Task ShowMessageAsync(string text, string caption)
+        {
+            Messages.Add($"{caption}: {text}");
+            return Task.CompletedTask;
+        }
     }
 }

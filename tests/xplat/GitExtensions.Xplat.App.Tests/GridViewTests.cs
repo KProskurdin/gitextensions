@@ -87,7 +87,7 @@ internal sealed class GridViewTests
     }
 
     [AvaloniaTest]
-    public void Show_session_checkpoints_lists_the_commits_only_agent_refs_reach()
+    public void Show_agentic_sessions_lists_the_commits_only_agent_refs_reach()
     {
         string checkpoint = _repo.Run("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "checkpoint").Trim();
         _repo.Run("update-ref", "refs/sessions/s1", checkpoint);
@@ -96,11 +96,11 @@ internal sealed class GridViewTests
         WaitUntil(() => Rows(commits).Any(item => item.Row.Subject == "second"));
         Rows(commits).Should().NotContain(item => item.Row.Subject == "checkpoint");
 
-        Click(window, "ShowSessionCheckpointsMenuItem");
+        Click(window, "ShowSessionRefsMenuItem");
 
         WaitUntil(() => Rows(commits).Any(item => item.Row.Subject == "checkpoint"));
         TestAppBuilder.Preferences.ShowSessionRefs.Should().BeTrue();
-        Find<MenuItem>(window, "ShowSessionCheckpointsMenuItem").IsChecked.Should().BeTrue();
+        Find<MenuItem>(window, "ShowSessionRefsMenuItem").IsChecked.Should().BeTrue();
     }
 
     [AvaloniaTest]
@@ -141,6 +141,36 @@ internal sealed class GridViewTests
         Head().GridLabels.Single(label => label.Nestled is not null).Nestled!.Remote.Should().Be("origin");
         commits.GetValue(RefLabelView.RemoteColorsProperty)!["origin"].ToArgb().Should()
             .Be(System.Drawing.Color.FromArgb(0xFF, 0x80, 0x00).ToArgb());
+    }
+
+    [AvaloniaTest]
+    public void A_remote_whose_color_is_its_own_is_a_cloud_in_its_branchs_labels_but_named_under_the_pointer()
+    {
+        string head = _repo.Run("rev-parse", "--abbrev-ref", "HEAD").Trim();
+        _repo.Run("remote", "add", "origin", Path.GetTempPath());
+        _repo.Run("update-ref", $"refs/remotes/origin/{head}", "HEAD");
+        _repo.Run("config", $"branch.{head}.remote", "origin");
+        _repo.Run("config", $"branch.{head}.merge", $"refs/heads/{head}");
+        MainWindow window = OpenWindow();
+        ListBox commits = Find<ListBox>(window, "CommitList");
+        WaitUntil(() => commits.GetValue(RefLabelView.RemoteNamesProperty) is ["origin"]
+                        && commits.GetVisualDescendants().OfType<RefLabelView>()
+                            .Any(view => view.Label?.Nestled is not null && view.Bounds.Width > 0));
+        RefLabelView label = commits.GetVisualDescendants().OfType<RefLabelView>().First(view => view.Label?.Nestled is not null);
+        double withCloud = label.Bounds.Width;
+
+        // Upstream a9c0918f4: a second remote with the same (default) color makes the name needed again.
+        RefLabelView.SetRemoteNames(commits, ["origin", "other"]);
+        Dispatcher.UIThread.RunJobs();
+        double withName = label.Bounds.Width;
+        withCloud.Should().BeLessThan(withName, "the cloud takes less room than \"origin\"");
+
+        RefLabelView.SetRemoteNames(commits, ["origin"]);
+        Dispatcher.UIThread.RunJobs();
+        label.Bounds.Width.Should().Be(withCloud);
+        window.MouseMove(label.TranslatePoint(new Point(label.Bounds.Width - 8, label.Bounds.Height / 2), window)!.Value);
+        Dispatcher.UIThread.RunJobs();
+        label.Bounds.Width.Should().Be(withName, "a hovered label names its remote, as upstream's");
     }
 
     [AvaloniaTest]

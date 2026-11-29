@@ -17,6 +17,7 @@ public static class ManageWorktreeDialog
     public const string DeleteCaption = "Delete worktree";
     public const string CannotBeUndone = "This action cannot be undone.";
     public const string DeleteFailed = "Failed to delete worktree: {0}";
+    public const string DeleteMainWorktreeRefused = "{0} is the main worktree of the repository.\n\nDeleting it would delete the repository itself, with all of its branches and stashes, so git refuses to remove it as well.";
     public const string DirectoryNotFound = "Worktree directory does not exist: {0}";
     public const string CreateWorktree = "Create worktree...";
     public const string PruneWorktrees = "Prune worktrees";
@@ -42,6 +43,13 @@ public static class ManageWorktreeDialog
     /// </summary>
     public static bool CanDelete(IReadOnlyList<WorktreeInfo> worktrees, int index, string workingDirectory)
         => CanOpen(worktrees, index, workingDirectory) && index != 0;
+
+    /// <summary>
+    ///  Upstream's guard in <c>WorktreeDelete</c> (065da3680): only the main worktree keeps the repository in a ".git"
+    ///  folder, a linked one has a ".git" file. It compares no paths, so it holds where the open worktree is not
+    ///  recognised, e.g. a repository opened through a link.
+    /// </summary>
+    public static bool IsMainWorktreeFolder(string worktreePath) => Directory.Exists(Path.Combine(worktreePath, ".git"));
 
     /// <summary>
     ///  Upstream's <c>IsCurrentlyOpenedWorktree</c>; the trailing separator trimmed is the OS's, where upstream trims '\'.

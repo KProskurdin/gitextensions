@@ -29,6 +29,74 @@ internal sealed class DetailedSettingsTests
     public void TearDown() => _repo.Dispose();
 
     [AvaloniaTest]
+    public void The_page_shows_the_level_last_chosen_on_it_when_the_settings_open_again()
+    {
+        MainWindow window = OpenWindow();
+        SettingsWindow settings = OpenSettings(window);
+        TabItem detailed = Find<TabItem>(settings, "DetailedTab");
+        Find<TabControl>(settings, "Tabs").SelectedItem = detailed;
+        Dispatcher.UIThread.RunJobs();
+        settings.SourceHeaderOf(detailed).Level = SettingLevel.Local;
+        Dispatcher.UIThread.RunJobs();
+        settings.Close();
+        WaitUntil(() => !window.OwnedWindows.OfType<SettingsWindow>().Any());
+
+        settings = OpenSettings(window);
+        detailed = Find<TabItem>(settings, "DetailedTab");
+        Find<TabControl>(settings, "Tabs").SelectedItem = detailed;
+        Dispatcher.UIThread.RunJobs();
+
+        settings.SourceHeaderOf(detailed).Level.Should().Be(SettingLevel.Local, "upstream 1cdac5aba");
+        Find<CheckBox>(settings, "chkRemotesFromServer").IsEffectivelyEnabled.Should().BeTrue("the local level is edited");
+        settings.SourceHeaderOf(Find<TabItem>(settings, "BuildServerTab")).Level.Should().Be(SettingLevel.Effective,
+            "each page keeps its own");
+        window.Close();
+    }
+
+    [AvaloniaTest]
+    public void Show_untracked_files_follows_gits_setting_again_after_the_settings_close()
+    {
+        MainWindow window = OpenWindow();
+        MenuItem showUntracked = Find<MenuItem>(window, "DiffFilesShowUntrackedMenuItem");
+        WaitUntil(() => showUntracked.IsChecked);
+        SettingsWindow settings = OpenSettings(window);
+        _repo.Run("config", "status.showuntrackedfiles", "no");
+
+        settings.Close();
+
+        WaitUntil(() => !showUntracked.IsChecked);
+        window.Close();
+    }
+
+    [AvaloniaTest]
+    public void The_AI_prompt_shows_the_default_in_effect_and_is_stored_at_the_chosen_level()
+    {
+        MainWindow window = OpenWindow();
+        SettingsWindow settings = OpenSettings(window);
+        TabItem detailed = Find<TabItem>(settings, "DetailedTab");
+        Find<TabControl>(settings, "Tabs").SelectedItem = detailed;
+        Dispatcher.UIThread.RunJobs();
+        TextBox prefix = Find<TextBox>(settings, "txtAiDiffPromptPrefix");
+        TextBox suffix = Find<TextBox>(settings, "txtAiDiffPromptSuffix");
+        prefix.Text.Should().Be(DetailedSettings.AiDiffPromptPrefix.DefaultValue, "the effective settings show the default");
+
+        settings.SourceHeaderOf(detailed).Level = SettingLevel.Local;
+        Dispatcher.UIThread.RunJobs();
+        prefix.Text.Should().BeNullOrEmpty("nothing is stored at the local level");
+        Click(settings, "btnAiDiffPromptDefault");
+        suffix.Text.Should().Be(DetailedSettings.AiDiffPromptSuffix.DefaultValue);
+        prefix.Text = "  Review this:  ";
+        suffix.Text = "<empty string>";
+        Click(settings, "SaveButton");
+        WaitUntil(() => !window.OwnedWindows.OfType<SettingsWindow>().Any());
+
+        DistributedSettings stored = AppServices.RevisionLinks.Open(_repo.Path, SettingLevel.Local);
+        DetailedSettings.AiDiffPromptPrefix[stored].Should().Be("Review this:", "upstream trims the text");
+        DetailedSettings.AiDiffPromptSuffix[stored].Should().BeEmpty("upstream's marker for an empty value");
+        window.Close();
+    }
+
+    [AvaloniaTest]
     public void The_push_and_merge_window_settings_are_stored_at_the_chosen_level()
     {
         MainWindow window = OpenWindow();

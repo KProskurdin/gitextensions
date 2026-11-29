@@ -91,13 +91,10 @@ public partial class MainWindow
             await question.ShowDialog(owner);
             if (question.ChosenButton == TaskDialogButton.Yes)
             {
-                bool anyDeleted = false;
+                // Upstream 645715232: through git, which also forgets the worktree, so no prune follows.
                 foreach ((string branch, WorktreeInfo worktree) in held.LinkedWorktreeBranches)
                 {
-                    (bool deleted, string? error) = await Task.Run(() =>
-                        (worktree.Path.TryDeleteDirectory(out string? message), message));
-                    anyDeleted |= deleted;
-                    if (!deleted)
+                    if (await flow.RemoveAsync(path, worktree.Path) is { } error)
                     {
                         await new MessageBoxWindow(
                             string.Format(UpstreamTranslation.ByText(ManageWorktreeDialog.DeleteFailed), worktree.Path)
@@ -106,11 +103,6 @@ public partial class MainWindow
                             .ShowDialog(owner);
                         excluded.Add(branch);
                     }
-                }
-
-                if (anyDeleted)
-                {
-                    await flow.PruneAsync(path);
                 }
             }
             else

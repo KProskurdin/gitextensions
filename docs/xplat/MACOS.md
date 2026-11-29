@@ -6,8 +6,9 @@ section numbers are kept, as other documents refer to them.
 
 ## 1. What is known
 
-The Mac (MacBook Air, Apple Silicon, Homebrew .NET SDK 10.0.x, Apple git) runs every suite: latest 2026-11-20, core 1468,
-app 876 and shadow projects 3823 pass, 0 fail (201 ignored with reasons), and `verify-upstream.sh` passes. The packaged
+The Mac (MacBook Air, Apple Silicon, Homebrew .NET SDK 10.0.x, Apple git) runs every suite: on the tree merged with
+`bd69886b7`, 2026-11-29, core 1550, app 897 and shadow projects 3931 pass, 0 fail (226 ignored with reasons);
+`verify-upstream.sh` last passed here on 2026-11-20, before the merge. The packaged
 bundle starts through `open`. **CI is off** on purpose until the user sets it up by hand (`PLAN.md` section 9, question 16), so Linux is checked
 only in WSL.
 

@@ -9,6 +9,7 @@ namespace GitExtensions.Xplat.App;
 public partial class SettingsWindow
 {
     private readonly Dictionary<TabItem, SettingsSourceHeader> _headers = [];
+    private readonly HashSet<TabItem> _levelRecalled = [];
 
     /// <summary>
     ///  The "Settings source" header of a page.
@@ -47,6 +48,11 @@ public partial class SettingsWindow
             ShowReadOnly();
             header.LevelChanged += (_, _) =>
             {
+                if (page.Name is { } name)
+                {
+                    AppServices.SettingsLevels.Remember(name, header.Level);
+                }
+
                 ShowReadOnly();
                 if (page == RevisionLinksTab)
                 {
@@ -92,5 +98,25 @@ public partial class SettingsWindow
         ViewModel.BuildServerPage.SetLevel(_headers[BuildServerTab].Level);
         ViewModel.PluginsPage.SetLevel(_headers[PluginsTab].Level);
         ViewModel.DetailedPage.Show(_headers[DetailedTab].Level);
+
+        // Upstream 1cdac5aba: a page shows the level last chosen on it. It is chosen as a click would, when the page is
+        // first shown, so a page never shown loads nothing for it.
+        Tabs.SelectionChanged += (_, e) =>
+        {
+            if (e.Source == Tabs)
+            {
+                RecallLevel(Tabs.SelectedItem as TabItem);
+            }
+        };
+        RecallLevel(Tabs.SelectedItem as TabItem);
+    }
+
+    private void RecallLevel(TabItem? page)
+    {
+        if (page is { Name: { } name } && _headers.TryGetValue(page, out SettingsSourceHeader? header) && _levelRecalled.Add(page)
+            && AppServices.SettingsLevels.Recall(name, header.Levels) is { } level && level != header.Level)
+        {
+            header.Level = level;
+        }
     }
 }

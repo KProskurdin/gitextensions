@@ -19,11 +19,11 @@ Make Git Extensions run on Windows, Linux and macOS, while the fork keeps mergin
 
 | Area | State | Evidence |
 |---|---|---|
-| Shared core (`GitCommands`, `GitExtUtils`, `ResourceManager`, `GitExtensions.Extensibility`, `GitUIPluginInterfaces`) as `net10.0` | Done | `src/xplat/*` shadow projects. Every non-UI upstream test project has a shadow in `GitExtensions.xplat.slnx` (section 8). On the tree merged with upstream `bd69886b7`, 2026-11-24: Windows `GitCommands.Tests` 3565 of 3567 (1 skipped, 1 known Windows failure in `AsyncLoaderTests`), the other 11 projects pass; Linux (WSL) `GitCommands.Tests` 3424 pass, 174 ignored with reasons. macOS 2026-11-20 (before the merge): 3823 pass, 201 ignored with reasons |
-| Avalonia app | M1 to M6 done; UI parity with the WinForms app done | `src/xplat/GitExtensions.Xplat.App`. `PORTING-MAP.md`: every row `ported`, `windows-only` or skipped with a reason, all based on `bd69886b7`. Windows 2026-11-24 (merged tree): core 1530, app 891, all passing. Linux (WSL) 2026-11-22: core 1533, app 882. macOS 2026-11-20: core 1468, app 876, all passing |
+| Shared core (`GitCommands`, `GitExtUtils`, `ResourceManager`, `GitExtensions.Extensibility`, `GitUIPluginInterfaces`) as `net10.0` | Done | `src/xplat/*` shadow projects. Every non-UI upstream test project has a shadow in `GitExtensions.xplat.slnx` (section 8). On the tree merged with upstream `bd69886b7`, 2026-11-24: Windows `GitCommands.Tests` 3565 of 3567 (1 skipped, 1 known Windows failure in `AsyncLoaderTests`), the other 11 projects pass; Linux (WSL) `GitCommands.Tests` 3424 pass, 174 ignored with reasons. macOS 2026-11-29 (merged tree): 12 of 12 projects, 3931 pass, 226 ignored with reasons, `GitCommands.Tests` 3424 pass and 174 ignored |
+| Avalonia app | M1 to M6 done; UI parity with the WinForms app done | `src/xplat/GitExtensions.Xplat.App`. `PORTING-MAP.md`: every row `ported`, `windows-only` or skipped with a reason, all based on `bd69886b7` (decided in full on 2026-11-29, after `port-drift.sh` was found to have checked only each row's first file; `SYNC-LOG.md`). macOS 2026-11-29: the merged tree before that day's ports, core 1536 and app 890; after them, core 1550 and app 897, all passing. Windows 2026-11-24 (merged tree): core 1530, app 891. Linux (WSL) 2026-11-22: core 1533, app 882 |
 | Upstream files | Clean but for the files in section 5 | The 13 upstream workflows are back to upstream's content; `.gitignore` (one line) and `CLAUDE.md` (fork file) are the changes at upstream paths |
 | Seams | 9 | Section 5 |
-| Fork workflow | Set up but for CI | `master` mirrors `upstream/master` (moved by the user); `bd69886b7` merged into `feature/cross-os-ui` on 2026-11-24 (`c387592b0`), the fork base in `SYNC-LOG.md`; `port-drift.sh` and `xplat-drift.sh` report nothing open |
+| Fork workflow | Set up but for CI | `master` mirrors `upstream/master` (moved by the user); `bd69886b7` merged into `feature/cross-os-ui` on 2026-11-24 (`c387592b0`), the fork base in `SYNC-LOG.md`; on the fork base `port-drift.sh` (checking every file of a row since 2026-11-29) reports nothing open; upstream is 8 ahead (`2d895ad4e`, 2026-11-29), 5 of them on mapped files, for the next merge |
 | CI | **Off on purpose** since 2026-11-08 | `.github/workflows/xplat.yml` is commented out until the user sets CI up by hand (question 16, decided 2026-11-24). Windows and macOS are checked by local runs, Linux by WSL on the Windows machine (question 12; last run 2026-11-22) |
 
 The shared core is portable. The UI is where upstream changes most often, which is why the plan keeps the WinForms UI
@@ -97,7 +97,7 @@ tests/xplat/
   make-bench-repo.sh       builds the 5500-commit repository of the revision graph benchmark
   reference-pictures.ps1   takes docs/xplat/reference/windows from upstream's WinForms app (Windows)
   verify-upstream.sh       runs the same against upstream/master in a temporary worktree
-  port-drift.sh            lists upstream commits that touched ported files since the recorded commit
+  port-drift.sh            lists upstream commits that touched ported files since the recorded commit (every file a row names)
   xplat-drift.sh           flags mirrored upstream test classes (from each XplatLinux* file's "// Mirrors:" line and
                            the XplatPlatformSkips.cs entries) that changed or disappeared, in every shadow test project
 docs/xplat/
@@ -181,6 +181,8 @@ For every upstream form or control that gets ported, the port is recorded in
 (`ported`, `partial`, `skipped: <reason>`, `windows-only`). This table is what makes upstream merges manageable.
 
 `tests/xplat/port-drift.sh` reads the table and lists upstream commits that touched a mapped file since its recorded commit.
+It checks every file a row's "Upstream file" cell names and fails on a name it cannot find; `--files` prints what each
+row resolves to. Until 2026-11-29 it checked only the first one, which left 22 upstream commits undecided until then.
 Each listed commit must end as a row update: ported, skipped with a reason, or the row is marked `stale`. It runs with the
 nightly verify job, so drift is visible without anyone remembering to look.
 
@@ -412,8 +414,10 @@ sync that was done during the milestone.
 2. **Linux at the screen:** the suites pass in WSL (2026-11-22), and the packaged app starts under WSLg and shows the
    browse and settings windows (2026-11-24, by the screenshot aid, see 12.3). Not done by a person: clicking through the
    app, "New instance", and Git config's own editor started from the AppImage.
-3. **On a Mac, at the screen:** `MACOS.md`, section 10. Before that, on the tree merged with `bd69886b7`: the core, app
-   and shadow suites (last Mac run 2026-11-20, before the merge).
+3. **On a Mac, at the screen:** `MACOS.md`, section 10. The core and app suites ran on the merged tree on 2026-11-29 (core
+   1536, app 890, all passing) and again after that day's ports (core 1550, app 897), and the shadow suites
+   (`run-tests.sh`: 12 projects, 3931 pass, 226 ignored with reasons), all passing. At the screen, also the ports of 2026-11-29 (`SYNC-LOG.md`): the Bisect
+   tree, the remote cloud in the grid's labels, "Copy AI prompt", and deleting the main worktree being refused.
 4. **Reference pictures** (question 14). Taken 2026-11-24 on Windows by `tests/xplat/reference-pictures.ps1` from
    upstream's WinForms app built from this tree (Release, run portable on a demo repository, so no user setting is
    touched): 49 pictures in each theme (`<form>[-<page>].png`, `-dark` for the dark theme) in

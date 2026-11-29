@@ -302,7 +302,9 @@ public sealed partial class RepoObjectMenuViewModel : ObservableObject
         bool worktree = kind == RepoObjectKind.Worktree;
         bool otherWorktree = worktree && node is { IsBold: false, Item: WorktreeInfo { IsDeleted: false } };
         OpenWorktree.Show(worktree, enabled: otherWorktree);
-        DeleteWorktree.Show(worktree, enabled: otherWorktree);
+
+        // Upstream 065da3680: never the main worktree, which holds the repository, also when another one is open.
+        DeleteWorktree.Show(worktree, enabled: otherWorktree && node?.Item is WorktreeInfo { IsMain: false });
         CopyWorktreePath.Show(worktree);
         ShowWorktreeInFolder.Show(worktree,
             enabled: node?.Item is WorktreeInfo { Path: var worktreePath } && _directoryExists(worktreePath));
@@ -312,9 +314,11 @@ public sealed partial class RepoObjectMenuViewModel : ObservableObject
         RepoObjectNode[] parents = [.. targets.Where(target => target.Children.Count > 0)];
         Collapse.Show(parents.Length > 0, enabled: parents.Any(target => target.IsExpanded));
         Expand.Show(parents.Length > 0, enabled: parents.Any(target => !target.IsExpanded));
-        bool root = open && !multiple && node!.IsRoot;
+
+        // Upstream 750cf7349: the Bisect tree is always the first one, so it does not move and no tree moves above it.
+        bool root = open && !multiple && node!.IsRoot && node.Kind != RepoObjectKind.BisectRoot;
         int index = root ? input.Roots.ToList().IndexOf(node!) : -1;
-        MoveUp.Show(root, enabled: index > 0);
+        MoveUp.Show(root, enabled: index > 0 && input.Roots[index - 1].Kind != RepoObjectKind.BisectRoot);
         MoveDown.Show(root, enabled: index >= 0 && index < input.Roots.Count - 1);
 
         // Upstream's EnableSortContextMenu: the order only matters when the refs are not in git's order.

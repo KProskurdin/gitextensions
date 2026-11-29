@@ -12,7 +12,7 @@ namespace GitExtensions.Xplat.Core.Repository;
 public sealed record RecentRepositoryMenuSettings(
     int MaxTopRepositories = 0,
     bool HideTopRepositoriesFromRecentList = false,
-    ShorteningRecentRepoPathStrategy Shortening = ShorteningRecentRepoPathStrategy.None,
+    ShorteningRecentRepoPathStrategy Shortening = ShorteningRecentRepoPathStrategy.MostSignDir,
     bool SortTopRepos = false,
     bool SortRecentRepos = false,
     int ComboMinWidth = 0)

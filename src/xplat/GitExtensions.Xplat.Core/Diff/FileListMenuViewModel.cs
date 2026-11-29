@@ -185,6 +185,8 @@ public sealed partial class FileListMenuViewModel : ObservableObject
 
     public bool IsCopyPathsEnabled => _state is { CopyPaths: true };
 
+    public bool IsCopyAiPromptEnabled => _state is { CopyAiPrompt: true };
+
     public bool IsShowInFolderVisible => _state is { ShowInFolder: true };
 
     public bool IsShowInFolderEnabled => _state is { ShowInFolderEnabled: true };

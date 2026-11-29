@@ -290,6 +290,7 @@ public sealed class GitRepositoryService : IRepositoryService
             GetTrackingRemote(module, currentBranch), GetSubmodules(module),
             isApplyingPatch, module.InTheMiddleOfBisect(), aheadBehind, GetWorktrees(module),
             remoteUrls, module.GetEffectiveSetting(SettingKeyString.UserEmail),
-            [.. inactiveRemotes.Select(inactive => inactive.Name)], module.GetRemoteColors(), related);
+            [.. inactiveRemotes.Select(inactive => inactive.Name)], module.GetRemoteColors(), related,
+            BisectRef.Parse(module.GitExecutable.GetOutput(BisectRef.ListArguments)));
     }
 }

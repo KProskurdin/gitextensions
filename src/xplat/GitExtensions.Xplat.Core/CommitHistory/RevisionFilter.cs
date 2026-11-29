@@ -81,6 +81,12 @@ public sealed record RevisionFilter(
     public bool HasFilter => IsNarrowed || ShowsFilteredBranches;
 
     /// <summary>
+    ///  The default of upstream's <c>SessionRefsFilters</c> setting (554c33041): the refs coding agents keep.
+    /// </summary>
+    public const string DefaultSessionRefsFilters =
+        "--exclude=refs/agents/** --exclude=refs/sessions/** --exclude=refs/*/checkpoints/** --exclude=refs/copilot/** --exclude=refs/jj/keep/**";
+
+    /// <summary>
     ///  Upstream's <c>ResetAllFilters</c>: every filter off; the current branch and reflog choices stay, and so do the full
     ///  history, merge simplification, ignore case and the commit limit, which upstream keeps as settings.
     /// </summary>
@@ -93,9 +99,11 @@ public sealed record RevisionFilter(
     ///  <see cref="CommitListViewModel.MaxCommits"/>), as git's <c>--max-count</c> would also limit each page.
     ///  With <paramref name="showStashes"/> (upstream's <c>ShowStashes</c>) the latest stash is listed too: all refs then
     ///  include refs/stash, and a branch choice gets upstream's <c>AddFirstStashRef</c>. Without
-    ///  <paramref name="showSessionRefs"/> (upstream's <c>ShowSessionRefs</c>) all refs leave out the ones coding agents keep.
+    ///  <paramref name="showSessionRefs"/> (upstream's <c>ShowSessionRefs</c>) all refs leave out the ones coding agents keep,
+    ///  as the options in <paramref name="sessionRefsFilters"/> (upstream's <c>SessionRefsFilters</c> setting) name them.
     /// </summary>
-    public string ToRevisionArguments(bool showStashes = false, bool showGitNotes = false, bool showSessionRefs = false)
+    public string ToRevisionArguments(bool showStashes = false, bool showGitNotes = false, bool showSessionRefs = false,
+        string sessionRefsFilters = DefaultSessionRefsFilters)
     {
         List<string> arguments = [];
 
@@ -193,9 +201,9 @@ public sealed record RevisionFilter(
         }
         else
         {
-            // As upstream: every ref except notes (unless ShowGitNotes), the stash (unless ShowStashes) and the refs coding
-            // agents keep (unless ShowSessionRefs; upstream c16194306, with literal prefixes, as GitRefName.RefsAgentsPrefix
-            // is newer than the fork base).
+            // As upstream's AddOptionalRefsFilters: every ref except notes (unless ShowGitNotes), the stash (unless
+            // ShowStashes) and the refs coding agents keep (unless ShowSessionRefs; the SessionRefsFilters setting's options,
+            // upstream 554c33041).
             if (!showGitNotes)
             {
                 arguments.Add("--exclude=refs/notes/");
@@ -206,11 +214,9 @@ public sealed record RevisionFilter(
                 arguments.Add("--exclude=refs/stash");
             }
 
-            if (!showSessionRefs)
+            if (!showSessionRefs && sessionRefsFilters.Trim() is { Length: > 0 } filters)
             {
-                arguments.Add("--exclude=refs/agents/**");
-                arguments.Add("--exclude=refs/sessions/**");
-                arguments.Add("--exclude=refs/copilot/checkpoints/**");
+                arguments.Add(filters);
             }
 
             arguments.Add("--all");

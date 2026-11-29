@@ -119,12 +119,19 @@ public partial class MainWindow
 
     private async Task LoadGpgAsync(string hash)
     {
+        // Upstream 35ae6a77f: while verifying, the previous commit's result must not pass for this one's.
+        ShowGpg(CommitInfoReader.VerificationPending(UpstreamTranslation.ByText));
         if (RepositoryPath is not { } path || await CommitInfoReader.LoadGpgAsync(path, hash, UpstreamTranslation.ByText) is not { } display
                                            || hash != _gpgHash)
         {
             return;
         }
 
+        ShowGpg(display);
+    }
+
+    private void ShowGpg(GpgDisplay display)
+    {
         CommitSignImage.Source = UpstreamImages.Named(display.CommitImage);
         CommitGpgText.Text = display.CommitText;
         TagSignImage.Source = UpstreamImages.Named(display.TagImage);

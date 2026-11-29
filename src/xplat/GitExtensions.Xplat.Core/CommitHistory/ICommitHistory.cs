@@ -131,6 +131,11 @@ public enum RefKind
     ///  The commit marked bad during a bisect (refs/bisect/bad).
     /// </summary>
     BisectBad,
+
+    /// <summary>
+    ///  Another bisect ref, e.g. a skipped commit (refs/bisect/skip-*; upstream's <c>GitRefType.Bisect</c>).
+    /// </summary>
+    Bisect,
 }
 
 /// <summary>
@@ -139,13 +144,10 @@ public enum RefKind
 /// </summary>
 public sealed record RefLabel(string Name, RefKind Kind)
 {
-    public const string BisectGoodName = "good";
-    public const string BisectBadName = "bad";
-
     /// <summary>
-    ///  True for a bisect mark, which is not a name git can check out or delete.
+    ///  True for a bisect ref, which is not a name git can check out or delete.
     /// </summary>
-    public bool IsBisect => Kind is RefKind.BisectGood or RefKind.BisectBad;
+    public bool IsBisect => Kind is RefKind.BisectGood or RefKind.BisectBad or RefKind.Bisect;
 
     /// <summary>
     ///  The checked-out branch (upstream's <c>IGitRef.IsSelected</c>), which the grid draws bold with a filled arrow.
@@ -189,7 +191,8 @@ public sealed record RefLabel(string Name, RefKind Kind)
     public bool IsMergeSource { get; init; }
 
     /// <summary>
-    ///  Classifies a full reference name such as "refs/heads/main"; the label shows its short name.
+    ///  Classifies a full reference name such as "refs/heads/main"; the label shows its short name, for a bisect ref
+    ///  upstream's <c>GitRef.Name</c>, the name after "refs/", which its label shows (c584b9740).
     /// </summary>
     public static RefLabel? FromRefName(string refName) => refName switch
     {
@@ -199,10 +202,12 @@ public sealed record RefLabel(string Name, RefKind Kind)
             RefKind.RemoteBranch),
         _ when refName.StartsWith("refs/tags/", StringComparison.Ordinal) => new(refName["refs/tags/".Length..],
             RefKind.Tag),
-        _ when refName.StartsWith(GitRefName.RefsBisectGoodPrefix, StringComparison.Ordinal) => new(BisectGoodName,
+        _ when refName.StartsWith(GitRefName.RefsBisectGoodPrefix, StringComparison.Ordinal) => new(refName["refs/".Length..],
             RefKind.BisectGood),
-        _ when refName.StartsWith(GitRefName.RefsBisectBadPrefix, StringComparison.Ordinal) => new(BisectBadName,
+        _ when refName.StartsWith(GitRefName.RefsBisectBadPrefix, StringComparison.Ordinal) => new(refName["refs/".Length..],
             RefKind.BisectBad),
+        _ when refName.StartsWith(GitRefName.RefsBisectPrefix, StringComparison.Ordinal) => new(refName["refs/".Length..],
+            RefKind.Bisect),
         _ => null,
     };
 }

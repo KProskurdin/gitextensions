@@ -203,6 +203,11 @@ public interface IFileListMenuHost
     Task RunInteractivePatchAsync(string repositoryPath, string path, bool reset);
 
     Task SetClipboardAsync(string text);
+
+    /// <summary>
+    ///  A message with OK, completing when it is closed.
+    /// </summary>
+    Task ShowMessageAsync(string text, string caption);
 }
 
 /// <summary>

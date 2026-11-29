@@ -106,7 +106,7 @@ public partial class MainWindow
             : RepoObjectsTree.Build(
                 new RepoObjects(_repository.Branches, _repository.Remotes, _repository.Tags, _repository.Stashes,
                     ShownSubmoduleStructure(path), _repository.Worktrees, _repository.AheadBehind, _repository.RemoteUrls, path,
-                    _repository.InactiveRemotes, _repository.RelatedBranches),
+                    _repository.InactiveRemotes, _repository.RelatedBranches, _repository.BisectRefs),
                 [.. _preferences.RepoObjectsTreeOrder.Where(_preferences.ShowsRepoObjectsTree)], UpstreamTranslation.ByText,
                 RefSorting());
         RepoObjectsTree.KeepExpansion(_repoObjects, roots);
@@ -220,6 +220,11 @@ public partial class MainWindow
                 break;
             case RepoObjectKind.Remote:
                 Run(() => ShowRemotesAsync(this, (string)node.Item!));
+                break;
+
+            // Upstream's BisectNode.OnDoubleClick selects its commit, as a click does.
+            case RepoObjectKind.Bisect when RepoObjectsTree.RevisionOf(node) is { } revision:
+                Run(() => GoToRevisionAsync(revision, showNoRevisionMessage: true));
                 break;
         }
     }
@@ -338,7 +343,8 @@ public partial class MainWindow
 
         int index = _repoObjects.ToList().IndexOf(root);
         int other = up ? index - 1 : index + 1;
-        if (index < 0 || other < 0 || other >= _repoObjects.Count)
+        if (index < 0 || other < 0 || other >= _repoObjects.Count
+            || root.Kind == RepoObjectKind.BisectRoot || _repoObjects[other].Kind == RepoObjectKind.BisectRoot)
         {
             return;
         }

@@ -19,8 +19,8 @@ public partial class MainWindow
     // The running git range-diff of the Diff tab, cancelled when another one starts.
     private CancellationTokenSource? _rangeDiffCancellation;
 
-    // The repository whose status.showuntrackedfiles set "Show untracked files" (read once per repository, as upstream
-    // reads it once per window).
+    // The repository whose status.showuntrackedfiles set "Show untracked files" (read when a repository opens and after the
+    // settings, as upstream reads it when its list binds its menu and after the settings).
     private string? _showUntrackedReadFor;
 
     private DiffFilesSettingsViewModel? _diffFilesSettings;
@@ -55,7 +55,7 @@ public partial class MainWindow
             DiffFilesSettings.Refresh(SelectedRevisions.Any(row => row.Hash == ArtificialCommits.WorkTreeHash));
     }
 
-    // Upstream's BindContextMenu: "Show untracked files" starts as git says, read when a repository opens.
+    // Upstream's InitializeContextMenuAndToolbar: "Show untracked files" as git says, read when a repository opens.
     private Task ReadShowUntrackedFilesAsync(string path) => DiffFilesSettings.ReadShowUntrackedAsync(path);
 
     // The selected row's own files, without the untracked ones while "Show untracked files" is off.

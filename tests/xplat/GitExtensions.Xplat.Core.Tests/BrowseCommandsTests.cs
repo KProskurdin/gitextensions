@@ -203,7 +203,7 @@ internal sealed class BrowseCommandsTests
             [new RepositoryEntry("/work/alpha"), new RepositoryEntry("/work/beta_x")], withClear: true);
 
         menu.Where(entry => entry.SearchText is not null).Select(entry => entry.Text).Should()
-            .Equal("_1: /work/alpha", "_2: /work/beta__x");
+            .Equal(["_1: alpha", "_2: beta__x"], "upstream's default shortening is the most significant folder since e2bd84b07");
         menu[^1].Text.Should().Be(BrowseToolbarViewModel.ClearListText);
         menu[^2].IsSeparator.Should().BeTrue();
 

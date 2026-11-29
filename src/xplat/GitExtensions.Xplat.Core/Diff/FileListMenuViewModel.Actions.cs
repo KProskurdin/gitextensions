@@ -98,6 +98,31 @@ public sealed partial class FileListMenuViewModel
     }
 
     /// <summary>
+    ///  Upstream's <c>CopyAiPromptToClipboard_Click</c> (b862ae895): the AI prompt with the selected files' diffs to the
+    ///  clipboard, then how long it is; a message instead when they have no changes.
+    /// </summary>
+    [RelayCommand]
+    private Task CopyAiPromptAsync() => GuardAsync(async () =>
+    {
+        if (_source is not { } source || _host is not { } host || source.RepositoryPath() is not { } path
+            || source.Selection() is not { Files.Count: > 0 } selection)
+        {
+            return;
+        }
+
+        if (await AiDiffPrompt.BuildAsync(selection, path) is not { } prompt)
+        {
+            await host.ShowMessageAsync(host.Translate(AiDiffPrompt.NoChanges), host.Translate(AiDiffPrompt.Caption));
+            return;
+        }
+
+        await host.SetClipboardAsync(prompt);
+        await host.ShowMessageAsync(
+            string.Format(System.Globalization.CultureInfo.CurrentCulture, host.Translate(AiDiffPrompt.Copied), prompt.Length),
+            host.Translate(AiDiffPrompt.Caption));
+    });
+
+    /// <summary>
     ///  Upstream's <c>getSelectedFilePaths</c>: the selected folder, else the selected files; for "Copy path(s)".
     /// </summary>
     public IEnumerable<string> CopiedPaths()

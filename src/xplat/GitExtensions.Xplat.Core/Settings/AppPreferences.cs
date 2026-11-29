@@ -285,8 +285,9 @@ public interface IAppPreferences
     bool ShowStashes { get; set; }
 
     /// <summary>
-    ///  Upstream's <c>showSessionRefs</c> ("Show session checkpoints", off by default): the grid's all-branches view lists
-    ///  the commits of the refs coding agents keep (refs/agents, refs/sessions, refs/copilot/checkpoints) too.
+    ///  Upstream's <c>showSessionRefs</c> ("Show agentic sessions", off by default): the grid's all-branches view lists
+    ///  the commits of the refs coding agents keep (upstream's <c>SessionRefsFilters</c>, e.g. refs/agents, refs/sessions,
+    ///  refs/*/checkpoints) too.
     /// </summary>
     bool ShowSessionRefs { get; set; }
 

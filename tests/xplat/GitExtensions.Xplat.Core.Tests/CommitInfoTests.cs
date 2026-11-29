@@ -105,6 +105,13 @@ internal sealed class CommitInfoTests
     }
 
     [Test]
+    public void VerificationPending_should_show_upstreams_loading_text_without_images_or_tag()
+    {
+        CommitInfoReader.VerificationPending().Should().Be(new GpgDisplay(null, "Loading data...", null, null));
+        CommitInfoReader.VerificationPending(text => $"<{text}>").CommitText.Should().Be("<Loading data...>");
+    }
+
+    [Test]
     public void Display_should_translate_upstreams_texts_but_not_gits_messages()
     {
         static string Translate(string text) => $"<{text}>";

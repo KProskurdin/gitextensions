@@ -65,7 +65,8 @@ public sealed class GitCommitHistory : ICommitHistory
         // git applies --skip after the order and the filters, so the next page continues where the loaded ones end.
         bool showStashes = _showStashes();
         GridViewOptions gridView = _gridView();
-        string revision = Sorted(filter?.ToRevisionArguments(showStashes, gridView.ShowGitNotes, _showSessionRefs()) ?? "HEAD");
+        string revision = Sorted(filter?.ToRevisionArguments(showStashes, gridView.ShowGitNotes, _showSessionRefs(),
+            AppSettings.SessionRefsFilters.Value) ?? "HEAD");
         if (skip > 0)
         {
             revision = $"--skip={skip.ToString(System.Globalization.CultureInfo.InvariantCulture)} {revision}";

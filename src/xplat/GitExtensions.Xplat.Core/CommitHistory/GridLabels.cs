@@ -17,7 +17,7 @@ public enum GridLabelShape
 ///  A ref label as upstream's message column draws it (<c>MessageColumnProvider</c>, <c>RevisionGridRefRenderer</c>).
 /// </summary>
 /// <param name="Text">The text in the label.</param>
-/// <param name="Kind">The kind of ref, which picks the color (and for a bisect mark the image instead of a label).</param>
+/// <param name="Kind">The kind of ref, which picks the color (and for a good or bad bisect mark the image before the label).</param>
 /// <param name="Shape">The outline.</param>
 /// <param name="IsCurrent">The checked-out branch: bold, with upstream's filled arrow before the text.</param>
 public sealed record GridLabel(string Text, RefKind Kind, GridLabelShape Shape = GridLabelShape.Rect, bool IsCurrent = false)
@@ -120,9 +120,10 @@ public static class GridLabels
             bool inSuperproject = superproject.FirstOrDefault(other => other.Kind == label.Kind && other.Name == label.Name)
                 is { } match && superproject.Remove(match);
 
+            // Upstream c584b9740: a bisect ref's label follows its good or bad image.
             if (label.IsBisect)
             {
-                layout.Add(new GridLabel("", label.Kind) { Ref = label });
+                layout.Add(new GridLabel(label.Name, label.Kind) { Ref = label });
                 continue;
             }
 

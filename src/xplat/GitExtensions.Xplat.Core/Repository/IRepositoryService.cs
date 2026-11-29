@@ -62,7 +62,8 @@ public sealed record RepositorySnapshot(
     string? UserEmail = null,
     IReadOnlyList<string>? InactiveRemotes = null,
     IReadOnlyDictionary<string, System.Drawing.Color>? RemoteColors = null,
-    IReadOnlyDictionary<string, string>? RelatedBranches = null);
+    IReadOnlyDictionary<string, string>? RelatedBranches = null,
+    IReadOnlyList<BisectRef>? BisectRefs = null);
 
 /// <summary>
 ///  Commits the current branch has that its upstream lacks (<see cref="Ahead"/>) and the reverse (<see cref="Behind"/>).

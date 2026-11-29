@@ -209,21 +209,30 @@ internal sealed class GitActionBarTests
         ListBox commits = Find<ListBox>(window, "CommitList");
         IReadOnlyList<CommitListItem> rows = (IReadOnlyList<CommitListItem>)commits.ItemsSource!;
         rows.Single(row => row.Row.Subject == "second").Labels.Should()
-            .Contain(new RefLabel(RefLabel.BisectBadName, RefKind.BisectBad));
+            .Contain(new RefLabel("bisect/bad", RefKind.BisectBad));
         commits.SelectedItem = rows.Single(row => row.Row.Subject == "first");
         Click(window, "MarkGoodMenuItem");
 
         WaitUntil(() => _repo.Run("for-each-ref", "--format=%(refname)", "refs/bisect/").Contains("refs/bisect/good-"));
         window.OwnedWindows.OfType<ProcessWindow>().Single().Close();
         WaitUntil(() => ((IReadOnlyList<CommitListItem>)commits.ItemsSource!)
-            .Any(row => row.Labels.Contains(new RefLabel(RefLabel.BisectGoodName, RefKind.BisectGood))));
+            .Any(row => row.Labels.Any(label => label.Kind == RefKind.BisectGood && label.Name.StartsWith("bisect/good-", StringComparison.Ordinal))));
+
+        // Upstream 750cf7349: the left panel's Bisect tree comes first while the bisect runs, the bad mark before the good.
+        TreeView tree = Find<TreeView>(window, "BranchTreeView");
+        WaitUntil(() => Roots(tree).FirstOrDefault() is { Kind: RepoObjectKind.BisectRoot, Children.Count: 2 });
+        Roots(tree)[0].Children.Select(node => node.Image).Should().Equal("BisectBad", "BisectGood");
 
         Click(window, "StopBisectMenuItem");
 
         WaitUntil(() => !Find<Border>(window, "BisectBanner").IsVisible);
+        WaitUntil(() => Roots(tree).Count > 0 && Roots(tree).All(root => root.Kind != RepoObjectKind.BisectRoot));
         File.Exists(Path.Combine(_repo.Path, ".git", "BISECT_START")).Should().BeFalse();
         Find<MenuItem>(window, "MarkGoodMenuItem").IsVisible.Should().BeFalse();
     }
+
+    private static IReadOnlyList<RepoObjectNode> Roots(TreeView tree)
+        => tree.ItemsSource as IReadOnlyList<RepoObjectNode> ?? [];
 
     private void AddCommits(params string[] subjects)
     {

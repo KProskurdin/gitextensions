@@ -205,7 +205,8 @@ public static class RecentRepositoryPaths
     /// <summary>
     ///  The working directory button's caption, as upstream's <c>WorkingDirectoryToolStripSplitButton</c> sets it: the
     ///  caption upstream's <see cref="RecentRepoSplitter"/> gives the path among the recent repositories (shortened as the
-    ///  user's <c>ShorteningRecentRepoPathStrategy</c> asks, the full path by default), with the home folder as "~".
+    ///  user's <c>ShorteningRecentRepoPathStrategy</c> asks, the most significant folder by default since upstream
+    ///  e2bd84b07), with the home folder as "~".
     /// </summary>
     /// <param name="path">The open repository.</param>
     /// <param name="recentPaths">The recent repositories, newest first.</param>

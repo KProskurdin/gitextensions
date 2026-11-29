@@ -439,6 +439,19 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     public Task<bool> PruneWorktreesAsync(string repositoryPath)
         => RunAsync("Pruned worktrees", repositoryPath, () => _operations.PruneWorktreesAsync(repositoryPath));
 
+    /// <summary>
+    ///  Removes the worktree at <paramref name="worktreePath"/> (<see cref="IGitOperations.RemoveWorktreeAsync"/>) and
+    ///  reports the repository as changed, as a failure may have removed part of it. Null when removed, otherwise the error
+    ///  for the caller's message.
+    /// </summary>
+    public async Task<string?> RemoveWorktreeAsync(string repositoryPath, string worktreePath)
+    {
+        string? error = await _operations.RemoveWorktreeAsync(repositoryPath, worktreePath);
+        StatusMessage = error is null ? $"Removed worktree {worktreePath}" : "";
+        RepositoryChanged?.Invoke(this, new RepositoryChangedEventArgs(repositoryPath, onlyFileStatus: false));
+        return error;
+    }
+
     public Task<bool> UpdateSubmodulesAsync(string repositoryPath, string? path)
         => RunRemoteAsync(path is null ? "Update submodules" : $"Update submodule {path}", "Submodules updated",
             repositoryPath,

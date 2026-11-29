@@ -1737,6 +1737,14 @@ public partial class MainWindow : Window, ISettingsWindowHost
             RefreshRepository();
         }
 
+        // Upstream 130f9ba7d (FileStatusList's PostSettings): "Show untracked files" follows git's
+        // status.showuntrackedfiles again, which the settings may have changed, saved or not.
+        if (RepositoryPath is { } repositoryPath)
+        {
+            _showUntrackedReadFor = repositoryPath;
+            await ReadShowUntrackedFilesAsync(repositoryPath);
+        }
+
         _plugins.RaisePost(PluginEvent.Settings, saved);
     }
 
@@ -2129,9 +2137,12 @@ public partial class MainWindow : Window, ISettingsWindowHost
                 UpdateBranchText();
                 UpdateBusyState();
                 break;
+            case nameof(RepositoryViewModel.Remotes):
+                RefLabelView.SetRemoteNames(CommitList, _repository.Remotes);
+                UpdateBusyState();
+                break;
             case nameof(RepositoryViewModel.Branches):
             case nameof(RepositoryViewModel.Submodules):
-            case nameof(RepositoryViewModel.Remotes):
                 UpdateBusyState();
                 break;
             case nameof(RepositoryViewModel.RemoteColors):

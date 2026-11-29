@@ -54,6 +54,7 @@
             Icon="{local:UpstreamIcon FileStatusRenamed, Adapt=True}" />
   <MenuItem x:Name="tsmiDeleteFile" Icon="{local:UpstreamIcon DeleteFile}" IsVisible="{Binding IsDeleteFileVisible}" Header="{Binding DeleteFileHeader}" Command="{Binding DeleteFileCommand}" />
   <Separator x:Name="sepFile" IsVisible="{Binding IsFileSeparatorVisible}" />
+  <MenuItem x:Name="tsmiCopyAiPromptToClipboard" Header="Copy AI prompt with selected diffs to clipboard (_Q)" IsVisible="{Binding HasSelection}" IsEnabled="{Binding IsCopyAiPromptEnabled}" Command="{Binding CopyAiPromptCommand}" />
   <MenuItem x:Name="tsmiCopyPaths" Header="Copy _path(s)" Icon="{local:UpstreamIcon CopyToClipboard}" IsVisible="{Binding HasSelection}" IsEnabled="{Binding IsCopyPathsEnabled}" />
   <MenuItem x:Name="tsmiShowInFolder" Header="Show _in folder" Icon="{local:UpstreamIcon BrowseFileExplorer}" IsVisible="{Binding IsShowInFolderVisible}" IsEnabled="{Binding IsShowInFolderEnabled}" Command="{Binding ShowInFolderCommand}" />
   <Separator x:Name="sepBrowse" IsVisible="{Binding HasSelection}" />

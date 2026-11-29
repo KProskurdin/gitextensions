@@ -332,6 +332,11 @@ public sealed class GitOperations : IGitOperations
     public Task PruneWorktreesAsync(string repositoryPath)
         => RunAsync(repositoryPath, _ => new GitArgumentBuilder("worktree") { "prune" });
 
+    public Task<string?> RemoveWorktreeAsync(string repositoryPath, string worktreePath)
+        => Task.Run(() => ManageWorktreeDialog.IsMainWorktreeFolder(worktreePath)
+            ? string.Format(ManageWorktreeDialog.DeleteMainWorktreeRefused, worktreePath)
+            : CreateModule(repositoryPath).TryRemoveWorktree(worktreePath, out string? errorMessage) ? null : errorMessage);
+
     public Task UpdateSubmodulesAsync(string repositoryPath, string? path, IProgress<GitOutputLine>? output = null,
         CancellationToken cancellationToken = default)
         => RunRemoteAsync(repositoryPath, _ => Commands.SubmoduleUpdate(path), output, cancellationToken);

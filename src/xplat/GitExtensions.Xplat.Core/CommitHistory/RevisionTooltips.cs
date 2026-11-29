@@ -54,7 +54,7 @@ public static class RevisionTooltips
             .. labels.Where(label => label.Kind != RefKind.Head)
                 .OrderBy(label => label.Kind switch
                 {
-                    RefKind.BisectGood or RefKind.BisectBad => 0,
+                    RefKind.BisectGood or RefKind.BisectBad or RefKind.Bisect => 0,
                     RefKind.Branch => 1,
                     RefKind.RemoteBranch => 2,
                     _ => 3,

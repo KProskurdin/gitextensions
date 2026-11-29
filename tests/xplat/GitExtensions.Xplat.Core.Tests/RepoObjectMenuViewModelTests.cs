@@ -106,6 +106,20 @@ internal sealed class RepoObjectMenuViewModelTests
     }
 
     [Test]
+    public void The_main_worktree_should_be_opened_but_never_deleted_from_another_worktree()
+    {
+        RepoObjectNode mainWorktree = new(RepoObjectKind.Worktree, "repo", "WorkTree",
+            new WorktreeInfo("/work/repo", "repo", IsMain: true, IsDeleted: false));
+        _worktrees.Children.Insert(0, mainWorktree);
+        RepoObjectMenuViewModel menu = New(directoryExists: _ => true);
+
+        menu.Refresh(Input(mainWorktree));
+
+        (menu.OpenWorktree.IsOffered, menu.DeleteWorktree.IsVisible, menu.DeleteWorktree.IsEnabled).Should()
+            .Be((true, true, false), "deleting the main worktree deletes the repository (upstream 065da3680)");
+    }
+
+    [Test]
     public void Nothing_should_be_offered_while_busy_and_several_marked_nodes_should_get_only_the_shared_items()
     {
         RepoObjectMenuViewModel menu = New();

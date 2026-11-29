@@ -26,7 +26,7 @@ public enum GridViewToggle
     ArtificialCommits,
     Stashes,
     GitNotes,
-    SessionCheckpoints,
+    SessionRefs,
     RemoteBranches,
     Tags,
     SuperprojectTags,
@@ -112,7 +112,7 @@ public sealed partial class GridViewMenuViewModel(
 
     public bool ShowGitNotes => preferences.GridViewOptions.ShowGitNotes;
 
-    public bool ShowSessionCheckpoints => preferences.ShowSessionRefs;
+    public bool ShowSessionRefs => preferences.ShowSessionRefs;
 
     public bool ShowRemoteBranches => preferences.GridViewOptions.ShowRemoteBranches;
 
@@ -205,7 +205,7 @@ public sealed partial class GridViewMenuViewModel(
                 p.ShowStashes = !p.ShowStashes;
                 services.RefreshRepository();
                 break;
-            case GridViewToggle.SessionCheckpoints:
+            case GridViewToggle.SessionRefs:
                 p.ShowSessionRefs = !p.ShowSessionRefs;
                 services.RefreshRepository();
                 break;

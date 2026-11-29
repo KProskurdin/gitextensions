@@ -73,12 +73,13 @@ internal sealed class GitActionBannerTests
     }
 
     [Test]
-    public void FromRefName_should_label_bisect_marks_and_leave_other_bisect_refs_out()
+    public void FromRefName_should_label_bisect_refs_with_upstreams_names()
     {
-        RefLabel.FromRefName("refs/bisect/bad").Should().Be(new RefLabel("bad", RefKind.BisectBad));
-        RefLabel.FromRefName("refs/bisect/good-0123abcd").Should().Be(new RefLabel("good", RefKind.BisectGood));
-        RefLabel.FromRefName("refs/bisect/skip-0123abcd").Should().BeNull();
-        new RefLabel("good", RefKind.BisectGood).IsBisect.Should().BeTrue();
+        RefLabel.FromRefName("refs/bisect/bad").Should().Be(new RefLabel("bisect/bad", RefKind.BisectBad));
+        RefLabel.FromRefName("refs/bisect/good-0123abcd").Should().Be(new RefLabel("bisect/good-0123abcd", RefKind.BisectGood));
+        RefLabel.FromRefName("refs/bisect/skip-0123abcd").Should().Be(new RefLabel("bisect/skip-0123abcd", RefKind.Bisect));
+        new RefLabel("bisect/good-0123abcd", RefKind.BisectGood).IsBisect.Should().BeTrue();
+        new RefLabel("bisect/skip-0123abcd", RefKind.Bisect).IsBisect.Should().BeTrue();
         new RefLabel("main", RefKind.Branch).IsBisect.Should().BeFalse();
     }
 

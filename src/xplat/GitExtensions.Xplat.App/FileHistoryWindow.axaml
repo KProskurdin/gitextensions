@@ -135,7 +135,7 @@
             <MenuItem Classes="groupHeader" Header="Commits" IsEnabled="False" />
             <MenuItem x:Name="ShowArtificialCommitsMenuItem" Header="Show artificial commits" ToggleType="CheckBox" IsChecked="{Binding ShowArtificialCommits}" Command="{Binding ToggleCommand}" CommandParameter="{x:Static core:GridViewToggle.ArtificialCommits}" />
             <MenuItem x:Name="ShowStashesMenuItem" Header="Show stashes" ToggleType="CheckBox" IsChecked="{Binding ShowStashes}" Command="{Binding ToggleCommand}" CommandParameter="{x:Static core:GridViewToggle.Stashes}" />
-            <MenuItem x:Name="ShowSessionCheckpointsMenuItem" Header="Show session checkpoints" ToggleType="CheckBox" IsChecked="{Binding ShowSessionCheckpoints}" Command="{Binding ToggleCommand}" CommandParameter="{x:Static core:GridViewToggle.SessionCheckpoints}" />
+            <MenuItem x:Name="ShowSessionRefsMenuItem" Header="Show agentic sessions (_Q)" ToggleType="CheckBox" IsChecked="{Binding ShowSessionRefs}" Command="{Binding ToggleCommand}" CommandParameter="{x:Static core:GridViewToggle.SessionRefs}" />
             <Separator />
             <MenuItem Classes="groupHeader" Header="Grid labels" IsEnabled="False" />
             <MenuItem x:Name="ShowRemoteBranchesMenuItem" Header="Show remote _branches" ToggleType="CheckBox" IsChecked="{Binding ShowRemoteBranches}" Command="{Binding ToggleCommand}" CommandParameter="{x:Static core:GridViewToggle.RemoteBranches}" />

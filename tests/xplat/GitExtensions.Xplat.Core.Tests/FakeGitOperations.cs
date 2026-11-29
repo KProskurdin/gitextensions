@@ -98,6 +98,12 @@ internal sealed class FakeGitOperations : IGitOperations
 
     public Task PruneWorktreesAsync(string repositoryPath) => Record("PruneWorktrees", repositoryPath);
 
+    public async Task<string?> RemoveWorktreeAsync(string repositoryPath, string worktreePath)
+    {
+        await Record("RemoveWorktree", $"{repositoryPath} {worktreePath}");
+        return null;
+    }
+
     public Task UpdateSubmodulesAsync(string repositoryPath, string? path, IProgress<GitOutputLine>? output = null,
         CancellationToken cancellationToken = default) => RecordRemote("UpdateSubmodules", $"{repositoryPath} {path}",
         output, cancellationToken);

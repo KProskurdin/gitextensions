@@ -353,6 +353,13 @@
             <CheckBox x:Name="addLogMessages" IsChecked="{Binding DetailedPage.AddMergeLogMessages}" Content="Add log messages" IsThreeState="True" />
             <TextBox x:Name="nbMessages" Text="{Binding DetailedPage.MergeLogMessagesCount}" Width="100" />
           </StackPanel>
+          <!-- Upstream's gbxAiDiffPrompt (b862ae895): the prompt around the diffs "Copy AI prompt" puts on the clipboard. -->
+          <TextBlock x:Name="gbxAiDiffPrompt" Text="AI prompt for diff" FontWeight="SemiBold" Margin="0,8,0,0" />
+          <Button x:Name="btnAiDiffPromptDefault" Content="Overwrite with default prompt" Command="{Binding DetailedPage.ResetAiDiffPromptCommand}" />
+          <TextBlock x:Name="lblAiDiffPromptPrefix" Text="Prompt prefix:" />
+          <TextBox x:Name="txtAiDiffPromptPrefix" Text="{Binding DetailedPage.AiDiffPromptPrefix}" AcceptsReturn="True" TextWrapping="NoWrap" Height="80" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+          <TextBlock x:Name="lblAiDiffPromptSuffix" Text="Prompt suffix:" />
+          <TextBox x:Name="txtAiDiffPromptSuffix" Text="{Binding DetailedPage.AiDiffPromptSuffix}" AcceptsReturn="True" TextWrapping="NoWrap" Height="120" ScrollViewer.VerticalScrollBarVisibility="Auto" />
         </StackPanel>
       </TabItem>
       <!-- Upstream's "Commit dialog" page: the settings whose feature the commit window has. -->

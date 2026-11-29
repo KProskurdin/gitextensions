@@ -406,6 +406,9 @@ public partial class FileStatusListMenu : ContextMenu
 
         public Task SetClipboardAsync(string text) => menu.CopyTextAsync(text);
 
+        public Task ShowMessageAsync(string text, string caption)
+            => new MessageBoxWindow(text, caption, System.Windows.Forms.MessageBoxButtons.OK).ShowDialog(Owner);
+
         // Upstream's OpenInVisualStudio_Click: the working directory file at the viewer's line, after upstream's question
         // when Visual Studio rejects the call.
         [SupportedOSPlatform("windows")]
