@@ -8,7 +8,7 @@ section numbers are kept, as other documents refer to them.
 
 The Mac (MacBook Air, Apple Silicon, Homebrew .NET SDK 10.0.x, Apple git) runs every suite: on the tree merged with
 `bd69886b7`, 2026-11-29, core 1550, app 897 and shadow projects 3931 pass, 0 fail (226 ignored with reasons);
-`verify-upstream.sh` last passed here on 2026-11-20, before the merge. The packaged
+`verify-upstream.sh` passes against upstream `2d895ad4e` (2026-11-29). The packaged
 bundle starts through `open`. **CI is off** on purpose until the user sets it up by hand (`PLAN.md` section 9, question 16), so Linux is checked
 only in WSL.
 
@@ -87,8 +87,9 @@ Things to know:
   `chmod +x` and committing that is a small cleanup for the user, since it writes the index.
 - **Two output folders.** `run-tests.sh` writes to `~/xplat-artifacts`, a choice made so Linux runs would not overwrite
   Windows output. Commands without `-p:ArtifactsDir` write to `artifacts/`. Each builds everything once.
-- **macOS has bash 3.2.** `xplat-drift.sh` uses `declare -A` and fails there. Either `brew install bash` (the scripts use
-  `/usr/bin/env bash`) or leave it to the nightly Linux job.
+- **macOS has bash 3.2, and its regular expressions have no `\b`.** The scripts are written for both (no associative
+  arrays, word ends spelled out); `port-drift.sh` and `xplat-drift.sh` run here since 2026-11-29. Before that
+  `xplat-drift.sh` failed on `declare -A`, and with Homebrew's bash it would have reported every mirrored class missing.
 - **The screenshot aid renders the window's content only**: no title bar and no native menu bar. For those use
   `screencapture`, which needs the Screen Recording permission for the terminal.
 - **Do not build during a test run.** The full app suite takes about 15 minutes. `TestIsolation.cs` closes the windows a

@@ -23,7 +23,7 @@ Make Git Extensions run on Windows, Linux and macOS, while the fork keeps mergin
 | Avalonia app | M1 to M6 done; UI parity with the WinForms app done | `src/xplat/GitExtensions.Xplat.App`. `PORTING-MAP.md`: every row `ported`, `windows-only` or skipped with a reason, all based on `bd69886b7` (decided in full on 2026-11-29, after `port-drift.sh` was found to have checked only each row's first file; `SYNC-LOG.md`). macOS 2026-11-29: the merged tree before that day's ports, core 1536 and app 890; after them, core 1550 and app 897, all passing. Windows 2026-11-24 (merged tree): core 1530, app 891. Linux (WSL) 2026-11-22: core 1533, app 882 |
 | Upstream files | Clean but for the files in section 5 | The 13 upstream workflows are back to upstream's content; `.gitignore` (one line) and `CLAUDE.md` (fork file) are the changes at upstream paths |
 | Seams | 9 | Section 5 |
-| Fork workflow | Set up but for CI | `master` mirrors `upstream/master` (moved by the user); `bd69886b7` merged into `feature/cross-os-ui` on 2026-11-24 (`c387592b0`), the fork base in `SYNC-LOG.md`; on the fork base `port-drift.sh` (checking every file of a row since 2026-11-29) reports nothing open; upstream is 8 ahead (`2d895ad4e`, 2026-11-29), 5 of them on mapped files, for the next merge |
+| Fork workflow | Set up but for CI | `master` mirrors `upstream/master` (moved by the user); `bd69886b7` merged into `feature/cross-os-ui` on 2026-11-24 (`c387592b0`), the fork base in `SYNC-LOG.md`; on the fork base `port-drift.sh` (checking every file of a row since 2026-11-29) reports nothing open; upstream is 8 ahead (`2d895ad4e`, 2026-11-29), 5 of them on mapped files, for the next merge; `verify-upstream.sh` passes against it on macOS (2026-11-29) |
 | CI | **Off on purpose** since 2026-11-08 | `.github/workflows/xplat.yml` is commented out until the user sets CI up by hand (question 16, decided 2026-11-24). Windows and macOS are checked by local runs, Linux by WSL on the Windows machine (question 12; last run 2026-11-22) |
 
 The shared core is portable. The UI is where upstream changes most often, which is why the plan keeps the WinForms UI
@@ -254,7 +254,7 @@ has no open question left to wait for.
 | macOS checks at the screen | The real app, by hand | macOS | `MACOS.md`, section 10 |
 | Windows checks that need a person | Pageant, taskbar, Explorer and others | Windows | `MACOS.md`, section 7, and section 12.2 |
 | Git behavior | Real temporary repositories | Windows, Linux, macOS | As upstream does. macOS needs the Command Line Tools |
-| Drift checks | `port-drift.sh`, `xplat-drift.sh`, `verify-upstream.sh` | By hand at each sync (Linux or WSL for `xplat-drift.sh`, which needs bash 4) | Upstream changes to ported files and to mirrored tests are reported, not discovered by accident |
+| Drift checks | `port-drift.sh`, `xplat-drift.sh`, `verify-upstream.sh` | By hand at each sync, on any OS (bash 3.2 on macOS since 2026-11-29) | Upstream changes to ported files and to mirrored tests are reported, not discovered by accident |
 
 Principle: no test is excluded silently. A Windows-only test is an `XplatPlatformSkips.cs` entry
 with a reason. A Linux-only expectation is an `XplatLinux*.cs` test, and a macOS-only one an `XplatMac*.cs` test.

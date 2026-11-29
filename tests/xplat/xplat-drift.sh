@@ -8,7 +8,7 @@
 #   0  no mirrored upstream file needs review
 #   1  at least one mirrored upstream file changed or is missing
 #   2  the upstream ref, the fork base, or the SYNC-LOG entry is missing
-# Usage: tests/xplat/xplat-drift.sh   (UPSTREAM_REF defaults to upstream/master)
+# Usage: tests/xplat/xplat-drift.sh   (UPSTREAM_REF defaults to upstream/master). Runs on bash 3.2 (macOS).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -43,20 +43,20 @@ if [[ -z "$BASE" ]] || ! git -C "$REPO" cat-file -e "$BASE^{commit}" 2> /dev/nul
     exit 2
 fi
 
-# Prints the upstream test file under $2 that declares "class $1", or nothing.
+# Prints the upstream test files under $2 that declare "class $1" (a partial class has several), one per line, or
+# nothing. The word's end is spelled out: macOS's regular expressions have no \b.
 find_upstream_file() {
-    git -C "$REPO" grep -l -E "class $1\b" "$UPSTREAM_REF" -- "$2" 2> /dev/null \
-        | head -n 1 | sed "s#^$UPSTREAM_REF:##" || true
+    git -C "$REPO" grep -l -E "class $1([^A-Za-z0-9_]|\$)" "$UPSTREAM_REF" -- "$2" 2> /dev/null \
+        | sed "s#^$UPSTREAM_REF:##" || true
 }
 
-# Maps "<upstream test dir>|<mirrored class>" to the fork files that mirror it.
-declare -A mirrored=()
+# Lines of "<upstream test dir>|<mirrored class>", a tab, and a fork file that mirrors it; bash 3.2 has no associative
+# arrays, so the pairs are collected here and grouped by key below.
+MIRRORS="$(mktemp)"
+trap 'rm -f "$MIRRORS"' EXIT
 
 add_mirror() {
-    local key="$1|$2" source="$3"
-    if [[ "${mirrored[$key]:-}" != *"$source"* ]]; then
-        mirrored["$key"]="${mirrored[$key]:+${mirrored[$key]}, }$source"
-    fi
+    printf '%s|%s\t%s\n' "$1" "$2" "$3" >> "$MIRRORS"
 }
 
 for project in "${PROJECTS[@]}"; do
@@ -70,7 +70,7 @@ for project in "${PROJECTS[@]}"; do
         marker="$(grep -oE '^// Mirrors: .*' "$file" | head -n 1 | sed 's#^// Mirrors: ##' | tr -d '\r' || true)"
         if [[ -z "$marker" ]]; then
             echo "MARKER: $source has no '// Mirrors:' line"
-            mirrored["$upstream_tests|(no marker: $source)"]="$source"
+            printf '%s\t%s\n' "$upstream_tests|(no marker: $source)" "$source" >> "$MIRRORS"
             continue
         fi
         if [[ "$marker" == none* ]]; then
@@ -98,13 +98,17 @@ for project in "${PROJECTS[@]}"; do
     done < <(grep -oE '\("[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+"' "$skips")
 done
 
-echo "xplat-drift: checking ${#mirrored[@]} mirrored classes against $UPSTREAM_REF since fork base $BASE"
+# Each key once, with its fork files joined by ", " in the order they were found.
+grouped="$(awk -F'\t' '!seen[$0]++ { files[$1] = ($1 in files) ? files[$1] ", " $2 : $2 }
+    END { for (key in files) print key "\t" files[key] }' "$MIRRORS" | sort)"
+
+echo "xplat-drift: checking $(printf '%s' "$grouped" | grep -c . || true) mirrored classes against $UPSTREAM_REF since fork base $BASE"
 
 needs_review=0
-while IFS= read -r key; do
+while IFS=$'\t' read -r key source; do
+    [[ -n "$key" ]] || continue
     upstream_tests="${key%%|*}"
     name="${key#*|}"
-    source="${mirrored[$key]}"
     upstream_file="$(find_upstream_file "$name" "$upstream_tests")"
 
     if [[ -z "$upstream_file" ]]; then
@@ -113,13 +117,17 @@ while IFS= read -r key; do
         continue
     fi
 
-    commits="$(git -C "$REPO" log --format='  %h %s' "$BASE..$UPSTREAM_REF" -- "$upstream_file")"
+    upstream_files=()
+    while IFS= read -r file; do
+        upstream_files+=("$file")
+    done <<< "$upstream_file"
+    commits="$(git -C "$REPO" log --format='  %h %s' "$BASE..$UPSTREAM_REF" -- "${upstream_files[@]}")"
     if [[ -n "$commits" ]]; then
         needs_review=$((needs_review + 1))
-        echo "CHANGED: $name (from $source) -> $upstream_file"
+        echo "CHANGED: $name (from $source) -> $(printf '%s' "$upstream_file" | tr '\n' ' ')"
         echo "$commits"
     fi
-done < <(printf '%s\n' "${!mirrored[@]}" | sort)
+done <<< "$grouped"
 
 echo "xplat-drift: $needs_review mirrored classes need review (missing or changed)"
 
