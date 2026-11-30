@@ -1,9 +1,11 @@
+using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Ui;
 using DialogResult = System.Windows.Forms.DialogResult;
 using IWin32Window = System.Windows.Forms.IWin32Window;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
 using MessageBoxDefaultButton = System.Windows.Forms.MessageBoxDefaultButton;
 using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
+using TaskDialogButton = System.Windows.Forms.TaskDialogButton;
 
 namespace GitExtensions.Xplat.App;
 
@@ -14,6 +16,9 @@ namespace GitExtensions.Xplat.App;
 /// </summary>
 public static class MessageBoxHost
 {
+    // The same box asked for twice at once opens once.
+    private static readonly OpenMessageBoxes _openBoxes = new();
+
     /// <summary>
     ///  Answers the WinForms shim's message boxes and task dialogs from now on. Not done for the headless tests: a box
     ///  nobody answers would stop a test.
@@ -21,8 +26,10 @@ public static class MessageBoxHost
     public static void Install()
     {
         Answer(Show);
-        System.Windows.Forms.TaskDialog.Handler = page =>
-            Task.FromResult(ModalWindow.Show(() => new MessageBoxWindow(page), owner: null).ChosenButton);
+        System.Windows.Forms.TaskDialog.Handler = page => Task.FromResult(_openBoxes.Show(
+            [page.Caption, page.Heading, page.Text, .. page.Buttons.Select(button => button.Text)],
+            () => ModalWindow.Show(() => new MessageBoxWindow(page), owner: null).ChosenButton,
+            TaskDialogButton.Cancel));
     }
 
     /// <summary>
@@ -38,6 +45,9 @@ public static class MessageBoxHost
     public static DialogResult Show(IWin32Window? owner, string text, string caption, MessageBoxButtons buttons,
         MessageBoxIcon icon, MessageBoxDefaultButton defaultButton)
     {
-        return ModalWindow.Show(() => new MessageBoxWindow(text, caption, buttons, defaultButton), owner).Result;
+        return _openBoxes.Show(
+            [caption, text, buttons.ToString()],
+            () => ModalWindow.Show(() => new MessageBoxWindow(text, caption, buttons, defaultButton), owner).Result,
+            MessageBoxViewModel.ClosedResult(buttons));
     }
 }

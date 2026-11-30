@@ -52,10 +52,7 @@ public sealed partial class MessageBoxViewModel : DialogViewModel
             _ => 0,
         };
 
-        // As WinForms: closing the box is Cancel when there is a Cancel button; with OK alone it is OK.
-        Result = results.Contains(DialogResult.Cancel) ? DialogResult.Cancel
-            : results is [DialogResult.OK] ? DialogResult.OK
-            : DialogResult.None;
+        Result = ClosedResult(buttons);
         Choices =
         [
             .. results.Select((result, index) => new MessageBoxChoice(TextOf(result), $"{result}Button",
@@ -153,6 +150,18 @@ public sealed partial class MessageBoxViewModel : DialogViewModel
 
         Result = choice.Result;
         Host.Close(choice.Result);
+    }
+
+    /// <summary>
+    ///  The answer of a message box closed without pressing a button: as WinForms, Cancel when there is a Cancel button,
+    ///  OK with OK alone, otherwise None.
+    /// </summary>
+    public static DialogResult ClosedResult(MessageBoxButtons buttons)
+    {
+        IReadOnlyList<DialogResult> results = ButtonsOf(buttons);
+        return results.Contains(DialogResult.Cancel) ? DialogResult.Cancel
+            : results is [DialogResult.OK] ? DialogResult.OK
+            : DialogResult.None;
     }
 
     private static IReadOnlyList<DialogResult> ButtonsOf(MessageBoxButtons buttons) => buttons switch

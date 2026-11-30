@@ -1013,7 +1013,10 @@ control for the type. Difference: the control's values for a type are read from 
 plugin's control is replaced by an Avalonia control of the same name, exported with upstream's metadata, with upstream's
 fields, keys and checks. The adapters, API clients and detectors are compiled unchanged, except the Azure DevOps
 `ApiClient`'s credentials (seam S9, `PLAN.md` section 5). The WinForms `TaskDialog` the Azure DevOps adapter shows for a
-bad token goes through the shim to the app's message box window.
+bad token goes through the shim to the app's message box window. Difference: the adapter's two polls fail together and
+both pass its `_projectOnErrorKey` check, so upstream can show its error twice; the app opens a box once while the same
+box is open, and answers the second asker as a closed box (`OpenMessageBoxes`). The box is shown from the poll's thread
+at the dispatcher's Background priority (`ModalWindow`), so its nested loop never runs inside a repaint.
 
 **ForkAndCloneForm** (`ported`). Through the host plugin, off the UI thread, and the shell's clone. Difference: the default
 folder is the default clone folder or the open repository's folder, where upstream takes the most recent repository's

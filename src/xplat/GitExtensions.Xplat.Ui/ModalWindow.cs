@@ -14,6 +14,12 @@ namespace GitExtensions.Xplat.Ui;
 /// </summary>
 public static class ModalWindow
 {
+    // The priority a call from another thread waits at for the UI thread. Avalonia runs the queued jobs from
+    // UiThreadRender up while a window repaints (on macOS inside a Core Animation commit), and from Default up while it
+    // handles input; a nested loop started there keeps every window from drawing until it ends, so they showed empty and
+    // transparent. Background jobs run only from the dispatcher's own loop, as a message WinForms posts.
+    private static readonly DispatcherPriority _fromOtherThreadPriority = DispatcherPriority.Background;
+
     /// <summary>
     ///  Creates the window with <paramref name="create"/>, shows it over <paramref name="owner"/> (an
     ///  <see cref="WindowOwner"/>), or over the active window when the owner is not one, and returns it once it has closed.
@@ -24,7 +30,7 @@ public static class ModalWindow
     {
         if (!Dispatcher.UIThread.CheckAccess())
         {
-            return Dispatcher.UIThread.Invoke(() => Show(create, owner));
+            return Dispatcher.UIThread.Invoke(() => Show(create, owner), _fromOtherThreadPriority);
         }
 
         TWindow window = create();
@@ -52,7 +58,7 @@ public static class ModalWindow
     {
         if (!Dispatcher.UIThread.CheckAccess())
         {
-            return Dispatcher.UIThread.Invoke(() => Wait(flow));
+            return Dispatcher.UIThread.Invoke(() => Wait(flow), _fromOtherThreadPriority);
         }
 
         bool result = false;
