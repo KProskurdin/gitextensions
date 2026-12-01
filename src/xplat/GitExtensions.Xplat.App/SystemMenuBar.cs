@@ -3,6 +3,7 @@ using System.Text;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 
 namespace GitExtensions.Xplat.App;
@@ -63,11 +64,33 @@ public static class SystemMenuBar
     }
 
     /// <summary>
-    ///  A menu item's text without its access keys: macOS menus have none, and "__" is a literal underscore.
+    ///  A menu item's text without its access keys: macOS menus have none, and "__" is a literal underscore. A header
+    ///  made of controls gives the texts it shows (a native menu item has only a string).
     /// </summary>
-    public static string Text(object? header)
+    public static string Text(object? header) => header switch
     {
-        string text = header?.ToString() ?? "";
+        AccessText access => WithoutAccessKeys(access.Text),
+        TextBlock block => block.Text ?? "",
+        Panel panel => PanelText(panel),
+        Control => "",
+        _ => WithoutAccessKeys(header?.ToString()),
+    };
+
+    // A header laid out in a panel (the repository items): its texts, then the text docked on the right (upstream's
+    // shortcut text, the repository's branch) in parentheses, as a macOS menu item has no second column.
+    private static string PanelText(Panel panel)
+    {
+        string main = JoinTexts(panel.Children.Where(child => DockPanel.GetDock(child) != Dock.Right));
+        string right = JoinTexts(panel.Children.Where(child => DockPanel.GetDock(child) == Dock.Right));
+        return right.Length == 0 ? main : $"{main} ({right})";
+    }
+
+    private static string JoinTexts(IEnumerable<Control> controls)
+        => string.Join(' ', controls.Select(Text).Where(text => text.Length > 0));
+
+    private static string WithoutAccessKeys(string? text)
+    {
+        text ??= "";
         StringBuilder result = new(text.Length);
         for (int index = 0; index < text.Length; index++)
         {

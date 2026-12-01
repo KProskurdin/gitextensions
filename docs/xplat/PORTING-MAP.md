@@ -1152,6 +1152,8 @@ the system takes upstream's key (`HotkeyTable`'s macOS table: Commit, Merge, the
 toggles there). The browse window's menus are copied into the system menu bar (`SystemMenuBar`: each submenu built again
 from the window's `MainMenu` when macOS opens it, a click raising the window item's click; the window's own menu hides once
 the copy shows). Not copied: the keys beside the items (a key macOS also gave a menu item might run twice) and the icons.
+A macOS menu item has one text, so a recent repository's branch (upstream's shortcut text, on the right) follows its name
+in parentheses.
 Only the browse window has the copy. "New instance" goes through `NewInstanceCommand` (`open -n` in a bundle). Difference
 on every OS: a typing pause while the completion words are still being read shows the list when they arrive; upstream shows
 nothing until the next key.

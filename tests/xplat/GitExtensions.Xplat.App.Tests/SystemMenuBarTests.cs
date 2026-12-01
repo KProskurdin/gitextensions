@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
 using GitCommands;
@@ -98,6 +99,38 @@ internal sealed class SystemMenuBarTests
     [TestCase("end_", "end_")]
     public void A_text_loses_its_access_keys(string header, string expected)
         => SystemMenuBar.Text(header).Should().Be(expected);
+
+    // The repository items' headers are controls (the text, and the branch on the right as upstream's shortcut text); the
+    // copy showed their type name.
+    [AvaloniaTest]
+    public void A_recent_repository_is_copied_with_its_number_and_name()
+    {
+        MainWindow window = NewWindow();
+        window.Show();
+        Open(window, _repo.Path);
+        MenuItem recent = window.FindControl<MenuItem>("RecentMenu")!;
+        WaitUntil(() => recent.Items.OfType<MenuItem>().Any(item => item.Header is DockPanel));
+
+        NativeMenu copy = Submenu(Submenu(SystemMenuBar.Mirror(window.FindControl<Menu>("MainMenu")!), "Start"),
+            "Recent repositories");
+
+        string first = ((NativeMenuItem)copy.Items[0]).Header!;
+        first.Should().StartWith($"1: {Path.GetFileName(_repo.Path)}");
+        copy.Items.OfType<NativeMenuItem>().Last().Header.Should().Be("Clear list");
+    }
+
+    [AvaloniaTest]
+    public void A_header_of_controls_gives_its_texts_and_the_text_on_the_right_after_them()
+    {
+        TextBlock branch = new() { Text = "feature/x" };
+        DockPanel.SetDock(branch, Dock.Right);
+
+        SystemMenuBar.Text(new DockPanel { Children = { branch, new AccessText { Text = "_1: my__repo" } } })
+            .Should().Be("1: my_repo (feature/x)");
+        SystemMenuBar.Text(new DockPanel { Children = { new AccessText { Text = "_2: repo" } } }).Should().Be("2: repo");
+        SystemMenuBar.Text(new TextBlock { Text = "a_b" }).Should().Be("a_b", "a plain text block has no access keys");
+        SystemMenuBar.Text(new Image()).Should().BeEmpty();
+    }
 
     private static NativeMenuItem Item(NativeMenu menu, string header)
         => menu.Items.OfType<NativeMenuItem>().Single(item => item.Header == header);
