@@ -410,6 +410,8 @@ second column has no vertical ruler. - The hex dump of a binary file is made fro
 through the viewer's encoding; TIFF gives "Cannot view image", as Avalonia's decoder does not read it; a new text file
 shows as a diff, where upstream shows the file; there is no menu over a picture. - A file's text (the File tree tab,
 blame) is read by its window, so the encoding box does not change it; upstream reads the blob in the viewer's encoding.
+- A file's syntax definition is found by `SyntaxModes.xml`'s extensions as upstream's, then by the extensions only an
+`.xshd` lists (`.slnx`, `.slnf`, `.vsconfig`), which upstream added there but its lookup never reads (`SyntaxDefinitions`).
 Difftastic's width is the even number of columns of the viewer font's character width that fit the viewer (upstream
 90c14ca0b, `Difftastic.WidthFor`, the width measured by `DiffView`), where upstream guessed 7 pixels a column before.
 

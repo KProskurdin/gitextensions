@@ -31,6 +31,9 @@
     <!-- Upstream's syntax highlighting definitions (ICSharpCode.TextEditor's .xshd files), read by Diff/SyntaxHighlighting.cs. -->
     <EmbeddedResource Include="..\..\..\externals\ICSharpCode.TextEditor\Project\Resources\*.xshd"
                       LogicalName="Xshd.%(Filename)%(Extension)" Link="Upstream\Xshd\%(Filename)%(Extension)" />
+    <!-- The extensions upstream chooses a definition by (HighlightingManager), not each .xshd's own list. -->
+    <EmbeddedResource Include="..\..\..\externals\ICSharpCode.TextEditor\Project\Resources\SyntaxModes.xml"
+                      LogicalName="SyntaxModes.xml" Link="Upstream\Xshd\SyntaxModes.xml" />
   </ItemGroup>
 
   <ItemGroup>

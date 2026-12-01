@@ -17,34 +17,42 @@ public readonly record struct SyntaxRun(int Start, int Length, SyntaxStyle? Styl
 
 /// <summary>
 ///  Upstream's syntax highlighting definitions: the <c>.xshd</c> files of ICSharpCode.TextEditor
-///  (<c>externals/ICSharpCode.TextEditor/Project/Resources</c>), which upstream's file viewer chooses by the file's
-///  extension. They are linked into the core unchanged and read here.
+///  (<c>externals/ICSharpCode.TextEditor/Project/Resources</c>), which upstream's file viewer chooses by the extensions its
+///  <c>SyntaxModes.xml</c> lists for them, and here also by each file's own list. They are linked into the core unchanged
+///  and read here.
 /// </summary>
 public static class SyntaxDefinitions
 {
     private const string ResourcePrefix = "Xshd.";
+    private const string SyntaxModesResource = "SyntaxModes.xml";
 
-    private static readonly Lazy<IReadOnlyList<SyntaxDefinition>> _all = new(LoadAll);
+    // Upstream's SyntaxMode splits an extension list on these.
+    private static readonly char[] _extensionSeparators = [';', '|', ','];
+
+    private static readonly Lazy<IReadOnlyDictionary<string, SyntaxDefinition>> _byFile = new(LoadAll);
+    private static readonly Lazy<IReadOnlyList<(string Extension, string File)>> _extensions = new(LoadExtensions);
 
     /// <summary>
     ///  Every definition, by its name.
     /// </summary>
-    public static IReadOnlyList<SyntaxDefinition> All => _all.Value;
+    public static IReadOnlyList<SyntaxDefinition> All => [.. _byFile.Value.Values];
 
     /// <summary>
-    ///  The definition for <paramref name="path"/>'s extension, as upstream's <c>HighlightingManager.FindHighlighterForFile</c>
-    ///  finds it, or null.
+    ///  The definition for <paramref name="path"/>, as upstream's <c>HighlightingManager.FindHighlighterForFile</c> finds it:
+    ///  the first of <c>SyntaxModes.xml</c>'s extensions the path ends with (".vcxproj.filters" too), then the first of an
+    ///  <c>.xshd</c>'s own extensions that list leaves out, or null.
     /// </summary>
     public static SyntaxDefinition? ForFile(string path)
     {
-        string extension = Path.GetExtension(path);
-        if (extension.Length == 0)
+        foreach ((string extension, string file) in _extensions.Value)
         {
-            return null;
+            if (path.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+            {
+                return _byFile.Value.GetValueOrDefault(file);
+            }
         }
 
-        return All.FirstOrDefault(definition =>
-            definition.Extensions.Contains(extension, StringComparer.OrdinalIgnoreCase));
+        return null;
     }
 
     /// <summary>
@@ -57,16 +65,17 @@ public static class SyntaxDefinitions
         return SyntaxDefinition.Parse(document.DocumentElement!);
     }
 
-    private static IReadOnlyList<SyntaxDefinition> LoadAll()
+    // By the .xshd file's name, as SyntaxModes.xml names it.
+    private static IReadOnlyDictionary<string, SyntaxDefinition> LoadAll()
     {
         Assembly assembly = typeof(SyntaxDefinitions).Assembly;
-        List<SyntaxDefinition> definitions = [];
+        Dictionary<string, SyntaxDefinition> definitions = new(StringComparer.OrdinalIgnoreCase);
         foreach (string name in assembly.GetManifestResourceNames().Where(name => name.StartsWith(ResourcePrefix, StringComparison.Ordinal)))
         {
             try
             {
                 using Stream stream = assembly.GetManifestResourceStream(name)!;
-                definitions.Add(Load(stream));
+                definitions[name[ResourcePrefix.Length..]] = Load(stream);
             }
             catch (Exception ex) when (ex is XmlException or FormatException or InvalidOperationException)
             {
@@ -76,6 +85,55 @@ public static class SyntaxDefinitions
 
         return definitions;
     }
+
+    // Upstream's HighlightingManager.AddSyntaxModeFileProvider: each mode's extensions in the file's order; an extension
+    // listed again goes to the later mode and keeps its place, as in upstream's dictionary. Then the extensions only an .xshd
+    // lists (".slnx", ".slnf", ".vsconfig"): upstream added them to the .xshd files to highlight those files, but its lookup
+    // reads only SyntaxModes.xml (PORTING-MAP.md, FileViewer).
+    private static IReadOnlyList<(string Extension, string File)> LoadExtensions()
+    {
+        using Stream stream = typeof(SyntaxDefinitions).Assembly.GetManifestResourceStream(SyntaxModesResource)
+                              ?? throw new InvalidOperationException($"{SyntaxModesResource} is not embedded");
+        XmlDocument document = new() { XmlResolver = null };
+        document.Load(stream);
+        List<(string Extension, string File)> extensions = [];
+        List<string> files = [];
+        foreach (XmlElement mode in document.GetElementsByTagName("Mode").OfType<XmlElement>())
+        {
+            string file = mode.GetAttribute("file");
+            files.Add(file);
+            foreach (string extension in SplitExtensions(mode.GetAttribute("extensions")))
+            {
+                int index = extensions.FindIndex(entry => string.Equals(entry.Extension, extension, StringComparison.OrdinalIgnoreCase));
+                if (index < 0)
+                {
+                    extensions.Add((extension, file));
+                }
+                else
+                {
+                    extensions[index] = (extensions[index].Extension, file);
+                }
+            }
+        }
+
+        foreach (string file in files)
+        {
+            foreach (string extension in _byFile.Value.GetValueOrDefault(file)?.OwnExtensions ?? [])
+            {
+                if (!extensions.Exists(entry => string.Equals(entry.Extension, extension, StringComparison.OrdinalIgnoreCase)))
+                {
+                    extensions.Add((extension, file));
+                }
+            }
+        }
+
+        return extensions;
+    }
+
+    // A few definitions write "*.bat".
+    internal static IReadOnlyList<string> SplitExtensions(string list)
+        => [.. list.Split(_extensionSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(extension => extension.TrimStart('*'))];
 }
 
 /// <summary>
@@ -83,21 +141,19 @@ public static class SyntaxDefinitions
 /// </summary>
 public sealed class SyntaxDefinition
 {
-    private SyntaxDefinition(string name, IReadOnlyList<string> extensions, SyntaxStyle? digits,
+    private SyntaxDefinition(string name, IReadOnlyList<string> ownExtensions, SyntaxStyle? digits,
         Dictionary<string, SyntaxRuleSet> ruleSets)
     {
         Name = name;
-        Extensions = extensions;
+        OwnExtensions = ownExtensions;
         Digits = digits;
         RuleSets = ruleSets;
     }
 
     public string Name { get; }
 
-    /// <summary>
-    ///  The file extensions with their dot (".cs").
-    /// </summary>
-    public IReadOnlyList<string> Extensions { get; }
+    // The .xshd's own extensions; upstream chooses by SyntaxModes.xml's (SyntaxDefinitions.ForFile).
+    internal IReadOnlyList<string> OwnExtensions { get; }
 
     internal SyntaxStyle? Digits { get; }
 
@@ -108,13 +164,12 @@ public sealed class SyntaxDefinition
     internal static SyntaxDefinition Parse(XmlElement root)
     {
         string name = root.GetAttribute("name");
-
-        // Upstream's extension list is ';'-separated; a few definitions write "*.bat".
-        List<string> extensions = [.. root.GetAttribute("extensions").Split(';', StringSplitOptions.RemoveEmptyEntries)
-            .Select(extension => extension.Trim().TrimStart('*'))];
         SyntaxStyle? digits = root["Digits"] is { } digitsElement ? Style(digitsElement, null) : null;
         Dictionary<string, SyntaxRuleSet> ruleSets = new(StringComparer.Ordinal);
-        foreach (XmlElement element in root["RuleSets"]?.GetElementsByTagName("RuleSet").OfType<XmlElement>() ?? [])
+
+        // Every RuleSet element, as upstream's HighlightingDefinitionParser reads them: YAML's sits in the root without the
+        // RuleSets element around it.
+        foreach (XmlElement element in root.GetElementsByTagName("RuleSet").OfType<XmlElement>())
         {
             SyntaxRuleSet ruleSet = SyntaxRuleSet.Parse(element);
             ruleSets[ruleSet.Name] = ruleSet;
@@ -125,7 +180,7 @@ public sealed class SyntaxDefinition
             throw new InvalidOperationException($"No default rule set in {name}");
         }
 
-        return new SyntaxDefinition(name, extensions, digits, ruleSets);
+        return new SyntaxDefinition(name, SyntaxDefinitions.SplitExtensions(root.GetAttribute("extensions")), digits, ruleSets);
     }
 
     // Upstream's HighlightColor from an element: color, bold, italic; a "SystemColors." name is the default text color.
