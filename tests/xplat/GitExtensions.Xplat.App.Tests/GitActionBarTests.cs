@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
+using Avalonia.Logging;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
@@ -164,6 +165,34 @@ internal sealed class GitActionBarTests
         _repo.Run("rev-list", "--parents", "-n", "1", "HEAD").Trim().Split(' ').Should().HaveCount(3);
     }
 
+    // Bound through a null banner, the hidden bars' picture and text were binding errors Avalonia logged on every refresh,
+    // which filled the Output tab of a repository with neither a bisect nor a stopped action.
+    [AvaloniaTest]
+    public void The_hidden_bars_log_no_binding_errors()
+    {
+        BarBindingErrors errors = new();
+        ILogSink? previous = Logger.Sink;
+        Logger.Sink = errors;
+        try
+        {
+            MainWindow window = NewWindow();
+            window.Show();
+            Open(window, _repo.Path);
+            Click(window, "RefreshButton");
+            WaitUntil(() => !window.IsBusy);
+
+            Find<Border>(window, "BisectBanner").IsVisible.Should().BeFalse();
+            Find<Border>(window, "StateBanner").IsVisible.Should().BeFalse();
+            window.Close();
+        }
+        finally
+        {
+            Logger.Sink = previous;
+        }
+
+        errors.Controls.Should().BeEmpty();
+    }
+
     [AvaloniaTest]
     public void The_bisect_window_starts_a_bisect_and_marks_the_checked_out_commit()
     {
@@ -287,6 +316,31 @@ internal sealed class GitActionBarTests
 
     private static T Find<T>(Window window, string name) where T : Control
         => window.FindControl<T>(name) ?? throw new InvalidOperationException($"Control {name} not found");
+
+    // The names of the bars' controls that Avalonia logged a binding error for.
+    private sealed class BarBindingErrors : ILogSink
+    {
+        private const string BarName = "Banner";
+
+        public List<string> Controls { get; } = [];
+
+        public bool IsEnabled(LogEventLevel level, string area) => area == LogArea.Binding;
+
+        public void Log(LogEventLevel level, string area, object? source, string messageTemplate)
+            => Record(area, source);
+
+        public void Log(LogEventLevel level, string area, object? source, string messageTemplate,
+            params object?[] propertyValues)
+            => Record(area, source);
+
+        private void Record(string area, object? source)
+        {
+            if (area == LogArea.Binding && source is Control { Name: { } name } && name.Contains(BarName, StringComparison.Ordinal))
+            {
+                Controls.Add(name);
+            }
+        }
+    }
 
     private static void WaitUntil(Func<bool> condition)
     {

@@ -317,15 +317,19 @@
     <TextBlock x:Name="GitProblemText" DockPanel.Dock="Top" Classes="errorText" Margin="8,4" IsVisible="False" TextWrapping="Wrap" />
 
     <!-- Upstream's two notification bars above the grid (InteractiveGitActionControl): a bisect in progress, and a stopped
-         rebase, merge or patch or unresolved conflicts. Texts, buttons and their order come from the core's GitActionBanner. -->
+         rebase, merge or patch or unresolved conflicts. Texts, buttons and their order come from the core's GitActionBanner.
+         The picture and text bind to the bar's banner as their data context: a path through a null banner (no bar) is a
+         binding error Avalonia logs on every change, despite FallbackValue, and a null data context is not. -->
     <Border x:Name="BisectBanner" DockPanel.Dock="Top" IsVisible="{Binding BisectBanner, Converter={x:Static ObjectConverters.IsNotNull}}"
             Background="{Binding BisectBanner, Converter={x:Static local:BannerBrushConverter.Background}}" Padding="8,4" Margin="6,4,6,0" CornerRadius="3">
       <DockPanel>
         <Button x:Name="BisectMoreButton" Command="{Binding BisectCommand}" DockPanel.Dock="Right" Content="M_ore..." IsEnabled="{Binding IsOpen}" />
-        <!-- Upstream's IconBox: 28 pixels wide, the picture centered. -->
-        <Image x:Name="BisectBannerIcon" Source="{Binding BisectBanner.Image, FallbackValue={x:Null}, Converter={x:Static local:UpstreamImageConverter.Instance}}" DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,12,0" VerticalAlignment="Center" />
-        <TextBlock x:Name="BisectBannerText" Text="{Binding BisectBanner.Text, FallbackValue={x:Null}}"
-                   Foreground="{Binding BisectBanner, Converter={x:Static local:BannerBrushConverter.Text}}" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap" />
+        <DockPanel DataContext="{Binding BisectBanner}" x:DataType="repo:GitActionBanner">
+          <!-- Upstream's IconBox: 28 pixels wide, the picture centered. -->
+          <Image x:Name="BisectBannerIcon" Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,12,0" VerticalAlignment="Center" />
+          <TextBlock x:Name="BisectBannerText" Text="{Binding Text}"
+                     Foreground="{Binding Converter={x:Static local:BannerBrushConverter.Text}}" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap" />
+        </DockPanel>
       </DockPanel>
     </Border>
     <Border x:Name="StateBanner" DockPanel.Dock="Top" IsVisible="{Binding ActionBanner, Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -338,9 +342,11 @@
           <!-- Upstream's More... opens FormRebase (the rebase window here) or FormApplyPatch, whose extra step the new shell offers here. -->
           <Button x:Name="MoreActionButton" Command="{Binding MoreActionCommand}" IsVisible="{Binding ShowsMoreButton}" Content="M_ore..." IsEnabled="{Binding IsOpen}" />
         </StackPanel>
-        <Image x:Name="StateBannerIcon" Source="{Binding ActionBanner.Image, FallbackValue={x:Null}, Converter={x:Static local:UpstreamImageConverter.Instance}}" DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,12,0" VerticalAlignment="Center" />
-        <TextBlock x:Name="StateBannerText" Text="{Binding ActionBanner.Text, FallbackValue={x:Null}}"
-                   Foreground="{Binding ActionBanner, Converter={x:Static local:BannerBrushConverter.Text}}" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap" />
+        <DockPanel DataContext="{Binding ActionBanner}" x:DataType="repo:GitActionBanner">
+          <Image x:Name="StateBannerIcon" Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,12,0" VerticalAlignment="Center" />
+          <TextBlock x:Name="StateBannerText" Text="{Binding Text}"
+                     Foreground="{Binding Converter={x:Static local:BannerBrushConverter.Text}}" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap" />
+        </DockPanel>
       </DockPanel>
     </Border>
 
