@@ -39,15 +39,17 @@ public partial class MainWindow
         });
 
     // The menu's checks are the view model's (MVVM.md); its items get their data context here, as a flyout's items do not
-    // inherit it. The ignored files' editors are its commands too, which ask the window for the editor.
+    // inherit it. The ignored files' editors are its commands too, which ask the window for the editor. Before the toolbar's
+    // submenu is added, which binds to its own menu entry: given this view model, its bindings were errors.
     private void WireDiffFileSettings()
     {
         MenuFlyout menu = (MenuFlyout)DiffFilesSettingsButton.Flyout!;
-        FileListToolbar.Attach(DiffFilesSettingsButton, _preferences, menu);
         foreach (Control item in menu.Items.OfType<Control>())
         {
             item.DataContext = DiffFilesSettings;
         }
+
+        FileListToolbar.Attach(DiffFilesSettingsButton, _preferences, menu);
 
         ToolTip.SetTip(DiffFilesShowDiffForAllParentsMenuItem,
             Ui.UpstreamTranslation.ByText(SettingsWindow.ShowDiffForAllParentsTooltip));

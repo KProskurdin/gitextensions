@@ -5,6 +5,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using GitCommands;
+using GitExtensions.Xplat.Core.Presentation;
 using NUnit.Framework;
 
 namespace GitExtensions.Xplat.App.Tests;
@@ -38,6 +39,17 @@ internal sealed class FileListToolbarTests
         entries.Select(entry => entry.Header).Should().Contain(["Toggle flat list / tree", "Separator 'Toggle flat list / tree'", "Group by file path", "Settings"]);
         entries.Single(entry => (string?)entry.Header == "Settings").IsEnabled.Should().BeFalse("upstream's settings button stays");
         entries.Should().OnlyContain(entry => entry.IsChecked);
+        window.Close();
+    }
+
+    // The browse window gave every item of its settings menu its own view model, the toolbar submenu added to it too, whose
+    // menu entry bindings (IsEnabled, IsVisible) were then binding errors.
+    [AvaloniaTest]
+    public void The_toolbar_submenu_keeps_its_menu_entry_in_the_diff_tabs_settings_menu()
+    {
+        MainWindow window = NewWindow();
+
+        ToolbarMenu(window, "DiffFilesSettingsButton").DataContext.Should().BeOfType<MenuEntry>();
         window.Close();
     }
 

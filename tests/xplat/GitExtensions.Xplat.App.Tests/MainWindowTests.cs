@@ -127,6 +127,32 @@ internal sealed class MainWindowTests
         first.IsCheckedOut.Should().BeTrue();
     }
 
+    // Each binding error Avalonia logs is a line in the Output tab (and the trace), repeated for every row or refresh: a path
+    // through a null value or an item given another view model's data context.
+    [AvaloniaTest]
+    public void Opening_a_repository_with_changes_logs_no_binding_errors()
+    {
+        bool showArtificial = TestAppBuilder.Preferences.RevisionGraphShowArtificialCommits;
+        TestAppBuilder.Preferences.RevisionGraphShowArtificialCommits = true;
+        try
+        {
+            using BindingErrorLog log = new();
+            File.WriteAllText(Path.Combine(_repo.Path, "a.txt"), "changed");
+            MainWindow window = NewWindow();
+            window.Show();
+            Open(window, _repo.Path);
+            Click(window, "RefreshButton");
+            WaitUntil(() => !window.IsBusy);
+            window.Close();
+
+            string.Join(Environment.NewLine, log.Errors.Select(error => $"{error.Control}: {error.Message}")).Should().BeEmpty();
+        }
+        finally
+        {
+            TestAppBuilder.Preferences.RevisionGraphShowArtificialCommits = showArtificial;
+        }
+    }
+
     [AvaloniaTest]
     public void Opening_a_repository_adds_it_to_the_recent_list_and_closing_shows_the_dashboard()
     {

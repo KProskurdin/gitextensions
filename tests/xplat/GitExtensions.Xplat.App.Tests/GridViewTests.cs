@@ -319,6 +319,34 @@ internal sealed class GridViewTests
             .Should().BeEmpty();
     }
 
+    // An artificial row has no tooltips: bound through its null tooltip, its author, date and SHA-1 cells were binding errors.
+    [AvaloniaTest]
+    public void The_artificial_rows_log_no_binding_errors_and_a_commit_keeps_its_cell_tooltips()
+    {
+        bool showArtificial = TestAppBuilder.Preferences.RevisionGraphShowArtificialCommits;
+        TestAppBuilder.Preferences.RevisionGraphShowArtificialCommits = true;
+        try
+        {
+            using BindingErrorLog log = new();
+            File.WriteAllText(Path.Combine(_repo.Path, "a.txt"), "changed");
+            MainWindow window = OpenWindow();
+            ListBox commits = Find<ListBox>(window, "CommitList");
+            WaitUntil(() => Rows(commits).Any(item => item.IsArtificial) && Rows(commits).Any(item => item.Row.Subject == "first")
+                            && commits.GetRealizedContainers().Any());
+
+            log.Errors.Where(error => error.Message.Contains("Tooltip", StringComparison.Ordinal)).Should().BeEmpty();
+            CommitListItem first = Rows(commits).Single(item => item.Row.Subject == "first");
+            RevisionTooltip tooltip = first.Row.Tooltip.Should().BeOfType<RevisionTooltip>().Which;
+            commits.ContainerFromItem(first)!.GetVisualDescendants().OfType<TextBlock>()
+                .Where(text => text.Text == first.Row.ShortHash).Select(ToolTip.GetTip).Should().Equal(tooltip.Hash);
+            (first.AuthorTooltip, first.DateTooltip).Should().Be((tooltip.Author, tooltip.Date));
+        }
+        finally
+        {
+            TestAppBuilder.Preferences.RevisionGraphShowArtificialCommits = showArtificial;
+        }
+    }
+
     [AvaloniaTest]
     public void An_artificial_row_shows_its_change_counts()
     {

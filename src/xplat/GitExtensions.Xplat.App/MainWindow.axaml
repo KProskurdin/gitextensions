@@ -92,9 +92,10 @@
         <MenuItem x:Name="NextQuickSearchMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.NextQuickSearch}" Header="Quick search _next" />
       </MenuItem>
       <!-- Upstream's View menu (RevisionGridMenuCommands.GetViewMenuCommands) in its order and groups, with the items the new
-           shell has. -->
+           shell has. Shown with the Repository menu: a path through the window's data context, null until the window
+           sets it, is a binding error Avalonia logs at start-up. -->
       <MenuItem x:Name="ViewMenu" DataContext="{x:Null}" Header="_View" x:DataType="core:GridViewMenuViewModel"
-                IsVisible="{Binding $parent[Window].((repo:BrowseToolbarViewModel)DataContext).IsRepositoryShown}">
+                IsVisible="{Binding #RepositoryMainMenu.IsVisible}">
         <MenuItem Classes="groupHeader" Header="Branches" IsEnabled="False" />
         <MenuItem x:Name="ShowAllBranchesMenuItem" Header="Show _all branches" ToggleType="Radio" IsChecked="{Binding ShowAllBranches}" Command="{Binding ShowBranchesCommand}" CommandParameter="{x:Static core:BranchesShown.All}" Icon="{local:UpstreamIcon BranchLocal}" />
         <MenuItem x:Name="ShowCurrentBranchOnlyMenuItem" Header="Show _current branch only" ToggleType="Radio" IsChecked="{Binding ShowCurrentBranchOnly}" Command="{Binding ShowBranchesCommand}" CommandParameter="{x:Static core:BranchesShown.CurrentOnly}" Icon="{local:UpstreamIcon BranchFilter}" />
@@ -609,8 +610,10 @@
                 <TextBox x:Name="DashboardSearchBox" DockPanel.Dock="Top" PlaceholderText="Search repositories..." Margin="0,0,0,12"
                          Background="{DynamicResource DashboardSearchBrush}" Text="{Binding SearchText}" />
                 <ScrollViewer>
+                  <!-- Enabled as the working directory button, which is CanStartRepository: a path through the window's data
+                       context, null until the window sets it, is a binding error Avalonia logs at start-up. -->
                   <ItemsControl x:Name="DashboardGroups" ItemsSource="{Binding Groups}"
-                                IsEnabled="{Binding $parent[Window].((repo:BrowseToolbarViewModel)DataContext).CanStartRepository}">
+                                IsEnabled="{Binding #WorkingDirButton.IsEnabled}">
                     <ItemsControl.ItemsPanel>
                       <ItemsPanelTemplate>
                         <StackPanel Spacing="8" />

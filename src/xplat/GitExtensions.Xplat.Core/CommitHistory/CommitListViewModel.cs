@@ -48,6 +48,22 @@ public sealed record CommitListItem(CommitRow Row, GraphRowRef Graph)
     public string? MessageTooltip => IsArtificial ? Changes?.Summary : Row.Tooltip?.Message;
 
     /// <summary>
+    ///  Upstream's author cell tooltip; null for a row without tooltips (an artificial row). The grid binds this, not a path
+    ///  through the null tooltip, which Avalonia logs as a binding error for every such row.
+    /// </summary>
+    public string? AuthorTooltip => Row.Tooltip?.Author;
+
+    /// <summary>
+    ///  Upstream's date cell tooltip; null for a row without tooltips (an artificial row).
+    /// </summary>
+    public string? DateTooltip => Row.Tooltip?.Date;
+
+    /// <summary>
+    ///  Upstream's SHA-1 cell tooltip; null for a row without tooltips (an artificial row).
+    /// </summary>
+    public string? HashTooltip => Row.Tooltip?.Hash;
+
+    /// <summary>
     ///  Upstream's "Draw non relatives text gray": the row's text is gray, as the commit is no relative of the checked-out
     ///  one.
     /// </summary>
