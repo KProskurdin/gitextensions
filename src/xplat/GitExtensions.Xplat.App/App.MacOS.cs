@@ -37,12 +37,14 @@ public partial class App
         };
 
     /// <summary>
-    ///  Shows the logo in the Dock on macOS, where the windows' icon (the style in App.axaml) does nothing; see
-    ///  <see cref="MacApplicationIcon"/>. Every mode of the app, as git's editor and password prompt are in the Dock too.
+    ///  Shows the logo in the Dock on macOS outside a bundle, where the windows' icon (the style in App.axaml) does nothing;
+    ///  see <see cref="MacApplicationIcon"/>. Every mode of the app, as git's editor and password prompt are in the Dock
+    ///  too. A bundle keeps its .icns: macOS draws that on its own tile, and a picture set here replaced it while the app
+    ///  ran, so the Dock showed one icon pinned and another running.
     /// </summary>
     public static void ShowMacOSDockIcon()
     {
-        if (!OperatingSystem.IsMacOS())
+        if (!OperatingSystem.IsMacOS() || AppBundle.Current is not null)
         {
             return;
         }

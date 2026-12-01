@@ -71,6 +71,17 @@ internal sealed class MacOSIntegrationTests
             .Should().Be("/x.app/Contents/MacOS/GitExtensions");
     }
 
+    // The Dock icon is left to a bundle's .icns and set by the app only outside one, so pinned and running look the same.
+    [TestCase("/Applications/Git Extensions.app/Contents/MacOS/GitExtensions", true, "/Applications/Git Extensions.app")]
+    [TestCase("/build/GitExtensions", true, null)]
+    [TestCase(null, true, null)]
+    [TestCase("/x.app/Contents/MacOS/GitExtensions", false, null)]
+    public void AppBundle_Of_should_be_the_bundle_of_a_bundled_executable_on_macOS(string? processPath, bool isMacOS,
+        string? expected)
+    {
+        AppBundle.Of(processPath, isMacOS).Should().Be(expected);
+    }
+
     [Test]
     public void OpenedItem_should_be_a_folder_itself_or_the_folder_of_a_file()
     {

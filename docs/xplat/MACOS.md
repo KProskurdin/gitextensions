@@ -204,8 +204,9 @@ Done 2026-11-08 and 2026-11-20, but for the checks at the screen (section 10, ro
   startup (3 second limit) for the processes the app starts.
 - **Menus:** the application menu has the name, About and Settings (`App.MacOS.cs`); the browse window's menus are copied
   into the system menu bar (`SystemMenuBar`), and the window's own menu row hides.
-- **Dock icon:** a bundle's comes from its `.icns`; under `dotnet run` the app sets `NSApplication.applicationIconImage`
-  itself (`MacApplicationIcon`).
+- **Dock icon:** a bundle's comes from its `.icns`, pinned and running alike (macOS draws it on its own tile); only
+  outside a bundle (`dotnet run`) the app sets `NSApplication.applicationIconImage` itself (`MacApplicationIcon`,
+  `AppBundle`).
 - **Opening and closing:** a folder sent with `open` or dropped on the Dock icon arrives as an activation event and opens;
   closing the last window quits the app, kept because a window here is a repository browser.
 - **"New instance"** runs `open -n` in a bundle (`NewInstanceCommand`).
@@ -270,7 +271,7 @@ bundle is the `Git Extensions.app` in the zip whose path `publish-app.sh` printe
 | 10 | Paths with a space (MAC2) | From the bundle: "New instance" opens a second app with its own Dock icon | |
 | 11 | Real keys (MAC3) | Cmd+A in the commit list; Ctrl+click opens the grid's menu; Cmd+Return opens the commit window; Cmd+Option+M merge; Option+Space in the left panel; Option as Alt in a text box types the character; F5 (Fn+F5) refreshes; trackpad scrolling in the grid and diff; menu mnemonics show no stray underscores | |
 | 12 | Application menu (MAC4) | The app menu has the name, About, Settings (Cmd+,), Hide and Quit, and each works | |
-| 13 | Dock icon (MAC4) | Both `dotnet run` and the bundle show the Git Extensions logo in the Dock, not the generic icon | |
+| 13 | Dock icon (MAC4) | Both `dotnet run` and the bundle show the Git Extensions logo in the Dock, not the generic icon; the bundle's icon is the same pinned and running | |
 | 14 | Interactive add (MAC4) | On `a.txt`, "Interactive add": Terminal opens with `git add -p`, and the app refreshes after it is closed | |
 | 15 | Dark mode (MAC4) | Choose "follow the operating system" in Settings, Colors, then switch macOS to dark: the app follows, and the title bar matches the theme (upstream's theme setting is kept, decided 2026-11-22) | |
 | 16 | Font (MAC4) | Inter in the grid, lists and dialogs reads well on the Retina screen (Inter is kept, decided 2026-11-22) | |

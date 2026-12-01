@@ -6,19 +6,13 @@ namespace GitExtensions.Xplat.Core.Platform;
 /// </summary>
 public static class NewInstanceCommand
 {
-    private const string BundleExecutableFolder = ".app/Contents/MacOS/";
-    private const string BundleSuffix = ".app";
-
     /// <summary>
     ///  The program and arguments that open <paramref name="repositoryPath"/> in a new instance of <paramref name="processPath"/>.
     /// </summary>
     public static (string FileName, IReadOnlyList<string> Arguments) For(string processPath, string repositoryPath, bool isMacOS)
-    {
-        int bundleEnd = isMacOS ? processPath.LastIndexOf(BundleExecutableFolder, StringComparison.Ordinal) : -1;
-        return bundleEnd < 0
-            ? (processPath, [repositoryPath])
-            : ("open", ["-n", processPath[..(bundleEnd + BundleSuffix.Length)], "--args", repositoryPath]);
-    }
+        => AppBundle.Of(processPath, isMacOS) is { } bundle
+            ? ("open", ["-n", bundle, "--args", repositoryPath])
+            : (processPath, [repositoryPath]);
 
     /// <summary>
     ///  Opens <paramref name="repositoryPath"/> in a new instance of the running app.
