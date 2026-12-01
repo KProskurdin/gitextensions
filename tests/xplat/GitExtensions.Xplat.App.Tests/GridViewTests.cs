@@ -306,6 +306,43 @@ internal sealed class GridViewTests
         Indicator(commits, "first").IsVisible.Should().BeFalse("its message is one line");
     }
 
+    // A commit's row has no change counts: bound through its null Changes, every row was a binding error Avalonia logged.
+    [AvaloniaTest]
+    public void The_rows_of_commits_log_no_binding_errors_for_change_counts()
+    {
+        using BindingErrorLog log = new();
+        MainWindow window = OpenWindow();
+        ListBox commits = Find<ListBox>(window, "CommitList");
+        WaitUntil(() => Rows(commits).Any(item => item.Row.Subject == "first") && commits.GetRealizedContainers().Any());
+
+        log.Errors.Where(error => error.Message.Contains(nameof(CommitListItem.Changes), StringComparison.Ordinal))
+            .Should().BeEmpty();
+    }
+
+    [AvaloniaTest]
+    public void An_artificial_row_shows_its_change_counts()
+    {
+        bool showArtificial = TestAppBuilder.Preferences.RevisionGraphShowArtificialCommits;
+        TestAppBuilder.Preferences.RevisionGraphShowArtificialCommits = true;
+        try
+        {
+            File.WriteAllText(Path.Combine(_repo.Path, "a.txt"), "changed");
+            MainWindow window = OpenWindow();
+            ListBox commits = Find<ListBox>(window, "CommitList");
+            WaitUntil(() => Rows(commits).Any(item => item.Changes is { Parts.Count: > 0 })
+                            && commits.GetRealizedContainers().Any());
+            CommitListItem changed = Rows(commits).First(item => item.Changes is { Parts.Count: > 0 });
+
+            commits.ContainerFromItem(changed)!.GetVisualDescendants().OfType<TextBlock>()
+                .Where(text => text.DataContext is ArtificialChangePart).Select(text => text.Text)
+                .Should().Equal(changed.Changes!.Parts.Select(part => part.Text));
+        }
+        finally
+        {
+            TestAppBuilder.Preferences.RevisionGraphShowArtificialCommits = showArtificial;
+        }
+    }
+
     private static Border Indicator(ListBox commits, string subject)
         => commits.ContainerFromItem(Rows(commits).Single(item => item.Row.Subject == subject))!
             .GetVisualDescendants().OfType<Border>().Single(border => border.Classes.Contains("multilineIndicator"));

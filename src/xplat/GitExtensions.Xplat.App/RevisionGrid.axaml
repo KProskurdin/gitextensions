@@ -32,7 +32,10 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <ItemsControl ItemsSource="{Binding Changes.Parts, FallbackValue={x:Null}}" Margin="1,0,0,0" VerticalAlignment="Center">
+            <!-- The counts bind to the row's Changes as their data context: a commit's row has none, and a path through null is
+                 a binding error Avalonia logs for every row, despite FallbackValue; a null data context is not. -->
+            <ItemsControl DataContext="{Binding Changes}" x:DataType="core:ArtificialChanges" ItemsSource="{Binding Parts}"
+                          Margin="1,0,0,0" VerticalAlignment="Center">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <StackPanel Orientation="Horizontal" />
