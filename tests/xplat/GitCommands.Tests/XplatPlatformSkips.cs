@@ -15,6 +15,7 @@ public sealed class XplatSkipOnNonWindowsAttribute : Attribute, ITestAction
     private const string WindowsOnlyFeature = "Windows-only feature (WSL, Cygwin, cmd.exe batch limits, CreateProcess errors)";
     private const string PlatformNativeExpectation = "Expects Windows line endings or Windows path separators; Linux behavior is covered in XplatLinuxExpectations";
     private const string WindowsFileLock = "Locks a file (FileShare.None) to make deleting its folder fail; macOS and Linux delete an open file, so the deletion succeeds";
+    private const string WinFormsMessageLoop = "Needs the UI synchronization context that WinForms' Form installs; the shim's Form installs none, so the JoinableTaskContext of STA tests has none, and vs-threading then makes SwitchToMainThreadAsync no switch at all. Covered by upstream's own WinForms test run";
     private const string WindowsProgram = "Starts or looks for a Windows program (ping.exe, cmd.exe, notepad.exe), which a WSL session finds through its Windows PATH but macOS and plain Linux do not; POSIX programs are used in XplatLinuxExecutableTests and XplatLinuxDiffMergeToolConfigurationTests";
 
     // Method-level so passing cases of the same method stay excluded too. Each entry needs a per-test decision before
@@ -88,17 +89,36 @@ public sealed class XplatSkipOnNonWindowsAttribute : Attribute, ITestAction
         ("GitCommandsTests_Git.CommandsTests.TryRemoveWorktree_should_report_both_errors_if_the_directory_cannot_be_deleted_either", WindowsFileLock),
     ];
 
+    // Skipped on every OS, Windows included, as the shadow build has no WinForms.
+    private static readonly (string Method, string Reason)[] _skipsOnEveryOs =
+    [
+        ("GitCommandsTests.AsyncLoaderTests.Load_performed_on_thread_pool_and_result_handled_via_callers_context", WinFormsMessageLoop),
+    ];
+
     public ActionTargets Targets => ActionTargets.Test;
 
     public void BeforeTest(ITest test)
     {
-        if (OperatingSystem.IsWindows() || test.Method is null)
+        if (test.Method is null)
         {
             return;
         }
 
         // FullName carries the parameter list; the method identity is everything before it.
         string method = test.FullName.Split('(')[0];
+        foreach ((string skipped, string reason) in _skipsOnEveryOs)
+        {
+            if (method == skipped)
+            {
+                throw new IgnoreException($"Not run in the shadow build: {reason}.");
+            }
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         foreach ((string skipped, string reason) in _skips)
         {
             if (method == skipped)

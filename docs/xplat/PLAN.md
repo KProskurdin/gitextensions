@@ -19,12 +19,12 @@ Make Git Extensions run on Windows, Linux and macOS, while the fork keeps mergin
 
 | Area | State | Evidence |
 |---|---|---|
-| Shared core (`GitCommands`, `GitExtUtils`, `ResourceManager`, `GitExtensions.Extensibility`, `GitUIPluginInterfaces`) as `net10.0` | Done | `src/xplat/*` shadow projects. Every non-UI upstream test project has a shadow in `GitExtensions.xplat.slnx` (section 8). On the tree merged with upstream `bd69886b7`, 2026-11-24: Windows `GitCommands.Tests` 3565 of 3567 (1 skipped, 1 known Windows failure in `AsyncLoaderTests`), the other 11 projects pass; Linux (WSL) `GitCommands.Tests` 3424 pass, 174 ignored with reasons. macOS 2026-11-29 (tree merged with `2d895ad4e`): 12 of 12 projects, 3965 pass, 226 ignored with reasons, `GitCommands.Tests` 3442 pass and 174 ignored |
-| Avalonia app | M1 to M6 done; UI parity with the WinForms app done | `src/xplat/GitExtensions.Xplat.App`. `PORTING-MAP.md`: every row `ported`, `windows-only` or skipped with a reason, all following upstream up to `2d895ad4e` (decided in full on 2026-11-29, after `port-drift.sh` was found to have checked only each row's first file; `SYNC-LOG.md`). macOS 2026-11-29, on the tree merged with `2d895ad4e`: core 1553 and app 899, all passing. Windows 2026-11-24 (merged tree): core 1530, app 891. Linux (WSL) 2026-11-22: core 1533, app 882 |
+| Shared core (`GitCommands`, `GitExtUtils`, `ResourceManager`, `GitExtensions.Extensibility`, `GitUIPluginInterfaces`) as `net10.0` | Done | `src/xplat/*` shadow projects. Every non-UI upstream test project has a shadow in `GitExtensions.xplat.slnx` (section 8). On the tree merged with upstream `2d895ad4e`, all 12 projects pass on every OS. Windows 2026-12-03: 4153 pass, 3 ignored with reasons (`GitCommands.Tests` 3583 and 2). Linux (WSL) 2026-12-03 and macOS 2026-11-29: 3965 pass, 226 ignored with reasons (`GitCommands.Tests` 3442 and 174) |
+| Avalonia app | M1 to M6 done; UI parity with the WinForms app done | `src/xplat/GitExtensions.Xplat.App`. `PORTING-MAP.md`: every row `ported`, `windows-only` or skipped with a reason, all following upstream up to `2d895ad4e` (decided in full on 2026-11-29, after `port-drift.sh` was found to have checked only each row's first file; `SYNC-LOG.md`). On the tree merged with `2d895ad4e`, all passing: macOS 2026-11-29, core 1553 and app 899; Windows 2026-12-03 (with the fixes of 2026-12-01), core 1565 and app 910; Linux (WSL) 2026-12-03, core 1571 and app 907 |
 | Upstream files | Clean but for the files in section 5 | The 13 upstream workflows are back to upstream's content; `.gitignore` (one line) and `CLAUDE.md` (fork file) are the changes at upstream paths |
 | Seams | 9 | Section 5 |
 | Fork workflow | Set up but for CI | `master` mirrors `upstream/master` (moved by the user); `2d895ad4e` merged into `feature/cross-os-ui` on 2026-11-29 (`373c7f3f8`), the fork base in `SYNC-LOG.md`; `port-drift.sh` (checking every file of a row since 2026-11-29) and `xplat-drift.sh` report nothing open against upstream `master`, which is the fork base |
-| CI | **Off on purpose** since 2026-11-08 | `.github/workflows/xplat.yml` is commented out until the user sets CI up by hand (question 16, decided 2026-11-24). Windows and macOS are checked by local runs, Linux by WSL on the Windows machine (question 12; last run 2026-11-22) |
+| CI | **Off on purpose** since 2026-11-08 | `.github/workflows/xplat.yml` is commented out until the user sets CI up by hand (question 16, decided 2026-11-24). Windows and macOS are checked by local runs, Linux by WSL on the Windows machine (question 12; last run 2026-12-03) |
 
 The shared core is portable. The UI is where upstream changes most often, which is why the plan keeps the WinForms UI
 untouched and builds a second UI beside it.
@@ -247,7 +247,7 @@ has no open question left to wait for.
 
 | Layer | Tool | Runs on | Notes |
 |---|---|---|---|
-| Shared core unit tests | NUnit, the shadow `GitCommands.Tests` | Windows, Linux (WSL), macOS | Upstream tests, plus `XplatLinux*.cs` counterparts, each ignored test with a reason |
+| Shared core unit tests | NUnit, the shadow `GitCommands.Tests` | Windows, Linux (WSL), macOS | Upstream tests, plus `XplatLinux*.cs` counterparts, each ignored test with a reason. One upstream test is skipped on every OS, Windows included: `AsyncLoaderTests`' switch to the main thread needs the synchronization context that WinForms' `Form` installs, which the shim's `Form` does not |
 | Other non-UI upstream unit tests | NUnit, 11 shadow test projects (Extensibility, GitExtUtils, ResourceManager, plugin and build server tests) | Windows, Linux, macOS | One upstream Gitlab test is skipped on every OS, as upstream |
 | Upstream merge check | `tests/xplat/verify-upstream.sh` | By hand, before each merge | Builds and tests shadow projects against `upstream/master` in a temporary worktree. Not nightly: GitHub runs scheduled workflows from the default branch, which stays `master` (question 13) |
 | App unit tests (view models) | NUnit, `GitExtensions.Xplat.Core.Tests` | Windows, Linux, macOS | |
@@ -259,7 +259,8 @@ has no open question left to wait for.
 | Drift checks | `port-drift.sh`, `xplat-drift.sh`, `verify-upstream.sh` | By hand at each sync, on any OS (bash 3.2 on macOS since 2026-11-29) | Upstream changes to ported files and to mirrored tests are reported, not discovered by accident |
 
 Principle: no test is excluded silently. A Windows-only test is an `XplatPlatformSkips.cs` entry
-with a reason. A Linux-only expectation is an `XplatLinux*.cs` test, and a macOS-only one an `XplatMac*.cs` test.
+with a reason, and so is a test that needs WinForms itself, which is skipped on every OS. A Linux-only expectation
+is an `XplatLinux*.cs` test, and a macOS-only one an `XplatMac*.cs` test.
 
 ## 9. Open decisions (need the user)
 
@@ -450,9 +451,7 @@ sync that was done during the milestone.
    Done: the Git > Advanced page in the real app (screenshot aid, `XPLAT_SCREENSHOT_WINDOW=settings:Fast-forward
    behavior`), which found two defects, both fixed: the settings search did not find the page before it was shown, and
    its values waited for the Config page's tool lists (about 25 seconds on this machine).
-7. **Linux (WSL), on the merged tree:** the core and app suites (only `GitCommands.Tests` ran there after the merge of
-   `bd69886b7`; nothing since the merge of `2d895ad4e`).
-8. **At the screen, the features ported at the merge of `2d895ad4e`** (2026-11-29; logic covered by the tests): "Max
+7. **At the screen, the features ported at the merge of `2d895ad4e`** (2026-11-29; logic covered by the tests): "Max
    file size for diff view" (0 shows a large file without asking); difftastic's side-by-side width filling the viewer
    with the diff font; the blame and file history windows reopening with the commit information's splitter where it was
    left; Delete obsolete branches with "Include agentic session refs", its warning and the deletion.

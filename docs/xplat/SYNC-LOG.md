@@ -21,10 +21,10 @@ and the items still open; the full entries before that are in git history.
 
 ## Open from the last merge
 
-Kept in `PLAN.md` section 12.2 (items 3, 4, 6 and 7): the suites on Linux; the reference pictures of the two forms the
+Kept in `PLAN.md` section 12.2 (items 3, 4, 6 and 7): the reference pictures of the two forms the
 merge of `2d895ad4e` changed (the Diff viewer settings page, the Delete obsolete branches plugin's page); and the ported features at the
 screen, among them this merge's: "Max file size for diff view", difftastic's width, the blame splitter kept, and "Include
-agentic session refs". On macOS every suite passes on the merged tree (2026-11-29).
+agentic session refs". Every suite passes on the merged tree: macOS 2026-11-29, Windows and Linux (WSL) 2026-12-03.
 
 ## Checks
 
