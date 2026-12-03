@@ -191,6 +191,11 @@ public sealed record RefLabel(string Name, RefKind Kind)
     public bool IsMergeSource { get; init; }
 
     /// <summary>
+    ///  An annotated tag: a tag object with a message, not a plain ref to the commit (upstream's <c>IsDereference</c>).
+    /// </summary>
+    public bool IsAnnotated { get; init; }
+
+    /// <summary>
     ///  Classifies a full reference name such as "refs/heads/main"; the label shows its short name, for a bisect ref
     ///  upstream's <c>GitRef.Name</c>, the name after "refs/", which its label shows (c584b9740).
     /// </summary>

@@ -84,26 +84,4 @@ internal sealed class FileListToolbarViewModelTests
             ? expected.Replace('/', '\\')
             : expected);
     }
-
-    [Test]
-    public async Task A_diff_tool_choice_should_open_its_tool_and_show_a_failure()
-    {
-        List<string> opened = [];
-        List<string> errors = [];
-        DiffToolChoicesViewModel choices = new(() => Task.FromResult<IReadOnlyList<string>>(["meld", "kdiff3"]), tool =>
-        {
-            opened.Add(tool);
-            return tool == "kdiff3" ? Task.FromException(new InvalidOperationException("not installed")) : Task.CompletedTask;
-        }, errors.Add);
-
-        IReadOnlyList<MenuEntry> entries = await choices.EntriesAsync();
-        foreach (MenuEntry entry in entries)
-        {
-            await ((IAsyncRelayCommand<string>)entry.Command!).ExecuteAsync((string)entry.CommandParameter!);
-        }
-
-        entries.Select(entry => entry.Text).Should().Equal("meld", "kdiff3");
-        opened.Should().Equal("meld", "kdiff3");
-        errors.Should().Equal("not installed");
-    }
 }

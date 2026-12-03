@@ -67,10 +67,10 @@ public sealed partial class CheckoutBranchViewModel : DialogViewModel
     public bool UsesCustomName => Dialog.NewBranchMode == CheckoutNewBranchMode.Create;
 
     /// <summary>
-    ///  Upstream's count of commits between HEAD and the branch.
+    ///  Upstream's count of commits between HEAD and the branch; its designer's "-" until a branch is chosen.
     /// </summary>
     [ObservableProperty]
-    public partial string Changes { get; private set; } = "";
+    public partial string Changes { get; private set; } = "-";
 
     /// <summary>
     ///  Upstream's <c>txtCustomBranchName_Leave</c>.

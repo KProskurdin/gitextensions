@@ -267,7 +267,7 @@ internal sealed class DiffFileMenuTests
         File.WriteAllText(Path.Combine(_repo.Path, "z.md"), "edited");
         MainWindow window = OpenWindow();
         ListBox files = SelectCommitFile(window, ArtificialCommits.WorkTreeSubject, "a.txt");
-        files.SelectedItems!.Add(files.Items.Cast<CommitFile>().First(item => item.Path == "z.md"));
+        files.SelectedItems!.Add(files.Items.OfType<CommitFile>().First(item => item.Path == "z.md"));
         Dispatcher.UIThread.RunJobs();
         OpenMenu(files);
 
@@ -311,9 +311,12 @@ internal sealed class DiffFileMenuTests
 
         Click(Item(files, "tsmiResetFileToParent"));
         WaitUntil(() => diff.OwnedWindows.OfType<ResetChangesWindow>().Any());
+        Task shownBefore = diff.FilesShown;
         Click(Find<Button>(diff.OwnedWindows.OfType<ResetChangesWindow>().Single(), "ResetButton"));
         WaitUntil(() => _repo.ReadFile("z.md") == "z");
 
+        // The reset reads the list again; its menu acts on the file once it is listed and selected again.
+        WaitUntil(() => diff.FilesShown != shownBefore && diff.FilesShown.IsCompleted && files.SelectedItem is RevisionDiffFile);
         OpenMenu(files);
         Click(Item(files, "tsmiFileHistory"));
         WaitUntil(() => diff.OwnedWindows.OfType<FileHistoryWindow>().Any());
@@ -393,7 +396,7 @@ internal sealed class DiffFileMenuTests
         File.WriteAllText(Path.Combine(_repo.Path, "z.md"), "edited");
         MainWindow window = OpenWindow();
         ListBox files = SelectCommitFile(window, ArtificialCommits.WorkTreeSubject, "a.txt");
-        files.SelectedItems!.Add(files.Items.Cast<CommitFile>().First(item => item.Path == "z.md"));
+        files.SelectedItems!.Add(files.Items.OfType<CommitFile>().First(item => item.Path == "z.md"));
         Dispatcher.UIThread.RunJobs();
 
         OpenMenu(files);
@@ -454,7 +457,7 @@ internal sealed class DiffFileMenuTests
             window.KeyPress(Key.A, TestKeys.Command, PhysicalKey.A, keySymbol: null);
 
             files.SelectedItems!.Cast<object>().Should().AllBeOfType<CommitFile>("upstream selects files only")
-                .And.Subject.Cast<CommitFile>().Select(file => file.Path).Should()
+                .And.Subject.OfType<CommitFile>().Select(file => file.Path).Should()
                 .BeEquivalentTo(["src/a.cs", "src/b.cs", "c.md"]);
             files.Items.OfType<FileTreeRow>().Single().IsExpanded.Should().BeTrue("the folder's files are rows again");
             window.Close();
@@ -488,7 +491,7 @@ internal sealed class DiffFileMenuTests
             files.ContainerFromIndex(0)?.Focus();
             diff.KeyPress(Key.A, TestKeys.Command, PhysicalKey.A, keySymbol: null);
             Dispatcher.UIThread.RunJobs();
-            return files.SelectedItems.Cast<RevisionDiffFile>().Select(file => file.Path).SequenceEqual(["z.md"]);
+            return files.SelectedItems.OfType<RevisionDiffFile>().Select(file => file.Path).SequenceEqual(["z.md"]);
         });
         diff.Close();
         window.Close();
@@ -520,8 +523,8 @@ internal sealed class DiffFileMenuTests
     private static ListBox SelectDiffFile(RevisionDiffWindow diff, string file)
     {
         ListBox files = Find<ListBox>(diff, "DiffFiles");
-        WaitUntil(() => files.Items.Cast<RevisionDiffFile>().Any(item => item.Path == file));
-        files.SelectedItem = files.Items.Cast<RevisionDiffFile>().First(item => item.Path == file);
+        WaitUntil(() => files.Items.OfType<RevisionDiffFile>().Any(item => item.Path == file));
+        files.SelectedItem = files.Items.OfType<RevisionDiffFile>().First(item => item.Path == file);
         Dispatcher.UIThread.RunJobs();
         return files;
     }
@@ -532,8 +535,8 @@ internal sealed class DiffFileMenuTests
         WaitUntil(() => commits.Items.Cast<CommitListItem>().Any(item => item.Row.Subject == subject));
         commits.SelectedItem = commits.Items.Cast<CommitListItem>().First(item => item.Row.Subject == subject);
         ListBox files = Find<ListBox>(window, "CommitFilesList");
-        WaitUntil(() => files.Items.Cast<CommitFile>().Any(item => item.Path == file));
-        files.SelectedItem = files.Items.Cast<CommitFile>().First(item => item.Path == file);
+        WaitUntil(() => files.Items.OfType<CommitFile>().Any(item => item.Path == file));
+        files.SelectedItem = files.Items.OfType<CommitFile>().First(item => item.Path == file);
         Dispatcher.UIThread.RunJobs();
         return files;
     }

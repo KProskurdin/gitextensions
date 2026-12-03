@@ -84,6 +84,7 @@ public partial class FileHistoryWindow : Window
         WindowPlacementTracker.Attach(this, "Xplat.FileHistoryWindow");
         Blame.TrackSplitter(new SplitterTracker(this, AppServices.Splitters, "FormFileHistory"), "FormFileHistory.Blame");
         ShowGridColumns();
+        RevisionGridExtras.Attach(HistoryList, _preferences, repositoryPath, ViewModel.Commits, selectHead: false);
         Blame.RepositoryHost = repositoryHost;
         WireFilterToolStrip(revision, filterByRevision);
 

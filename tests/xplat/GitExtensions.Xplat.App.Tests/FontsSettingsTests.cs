@@ -44,7 +44,9 @@ internal sealed class FontsSettingsTests
         code.Family.Should().Be("Courier New", "a stored family is listed even when it is not installed");
         (code.IsChosen, code.Size).Should().Be((true, 10m));
         FontChoice commit = Font(settings, AppFont.Commit);
-        commit.Family.Should().Be(SettingsWindow.DefaultFontChoice);
+        commit.Family.Should().Be(commit.DefaultItem);
+        commit.DefaultItem.Should().EndWith(SettingsWindow.DefaultFontChoice, "upstream's button names the font in use");
+        commit.DefaultItem.Should().NotStartWith(SettingsWindow.DefaultFontChoice);
         commit.IsChosen.Should().BeFalse("its size and styles are off");
         Font(settings, AppFont.Monospace).Family.Should().Be("No Such Font");
         Font(settings, AppFont.Monospace).Bold.Should().BeTrue();

@@ -87,12 +87,19 @@ public sealed class GitRepositoryService : IRepositoryService
             .GetMergedBranchesAsync(includeRemote: true, fullRefname: true, commit, cancellationToken), cancellationToken);
 
     private static IReadOnlyList<WorktreeInfo> GetWorktrees(GitModule module)
-        =>
+    {
+        IReadOnlyList<GitWorktree> worktrees = module.GetWorktrees();
+        IReadOnlyList<string> names = WorktreeTreeNames.Of([.. worktrees.Select(worktree => worktree.Path)]);
+        return
         [
-            .. module.GetWorktrees().Select((worktree, index) => new WorktreeInfo(worktree.Path,
+            .. worktrees.Select((worktree, index) => new WorktreeInfo(worktree.Path,
                 worktree.GetDisplayName(worktree.Path), IsMain: index == 0, worktree.IsDeleted, worktree.HeadType,
-                worktree.Branch, worktree.Sha1))
+                worktree.Branch, worktree.Sha1)
+            {
+                TreeText = worktree.GetDisplayName(names[index]),
+            })
         ];
+    }
 
     // Upstream's LocalBranchTree and RemoteBranchTree: a local branch shows its counts against its upstream, the remote
     // branch the counts reversed (the first local branch tracking it). Off when ShowAheadBehindData is off. With them

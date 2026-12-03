@@ -342,8 +342,16 @@ public static class Application
 
     public static string ProductName => "Git Extensions";
 
+    /// <summary>
+    ///  As WinForms: the entry assembly's informational version (upstream's <c>AssemblyInformationalVersion</c>,
+    ///  "33.33.33" in a developer build), else its version.
+    /// </summary>
     public static string ProductVersion =>
-        System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "0.0.0.0";
+        System.Reflection.Assembly.GetEntryAssembly() is { } entry
+            ? System.Reflection.CustomAttributeExtensions
+                  .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(entry)?.InformationalVersion
+              ?? entry.GetName().Version?.ToString() ?? "0.0.0.0"
+            : "0.0.0.0";
 
     public static bool IsDarkModeEnabled => SystemColorMode == SystemColorMode.Dark;
 

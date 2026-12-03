@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+<Window CanMaximize="False" CanMinimize="False" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:GitExtensions.Xplat.App"
         xmlns:vm="using:GitExtensions.Xplat.Core.Operations"
@@ -12,6 +12,17 @@
   <Window.KeyBindings>
     <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
   </Window.KeyBindings>
+  <!-- Upstream's UpdateUI: a disabled label is gray (WinForms' Label), and the message box without a message loses its
+       border (BorderStyle.None), which leaves the area blank. -->
+  <Window.Styles>
+    <Style Selector="TextBlock:disabled">
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
+    </Style>
+    <Style Selector="TextBox#tagMessage:disabled /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+  </Window.Styles>
   <Grid x:Name="tableLayoutPanel2" Margin="8" ColumnDefinitions="Auto,*" RowDefinitions="28,28,28,28,28,*,32">
     <TextBlock x:Name="label1" Text="Tag name" VerticalAlignment="Center" Margin="3,0,9,0" />
     <TextBox x:Name="textBoxTagName" Grid.Column="1" VerticalAlignment="Center" TabIndex="1" Text="{Binding TagName}" />
@@ -30,8 +41,13 @@
     <TextBlock x:Name="label2" Grid.Row="5" Text="Message" Margin="3,3,9,0" />
     <TextBox x:Name="tagMessage" Grid.Row="5" Grid.Column="1" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,2"
              TabIndex="9" Text="{Binding Message}" IsEnabled="{Binding UsesMessage}" />
-    <Button x:Name="Ok" Grid.Row="6" Grid.Column="1" Content="Create tag" Width="128" IsDefault="True"
+    <Button x:Name="Ok" Grid.Row="6" Grid.Column="1" Width="128" IsDefault="True"
             HorizontalAlignment="Right" HorizontalContentAlignment="Center" VerticalAlignment="Center" TabIndex="10"
-            Command="{Binding CreateCommand}" />
+            Command="{Binding CreateCommand}">
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <Image Source="{local:UpstreamImage TagCreate}" Width="16" Height="16" />
+        <TextBlock Text="Create tag" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
   </Grid>
 </Window>

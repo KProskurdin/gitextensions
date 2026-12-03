@@ -49,4 +49,19 @@ internal sealed class BranchTreeTests
         roots[1].Children.Single().Children.Single().IsExpanded.Should().BeFalse("remote folders start collapsed");
         roots[0].Descendants().Count(node => node.Branch is not null).Should().Be(1);
     }
+
+    [Test]
+    public void Build_should_collapse_the_other_folders_and_the_remotes_as_upstreams_first_fill()
+    {
+        IReadOnlyList<BranchTreeNode> roots = BranchTree.Build(
+        [
+            new BranchInfo("origin/main", IsRemote: true, IsCurrent: false),
+            new BranchInfo("feature/a/x", IsRemote: false, IsCurrent: false),
+            new BranchInfo("main", IsRemote: false, IsCurrent: true),
+        ]);
+
+        (roots[0].IsExpanded, roots[1].IsExpanded).Should().Be((true, true));
+        roots[0].Descendants().Skip(1).Where(node => node.Branch is null).Should().OnlyContain(folder => !folder.IsExpanded);
+        roots[1].Children.Single().IsExpanded.Should().BeFalse("upstream expands only the remotes root");
+    }
 }

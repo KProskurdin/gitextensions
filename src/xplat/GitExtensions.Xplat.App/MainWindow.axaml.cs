@@ -133,7 +133,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
         _actions.EditorCommand = AppServices.EditorCommand;
         _fileManager = new SystemFileManager(_launcher, HostPlatform.Current);
         _plugins = new PluginHost(this, _actions, plugin => Run(() => ShowSettingsAsync(plugin, pluginsPage: true)),
-            ShowCommitWindow) { NewCloneWindow = NewCloneWindow, Flows = this };
+            ShowCommitWindow) { NewCloneWindow = (url, changed) => NewCloneWindow(url, changed), Flows = this };
         _plugins.BrowseRepo = this;
         Toolbar = new BrowseToolbarViewModel(_commits, _repository, _actions, _recent, _preferences,
             gitAvailable: _git?.Status != GitDiscoveryStatus.NotFound, UpstreamTranslation.ByText, AppServices.DiffMergeTools)
@@ -299,8 +299,6 @@ public partial class MainWindow : Window, ISettingsWindowHost
                 RunBrowseDiffHotkey(BrowseDiffCommand.ShowHistory);
             }
         };
-        DiffToolChoices.Attach(CommitDiffToolChoiceButton, tool => OpenCommitFileInDiffToolAsync(tool),
-            message => ShowError(message));
     }
 
     // The File tree tab follows the selected commit (HEAD when none is selected), and is read only while it is on show.
@@ -333,7 +331,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
             {
                 _fileTreeSubmodules = submodules;
                 _fileTreeFiles = files;
-                ShowFileTreeFiles();
+                ShowFileTreeFiles(newFiles: true);
             }
         }
     }
@@ -401,6 +399,9 @@ public partial class MainWindow : Window, ISettingsWindowHost
         StashChangesMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.Stash);
         StashPopToolMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.StashPop);
         CreateBranchMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.CreateBranch);
+
+        // Upstream's designer gives the grid's createNewBranchToolStripMenuItem its own ShortcutKeys, Ctrl+B.
+        CreateBranchHereMenuItem.InputGesture = new KeyGesture(Key.B, Hotkeys.CommandModifier);
         CheckoutBranchMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.CheckoutBranch);
         MergeMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.Merge);
         RebaseMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.Rebase);
@@ -468,7 +469,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
         // As upstream's command line: the clone verb or a URL. Upstream shows the dialog alone; here it is over the dashboard.
         if (Program.StartsWithClone)
         {
-            CloneWindow clone = NewCloneWindow(Program.CloneUrl);
+            CloneWindow clone = NewCloneWindow(Program.CloneUrl, repositoryPath: Environment.CurrentDirectory);
             Task shown = clone.ShowDialog<bool>(this);
             if (Screenshot.RequestedFile is { } cloneScreenshot)
             {
@@ -1144,8 +1145,12 @@ public partial class MainWindow : Window, ISettingsWindowHost
     // Upstream's StartCloneDialog from the browse window: the clone window asks whether to open the clone here.
     private Task CloneAsync() => NewCloneWindow().ShowDialog<bool>(this);
 
-    private CloneWindow NewCloneWindow(string? url = null, EventHandler<GitModuleEventArgs>? gitModuleChanged = null)
-        => new(RepositoryPath, _actions, _preferences, [.. _recent.Items.Select(item => item.Path)], _recent.AddAsync,
+    // The repository whose remote and folder the dialog proposes is the open one, or for a verb the working directory's
+    // (upstream's Module).
+    private CloneWindow NewCloneWindow(string? url = null, EventHandler<GitModuleEventArgs>? gitModuleChanged = null,
+        string? repositoryPath = null)
+        => new(repositoryPath ?? RepositoryPath, _actions, _preferences, [.. _recent.Items.Select(item => item.Path)],
+            _recent.AddAsync,
             async path =>
             {
                 await OpenRepositoryAsync(path);
@@ -1321,7 +1326,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
             UserScriptsPanel.Children.Add(button);
         }
 
-        UserScriptsPanel.IsVisible = UserScriptsPanel.Children.Count > 0;
+        ShowToolbars();
     }
 
     // As upstream's FormBrowse.GetScriptOptionsProvider: the files of the tab on show, the File tree's or the Diff tab's, and
@@ -1717,7 +1722,6 @@ public partial class MainWindow : Window, ISettingsWindowHost
             ShowGridTooltips();
             ShowAvatarSettings();
             AppServices.Avatars.Reload();
-            DiffToolChoices.Show(CommitDiffToolChoiceButton);
 
             // Upstream's FileStatusDiffCalculator reloads its groups after "Show file differences for all parents".
             ShowSelectionDiff();
@@ -1748,6 +1752,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
         _plugins.RaisePost(PluginEvent.Settings, saved);
     }
 
+    private const string PluginManagerName = "Plugin Manager";
+
     // Loaded once, off the UI thread: scanning the plugin assemblies takes a while, as upstream's FormBrowse notes.
     private async Task<IReadOnlyList<IGitPlugin>> LoadPluginsAsync()
         => _loadedPlugins ??= await Task.Run(AppServices.Plugins.Load);
@@ -1759,7 +1765,10 @@ public partial class MainWindow : Window, ISettingsWindowHost
         PluginsMenu.Items.Remove(PluginsLoadingMenuItem);
         ShowRepositoryHostsMenu(plugins);
         int index = 0;
-        foreach (IGitPlugin plugin in plugins)
+
+        // Upstream's "Plugin Manager" (FormBrowse.PluginManagerName, a separately downloaded WinForms plugin) is left out
+        // of the menu: it manages the WinForms app's plugins (decided with the user 2026-12-03).
+        foreach (IGitPlugin plugin in plugins.Where(plugin => plugin.Name != PluginManagerName))
         {
             MenuItem item = new() { Header = plugin.Name, Tag = plugin };
             if (PluginHost.LoadIcon(plugin) is { } icon)
@@ -2410,16 +2419,15 @@ public partial class MainWindow : Window, ISettingsWindowHost
         return done;
     }
 
-    private async Task OpenCommitFileInDiffToolAsync() => await OpenCommitFileInDiffToolAsync(tool: null);
-
-    private async Task OpenCommitFileInDiffToolAsync(string? tool)
+    // The configured diff tool; the file menu's "Open with difftool" lists the others.
+    private async Task OpenCommitFileInDiffToolAsync()
     {
         if (RepositoryPath is { } path && CommitFilesList.SelectedItem is CommitFile groupItem
                                        && GroupFile(groupItem) is { } grouped)
         {
             if (!grouped.Group.IsCombinedDiff)
             {
-                await OpenGroupFileInDiffToolAsync(path, grouped.Group, grouped.File, tool);
+                await OpenGroupFileInDiffToolAsync(path, grouped.Group, grouped.File, tool: null);
             }
 
             return;
@@ -2429,7 +2437,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
             CommitFilesList.SelectedItem is CommitFile file)
         {
             (string? hash, bool staged) = DiffSource(row);
-            await _actions.RunDiffToolAsync(repositoryPath, file.Path, hash, staged, tool);
+            await _actions.RunDiffToolAsync(repositoryPath, file.Path, hash, staged, tool: null);
         }
     }
 
@@ -2464,14 +2472,6 @@ public partial class MainWindow : Window, ISettingsWindowHost
         {
             return;
         }
-
-        ShowCommitDiffButton.IsEnabled = CommitFilesList.SelectedItem is CommitFile;
-
-        // Upstream has no difftool for the combined diff of a merge or the range diff item.
-        CommitDiffToolButton.IsEnabled = CommitFilesList.SelectedItem is CommitFile
-        {
-            Group: not { IsCombinedDiff: true } and not { IsRangeDiff: true }
-        };
 
         // Upstream's ShowSelectedFolderAsync: a selected folder or group node shows the files below it.
         if (FileListNodes.SelectedNode(CommitFilesList) is { } node)

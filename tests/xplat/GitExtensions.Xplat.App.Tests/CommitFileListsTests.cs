@@ -270,6 +270,22 @@ internal sealed class CommitFileListsTests
     }
 
     [AvaloniaTest]
+    public void The_first_file_of_upstreams_tree_is_selected_and_shown_when_the_window_opens()
+    {
+        Directory.CreateDirectory(Path.Combine(_repo.Path, "src"));
+        File.WriteAllText(Path.Combine(_repo.Path, "src", "a.cs"), "a");
+        File.WriteAllText(Path.Combine(_repo.Path, "notes.txt"), "n");
+        CommitWindow commit = OpenCommitWindow();
+        ListBox unstaged = Find<ListBox>(commit, "UnstagedList");
+        WaitUntil(() => Paths(unstaged).Count == 2);
+
+        WaitUntil(() => unstaged.SelectedItem is FileChange { Path: "src/a.cs" });
+        DiffView diff = Find<DiffView>(commit, "Diff");
+        WaitUntil(() => diff.Lines.Any(line => line.Text == "+a"));
+        commit.Close();
+    }
+
+    [AvaloniaTest]
     public void Both_lists_are_upstreams_folder_tree_and_one_tree_button_makes_both_flat()
     {
         Directory.CreateDirectory(Path.Combine(_repo.Path, "src"));

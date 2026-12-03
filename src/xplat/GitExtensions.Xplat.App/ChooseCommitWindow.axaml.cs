@@ -50,6 +50,8 @@ public partial class ChooseCommitWindow : Window
 
         // View concerns: the grid's columns as the settings say, the selected commit in view, and the double-click.
         RevisionGridColumns.ShowAsSettingsSay(this, revisionGrid, preferences, ViewModel.Commits);
+        RevisionGridExtras.Attach(revisionGrid, preferences, repositoryPath, ViewModel.Commits,
+            selectHead: preselect is null);
         ViewModel.PropertyChanged += OnViewModelChanged;
         revisionGrid.DoubleTapped += (_, _) => ViewModel.ChooseCommand.Execute(null);
         Opened += (_, _) => _ = ViewModel.LoadAsync();

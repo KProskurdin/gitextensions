@@ -56,6 +56,16 @@ public sealed record DiffGroup(ObjectId? First, ObjectId Second, string Summary,
 
     // Upstream's icon of a group between two revisions (Images.Diff), as against BASE (DiffA, DiffB) or combined (DiffC).
     private const string PlainDiffIcon = "Diff";
+
+    /// <summary>
+    ///  A group read again is the same group: its revisions, summary and icon, not its list of files, so a file of it
+    ///  (<see cref="RevisionDiffFile.Group"/>) stays selected when the list is filled again.
+    /// </summary>
+    public bool Equals(DiffGroup? other)
+        => other is not null && First == other.First && Second == other.Second && Summary == other.Summary
+           && Icon == other.Icon;
+
+    public override int GetHashCode() => HashCode.Combine(First, Second, Summary, Icon);
 }
 
 /// <summary>

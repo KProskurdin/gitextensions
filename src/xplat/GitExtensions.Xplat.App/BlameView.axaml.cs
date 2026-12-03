@@ -22,6 +22,15 @@ public partial class BlameView : UserControl
     // WinForms' Panel1MinSize of upstream's splitContainer1, which its designer leaves at the default.
     private const int CommitInfoMinSize = 25;
 
+    // WinForms' Panel1MinSize of upstream's splitContainer2 (the gutter), also left at the default.
+    private const int GutterMinSize = 25;
+
+    /// <summary>
+    ///  The width of the rows' gutter: the column left of the gutter's splitter.
+    /// </summary>
+    public static readonly StyledProperty<double> GutterWidthProperty =
+        AvaloniaProperty.Register<BlameView, double>(nameof(GutterWidth), GutterMinSize + 1);
+
     /// <summary>
     ///  The blame's state and commands. A view model that owns the view's (a window's) binds it here; without one the view
     ///  makes its own.
@@ -40,6 +49,9 @@ public partial class BlameView : UserControl
     public BlameView()
     {
         InitializeComponent();
+
+        // The rows' gutters follow the column the splitter (or the stored distance) sets.
+        GutterLayout.LayoutUpdated += (_, _) => GutterWidth = GutterLayout.ColumnDefinitions[0].ActualWidth;
         _viewModel = NewViewModel();
         Attach(_viewModel);
         BlameList.SelectionChanged += (_, _) => ViewModel.SetSelection(BlameList.SelectedIndex);
@@ -87,6 +99,13 @@ public partial class BlameView : UserControl
     {
         get => _viewModel;
         set => SetValue(ViewModelProperty, value);
+    }
+
+    /// <inheritdoc cref="GutterWidthProperty"/>
+    public double GutterWidth
+    {
+        get => GetValue(GutterWidthProperty);
+        set => SetValue(GutterWidthProperty, value);
     }
 
     /// <summary>
@@ -247,14 +266,19 @@ public partial class BlameView : UserControl
 
     /// <summary>
     ///  Upstream's <c>BlameControl.InitSplitterManager</c> (b1fba546b for the blame and file history windows): the commit
-    ///  information's splitter (upstream's <c>splitContainer1</c>) kept under <paramref name="prefix"/> in the window's
-    ///  splitter settings, its panel at its minimum while nothing is stored, as upstream's.
+    ///  information's splitter (upstream's <c>splitContainer1</c>) and the gutter's (<c>splitContainer2</c>) kept under
+    ///  <paramref name="prefix"/> in the window's splitter settings, their first panels at their minimum while nothing is
+    ///  stored, as upstream's.
     /// </summary>
     /// <param name="prefix">Upstream's <c>NestedSplitterManager</c> names: the form's and the control's, e.g.
     ///  "FormBlame.blameControl1".</param>
     public void TrackSplitter(SplitterTracker splitters, string prefix)
-        => splitters.Add($"{prefix}.splitContainer1", Layout, rows: true, SplitterFixedPanel.Panel1,
+    {
+        splitters.Add($"{prefix}.splitContainer1", Layout, rows: true, SplitterFixedPanel.Panel1,
             defaultDistance: CommitInfoMinSize + 1);
+        splitters.Add($"{prefix}.splitContainer2", GutterLayout, rows: false, SplitterFixedPanel.Panel1,
+            panel1MinSize: GutterMinSize, defaultDistance: GutterMinSize + 1);
+    }
 
     // The rows of the commit information and its splitter take no room while it is hidden.
     private void ShowCommitInfoArea()

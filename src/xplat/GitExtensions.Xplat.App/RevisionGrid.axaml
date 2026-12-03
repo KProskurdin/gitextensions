@@ -70,11 +70,17 @@
         <!-- Upstream's NotesColumnProvider: the first line of the git notes, 50 pixels wide, all of them as the tooltip. -->
         <TextBlock Grid.Column="2" Width="50" Margin="0,0,6,0" Text="{Binding NotesText}" ToolTip.Tip="{Binding NotesTooltip}"
                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{DynamicResource ShowNotesColumn}" />
-        <local:AvatarView Grid.Column="3" Classes="gridAvatar" Width="16" Height="16" ImageSize="32" Margin="0,0,4,0"
-                          VerticalAlignment="Center" IsVisible="{DynamicResource ShowAuthorAvatarColumn}"
-                          Email="{Binding Row.AuthorEmail}" AuthorName="{Binding Row.Author}" />
-        <TextBlock Grid.Column="4" Width="130" Margin="0,0,6,0" Text="{Binding Row.Author}" ToolTip.Tip="{Binding AuthorTooltip}"
-                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{DynamicResource ShowAuthorNameColumn}" />
+        <!-- Upstream's AvatarColumnProvider and AuthorNameColumnProvider: the avatar as tall as the row (less a pixel each
+             side), the author bold on the authored rows; neither on the artificial rows, whose cells stay empty. -->
+        <Panel Grid.Column="3" Width="20" Margin="0,0,4,0" IsVisible="{DynamicResource ShowAuthorAvatarColumn}">
+          <local:AvatarView Classes="gridAvatar" Width="20" Height="20" ImageSize="32" VerticalAlignment="Center"
+                            IsVisible="{Binding !IsArtificial}" Email="{Binding Row.AuthorEmail}"
+                            AuthorName="{Binding Row.Author}" />
+        </Panel>
+        <Panel Grid.Column="4" Width="130" Margin="0,0,6,0" IsVisible="{DynamicResource ShowAuthorNameColumn}">
+          <TextBlock Classes="gridAuthor" Text="{Binding Row.Author}" ToolTip.Tip="{Binding AuthorTooltip}"
+                     TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding !IsArtificial}" />
+        </Panel>
         <TextBlock Grid.Column="5" Width="{DynamicResource DateColumnWidth}" Margin="0,0,6,0" Text="{Binding Row.Date}" ToolTip.Tip="{Binding DateTooltip}"
                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{DynamicResource ShowDateColumn}" />
         <TextBlock Grid.Column="6" Width="{DynamicResource ObjectIdColumnWidth}" Text="{Binding Row.ShortHash}" ToolTip.Tip="{Binding HashTooltip}"
@@ -111,6 +117,9 @@
   </Style>
   <Style Selector="ListBox.revisionGrid ListBoxItem.authored /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource AuthoredHighlightBrush}" />
+  </Style>
+  <Style Selector="ListBox.revisionGrid ListBoxItem.authored TextBlock.gridAuthor">
+    <Setter Property="FontWeight" Value="Bold" />
   </Style>
   <Style Selector="ListBox.revisionGrid TextBlock.commitBody">
     <Setter Property="Foreground" Value="{DynamicResource GridBodyBrush}" />

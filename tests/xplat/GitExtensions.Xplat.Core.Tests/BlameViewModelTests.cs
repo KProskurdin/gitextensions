@@ -186,7 +186,7 @@ internal sealed class BlameViewModelTests
         _history.FailDetails(0, new InvalidOperationException("bad object"));
         await WaitUntilAsync(() => blame.Info.Error is not null);
 
-        window.Title.Should().Be("Blame: a.txt");
+        window.Title.Should().Be("Blame (a.txt)");
         blame.Rows.Should().HaveCount(3);
         window.ErrorMessage.Should().BeNull("the commit information shows its own error");
     }

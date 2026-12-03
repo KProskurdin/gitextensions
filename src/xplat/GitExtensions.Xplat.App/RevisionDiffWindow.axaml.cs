@@ -44,6 +44,7 @@ public partial class RevisionDiffWindow : Window
         ViewModel = new RevisionDiffViewModel(new WindowDialogHost(this), _module, first, second, firstDisplay,
             secondDisplay)
         {
+            DescribeRevision = FileStatusListMenu.DescribeByHash,
             PickBranch = async current =>
                 await new CompareToBranchWindow(repositoryPath, current ?? default).ShowDialog<string?>(this),
             PickCommit = async current =>
@@ -58,11 +59,12 @@ public partial class RevisionDiffWindow : Window
         // After the translation pass, which would put upstream's text back on "Compare to merge base".
         DataContext = ViewModel;
 
-        // View concerns: the file list (its filter, grouping and menu), the selected file's diff and the sides' colors.
-        // This window has no settings menu, but upstream's choice holds for every file list.
-        FileListToolbar.Attach(DiffFilesByPathButton, preferences);
+        // View concerns: the file list (its filter, grouping, settings and menu), the selected file's diff and the sides'
+        // colors.
+        WireDiffFileSettings(preferences);
         _files = new RevisionFileList<RevisionDiffFile>(DiffFiles, DiffFilesFilterBox, DiffFilesToolbar,
-            DiffFilesNoFilesText, preferences, file => file.Path, file => file.Status, oldPath: file => file.OldPath);
+            DiffFilesNoFilesText, preferences, file => file.Path, file => file.Status, groupOf: file => file.Group,
+            diffStatus: file => file.DiffStatus, oldPath: file => file.OldPath);
         DiffFilesFilterBox.WorkingDirectory = () => _repositoryPath;
         lblFirstCommitBack.Background = Brush(AppColor.AnsiTerminalRedBackNormal);
         lblSecondCommitBack.Background = Brush(AppColor.AnsiTerminalGreenBackNormal);
@@ -113,10 +115,19 @@ public partial class RevisionDiffWindow : Window
                 DiffFilesMenu.RunDoubleClick();
             }
         };
-        Opened += (_, _) => _ = ViewModel.LoadAsync();
+        Opened += (_, _) =>
+        {
+            _ = ViewModel.LoadAsync();
+            Run(() => DiffFilesSettings.ReadShowUntrackedAsync(_repositoryPath));
+        };
     }
 
     public RevisionDiffViewModel ViewModel { get; }
+
+    /// <summary>
+    ///  The state of the settings menu over the files.
+    /// </summary>
+    public DiffFilesSettingsViewModel DiffFilesSettings { get; private set; } = null!;
 
     /// <summary>
     ///  Completes when the merge base is known and the first file list is shown, for tests.
@@ -146,6 +157,47 @@ public partial class RevisionDiffWindow : Window
         return new SolidColorBrush(Color.FromArgb(value.A, value.R, value.G, value.B));
     }
 
+    // The menu's checks are the view model's (MVVM.md); its items get their data context here, as a flyout's items do not
+    // inherit it. Its choices are read again with the files, as upstream's RequestRefresh does. Git's
+    // status.showuntrackedfiles only sets its check, as upstream's InitializeContextMenuAndToolbar.
+    private void WireDiffFileSettings(IAppPreferences preferences)
+    {
+        DiffFilesSettings = new DiffFilesSettingsViewModel(preferences, new DiffFilesSettingsServices
+        {
+            RefreshFiles = RefreshFilesFromSettings,
+            ShowFiles = () => ViewModel.ShowUntrackedFiles = DiffFilesSettings.ShowUntracked,
+            RecalculateGroups = RefreshFilesFromSettings,
+            EditIgnoredFiles = EditGitIgnoreAsync,
+            ShowError = ex => _ = new ErrorWindow(ex.Message).ShowDialog(this),
+        });
+        MenuFlyout menu = (MenuFlyout)DiffFilesSettingsButton.Flyout!;
+        foreach (Control item in menu.Items.OfType<Control>())
+        {
+            item.DataContext = DiffFilesSettings;
+        }
+
+        FileListToolbar.Attach(DiffFilesSettingsButton, preferences, menu);
+        ToolTip.SetTip(DiffFilesShowDiffForAllParentsMenuItem,
+            UpstreamTranslation.ByText(SettingsWindow.ShowDiffForAllParentsTooltip));
+        menu.Opening += (_, _) => DiffFilesSettings.Refresh(
+            ViewModel.First == ObjectId.WorkTreeId || ViewModel.Second == ObjectId.WorkTreeId);
+    }
+
+    private void RefreshFilesFromSettings()
+    {
+        ViewModel.ShowSkipWorktreeFiles = DiffFilesSettings.ShowSkipWorktree;
+        ViewModel.ShowUntrackedFiles = DiffFilesSettings.ShowUntracked;
+        ViewModel.Refresh();
+    }
+
+    private async Task EditGitIgnoreAsync(bool localExclude)
+    {
+        if (await GitIgnoreWindow.ShowAsync(this, _repositoryPath, localExclude))
+        {
+            ViewModel.Refresh();
+        }
+    }
+
     // The files show once read, the first selected; while they are read the list and the diff are empty.
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -168,12 +220,23 @@ public partial class RevisionDiffWindow : Window
     // Upstream's ShowSelectedFileDiff.
     private Task ShowSelectedFileDiffAsync()
     {
-        if (DiffFiles.SelectedItem is not RevisionDiffFile file || ViewModel.ShownFrom is not { } fromId
-                                                                || ViewModel.Second is not { } toId)
+        if (DiffFiles.SelectedItem is not RevisionDiffFile file || ViewModel.ShownFrom is not { } shownFrom
+                                                                || ViewModel.Second is not { } shownTo)
         {
             DiffText.Clear();
             return Task.CompletedTask;
         }
+
+        // Upstream's ViewChangesAsync for a file of a diff group: between the group's revisions, or the range diff.
+        if (file.Group is { IsRangeDiff: true } rangeGroup)
+        {
+            DiffText.LineAction = DiffLineAction.None;
+            return DiffText.ShowDiffAsync(_repositoryPath, file.Path, file.Path,
+                options => DiffGroups.RangeDiffAsync(_module, rangeGroup, options, pathFilter: ""));
+        }
+
+        ObjectId fromId = file.Group?.First ?? shownFrom;
+        ObjectId toId = file.Group?.Second ?? shownTo;
 
         // Upstream's viewer applies a commit's lines; between a commit and the working directory or the index the
         // lines are not the index's own, so they are not staged here.
@@ -181,7 +244,9 @@ public partial class RevisionDiffWindow : Window
             ? DiffLineAction.None
             : DiffLinePatching.For(_repositoryPath, file.Path, file.Status, toId);
         return DiffText.ShowDiffAsync(_repositoryPath, file.Path, file.Path,
-            options => RevisionDiff.DiffAsync(_module, fromId, toId, file, options), FileRevision.Of(toId));
+            options => file.Group is { } group
+                ? DiffGroups.DiffAsync(_module, group, file, options)
+                : RevisionDiff.DiffAsync(_module, fromId, toId, file, options), FileRevision.Of(toId));
     }
 
     // The selected files between the shown revisions (BASE or its merge base, and the compared one), for the menu.
@@ -195,6 +260,15 @@ public partial class RevisionDiffWindow : Window
 
         // Upstream's SelectedItems: a single selected folder node stands for the files below it.
         IFileListNode? node = FileListNodes.SelectedNode(DiffFiles);
+
+        // Upstream's menu acts on the selected files' own revisions: those of their diff group.
+        if ((node?.Files ?? DiffFiles.SelectedItems?.Cast<object>() ?? []).OfType<RevisionDiffFile>()
+                .Select(file => file.Group).Distinct().ToList() is [{ } group])
+        {
+            from = group.First;
+            second = group.Second;
+        }
+
         return new DiffMenuSelection(from, second, from is { } parent ? [parent] : [],
         [
             .. (node?.Files ?? DiffFiles.SelectedItems?.Cast<object>() ?? []).OfType<RevisionDiffFile>()

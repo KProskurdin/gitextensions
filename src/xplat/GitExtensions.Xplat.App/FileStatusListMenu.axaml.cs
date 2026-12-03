@@ -254,7 +254,6 @@ public partial class FileStatusListMenu : ContextMenu
     // Upstream's AddUserScripts: the scripts shown in file lists are items of the menu, the others under "Run script".
     private void ShowScripts()
     {
-        tsmiRunScript.IsVisible = true;
         sepScripts.IsVisible = _binding?.RunScript is not null
                                && ScriptMenus.Fill(this, tsmiRunScript,
                                    script => script.OnEvent == ScriptEvent.ShowInFileList, ViewModel.RunScriptCommand);

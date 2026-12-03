@@ -109,6 +109,46 @@
           <local:ToolToggleButton x:Name="DiffFilesByStatusButton" IsChecked="{Binding Grouping.IsByStatus, Mode=OneWay}"
                     Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileStatus}"
                     Image="FileStatusModified" ToolTip.Tip="Group by diff status" />
+          <!-- Upstream's diff status filter, shown while the list has a BASE group: its text buttons in their colors. -->
+          <Rectangle x:Name="DiffFilesStatusFilterSeparator" Classes="toolSeparator" IsVisible="{Binding IsDiffStatusFilterVisible}" />
+          <local:ToolToggleButton x:Name="DiffFilesUnequalChangeButton" Text="!" Foreground="#FF0000" IsChecked="{Binding ShowsUnequalChange, Mode=OneWay}"
+                                  IsVisible="{Binding IsDiffStatusFilterVisible}" Command="{Binding ToggleDiffStatusCommand}"
+                                  CommandParameter="{x:Static fext:DiffBranchStatus.UnequalChange}" ToolTip.Tip="Show files with different changes" />
+          <local:ToolToggleButton x:Name="DiffFilesOnlyBButton" Text="B" Foreground="#BD7CFF" IsChecked="{Binding ShowsOnlyBChange, Mode=OneWay}"
+                                  IsVisible="{Binding IsDiffStatusFilterVisible}" Command="{Binding ToggleDiffStatusCommand}"
+                                  CommandParameter="{x:Static fext:DiffBranchStatus.OnlyBChange}" ToolTip.Tip="Show files changed in B only" />
+          <local:ToolToggleButton x:Name="DiffFilesOnlyAButton" Text="A" Foreground="#A8A800" IsChecked="{Binding ShowsOnlyAChange, Mode=OneWay}"
+                                  IsVisible="{Binding IsDiffStatusFilterVisible}" Command="{Binding ToggleDiffStatusCommand}"
+                                  CommandParameter="{x:Static fext:DiffBranchStatus.OnlyAChange}" ToolTip.Tip="Show files changed in A only" />
+          <local:ToolToggleButton x:Name="DiffFilesSameChangeButton" Text="=" Foreground="#00A800" IsChecked="{Binding ShowsSameChange, Mode=OneWay}"
+                                  IsVisible="{Binding IsDiffStatusFilterVisible}" Command="{Binding ToggleDiffStatusCommand}"
+                                  CommandParameter="{x:Static fext:DiffBranchStatus.SameChange}" ToolTip.Tip="Show files changed equally" />
+          <Rectangle Classes="toolSeparator" />
+          <!-- Upstream FileStatusList's settings menu as FormDiff has it: without BindContextMenu, so without "Refresh
+               artificial commits on form focus". -->
+          <local:ToolDropDownButton x:Name="DiffFilesSettingsButton" Image="Settings" ToolTip.Tip="Settings">
+            <local:ToolDropDownButton.Flyout>
+              <MenuFlyout>
+                <MenuItem x:Name="DiffFilesShowSkipWorktreeMenuItem" Header="Show s_kip-worktree files" ToggleType="CheckBox"
+                          x:DataType="core:DiffFilesSettingsViewModel" IsChecked="{Binding ShowSkipWorktree, Mode=TwoWay}"
+                          IsEnabled="{Binding IsWorkTreeSelected}" />
+                <MenuItem x:Name="DiffFilesShowUntrackedMenuItem" Header="Show _untracked files" ToggleType="CheckBox"
+                          x:DataType="core:DiffFilesSettingsViewModel" IsChecked="{Binding ShowUntracked, Mode=TwoWay}"
+                          IsEnabled="{Binding IsWorkTreeSelected}" />
+                <Separator />
+                <MenuItem x:Name="DiffFilesEditGitIgnoreMenuItem" x:DataType="core:DiffFilesSettingsViewModel"
+                          Command="{Binding EditGitIgnoreCommand}" Header="_Edit ignored files"
+                          Icon="{local:UpstreamIcon EditGitIgnore}" />
+                <MenuItem x:Name="DiffFilesEditLocallyIgnoredMenuItem" x:DataType="core:DiffFilesSettingsViewModel"
+                          Command="{Binding EditLocallyIgnoredCommand}" Header="Edit _locally ignored files"
+                          Icon="{local:UpstreamIcon EditGitIgnore}" />
+                <Separator />
+                <MenuItem x:Name="DiffFilesShowDiffForAllParentsMenuItem" Header="_Show file differences for all parents"
+                          ToggleType="CheckBox" x:DataType="core:DiffFilesSettingsViewModel"
+                          IsChecked="{Binding ShowDiffForAllParents, Mode=TwoWay}" />
+              </MenuFlyout>
+            </local:ToolDropDownButton.Flyout>
+          </local:ToolDropDownButton>
         </StackPanel>
         <local:FileFilterBox x:Name="DiffFilesFilterBox" DockPanel.Dock="Top" Margin="0,0,0,2" />
         <Panel>
@@ -127,6 +167,16 @@
                          Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
                   <TextBlock Text="{Binding $parent[ListBoxItem].(local:FileRows.Text), Converter={x:Static local:FilePathTrimming.Text}}"
                              TextTrimming="{DynamicResource FilePathTrimming}" ToolTip.Tip="{Binding Display}" />
+                </DockPanel>
+              </DataTemplate>
+              <!-- Upstream's group node (several diff groups): the expander, the group's icon, its count and summary; a click
+                   expands or collapses it. -->
+              <DataTemplate x:DataType="local:DiffGroupHeader">
+                <DockPanel Background="Transparent" ToolTip.Tip="{Binding Text}">
+                  <TextBlock DockPanel.Dock="Left" Classes="expander" Background="Transparent" Text="{Binding Expander}" Width="12" VerticalAlignment="Center" />
+                  <Image DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,4,0"
+                         Source="{Binding Group.Icon, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
+                  <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
               </DataTemplate>
               <!-- Upstream's folder node, or an extension or status group node. -->

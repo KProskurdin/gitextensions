@@ -167,7 +167,8 @@ internal sealed class GitIgnoreWindowTests
         return (owner, window);
     }
 
-    private static TextBox Editor(Window window) => Find<TextBox>(window, "_NO_TRANSLATE_GitIgnoreEdit");
+    private static AvaloniaEdit.TextEditor Editor(Window window)
+        => Find<AvaloniaEdit.TextEditor>(window, "_NO_TRANSLATE_GitIgnoreEdit");
 
     private static void Answer(Window window, string button)
     {

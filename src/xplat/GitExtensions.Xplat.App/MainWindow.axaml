@@ -38,7 +38,6 @@
         <!-- Upstream's UserRepositoriesList adds its mnuConfigure here when it loads. -->
         <MenuItem x:Name="DashboardRecentReposSettingsMenuItem" Command="{Binding ConfigureRecentRepositoriesCommand}" Header="Recent repositories _settings" Icon="{local:UpstreamIcon Settings}" />
       </MenuItem>
-      <!-- "Browse files..." is the new shell's own. -->
       <MenuItem x:Name="RepositoryMainMenu" IsVisible="{Binding IsRepositoryShown}" Header="_Repository">
         <MenuItem x:Name="RefreshMenuItem" Command="{Binding RefreshRepositoryCommand}" Header="_Refresh" Icon="{local:UpstreamIcon ReloadRevisions}" IsEnabled="{Binding IsOpen}" />
         <MenuItem x:Name="FileExplorerMenuItem" Command="{Binding OpenFolderCommand}" Header="File E_xplorer" Icon="{local:UpstreamIcon BrowseFileExplorer}" IsEnabled="{Binding IsOpen}" />
@@ -65,8 +64,10 @@
         </MenuItem>
         <MenuItem x:Name="RepositorySettingsMenuItem" Command="{Binding RepositorySettingsCommand}" Header="Rep_ository settings..." Icon="{local:UpstreamIcon Settings}" IsEnabled="{Binding IsOpen}" />
         <Separator />
-        <MenuItem x:Name="FilesMenuItem" Command="{Binding BrowseFilesCommand}" Header="Browse _files..." IsEnabled="{Binding IsOpen}" />
-        <Separator />
+        <!-- The new shell's own "Browse files...", hidden as upstream has none (decided with the user 2026-12-03); the File
+             tree tab and "Browse files at this commit..." remain. -->
+        <MenuItem x:Name="FilesMenuItem" Command="{Binding BrowseFilesCommand}" Header="Browse _files..." IsEnabled="{Binding IsOpen}" IsVisible="False" />
+        <Separator IsVisible="False" />
         <MenuItem x:Name="CloseRepositoryMenuItem" Command="{Binding CloseRepositoryCommand}" Header="_Close (go to Dashboard)" Icon="{local:UpstreamIcon DashboardFolderGit}" IsEnabled="{Binding IsOpen}" />
       </MenuItem>
       <!-- Upstream's Navigate menu (RevisionGridMenuCommands.CreateNavigateMenuCommands). -->
@@ -140,6 +141,16 @@
         <MenuItem Classes="groupHeader" Header="Sorting" IsEnabled="False" />
         <MenuItem x:Name="AuthorDateSortMenuItem" Header="_Sort commits by author date" ToggleType="CheckBox" IsChecked="{Binding SortByAuthorDate}" Command="{Binding ToggleCommand}" CommandParameter="{x:Static core:GridViewToggle.AuthorDateSort}" />
         <MenuItem x:Name="TopoOrderMenuItem" Header="Arrange c_ommits by topo order (ancestor order)" ToggleType="CheckBox" IsChecked="{Binding TopoOrder}" Command="{Binding ToggleCommand}" CommandParameter="{x:Static core:GridViewToggle.TopoOrder}" />
+        <Separator />
+        <MenuItem Classes="groupHeader" Header="Settings persistence" IsEnabled="False" />
+        <MenuItem x:Name="SaveAsDefaultMenuItem" Header="Save current view settings as default" Command="{Binding SaveViewSettingsAsDefaultCommand}" />
+        <!-- Upstream's FormBrowseMenus "Toolbars": a check per toolbar (its per-button lists are not ported). -->
+        <Separator />
+        <MenuItem x:Name="ToolbarsMenuItem" Header="Toolbars">
+          <MenuItem x:Name="StandardToolbarMenuItem" Header="Standard" ToggleType="CheckBox" IsChecked="{Binding ShowStandardToolbar}" />
+          <MenuItem x:Name="FiltersToolbarMenuItem" Header="Filters" ToggleType="CheckBox" IsChecked="{Binding ShowFiltersToolbar}" />
+          <MenuItem x:Name="ScriptsToolbarMenuItem" Header="Scripts" ToggleType="CheckBox" IsChecked="{Binding ShowScriptsToolbar}" />
+        </MenuItem>
       </MenuItem>
       <MenuItem x:Name="CommandsMenu" IsVisible="{Binding IsRepositoryShown}" Header="_Commands">
         <MenuItem x:Name="CommitMenuItem" Command="{Binding CommitCommand}" Header="_Commit..." Icon="{local:UpstreamIcon RepoStateClean}" IsEnabled="{Binding IsOpen}" />
@@ -213,9 +224,10 @@
     </Menu>
 
     <!-- Upstream's toolstrips (FormBrowse.Designer: ToolStripMain, then the filter toolstrip and the scripts' toolstrip),
-         in its order, with its images and tooltips. -->
+         in its order, with its images and tooltips, on one row as upstream's ToolStripPanel; the strips at its end overflow
+         first. -->
     <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,0,1" Padding="2,1">
-      <WrapPanel>
+      <local:ToolStripRow>
         <!-- Upstream's ToolStripMain overflows: the items that do not fit go into the "»" drop-down. -->
         <local:OverflowToolStrip x:Name="MainToolStrip" Classes="toolStrip">
           <local:ToolButton x:Name="RefreshButton" Command="{Binding RefreshRepositoryCommand}" Image="ReloadRevisions" ToolTip.Tip="Refresh" IsEnabled="{Binding IsOpen}" />
@@ -275,7 +287,7 @@
           <!-- Upstream shows the ahead and behind counts as the push button's text. -->
           <local:ToolButton x:Name="PushButton" Command="{Binding PushCommand}" IsEnabled="{Binding CanPullOrPush}" Text="{Binding PushButtonText}" Image="{Binding PushButtonImage}" ToolTip.Tip="{Binding PushButtonTip}" />
           <local:ToolButton x:Name="CommitDialogButton" Command="{Binding CommitCommand}" IsEnabled="{Binding IsOpen}" Text="{Binding CommitButtonText}" Image="{Binding CommitButtonImage}" />
-          <local:ToolSplitButton x:Name="StashToolButton" Command="{Binding ManageStashesCommand}" Image="Stash" ToolTip.Tip="Manage stashes" IsEnabled="{Binding IsOpen}">
+          <local:ToolSplitButton x:Name="StashToolButton" Command="{Binding ManageStashesCommand}" Image="Stash" Text="{Binding StashCountText}" ToolTip.Tip="Manage stashes" IsEnabled="{Binding IsOpen}">
             <local:ToolSplitButton.Flyout>
               <MenuFlyout>
                 <MenuItem x:Name="StashChangesMenuItem" Command="{Binding StashChangesCommand}" Header="_Stash" ToolTip.Tip="Stash changes" />
@@ -300,20 +312,12 @@
         <!-- Upstream's FilterToolBar. -->
         <local:FilterToolBar x:Name="FilterToolStrip" IsEnabled="{Binding IsOpen}" />
         <!-- Upstream's user menu bar: the enabled scripts whose event is "show in user menu bar". -->
-        <StackPanel x:Name="UserScriptsPanel" Classes="toolStrip" Spacing="4" />
-      </WrapPanel>
+        <local:OverflowToolStrip x:Name="UserScriptsPanel" Classes="toolStrip" />
+      </local:ToolStripRow>
     </Border>
 
-    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,1,0,0" Padding="8,3">
-      <DockPanel LastChildFill="True">
-        <TextBlock x:Name="BranchText" Text="{Binding StatusBranchText}" DockPanel.Dock="Left" FontWeight="SemiBold" Margin="0,0,16,0" />
-        <TextBlock x:Name="StatusText" Text="{Binding GridStatusText}" DockPanel.Dock="Left" Margin="0,0,16,0" />
-        <Button x:Name="LoadMoreButton" Command="{Binding LoadMoreCommand}" DockPanel.Dock="Left" Content="Load more" IsVisible="{Binding HasMoreCommits}" Padding="6,0" MinHeight="0" Margin="0,0,16,0" IsEnabled="{Binding CanLoadMore}" />
-        <!-- Upstream's stash count (Settings > General, "Show stash count on status bar in browse window"). -->
-        <TextBlock x:Name="StashCountText" DockPanel.Dock="Left" Margin="0,0,16,0" IsVisible="{Binding IsStashCountVisible}" Text="{Binding StashCountText}" />
-        <TextBlock x:Name="OperationStatusText" Text="{Binding OperationStatusText}" TextTrimming="CharacterEllipsis" />
-      </DockPanel>
-    </Border>
+    <!-- Upstream's browse window has no status bar (decided with the user 2026-12-03): the stash count is on the stash
+         button, and the grid reads its next commits when it is scrolled to the end. -->
 
     <TextBlock x:Name="GitProblemText" DockPanel.Dock="Top" Classes="errorText" Margin="8,4" IsVisible="False" TextWrapping="Wrap" />
 
@@ -807,15 +811,6 @@
               </TabItem.Header>
               <Grid x:Name="DiffSplitGrid" ColumnDefinitions="300,5,*">
                 <DockPanel Grid.Column="0" LastChildFill="True">
-                  <DockPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
-                    <!-- Upstream's list of all diff tools (difftools.showavailable). -->
-                    <Button x:Name="CommitDiffToolChoiceButton" DockPanel.Dock="Right" Content="&#x25BE;" Padding="4,2"
-                            ToolTip.Tip="Open in another diff tool" IsEnabled="{Binding #CommitDiffToolButton.IsEnabled}" />
-                    <Button x:Name="CommitDiffToolButton" Command="{Binding OpenCommitFileInDiffToolCommand}" Content="Open in diff tool" HorizontalAlignment="Stretch"
-                            ToolTip.Tip="Show the selected file's change in the diff tool configured in Settings (diff.tool)" />
-                  </DockPanel>
-                  <Button x:Name="ShowCommitDiffButton" Command="{Binding ShowCommitDiffCommand}" DockPanel.Dock="Bottom" Content="Open in window" Margin="0,4,0,0"
-                          ToolTip.Tip="Show the selected file's diff in its own window" />
                   <!-- Upstream's FileStatusList (RevisionDiffControl's DiffFiles): the group-by buttons, the filter box, the
                        files with their status images, and the NoFiles text (RevisionFileList). -->
                   <StackPanel x:Name="DiffFilesToolbar" DockPanel.Dock="Top" Classes="toolStrip" x:DataType="fl:FileListToolbarViewModel"

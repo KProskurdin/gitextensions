@@ -5,16 +5,24 @@
              x:Class="GitExtensions.Xplat.App.BlameView"
              x:DataType="core:BlameViewModel">
   <!-- Upstream's BlameControl, shared by the blame window and the file history's Blame tab: the commit's information above
-       (splitContainer1, its panel 160 pixels), which the File tree tab hides. Upstream's gutter: the commit's author line on
-       the first line of each run of lines from one commit. Bound to BlameViewModel (PLAN.md principle 6), the data context
+       (splitContainer1, its panel 160 pixels), which the File tree tab hides. Upstream's gutter (BlameAuthor, the left panel
+       of splitContainer2, as narrow as it can be until the splitter is moved): the age color, the avatar and the commit's
+       author line on the first line of each run of lines from one commit; then the file with its line numbers (BlameFile).
+       The rows are one list, so the gutter scrolls with the file, as upstream keeps its two viewers in step; the splitter
+       lies over the list and the rows' gutters follow its column (GutterWidth). Bound to BlameViewModel (PLAN.md principle 6), the data context
        of the root grid so the window around keeps its own; the selection, the commit under the mouse, find and the
        repository host's items stay in the view. -->
   <Grid x:Name="Layout" RowDefinitions="160,5,*">
   <local:CommitInfoView x:Name="CommitInfo" IsVisible="{Binding IsCommitInfoVisible}" />
   <GridSplitter x:Name="CommitInfoSplitter" Grid.Row="1" ResizeDirection="Rows" IsVisible="{Binding IsCommitInfoVisible}" />
-  <ListBox x:Name="BlameList" Grid.Row="2" Grid.IsSharedSizeScope="True" ItemsSource="{Binding Rows}"
+  <Grid x:Name="GutterLayout" Grid.Row="2" ColumnDefinitions="26,4,*">
+  <ListBox x:Name="BlameList" Grid.ColumnSpan="3" Grid.IsSharedSizeScope="True" ItemsSource="{Binding Rows}" Padding="0" Background="{DynamicResource EditorBackgroundBrush}"
            FontFamily="{DynamicResource DiffFontFamily}" FontWeight="{DynamicResource DiffFontWeight}" FontStyle="{DynamicResource DiffFontStyle}" FontSize="{DynamicResource DiffFontSize}">
     <ListBox.Styles>
+      <!-- The rows start at the list's edge, so their gutters line up with the splitter above them. -->
+      <Style Selector="ListBoxItem">
+        <Setter Property="Padding" Value="0" />
+      </Style>
       <!-- Upstream's HighlightLinesForCommit: the lines of the commit under the mouse. -->
       <Style Selector="ListBoxItem.sameCommit:not(:selected) /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource BlameCommitHighlightBrush}" />
@@ -80,14 +88,20 @@
     </ListBox.ContextMenu>
     <ListBox.ItemTemplate>
       <DataTemplate x:DataType="core:BlameRow">
-        <Grid Margin="2,0">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="4" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="BlameFileLineNumber" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid Width="{Binding $parent[local:BlameView].GutterWidth}" ClipToBounds="True">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" SharedSizeGroup="BlameLineNumber" />
             <ColumnDefinition Width="90" />
-            <ColumnDefinition Width="Auto" SharedSizeGroup="BlameAuthorLine" MaxWidth="420" />
-            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="BlameAuthorLine" />
           </Grid.ColumnDefinitions>
           <!-- Upstream's gutter: the line's age color, then the author's avatar on the first line of a commit's run. -->
           <Border Grid.Column="0" Width="4" Margin="0,0,2,0"
@@ -101,11 +115,17 @@
           <TextBlock Grid.Column="3" Text="{Binding Hash}" Background="Transparent" ToolTip.Tip="{Binding CommitTooltip}" />
           <TextBlock Grid.Column="4" Text="{Binding AuthorLine}" TextTrimming="CharacterEllipsis" Padding="0,0,12,0"
                      Background="Transparent" ToolTip.Tip="{Binding CommitTooltip}" />
-          <local:SyntaxTextBlock Grid.Column="5" Text="{Binding Content}"
+          </Grid>
+          <!-- BlameFile's line numbers, which upstream's file viewer always shows there. -->
+          <TextBlock Grid.Column="2" Text="{Binding Line.LineNumber}" TextAlignment="Right" Margin="0,0,6,0"
+                     Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+          <local:SyntaxTextBlock Grid.Column="3" Text="{Binding Content}"
                                  Runs="{Binding ., Converter={x:Static local:BlameRunsConverter.Instance}}" />
         </Grid>
       </DataTemplate>
     </ListBox.ItemTemplate>
   </ListBox>
+  <GridSplitter x:Name="GutterSplitter" Grid.Column="1" ResizeDirection="Columns" Background="Transparent" />
+  </Grid>
   </Grid>
 </UserControl>

@@ -62,7 +62,6 @@ public partial class MainWindow
     {
         IReadOnlyList<MenuEntry> entries = Toolbar.FavouriteRepositoriesMenu(favourites);
         MenuEntries.Fill(FavouritesMenu.Items, entries, this, TrackNewInstanceClick);
-        FavouritesMenu.IsEnabled = entries.Count > 0;
     }
 
     // Upstream's OpenRepo: with Ctrl (Cmd on macOS) held the repository opens in a new instance. A click gives no modifiers,

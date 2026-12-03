@@ -31,7 +31,7 @@ public partial class MainWindow
     // Upstream's file tree mode keeps the list's filter box: the tree shows the files whose paths match the regular
     // expression (an invalid one shows its error as a tooltip and filters nothing), all expanded while they are few when
     // the list is filtered or searched; the selected file stays selected when it is still shown.
-    private void ShowFileTreeFiles()
+    private void ShowFileTreeFiles(bool newFiles = false)
     {
         List<string> shown = [.. _fileTreeFiles.Where(file => FileTreeFilterBox.IsMatch(file))];
         string? selected = _fileInRevisionToSelect ?? (FileTreeView.SelectedItem as FileTreeNode)?.Path;
@@ -46,6 +46,21 @@ public partial class MainWindow
         if (selected is not null)
         {
             SelectInFileTree(selected);
+        }
+
+        // Upstream's SelectFirstVisibleItem: new files of a filtered or searched tree select the first file, its folders
+        // expanded; an unfiltered tree selects nothing, and a filter change keeps what it can.
+        bool narrowed = FileTreeFilterBox.Filter is not null || _fileTreeGrep.Length > 0;
+        if (newFiles && narrowed && FileTreeView.SelectedItem is null && roots.FirstOrDefault() is { } first)
+        {
+            FileTreeNode node = first;
+            while (node.IsFolder && node.Children.Count > 0)
+            {
+                node.IsExpanded = true;
+                node = node.Children[0];
+            }
+
+            FileTreeView.SelectedItem = node;
         }
 
         FileTreeFilterBox.Shown(shown.Count);

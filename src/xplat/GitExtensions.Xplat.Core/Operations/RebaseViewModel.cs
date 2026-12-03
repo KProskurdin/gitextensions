@@ -233,10 +233,9 @@ public sealed partial class RebaseViewModel : DialogViewModel
         UpdateRefsVisible = supportUpdateRefs;
         CurrentBranch = head;
         Refs = refs;
-        if (_onto is not null)
-        {
-            Onto = _onto;
-        }
+
+        // Upstream's combo box takes the refs as its DataSource, which selects the first one; a given branch replaces it.
+        Onto = _onto ?? refs.FirstOrDefault();
 
         BranchesShown?.Invoke(this, EventArgs.Empty);
         Heads = heads;

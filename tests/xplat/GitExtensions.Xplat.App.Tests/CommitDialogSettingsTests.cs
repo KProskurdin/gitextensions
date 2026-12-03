@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -218,6 +219,46 @@ internal sealed class CommitDialogSettingsTests
         Thread.Sleep(300);
         Dispatcher.UIThread.RunJobs();
         commit.AutoCompleteOffers.Should().BeEmpty();
+        commit.Close();
+    }
+
+    [AvaloniaTest]
+    public void The_list_opens_sorted_inside_the_message_box_below_the_caret_and_a_click_takes_a_word_as_upstreams()
+    {
+        File.WriteAllText(Path.Combine(_repo.Path, "RenderWidget.cs"),
+            "public class RenderWidget\n{\n    public void Render() { }\n    public void RenderAll() { }\n}\n");
+        _repo.Run("add", "RenderWidget.cs");
+        MainWindow window = Open();
+        CommitWindow commit = OpenCommitWindow(window);
+        TextBox box = Find<TextBox>(commit, "CommitMessageBox");
+        WaitUntil(() => commit.IsVisible);
+        box.Focus();
+
+        commit.KeyTextInput("Fix ");
+        commit.KeyTextInput("Ren");
+        WaitUntil(() => commit.AutoCompleteOffers.Count > 0);
+        commit.AutoCompleteOffers.Should().Equal(
+            commit.AutoCompleteOffers.Order(StringComparer.CurrentCultureIgnoreCase), "upstream's list is Sorted");
+
+        // Inside the message box, right of the typed text and below its line, as upstream's list is.
+        commit.UpdateLayout();
+        ListBox list = Find<ListBox>(commit, "AutoCompleteList");
+        Point corner = list.TranslatePoint(default, box)!.Value;
+        corner.X.Should().BeGreaterThan(0);
+        corner.Y.Should().BeGreaterThan(0);
+        (corner.Y + list.Bounds.Height).Should().BeLessThanOrEqualTo(box.Bounds.Height);
+        (corner.X + list.Bounds.Width).Should().BeLessThanOrEqualTo(box.Bounds.Width);
+
+        string second = commit.AutoCompleteOffers[1];
+        Control row = list.ContainerFromIndex(1)!;
+        Point middle = row.TranslatePoint(new Point(row.Bounds.Width / 2, row.Bounds.Height / 2), commit)!.Value;
+        commit.MouseDown(middle, MouseButton.Left);
+        commit.MouseUp(middle, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        box.Text.Should().Be("Fix " + second);
+        commit.AutoCompleteOffers.Should().BeEmpty();
+        box.IsFocused.Should().BeTrue("the message box keeps the focus, as upstream's");
         commit.Close();
     }
 

@@ -46,16 +46,16 @@ internal sealed class GridMultiSelectionTests
 
         window.SelectedRevisions.Select(row => row.Subject).Should().Equal("third", "first");
         ListBox files = Find<ListBox>(window, "CommitFilesList");
-        WaitUntil(() => files.ItemCount == 2);
-        files.Items.Cast<CommitFile>().Select(file => file.Display).Should().BeEquivalentTo(["M a.txt", "A b.txt"]);
-        files.SelectedItem = files.Items.Cast<CommitFile>().Single(file => file.Path == "a.txt");
+        WaitUntil(() => files.ItemCount == 3);
+        files.Items.OfType<CommitFile>().Select(file => file.Display).Should().BeEquivalentTo(["M a.txt", "A b.txt"]);
+        files.SelectedItem = files.Items.OfType<CommitFile>().Single(file => file.Path == "a.txt");
         DiffView diff = Find<DiffView>(window, "CommitDiff");
         WaitUntil(() => diff.Lines.Any(line => line.Text.EndsWith("two", StringComparison.Ordinal)));
 
         commits.SelectedItems.Remove(Item(commits, "first"));
 
-        WaitUntil(() => files.ItemCount == 1);
-        files.Items.Cast<CommitFile>().Single().Path.Should().Be("b.txt", "one commit shows its own changes again");
+        WaitUntil(() => files.ItemCount == 2);
+        files.Items.OfType<CommitFile>().Single().Path.Should().Be("b.txt", "one commit shows its own changes again");
         window.Close();
     }
 
@@ -100,7 +100,6 @@ internal sealed class GridMultiSelectionTests
             WaitUntil(() => diff.Lines.Any(line => line.Text.StartsWith("@@@", StringComparison.Ordinal)));
             diff.Lines.Should().Contain(line => line.Text == "++merged" && line.Background != null && line.NewNumber.Length > 0,
                 "a line both parents lacked is added, as upstream colors it");
-            Find<Button>(window, "CommitDiffToolButton").IsEnabled.Should().BeFalse("upstream has no difftool for it");
             window.Close();
         }
         finally
@@ -368,7 +367,6 @@ internal sealed class GridMultiSelectionTests
             WaitUntil(() => diff.Lines.Any(line => line.Text.Contains("side", StringComparison.Ordinal)
                                                    && !line.Text.StartsWith("git range-diff", StringComparison.Ordinal)));
             diff.Lines.Should().Contain(line => line.Text.Contains("third", StringComparison.Ordinal));
-            Find<Button>(window, "CommitDiffToolButton").IsEnabled.Should().BeFalse();
             window.Close();
         }
         finally
@@ -400,7 +398,7 @@ internal sealed class GridMultiSelectionTests
             UiClicks.Raise(show, MenuItem.ClickEvent);
             WaitUntil(() => files.Items.OfType<CommitFile>().Any(file => file.Path == "a.txt"));
             files.Items.OfType<CommitFile>().Should().Contain(file => file.Path == "b.txt");
-            files.Items.OfType<DiffGroupHeader>().Should().BeEmpty("one group has no node");
+            files.Items.OfType<DiffGroupHeader>().Should().ContainSingle("upstream's GroupByRevision shows the one group's node");
 
             show.IsChecked = false;
             UiClicks.Raise(show, MenuItem.ClickEvent);
@@ -469,7 +467,7 @@ internal sealed class GridMultiSelectionTests
             window.KeyPress(Key.A, TestKeys.Command, PhysicalKey.A, keySymbol: null);
 
             files.SelectedItems!.Cast<object>().Should().AllBeOfType<CommitFile>()
-                .And.Subject.Cast<CommitFile>().Should().HaveCount(2)
+                .And.Subject.OfType<CommitFile>().Should().HaveCount(2)
                 .And.OnlyContain(selected => selected.Group == first.Group, "upstream's FirstGroupItems");
             window.Close();
         }

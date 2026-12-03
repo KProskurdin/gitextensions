@@ -18,7 +18,9 @@ public sealed class HelpImageView : StackPanel
     private const string ShowHelpTip = "Show help";
 
     private readonly Image _picture = new() { Stretch = Stretch.None, HorizontalAlignment = HorizontalAlignment.Left };
-    private readonly TextBlock _hoverText = new() { TextWrapping = TextWrapping.Wrap, MaxWidth = 150 };
+
+    // Upstream's lblHoverText is one line above the picture.
+    private readonly TextBlock _hoverText = new() { TextWrapping = TextWrapping.NoWrap };
     private readonly HyperlinkButton _hide = new() { Content = HideHelpText, Padding = new Thickness(0) };
     private readonly Button _show = new()
     {

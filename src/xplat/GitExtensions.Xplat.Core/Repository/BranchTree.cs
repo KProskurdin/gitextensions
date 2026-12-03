@@ -75,13 +75,14 @@ public static class BranchTree
             if (branch.IsRemote)
             {
                 // "origin/feature/x": the remote, then the folders of the branch name.
+                // Upstream's RemoteBranchTree expands only its root on the first fill.
                 string[] parts = branch.Name.Split('/');
-                BranchTreeNode remote = Child(remotes, parts[0], isExpanded: true);
-                Add(remote, parts.Skip(1).ToArray(), branch, expandFolders: false);
+                BranchTreeNode remote = Child(remotes, parts[0], isExpanded: false);
+                Add(remote, parts.Skip(1).ToArray(), branch);
             }
             else
             {
-                Add(local, branch.Name.Split('/'), branch, expandFolders: true);
+                Add(local, branch.Name.Split('/'), branch);
             }
         }
 
@@ -102,7 +103,7 @@ public static class BranchTree
     private static string NameWithoutRemote(BranchInfo branch)
         => branch.IsRemote && branch.Name.IndexOf('/') is var slash and >= 0 ? branch.Name[(slash + 1)..] : branch.Name;
 
-    private static void Add(BranchTreeNode parent, string[] parts, BranchInfo branch, bool expandFolders)
+    private static void Add(BranchTreeNode parent, string[] parts, BranchInfo branch)
     {
         if (parts.Length == 0)
         {
@@ -110,19 +111,18 @@ public static class BranchTree
             return;
         }
 
+        // Upstream's LocalBranchTree expands only its root and selects the checked-out branch, which opens its folders.
         BranchTreeNode folder = parent;
         for (int i = 0; i < parts.Length - 1; i++)
         {
-            folder = Child(folder, parts[i], expandFolders);
+            folder = Child(folder, parts[i], isExpanded: false);
+            if (branch.IsCurrent)
+            {
+                folder.IsExpanded = true;
+            }
         }
 
         folder.Children.Add(new BranchTreeNode(parts[^1], branch));
-
-        // The checked-out branch is always visible.
-        if (branch.IsCurrent)
-        {
-            folder.IsExpanded = true;
-        }
     }
 
     private static BranchTreeNode Child(BranchTreeNode parent, string name, bool isExpanded)

@@ -19,21 +19,26 @@ public sealed partial class FontChoice : ObservableObject
 
     /// <param name="installed">The installed families, in the order the list shows them.</param>
     /// <param name="stored">The stored font, or null for the app's own.</param>
-    public FontChoice(AppFont font, string label, IReadOnlyList<string> installed, FontSetting? stored)
+    /// <param name="defaultFamily">The family the app's own font is, shown in the first choice; null shows "(default)".</param>
+    public FontChoice(AppFont font, string label, IReadOnlyList<string> installed, FontSetting? stored,
+        string? defaultFamily = null)
     {
         Font = font;
         Label = label;
         Stored = stored;
 
+        // Upstream's font button shows the font in use, also when none is stored ("Segoe UI, 9").
+        DefaultItem = defaultFamily is null ? DefaultChoice : $"{defaultFamily} {DefaultChoice}";
+
         // A stored family that is not installed here is listed too, so saving keeps it.
-        List<string> families = [DefaultChoice, .. installed];
+        List<string> families = [DefaultItem, .. installed];
         if (stored is not null && !families.Contains(stored.Family))
         {
             families.Insert(1, stored.Family);
         }
 
         Families = families;
-        Family = stored?.Family ?? DefaultChoice;
+        Family = stored?.Family ?? DefaultItem;
         Size = (decimal)(stored?.Size ?? DefaultSize(font));
         Bold = stored?.Bold == true;
         Italic = stored?.Italic == true;
@@ -46,6 +51,11 @@ public sealed partial class FontChoice : ObservableObject
     public FontSetting? Stored { get; }
 
     public IReadOnlyList<string> Families { get; }
+
+    /// <summary>
+    ///  The first choice of <see cref="Families"/>: the app's own font, by its family name.
+    /// </summary>
+    public string DefaultItem { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsChosen))]
@@ -63,7 +73,7 @@ public sealed partial class FontChoice : ObservableObject
     /// <summary>
     ///  A family is chosen: the size and styles apply.
     /// </summary>
-    public bool IsChosen => Family is { } family && family != DefaultChoice;
+    public bool IsChosen => Family is { } family && family != DefaultItem && family != DefaultChoice;
 
     /// <summary>
     ///  The font as chosen, or null for the app's own.

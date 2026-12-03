@@ -59,7 +59,7 @@ internal sealed class FilterToolBarTests
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
-        toolBar.FindControl<StackPanel>("LayoutRoot")!.DataContext.Should().BeNull();
+        toolBar.FindControl<Panel>("LayoutRoot")!.DataContext.Should().BeNull();
         window.Close();
     }
 

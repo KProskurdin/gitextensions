@@ -49,26 +49,28 @@
         </ListBox.ItemTemplate>
       </ListBox>
     </DockPanel>
+    <!-- Upstream's PanelBR is a top-down FlowLayoutPanel: its controls in the order the designer adds them (MergeToolPanel,
+         a spacer, AddFiles, a spacer, ContinuePanel, Skip, Abort, SolveMergeConflicts). -->
     <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2" Margin="6,6,0,0">
+      <Border x:Name="MergeToolPanel" Padding="1">
+        <Button x:Name="Mergetool" Command="{Binding SolveConflictsCommand}" IsEnabled="{Binding Buttons.Mergetool}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+          <AccessText x:Name="MergetoolText" Text="_Solve conflicts" />
+        </Button>
+      </Border>
+      <Button x:Name="AddFiles" Command="{Binding AddFilesCommand}" IsEnabled="{Binding Buttons.AddFiles}" Content="_Add files" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+              Margin="0,15,0,0" />
+      <Border x:Name="ContinuePanel" Padding="1" Margin="0,15,0,0">
+        <Button x:Name="Resolved" Command="{Binding ResolvedCommand}" IsEnabled="{Binding Buttons.Resolved}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+          <AccessText x:Name="ResolvedText" Text="Conflicts resolved" />
+        </Button>
+      </Border>
+      <Button x:Name="Skip" Command="{Binding SkipCommand}" IsEnabled="{Binding Buttons.Skip}" Content="S_kip patch" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+      <Button x:Name="Abort" Command="{Binding AbortCommand}" IsEnabled="{Binding Buttons.Abort}" Content="A_bort patch" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
       <Button x:Name="SolveMergeConflicts" Command="{Binding SolveConflictsCommand}" IsVisible="{Binding Buttons.UnresolvedConflicts}" MinHeight="78" HorizontalAlignment="Stretch"
               HorizontalContentAlignment="Center">
         <TextBlock x:Name="SolveMergeConflictsText" Text="There are unresolved merge conflicts" TextWrapping="Wrap"
                    TextAlignment="Center" />
       </Button>
-      <Button x:Name="Abort" Command="{Binding AbortCommand}" IsEnabled="{Binding Buttons.Abort}" Content="A_bort patch" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-      <Button x:Name="Skip" Command="{Binding SkipCommand}" IsEnabled="{Binding Buttons.Skip}" Content="S_kip patch" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-      <Border x:Name="ContinuePanel" Padding="1">
-        <Button x:Name="Resolved" Command="{Binding ResolvedCommand}" IsEnabled="{Binding Buttons.Resolved}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
-          <AccessText x:Name="ResolvedText" Text="Conflicts resolved" />
-        </Button>
-      </Border>
-      <Button x:Name="AddFiles" Command="{Binding AddFilesCommand}" IsEnabled="{Binding Buttons.AddFiles}" Content="_Add files" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-              Margin="0,15,0,0" />
-      <Border x:Name="MergeToolPanel" Padding="1" Margin="0,15,0,0">
-        <Button x:Name="Mergetool" Command="{Binding SolveConflictsCommand}" IsEnabled="{Binding Buttons.Mergetool}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
-          <AccessText x:Name="MergetoolText" Text="_Solve conflicts" />
-        </Button>
-      </Border>
     </StackPanel>
   </Grid>
 </Window>

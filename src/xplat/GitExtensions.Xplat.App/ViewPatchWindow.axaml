@@ -5,7 +5,7 @@
         xmlns:git="using:GitExtensions.Extensibility.Git"
         x:Class="GitExtensions.Xplat.App.ViewPatchWindow"
         x:DataType="vm:ViewPatchViewModel"
-        Title="View patch"
+        Title="View patch file"
         Width="689" Height="501" MinWidth="300" MinHeight="250" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormViewPatch: the patch file with Browse, its file patches (file name, change, type; sortable), and the
        selected one's diff below. Bound to ViewPatchViewModel (PLAN.md principle 6). -->
@@ -17,7 +17,7 @@
               Command="{Binding BrowseCommand}" />
     </Grid>
     <DockPanel Grid.Row="1">
-      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,70,50">
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,110,50">
         <Button x:Name="FileNameA" Content="Filename" Classes="tool" HorizontalAlignment="Stretch"
                 Command="{Binding SortByCommand}">
           <Button.CommandParameter>
@@ -40,7 +40,7 @@
       <ListBox x:Name="GridChangedFiles" ItemsSource="{Binding Patches}" SelectedItem="{Binding SelectedPatch}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="git:Patch">
-            <Grid ColumnDefinitions="*,70,50">
+            <Grid ColumnDefinitions="*,110,50">
               <Grid.Styles>
                 <Style Selector="TextBlock">
                   <Setter Property="TextTrimming" Value="CharacterEllipsis" />

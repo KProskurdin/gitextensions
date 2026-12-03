@@ -45,7 +45,7 @@ internal sealed class CheckoutBranchWindowTests
         Find<TextBlock>(checkout, "LocalBranchNameText").Text.Should().Be("'feature'");
         Find<TextBox>(checkout, "CustomBranchNameBox").Text.Should().Be("origin_feature");
         Find<Control>(checkout, "LocalChangesGroup").IsVisible.Should().BeFalse();
-        WaitUntil(() => !string.IsNullOrEmpty(Find<TextBlock>(checkout, "ChangesText").Text));
+        WaitUntil(() => Find<TextBlock>(checkout, "ChangesText").Text is { Length: > 0 } and not "-");
         Find<TextBlock>(checkout, "ChangesText").Text.Should().Be("(+1-0)", "upstream's GetCommitCountString from HEAD to the branch");
 
         Click(checkout, "CheckoutButton");

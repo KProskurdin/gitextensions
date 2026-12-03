@@ -42,7 +42,7 @@ internal sealed class CompareMenuTests
         Find<TextBlock>(diff, "lblFirstCommit").Text.Should().Be("first");
         Find<TextBlock>(diff, "lblSecondCommit").Text.Should().Be("second");
         ListBox files = Find<ListBox>(diff, "DiffFiles");
-        files.Items.Cast<RevisionDiffFile>().Select(file => file.Display).Should().Equal("M a.txt");
+        files.Items.OfType<RevisionDiffFile>().Select(file => file.Display).Should().Equal("M a.txt");
         DiffView text = Find<DiffView>(diff, "DiffText");
         WaitUntil(() => text.Lines.Any(line => line.Text.EndsWith("two", StringComparison.Ordinal)));
         Find<CheckBox>(diff, "ckCompareToMergeBase").IsEnabled.Should().BeTrue("first is the merge base of the two");
@@ -63,7 +63,7 @@ internal sealed class CompareMenuTests
         RevisionDiffWindow diff = WaitForDiffWindow(window);
         Find<TextBlock>(diff, "lblSecondCommit").Text.Should().Be("Working directory");
         ListBox files = Find<ListBox>(diff, "DiffFiles");
-        files.Items.Cast<RevisionDiffFile>().Select(file => file.Display).Should().BeEquivalentTo(["M a.txt", "A new.txt"]);
+        files.Items.OfType<RevisionDiffFile>().Select(file => file.Display).Should().BeEquivalentTo(["M a.txt", "A new.txt"]);
         Find<Button>(diff, "btnCompareDirectoriesWithDiffTool").IsEnabled.Should().BeTrue();
 
         UiClicks.Raise(Find<Button>(diff, "btnSwap"), Button.ClickEvent);
@@ -72,7 +72,7 @@ internal sealed class CompareMenuTests
         Find<TextBlock>(diff, "lblFirstCommit").Text.Should().Be("Working directory");
         Find<Button>(diff, "btnCompareDirectoriesWithDiffTool").IsEnabled.Should()
             .BeFalse("git for Windows cannot start a directory diff from the work tree");
-        files.Items.Cast<RevisionDiffFile>().Select(file => file.Display).Should().BeEquivalentTo(["M a.txt", "D new.txt"]);
+        files.Items.OfType<RevisionDiffFile>().Select(file => file.Display).Should().BeEquivalentTo(["M a.txt", "D new.txt"]);
         diff.Close();
         window.Close();
     }
@@ -99,6 +99,37 @@ internal sealed class CompareMenuTests
         WaitUntil(() => chosen.IsCompleted);
         (await chosen).Should().Be("topic");
         owner.Close();
+    }
+
+    [AvaloniaTest]
+    public void The_compare_windows_settings_menu_is_upstreams_formdiff_menu_whose_untracked_choice_leaves_a_two_sided_diff_as_it_is()
+    {
+        File.WriteAllText(Path.Combine(_repo.Path, "a.txt"), "changed");
+        File.WriteAllText(Path.Combine(_repo.Path, "new.txt"), "new");
+        MainWindow window = OpenWindow();
+        SelectCommit(window, "second");
+        Click(Find<MenuItem>(window, "CompareToWorkingDirectoryMenuItem"));
+        RevisionDiffWindow diff = WaitForDiffWindow(window);
+        ListBox files = Find<ListBox>(diff, "DiffFiles");
+
+        ToolDropDownButton settings = Find<ToolDropDownButton>(diff, "DiffFilesSettingsButton");
+        settings.Flyout!.ShowAt(settings);
+        Dispatcher.UIThread.RunJobs();
+        MenuItem untracked = Find<MenuItem>(diff, "DiffFilesShowUntrackedMenuItem");
+        untracked.IsEnabled.Should().BeTrue("the working directory is one of the sides");
+        Find<MenuItem>(diff, "DiffFilesShowDiffForAllParentsMenuItem").IsVisible.Should().BeTrue();
+        diff.FindControl<MenuItem>("DiffFilesRefreshOnFormFocusMenuItem").Should()
+            .BeNull("FormDiff does not bind the menu for automatic refreshes");
+        settings.Flyout.Hide();
+
+        untracked.IsChecked = false;
+        diff.DiffFilesSettings.ShowUntracked.Should().BeFalse();
+        WaitUntil(() => diff.FilesShown.IsCompleted && files.ItemCount > 0);
+
+        files.Items.OfType<RevisionDiffFile>().Select(file => file.Display).Should()
+            .BeEquivalentTo(["M a.txt", "A new.txt"], "upstream's calculator applies the choice only to a commit and its parents");
+        diff.Close();
+        window.Close();
     }
 
     [AvaloniaTest]

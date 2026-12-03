@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -27,10 +28,10 @@ internal sealed class GitSshSettingsTests
         settings.SelectedSshClient.Should().Be(SshClientKind.Other);
         Find<TextBox>(settings, "OtherSshBox").Text.Should().Be("/opt/ssh/my-ssh");
         Find<TextBox>(settings, "OtherSshBox").IsEnabled.Should().BeTrue();
-        Find<StackPanel>(settings, "PuttyPanel").IsVisible.Should().BeFalse();
+        Find<HeaderedContentControl>(settings, "PuttyPanel").IsVisible.Should().BeFalse();
 
         Find<RadioButton>(settings, "PuttyRadio").IsChecked = true;
-        Find<StackPanel>(settings, "PuttyPanel").IsVisible.Should().BeTrue();
+        Find<HeaderedContentControl>(settings, "PuttyPanel").IsVisible.Should().BeTrue();
         Find<TextBox>(settings, "OtherSshBox").IsEnabled.Should().BeFalse();
         Find<TextBox>(settings, "PlinkBox").Text = @"C:\PuTTY\plink.exe";
         Find<TextBox>(settings, "PuttygenBox").Text = @"C:\PuTTY\puttygen.exe";

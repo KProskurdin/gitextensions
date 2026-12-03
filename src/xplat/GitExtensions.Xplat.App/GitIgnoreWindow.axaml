@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ae="using:AvaloniaEdit"
         xmlns:local="using:GitExtensions.Xplat.App"
         xmlns:vm="using:GitExtensions.Xplat.Core.Repository"
         x:Class="GitExtensions.Xplat.App.GitIgnoreWindow"
@@ -30,10 +31,11 @@
           <Button x:Name="AddPattern" MinWidth="160" MinHeight="27" HorizontalContentAlignment="Center"
                   VerticalContentAlignment="Center" Content="Add pattern" Command="{Binding AddPatternCommand}" />
         </StackPanel>
-        <TextBox x:Name="_NO_TRANSLATE_GitIgnoreEdit" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
-                 Text="{Binding Text}" NewLine="{Binding NewLine}"
-                 IsReadOnly="{Binding IsReadOnly}" FontFamily="{DynamicResource DiffFontFamily}" FontWeight="{DynamicResource DiffFontWeight}"
-                 FontStyle="{DynamicResource DiffFontStyle}" FontSize="{DynamicResource DiffFontSize}" />
+        <!-- Upstream's editor is a FileViewer, with line numbers; its text follows the view model's in code-behind. -->
+        <ae:TextEditor x:Name="_NO_TRANSLATE_GitIgnoreEdit" ShowLineNumbers="True" WordWrap="False"
+                       IsReadOnly="{Binding IsReadOnly}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                       FontFamily="{DynamicResource DiffFontFamily}" FontWeight="{DynamicResource DiffFontWeight}"
+                       FontStyle="{DynamicResource DiffFontStyle}" FontSize="{DynamicResource DiffFontSize}" />
       </DockPanel>
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
       <DockPanel Grid.Column="2" MinWidth="250">

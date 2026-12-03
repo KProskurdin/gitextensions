@@ -1792,7 +1792,7 @@ public sealed class SettingsAppPreferences : IAppPreferences
     public GridViewOptions GridViewOptions
     {
         get => new(AppSettings.ShowTags, AppSettings.ShowRemoteBranches, AppSettings.ShowCommitBodyInRevisionGrid,
-            AppSettings.ShowGitNotes, AppSettings.ShowGitNotesColumn.Value);
+            AppSettings.ShowGitNotes, AppSettings.ShowGitNotesColumn.Value, AppSettings.ShowAnnotatedTagsMessages);
         set
         {
             AppSettings.ShowTags = value.ShowTags;

@@ -5,11 +5,12 @@
         x:Class="GitExtensions.Xplat.App.BlameWindow"
         x:DataType="core:BlameWindowViewModel"
         Title="{Binding Title}"
-        Width="980" Height="620">
+        Width="784" Height="762">
   <!-- Upstream's FormBlame around the shared BlameView; bound to BlameWindowViewModel (PLAN.md principle 6), which owns the
        blame's view model. -->
   <DockPanel Margin="12" LastChildFill="True">
-    <TextBlock x:Name="ErrorText" DockPanel.Dock="Top" Classes="errorText" Margin="0,0,0,8" Text="{Binding ErrorMessage}" />
+    <TextBlock x:Name="ErrorText" DockPanel.Dock="Top" Classes="errorText" Margin="0,0,0,8" Text="{Binding ErrorMessage}"
+               IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     <local:BlameView x:Name="Blame" ViewModel="{Binding Blame}" />
   </DockPanel>
 </Window>

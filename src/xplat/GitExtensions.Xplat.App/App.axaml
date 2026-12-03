@@ -20,12 +20,50 @@
     <Style Selector="ListBoxItem, TreeViewItem">
       <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding Converter={x:Static local:AccessibleNames.Converter}}" />
     </Style>
-    <!-- Fluent's tab headers are sized for touch; the browse window's tabs are a compact strip, as in upstream. The tab's
-         content inherits the size, so it is the application font's (FontApplier). -->
+    <!-- WinForms' TabControl, which upstream's tab strips are (the browse window's, Push, Remotes, Settings pages): boxed
+         headers in the control color with a thin border, the selected one raised and in the page's color, joined to the
+         page below, where Fluent draws plain text with an underline. The parts are not named as Fluent's, so its own
+         selectors leave them alone. The tab's content inherits the size, so it is the application font's (FontApplier). -->
     <Style Selector="TabItem">
       <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}" />
-      <Setter Property="MinHeight" Value="28" />
-      <Setter Property="Padding" Value="10,2" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="6,3" />
+      <Setter Property="Margin" Value="0,2,-1,0" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+      <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="ClassicTabBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="1,1,1,0" Padding="{TemplateBinding Padding}">
+            <ContentPresenter Name="ClassicTabHeader" Content="{TemplateBinding Header}"
+                              ContentTemplate="{TemplateBinding HeaderTemplate}" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="TabItem:pointerover">
+      <Setter Property="Background" Value="{DynamicResource ButtonBackgroundPointerOver}" />
+    </Style>
+    <Style Selector="TabItem:selected">
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+      <Setter Property="Margin" Value="-2,0,-3,-1" />
+      <Setter Property="Padding" Value="8,4,8,5" />
+      <Setter Property="ZIndex" Value="1" />
+    </Style>
+    <Style Selector="TabItem:disabled">
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
+    </Style>
+    <!-- The line under the headers that the selected one breaks, as WinForms' tab page border. -->
+    <Style Selector="TabControl /template/ ContentPresenter#PART_SelectedContentHost">
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter">
+      <Setter Property="ZIndex" Value="1" />
+    </Style>
+    <Style Selector="TabControl">
+      <Setter Property="Padding" Value="0" />
     </Style>
     <!-- Upstream's tab headers (CommitInfoTabControl's ImageList): a 16-pixel image before the text. -->
     <Style Selector="StackPanel.tabHeader">
@@ -146,6 +184,72 @@
       <Setter Property="BorderThickness" Value="0,1,0,0" />
       <Setter Property="Padding" Value="5" />
       <Setter Property="MinHeight" Value="32" />
+    </Style>
+    <!-- Upstream's buttons (ThemeApplier sets Fluent's button colors): square-cornered, and the dialog's default button (its
+         AcceptButton) drawn with a border in the highlight color, as WinForms draws it. -->
+    <!-- WinForms centres a button's text (ButtonBase.TextAlign); Avalonia's ContentControl puts it on the left. A button
+         that sets its own alignment keeps it. -->
+    <Style Selector="Button:not(.tool)">
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button[IsDefault=True]:not(.tool) /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource DefaultButtonBorderBrush}" />
+    </Style>
+    <!-- A text box on WinForms' SystemColors.Info (upstream's stash message), also while the pointer is over it or it has
+         the focus, where Fluent changes the background. -->
+    <Style Selector="TextBox.info /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{DynamicResource InfoBackgroundBrush}" />
+    </Style>
+    <Style Selector="TextBox.info">
+      <Setter Property="Foreground" Value="{DynamicResource InfoSystemTextBrush}" />
+    </Style>
+    <!-- WinForms' NumericUpDown, which upstream's number boxes are: the number on the right and two small arrows stacked
+         at the right end, where Fluent puts two large buttons side by side. -->
+    <Style Selector="NumericUpDown">
+      <Setter Property="TextAlignment" Value="Right" />
+    </Style>
+    <Style Selector="NumericUpDown /template/ ButtonSpinner">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                  MinHeight="{TemplateBinding MinHeight}">
+            <DockPanel>
+              <Grid DockPanel.Dock="Right" RowDefinitions="*,*" Width="16" IsVisible="{TemplateBinding ShowButtonSpinner}">
+                <RepeatButton Name="PART_IncreaseButton" Classes="compactSpin">
+                  <Path Data="M0,4 L4,0 L8,4 Z" />
+                </RepeatButton>
+                <RepeatButton Name="PART_DecreaseButton" Classes="compactSpin" Grid.Row="1">
+                  <Path Data="M0,0 L8,0 L4,4 Z" />
+                </RepeatButton>
+              </Grid>
+              <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}" Padding="{TemplateBinding Padding}"
+                                HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            </DockPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RepeatButton.compactSpin">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="RepeatButton.compactSpin > Path">
+      <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <Style Selector="RepeatButton.compactSpin:disabled > Path">
+      <Setter Property="Fill" Value="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
     </Style>
     <!-- WinForms' GroupBox, which upstream's dialogs group their options in: a frame with the caption over its top line. -->
     <Style Selector="HeaderedContentControl.groupBox">

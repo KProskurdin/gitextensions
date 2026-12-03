@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
@@ -56,6 +57,26 @@ internal sealed class OverflowToolStripTests
 
         strip.HasOverflow.Should().BeFalse();
         strip.OverflowItems.Should().BeEmpty();
+        window.Close();
+    }
+
+    [AvaloniaTest]
+    public void The_filter_toolstrip_shares_the_main_toolstrips_row_and_overflows_first_as_upstreams_toolstrip_panel()
+    {
+        MainWindow window = OpenWindow(width: 2400);
+        OverflowToolStrip main = window.FindControl<OverflowToolStrip>("MainToolStrip")!;
+        OverflowToolStrip filters = window.FindControl<FilterToolBar>("FilterToolStrip")!
+            .FindControl<OverflowToolStrip>("LayoutRoot")!;
+        Dispatcher.UIThread.RunJobs();
+        double mainWidth = main.Bounds.Width;
+
+        window.Width = mainWidth + 120;
+        window.UpdateLayout();
+
+        main.HasOverflow.Should().BeFalse("the main toolstrip keeps its room while the filter toolstrip has some");
+        filters.HasOverflow.Should().BeTrue();
+        filters.TranslatePoint(default, window)!.Value.Y.Should().Be(main.TranslatePoint(default, window)!.Value.Y,
+            "upstream's toolstrips are on one row");
         window.Close();
     }
 

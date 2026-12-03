@@ -66,6 +66,18 @@ public sealed class OverflowToolStrip : Panel
     public bool HasOverflow => _overflowShown;
 
     /// <summary>
+    ///  The width the strip needs at least: its overflow button's, which shows when no item fits.
+    /// </summary>
+    public double MinimumWidth
+    {
+        get
+        {
+            _overflowButton.Measure(Size.Infinity);
+            return _overflowButton.DesiredSize.Width + Margin.Left + Margin.Right;
+        }
+    }
+
+    /// <summary>
     ///  The items left out of the row, in their order.
     /// </summary>
     public IReadOnlyList<Control> OverflowItems

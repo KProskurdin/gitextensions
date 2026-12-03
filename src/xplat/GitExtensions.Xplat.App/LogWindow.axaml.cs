@@ -42,6 +42,7 @@ public partial class LogWindow : Window
 
         // View concerns: the grid's columns, the file list (its filter, grouping and group nodes) and the diff.
         RevisionGridColumns.ShowAsSettingsSay(this, RevisionGrid, preferences, ViewModel.Commits);
+        RevisionGridExtras.Attach(RevisionGrid, preferences, repositoryPath, ViewModel.Commits, selectHead: true);
         FileListToolbar.Attach(DiffFilesByPathButton, preferences);
         _files = new RevisionFileList<CommitFile>(DiffFiles, DiffFilesFilterBox, DiffFilesToolbar, DiffFilesNoFilesText,
             preferences, file => file.Path, file => file.Status, file => file.Group,

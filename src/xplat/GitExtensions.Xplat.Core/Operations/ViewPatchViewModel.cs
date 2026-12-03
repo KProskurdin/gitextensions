@@ -99,6 +99,11 @@ public sealed partial class ViewPatchViewModel : DialogViewModel
                 : patches.OrderBy(key, StringComparer.Ordinal);
         }
 
+        Patch? selected = SelectedPatch;
         Patches = [.. patches];
+
+        // Upstream's grid selects its first row when it is filled, so the first file's diff shows at once; a sort keeps
+        // the row that was selected.
+        SelectedPatch = selected is not null && Patches.Contains(selected) ? selected : Patches.FirstOrDefault();
     }
 }

@@ -40,6 +40,7 @@ internal sealed class RevisionFileList<T>
     private readonly Func<T, DiffBranchStatus> _diffStatus;
     private readonly FileTreeRows<T> _tree;
     private readonly Dictionary<DiffGroup, bool> _expanded = new(ReferenceEqualityComparer.Instance);
+    private readonly bool _groupByRevision;
     private IReadOnlyList<T>? _files;
 
     /// <param name="groupOf">The diff group a file is listed in; with files of several groups the list shows upstream's
@@ -48,11 +49,14 @@ internal sealed class RevisionFileList<T>
     /// <param name="diffStatus">Upstream's <c>DiffStatus</c> of a file in a BASE group, for its image and the toolbar's
     ///  diff status filter.</param>
     /// <param name="oldPath">A file's path before a rename, which the filter also matches.</param>
+    /// <param name="groupByRevision">Upstream's <c>GroupByRevision</c>: the group node is shown also for one diff group
+    ///  that has files, as the browse window's Diff tab shows "(1) Diff with A ...".</param>
     public RevisionFileList(ListBox list, FileFilterBox filter, Panel toolbar, TextBlock noFiles,
         IAppPreferences preferences, Func<T, string> path, Func<T, string> status, Func<T, DiffGroup?>? groupOf = null,
-        Func<T, DiffBranchStatus>? diffStatus = null, Func<T, string?>? oldPath = null)
+        Func<T, DiffBranchStatus>? diffStatus = null, Func<T, string?>? oldPath = null, bool groupByRevision = false)
     {
         _groupOf = groupOf;
+        _groupByRevision = groupByRevision;
         _diffStatus = diffStatus ?? (_ => DiffBranchStatus.Unknown);
         _list = list;
         _filter = filter;
@@ -131,6 +135,14 @@ internal sealed class RevisionFileList<T>
             _expanded.Clear();
             _tree.Reset();
             Show();
+
+            // Upstream's SelectFirstItemOnSetItems: new files select the first shown one unless the selection was kept, so
+            // its diff shows at once (not on a filter change, which keeps what it can).
+            if (value is not null && _list.SelectedItem is null && _list.ItemsSource is IEnumerable<object> items
+                && items.OfType<T>().FirstOrDefault() is { } first)
+            {
+                _list.SelectedItem = first;
+            }
         }
     }
 
@@ -150,7 +162,8 @@ internal sealed class RevisionFileList<T>
         List<object> items = [];
         _tree.BeginFill();
         int fileCount = 0;
-        if (groups.Count < 2)
+        bool showGroups = ShowsGroupNodes(groups);
+        if (!showGroups)
         {
             IReadOnlyList<T> shown = Matching(_files);
             _tree.Add(items, shown, depth: 0, keyPrefix: "");
@@ -195,12 +208,12 @@ internal sealed class RevisionFileList<T>
         }
 
         _list.ItemsSource = items;
-        _noFiles.IsVisible = fileCount == 0 && groups.Count < 2;
+        _noFiles.IsVisible = fileCount == 0 && !showGroups;
         _filter.Shown(fileCount);
 
         // Upstream's UpdateToolbar shows the collapse button while the list has diff group nodes, and the diff status
         // filter while it has a BASE group (HasDiffABGroups).
-        Toolbar.IsCollapseGroupsVisible = groups.Count >= 2;
+        Toolbar.IsCollapseGroupsVisible = showGroups;
         Toolbar.IsDiffStatusFilterVisible = groups.Any(group => group.Icon is DiffAIcon or DiffBIcon);
 
         // Avalonia keeps a selected item that the new list has an equal one of (the files are records); adding that one
@@ -270,7 +283,7 @@ internal sealed class RevisionFileList<T>
         List<DiffGroup> groups = Groups(_files);
         IReadOnlyList<T> files;
         string keyPrefix = "";
-        if (groups.Count < 2)
+        if (!ShowsGroupNodes(groups))
         {
             files = Matching(_files);
         }
@@ -286,6 +299,11 @@ internal sealed class RevisionFileList<T>
         Show();
         _tree.Select(files);
     }
+
+    // Upstream's GetNodes (showDiffGroups): a node per group for several groups and, with GroupByRevision, for one group
+    // that has files.
+    private bool ShowsGroupNodes(IReadOnlyList<DiffGroup> groups)
+        => groups.Count >= 2 || (_groupByRevision && groups is [{ Files.Count: > 0 }]);
 
     // A file is the same across a reload by its group's summary and its path.
     private string Key(T file) => $"{_groupOf?.Invoke(file)?.Summary}\n{_path(file)}";

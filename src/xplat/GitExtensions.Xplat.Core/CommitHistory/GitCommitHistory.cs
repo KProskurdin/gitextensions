@@ -567,6 +567,9 @@ public sealed class GitCommitHistory : ICommitHistory
                         ? RefLabelTooltips.RemoteTracking(trackedBy)
                         : null,
                 },
+
+                // %(*objectname), the commit the tag object points at, is empty for a lightweight tag.
+                RefKind.Tag => label with { IsAnnotated = parts.Length > 2 && parts[2].Length > 0 },
                 _ => label,
             };
 

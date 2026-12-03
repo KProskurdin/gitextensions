@@ -38,6 +38,12 @@ public sealed record SettingsViewModelServices
     public required IReadOnlyList<string> FontFamilies { get; init; }
 
     /// <summary>
+    ///  The family each font is while none is stored (the app's own), which the Fonts page names; none named shows
+    ///  "(default)".
+    /// </summary>
+    public IReadOnlyDictionary<AppFont, string> DefaultFontFamilies { get; init; } = new Dictionary<AppFont, string>();
+
+    /// <summary>
     ///  The stored scripts, which the Scripts page edits.
     /// </summary>
     public required IReadOnlyList<ScriptDefinition> Scripts { get; init; }
@@ -332,7 +338,8 @@ public sealed partial class SettingsViewModel : DialogViewModel
             () => services.OpenUrl(services.ManualUrl(ShellExtensionPageViewModel.HelpSubfolder,
                 ShellExtensionPageViewModel.HelpAnchor)), host.Translate);
         Fonts = [.. _fontLabels.Select(font =>
-            new FontChoice(font.Font, host.Translate(font.Label), services.FontFamilies, preferences.GetFont(font.Font)))];
+            new FontChoice(font.Font, host.Translate(font.Label), services.FontFamilies, preferences.GetFont(font.Font),
+                services.DefaultFontFamilies.GetValueOrDefault(font.Font)))];
 
         // Upstream's ConfirmationsSettingsPage, with the questions whose action the new shell has, in upstream's groups.
         ConfirmationGroups =

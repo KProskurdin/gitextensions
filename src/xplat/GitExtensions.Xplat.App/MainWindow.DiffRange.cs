@@ -24,7 +24,8 @@ public partial class MainWindow
     private void WireDiffFileList()
         => _diffFiles = new RevisionFileList<CommitFile>(CommitFilesList, DiffFilesFilterBox, DiffFilesToolbar,
             DiffFilesNoFilesText, _preferences, file => file.Path, file => file.Status, file => file.Group,
-            file => file.DiffFile?.DiffStatus ?? DiffBranchStatus.Unknown, oldPath: file => file.DiffFile?.OldPath);
+            file => file.DiffFile?.DiffStatus ?? DiffBranchStatus.Unknown, oldPath: file => file.DiffFile?.OldPath,
+            groupByRevision: true);
 
     // Called on each selection change, after the selection is tracked.
     private void ShowSelectionDiff()
@@ -107,9 +108,10 @@ public partial class MainWindow
 
     // Upstream's calculator decides the groups for several commits and for a merge (a stash included); one commit with a
     // single parent, and an artificial row alone, keep their own list, which is the calculator's one group.
+    // Upstream's RevisionDiffControl always lists FileStatusDiffCalculator's groups, so a commit's files are under its
+    // "(n) Diff with A ..." node; the artificial rows keep their own lists (staged, unstaged).
     private static bool UsesDiffGroups(IReadOnlyList<CommitRow> selected)
-        => selected.Count > 1
-           || (selected is [{ } row] && !ArtificialCommits.IsArtificial(row.Hash) && row.ParentHashes?.Count > 1);
+        => selected.Count > 1 || (selected is [{ } row] && !ArtificialCommits.IsArtificial(row.Hash));
 
     private static GitRevision Revision(CommitRow row) => GridRevisions.Revision(row);
 

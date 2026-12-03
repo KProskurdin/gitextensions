@@ -3,6 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitExtensions.Xplat.Core.Repository;
@@ -22,6 +24,17 @@ public partial class CommitWindow
 
     // Upstream's AutoCompleteToolTipTimer: how long the "not available yet" tooltip shows.
     private static readonly TimeSpan _autoCompleteToolTipTime = TimeSpan.FromSeconds(2);
+
+    // Upstream's GetCursorPosition: the list starts this far right of the caret.
+    private const double AutoCompleteCaretOffset = 2;
+
+    // A row's padding on both sides and the list's border on both sides.
+    private const double AutoCompleteRowChrome = (2 * 2) + (2 * 1);
+
+    // Fluent's resource for the scroll bar's width, which a shortened list makes room for (upstream's
+    // SystemInformation.VerticalScrollBarWidth), and the width without it.
+    private const string ScrollBarSizeResource = "ScrollBarSize";
+    private const double DefaultScrollBarSize = 12;
 
     // Counts the tooltips shown, so only the last one's timer hides it.
     private int _autoCompleteToolTips;
@@ -49,17 +62,15 @@ public partial class CommitWindow
     ///  The words the list currently offers; empty when it is closed.
     /// </summary>
     public IReadOnlyList<string> AutoCompleteOffers
-        => AutoCompletePopup.IsOpen ? [.. _autoCompleteMatches.Select(word => word.Word)] : [];
+        => AutoCompleteList.IsVisible ? [.. _autoCompleteMatches.Select(word => word.Word)] : [];
 
     /// <summary>
     ///  Upstream's tooltip while the words are being read; null when it is hidden.
     /// </summary>
-    public string? AutoCompleteToolTipShown => AutoCompleteToolTip.IsOpen ? AutoCompleteToolTipText.Text : null;
+    public string? AutoCompleteToolTipShown => AutoCompleteToolTip.IsVisible ? AutoCompleteToolTipText.Text : null;
 
     private void InitializeAutoCompletion()
     {
-        AutoCompletePopup.PlacementTarget = CommitMessageBox;
-        AutoCompleteToolTip.PlacementTarget = CommitMessageBox;
         AutoCompleteToolTipText.Text = CommitMessageAutoCompletion.NotAvailableYet;
 
         // The message box marks the input handled as it inserts it.
@@ -168,7 +179,7 @@ public partial class CommitWindow
             {
                 CloseAutoComplete();
             }
-            else if (AutoCompletePopup.IsOpen)
+            else if (AutoCompleteList.IsVisible)
             {
                 ScheduleAutoComplete();
             }
@@ -176,7 +187,7 @@ public partial class CommitWindow
             return false;
         }
 
-        if (!AutoCompletePopup.IsOpen || e.KeyModifiers != KeyModifiers.None)
+        if (!AutoCompleteList.IsVisible || e.KeyModifiers != KeyModifiers.None)
         {
             return false;
         }
@@ -235,7 +246,12 @@ public partial class CommitWindow
             return;
         }
 
-        IReadOnlyList<AutoCompleteWord> matches = CommitMessageAutoCompletion.Matches(words, word);
+        // Upstream's list is Sorted, the Windows list box's order of its texts.
+        IReadOnlyList<AutoCompleteWord> matches =
+        [
+            .. CommitMessageAutoCompletion.Matches(words, word)
+                .OrderBy(match => match.Word, StringComparer.CurrentCultureIgnoreCase)
+        ];
         if (matches.Count == 0)
         {
             CloseAutoComplete();
@@ -252,8 +268,59 @@ public partial class CommitWindow
         _autoCompleteMatches = matches;
         AutoCompleteList.ItemsSource = matches.Select(match => match.Word).ToList();
         AutoCompleteList.SelectedIndex = 0;
-        AutoCompletePopup.PlacementRect = CaretRect();
-        AutoCompletePopup.IsOpen = true;
+        PlaceAutoCompleteList([.. matches.Select(match => match.Word)]);
+        AutoCompleteList.IsVisible = true;
+        AutoCompleteList.ScrollIntoView(0);
+    }
+
+    // Upstream's UpdateOrShowAutoComplete: the list at the caret, below its line, one row taller than its words and as wide
+    // as the longest. A list that does not fit below is shortened while that leaves it more than half the box, else moved up
+    // (and shortened if it is taller than the box), and gets room for its scroll bar then.
+    private void PlaceAutoCompleteList(IReadOnlyList<string> words)
+    {
+        Typeface typeface = new(CommitMessageBox.FontFamily, CommitMessageBox.FontStyle, CommitMessageBox.FontWeight);
+        double fontSize = CommitMessageBox.FontSize;
+        double rowHeight;
+        using (TextLayout row = new("Xg", typeface, fontSize, foreground: null))
+        {
+            rowHeight = Math.Ceiling(row.Height);
+        }
+
+        double width = 0;
+        foreach (string word in words)
+        {
+            using TextLayout layout = new(word, typeface, fontSize, foreground: null);
+            width = Math.Max(width, layout.WidthIncludingTrailingWhitespace);
+        }
+
+        width = Math.Ceiling(width + AutoCompleteRowChrome);
+        Rect caret = CaretRect();
+        double boxHeight = AutoCompleteLayer.Bounds.Height;
+        double top = caret.Bottom;
+        double height = (words.Count + 1) * rowHeight;
+        if (top + height > boxHeight)
+        {
+            if (boxHeight - top > boxHeight / 2)
+            {
+                height = boxHeight - top;
+            }
+            else
+            {
+                top = Math.Max(0, boxHeight - height);
+                height = Math.Min(boxHeight - top, height);
+            }
+
+            width += this.TryFindResource(ScrollBarSizeResource, out object? size) && size is double scrollBar
+                ? scrollBar
+                : DefaultScrollBarSize;
+        }
+
+        // Upstream's list can reach past the box's right edge; the layer clips, so the list moves left instead.
+        double left = Math.Max(0, Math.Min(caret.X + AutoCompleteCaretOffset, AutoCompleteLayer.Bounds.Width - width));
+        Canvas.SetLeft(AutoCompleteList, left);
+        Canvas.SetTop(AutoCompleteList, top);
+        AutoCompleteList.Width = width;
+        AutoCompleteList.Height = height;
     }
 
     private void AcceptAutoComplete(AutoCompleteWord? word = null)
@@ -276,7 +343,7 @@ public partial class CommitWindow
     {
         _autoCompleteRequests++;
         _autoCompleteFollowTypingWhenRead = false;
-        AutoCompletePopup.IsOpen = false;
+        AutoCompleteList.IsVisible = false;
         _autoCompleteMatches = [];
         _autoCompleteWasUserActivated = false;
     }
@@ -285,13 +352,23 @@ public partial class CommitWindow
     private void ShowAutoCompleteToolTip()
     {
         int shown = ++_autoCompleteToolTips;
-        AutoCompleteToolTip.PlacementRect = CaretRect();
-        AutoCompleteToolTip.IsOpen = true;
+        Rect caret = CaretRect();
+        AutoCompleteToolTip.Measure(Size.Infinity);
+        Size size = AutoCompleteToolTip.DesiredSize;
+
+        // Below the caret's line, or above it when the box has no room below.
+        double top = caret.Bottom + size.Height <= AutoCompleteLayer.Bounds.Height
+            ? caret.Bottom
+            : Math.Max(0, caret.Top - size.Height);
+        Canvas.SetLeft(AutoCompleteToolTip,
+            Math.Max(0, Math.Min(caret.X + AutoCompleteCaretOffset, AutoCompleteLayer.Bounds.Width - size.Width)));
+        Canvas.SetTop(AutoCompleteToolTip, top);
+        AutoCompleteToolTip.IsVisible = true;
         DispatcherTimer.RunOnce(() =>
         {
             if (shown == _autoCompleteToolTips)
             {
-                AutoCompleteToolTip.IsOpen = false;
+                AutoCompleteToolTip.IsVisible = false;
             }
         }, _autoCompleteToolTipTime);
     }
@@ -299,7 +376,7 @@ public partial class CommitWindow
     private void HideAutoCompleteToolTip()
     {
         _autoCompleteToolTips++;
-        AutoCompleteToolTip.IsOpen = false;
+        AutoCompleteToolTip.IsVisible = false;
     }
 
     // Upstream's Ctrl+Space stays Ctrl on macOS, as Cmd+Space is Spotlight's. It can be the system's key for the next input
@@ -308,16 +385,16 @@ public partial class CommitWindow
         => (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.Control)
             || (OperatingSystem.IsMacOS() && e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.Alt);
 
-    // The caret's line in the message box, for the list to open below it.
+    // The caret's line, in the layer over the message box, for the list to open below it.
     private Rect CaretRect()
     {
         if (CommitMessageBox.GetVisualDescendants().OfType<TextPresenter>().FirstOrDefault() is { } presenter
-            && presenter.TranslatePoint(default, CommitMessageBox) is { } origin)
+            && presenter.TranslatePoint(default, AutoCompleteLayer) is { } origin)
         {
             Rect caret = presenter.TextLayout.HitTestTextPosition(CommitMessageBox.CaretIndex);
             return caret.Translate(origin);
         }
 
-        return new Rect(0, 0, 1, CommitMessageBox.Bounds.Height);
+        return new Rect(0, 0, 1, 0);
     }
 }

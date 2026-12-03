@@ -60,14 +60,16 @@ internal sealed class GitGrepTests
         files.SelectedItem = files.Items.OfType<CommitFile>().Single(file => file.Group?.IsGrep == true);
 
         DiffView viewer = Find<DiffView>(window, "CommitDiff");
-        WaitUntil(() => viewer.Lines.Any(line => line.NewNumber == "2"));
+        // The first file, selected when the list was filled, may still show its diff of the same line.
+        WaitUntil(() => viewer.Lines.Any(line => line.NewNumber == "2" && line.Runs?.Any(run => run.Bold) == true));
         DiffLineItem match = viewer.Lines.Single(line => line.NewNumber == "2");
         match.Text.Should().Be("the needle here");
         match.Runs!.Single(run => run.Bold).Text.Should().Be("needle");
 
         UiClicks.Raise(Find<Button>(window, "DiffFilesGitGrepDeleteButton"), Button.ClickEvent);
         WaitUntil(() => window.DiffGitGrep!.Searched.IsCompleted
-                        && files.Items.OfType<CommitFile>().Any() && !files.Items.OfType<DiffGroupHeader>().Any());
+                        && files.Items.OfType<CommitFile>().Any()
+                        && !files.Items.OfType<DiffGroupHeader>().Any(header => header.Group.IsGrep));
         window.Close();
     }
 
@@ -109,7 +111,8 @@ internal sealed class GitGrepTests
 
         grep.Close();
 
-        WaitUntil(() => window.DiffGitGrep.Searched.IsCompleted && !files.Items.OfType<DiffGroupHeader>().Any()
+        WaitUntil(() => window.DiffGitGrep.Searched.IsCompleted
+                        && !files.Items.OfType<DiffGroupHeader>().Any(header => header.Group.IsGrep)
                         && files.Items.OfType<CommitFile>().Any());
         window.DiffGitGrep.Text.Should().BeEmpty("upstream clears a search the hidden box cannot keep");
         window.Close();
@@ -124,6 +127,8 @@ internal sealed class GitGrepTests
         UiClicks.Raise(Find<SplitButton>(window, "DiffFilesGitGrepButton"), SplitButton.ClickEvent);
         tabs.SelectedItem = Find<TabItem>(window, "FileTreeTab");
         ComboBox box = Find<ComboBox>(window, "FileTreeGitGrepBox");
+        // The tab's content binds once it is shown.
+        Dispatcher.UIThread.RunJobs();
         box.IsVisible.Should().BeTrue("both lists follow upstream's ShowFindInCommitFilesGitGrep");
         TreeView tree = Find<TreeView>(window, "FileTreeView");
         WaitUntil(() => Files(tree).Contains("other.txt"));

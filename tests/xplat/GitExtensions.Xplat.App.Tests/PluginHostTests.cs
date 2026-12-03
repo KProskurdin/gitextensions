@@ -435,7 +435,7 @@ internal sealed class PluginHostTests
         window.Show();
         WaitForPluginItem(window);
         Open(window, _repo.Path);
-        StackPanel scripts = Find<StackPanel>(window, "UserScriptsPanel");
+        Panel scripts = Find<Panel>(window, "UserScriptsPanel");
 
         UiClicks.Raise(scripts.Children.OfType<Button>().Single(), Button.ClickEvent);
 

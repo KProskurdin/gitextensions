@@ -184,7 +184,7 @@ internal sealed class BrowseToolbarViewModelTests
         viewModel.IsRepositoryShown.Should().BeTrue();
         viewModel.StatusBranchText.Should().Be("Branch: main" + BrowseToolbarViewModel.RebaseInProgressText
                                                + " [ahead 2, behind 1]");
-        (viewModel.IsStashCountVisible, viewModel.StashCountText).Should().Be((true, "Stashes: 1"));
+        (viewModel.IsStashCountVisible, viewModel.StashCountText).Should().Be((true, "(1)"));
     }
 
     [Test]

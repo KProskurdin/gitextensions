@@ -50,10 +50,18 @@
     <TextBlock x:Name="labelPathHintExclude" Text="(one path per line)" Margin="47,0,0,0"
                IsVisible="{Binding ExcludePathFilter}" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,18,0,0">
-      <Button x:Name="Preview" Content="Preview" Width="150" HorizontalContentAlignment="Center"
-              Command="{Binding PreviewCommand}" />
-      <Button x:Name="Cleanup" Content="Cleanup" Width="150" HorizontalContentAlignment="Center"
-              Command="{Binding CleanupCommand}" />
+      <Button x:Name="Preview" Width="150" Command="{Binding PreviewCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Image Source="{local:UpstreamImage Preview}" Width="16" Height="16" />
+          <TextBlock Text="Preview" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Button x:Name="Cleanup" Width="150" Command="{Binding CleanupCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Image Source="{local:UpstreamImage CleanupRepo}" Width="16" Height="16" />
+          <TextBlock Text="Cleanup" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
       <Button x:Name="_NO_TRANSLATE_Close" Content="Close" Width="150" HorizontalContentAlignment="Center"
               IsCancel="True" Command="{Binding CloseCommand}" />
     </StackPanel>

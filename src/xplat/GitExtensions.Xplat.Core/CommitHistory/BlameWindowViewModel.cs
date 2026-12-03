@@ -18,7 +18,7 @@ public sealed partial class BlameWindowViewModel : ObservableObject
         _repositoryPath = repositoryPath;
         _hash = hash;
         _filePath = filePath;
-        Title = $"Blame: {filePath}";
+        Title = $"Blame ({filePath})"; // Upstream's FormBlame: Text = $"Blame ({FileName})".
         blame.ErrorOccurred += (_, message) => ErrorMessage = message;
     }
 

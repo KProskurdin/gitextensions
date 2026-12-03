@@ -148,6 +148,9 @@ internal sealed class ContinuousScrollTests
 
     private static void Wheel(Window window, DiffView diff, bool down, RawInputModifiers modifiers)
     {
+        // A real window lays out before the pointer reaches it; the headless one only on a render tick, so a tab
+        // selected just before would have no lines to point at.
+        window.UpdateLayout();
         DiffTextView lines = diff.FindControl<DiffTextView>("DiffList")!;
         // Below the viewer's toolbar, which shows over the top lines while the pointer is on the viewer.
         Point point = lines.TranslatePoint(new Point(lines.Bounds.Width / 2, lines.Bounds.Height / 2), window)!.Value;

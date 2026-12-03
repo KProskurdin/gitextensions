@@ -68,17 +68,20 @@ internal sealed class SplitterTrackerTests
     }
 
     [AvaloniaTest]
-    public void The_blame_views_splitter_is_kept_under_upstreams_name_and_starts_at_its_minimum()
+    public void The_blame_views_splitters_are_kept_under_upstreams_names_and_start_at_their_minimum()
     {
         BlameView blame = new();
         Window window = new() { Width = 600, Height = 400, Content = blame };
         blame.TrackSplitter(new SplitterTracker(window, TestAppBuilder.Splitters, "FormBlame"), "FormBlame.blameControl1");
         window.Show();
         WaitUntil(() => blame.FindControl<Grid>("Layout")!.RowDefinitions[0].ActualHeight == 26);
+        WaitUntil(() => blame.GutterWidth == 26);
         window.Close();
 
         TestAppBuilder.Splitters.Saved["FormBlame.FormBlame.blameControl1.splitContainer1"].Distance.Should()
             .Be(26, "upstream b1fba546b: Panel1MinSize + 1 while nothing is stored");
+        TestAppBuilder.Splitters.Saved["FormBlame.FormBlame.blameControl1.splitContainer2"].Distance.Should()
+            .Be(26, "upstream's gutter starts as narrow as it can be");
     }
 
     [AvaloniaTest]

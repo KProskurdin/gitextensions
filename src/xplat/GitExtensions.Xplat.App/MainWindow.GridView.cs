@@ -37,6 +37,18 @@ public partial class MainWindow
         }
 
         CommitList.ContainerPrepared += (_, e) => ShowAuthoredHighlight(e.Container);
+        GridViewMenu.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is "" or nameof(GridViewMenuViewModel.ShowStandardToolbar)
+                or nameof(GridViewMenuViewModel.ShowFiltersToolbar) or nameof(GridViewMenuViewModel.ShowScriptsToolbar))
+            {
+                ShowToolbars();
+            }
+        };
+
+        // Upstream's grid reads the whole history as it is scrolled; here the next commits are read when the grid is
+        // scrolled to its end (the browse window has no status bar with a "Load more" button, as upstream's).
+        CommitList.AddHandler(ScrollViewer.ScrollChangedEvent, (_, _) => LoadMoreAtEnd());
         CommitList.SelectionChanged += (_, _) =>
         {
             // Upstream's ProcessRevisionSelectionChange: several selected commits leave the highlight as it is.
@@ -54,6 +66,26 @@ public partial class MainWindow
         };
 
         ShowGridView();
+    }
+
+    // View > Toolbars: the toolbars the user shows; the scripts toolbar also needs scripts for it.
+    private void ShowToolbars()
+    {
+        MainToolStrip.IsVisible = GridViewMenu.ShowStandardToolbar;
+        FilterToolStrip.IsVisible = GridViewMenu.ShowFiltersToolbar;
+        UserScriptsPanel.IsVisible = GridViewMenu.ShowScriptsToolbar && UserScriptsPanel.Children.Count > 0;
+    }
+
+    // Once less than a screen of rows is left below the shown ones.
+    private void LoadMoreAtEnd()
+    {
+        if (CommitList.Scroll is not { } scroll || !Toolbar.HasMoreCommits || !Toolbar.CanLoadMore
+            || scroll.Offset.Y + (2 * scroll.Viewport.Height) < scroll.Extent.Height)
+        {
+            return;
+        }
+
+        Toolbar.LoadMoreCommand.Execute(null);
     }
 
     // The grid as the View menu and upstream's appearance settings say: the columns, the labels' fill, the alternating rows
@@ -94,13 +126,10 @@ public partial class MainWindow
         }
     }
 
-    // Upstream's IsHighlighted: a commit (not an artificial row) by the highlighted author, when HighlightAuthoredRevisions is on.
+    // Upstream's IsHighlighted, as the other windows' grids (RevisionGridExtras).
     private void ShowAuthoredHighlight(Control container)
-        => container.Classes.Set("authored", _preferences.HighlightAuthoredRevisions
-                                             && container.DataContext is CommitListItem { IsArtificial: false } item
-                                             && !string.IsNullOrWhiteSpace(item.Row.AuthorEmail)
-                                             && string.Equals(item.Row.AuthorEmail, _highlightedAuthorEmail,
-                                                 StringComparison.OrdinalIgnoreCase));
+        => container.Classes.Set(RevisionGridExtras.AuthoredClass,
+            RevisionGridExtras.IsAuthored(container.DataContext, _preferences, _highlightedAuthorEmail));
 
     // Upstream's ViewSelectedRevisions, which a double-click on the grid runs: a real commit opens in upstream's
     // FormCommitDiff; the artificial rows open nothing; with no selection, upstream's FormLog (LogWindow).

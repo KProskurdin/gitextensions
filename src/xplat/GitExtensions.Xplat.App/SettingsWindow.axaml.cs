@@ -77,6 +77,7 @@ public partial class SettingsWindow : Window
                 .. FontManager.Current.SystemFonts.Select(family => family.Name).Distinct()
                     .Order(StringComparer.CurrentCultureIgnoreCase),
             ],
+            DefaultFontFamilies = FontApplier.DefaultFamilyNames(),
             Scripts = AppServices.Scripts.Load(),
             RevisionLinkEditorAt = level => DistributedSettingsAt(level).Editor,
             LoadRemotes = () => RevisionLinkTemplates.LoadRemotesAsync(repositoryPath),

@@ -6,7 +6,7 @@
         x:Class="GitExtensions.Xplat.App.CommitWindow"
         x:DataType="repo:CommitViewModel"
         Title="{Binding Title}"
-        Width="1100" Height="720">
+        Width="918" Height="644">
   <!-- Mirrors upstream FormCommit: unstaged files above staged files on the left, the selected file's diff on the right,
        and the commit message below the diff. Bound to CommitViewModel (PLAN.md principle 6); the lists' trees and filters,
        the diff, auto-completion and the spelling check stay in the view. -->
@@ -392,22 +392,37 @@
             </StackPanel>
           </DockPanel>
           <Panel Grid.Column="1" Grid.Row="1">
-            <!-- Upstream EditNetSpell's auto-completion list, at the caret; the message box keeps the focus. -->
-            <Popup x:Name="AutoCompletePopup"
-                   Placement="AnchorAndGravity" PlacementAnchor="BottomLeft" PlacementGravity="BottomRight">
-              <ListBox x:Name="AutoCompleteList" MaxHeight="200" MinWidth="120" Focusable="False" />
-            </Popup>
-            <!-- Upstream's AutoCompleteToolTip, while the words are still being read. -->
-            <Popup x:Name="AutoCompleteToolTip"
-                   Placement="AnchorAndGravity" PlacementAnchor="BottomLeft" PlacementGravity="BottomRight">
-              <Border Background="{DynamicResource ToolTipBackground}" BorderBrush="{DynamicResource ToolTipBorderBrush}"
-                      BorderThickness="1" Padding="6,3">
-                <TextBlock x:Name="AutoCompleteToolTipText" Foreground="{DynamicResource ToolTipForeground}" />
-              </Border>
-            </Popup>
             <TextBox x:Name="CommitMessageBox" AcceptsReturn="True" TextWrapping="Wrap"
                      FontFamily="{DynamicResource CommitFontFamily}" FontWeight="{DynamicResource CommitFontWeight}" FontStyle="{DynamicResource CommitFontStyle}" FontSize="{DynamicResource CommitFontSize}" PlaceholderText="{Binding MessagePlaceholder}"
                      Text="{Binding Message}" IsEnabled="{Binding CanChangeMessage}" />
+            <!-- Upstream EditNetSpell's AutoComplete list and AutoCompleteToolTip: inside the message box, below the caret,
+                 the list sorted, in the message's font, as wide as its longest word and kept inside the box
+                 (CommitWindow.AutoComplete.cs). The layer takes no pointer input itself; the message box keeps the focus. -->
+            <Canvas x:Name="AutoCompleteLayer" ClipToBounds="True">
+              <ListBox x:Name="AutoCompleteList" IsVisible="False" Focusable="False" Padding="0" BorderThickness="1"
+                       BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                       FontFamily="{DynamicResource CommitFontFamily}" FontWeight="{DynamicResource CommitFontWeight}"
+                       FontStyle="{DynamicResource CommitFontStyle}" FontSize="{DynamicResource CommitFontSize}"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.AllowAutoHide="False">
+                <ListBox.Styles>
+                  <Style Selector="ListBoxItem">
+                    <Setter Property="Padding" Value="2,0" />
+                    <Setter Property="MinHeight" Value="0" />
+                    <Setter Property="Focusable" Value="False" />
+                  </Style>
+                  <!-- The Windows list box's selection: the system highlight with its text color. -->
+                  <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+                    <Setter Property="Background" Value="{DynamicResource GridSelectionBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource GridSelectionTextBrush}" />
+                  </Style>
+                </ListBox.Styles>
+              </ListBox>
+              <Border x:Name="AutoCompleteToolTip" IsVisible="False" Background="{DynamicResource ToolTipBackground}"
+                      BorderBrush="{DynamicResource ToolTipBorderBrush}" BorderThickness="1" Padding="6,3">
+                <TextBlock x:Name="AutoCompleteToolTipText" Foreground="{DynamicResource ToolTipForeground}" />
+              </Border>
+            </Canvas>
             <!-- Upstream's modifyCommitMessageButton, over the read-only message of a fixup or squash commit. -->
             <Button x:Name="modifyCommitMessageButton" Content="Modify the commit m_essage" MinWidth="149" MinHeight="25"
                     HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsModifyMessageVisible}"

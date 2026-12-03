@@ -168,4 +168,17 @@ internal sealed class DiffTests
         plain.ExpandedAt(2, 3).Should().BeTrue();
         (plain with { Files = [] }).ExpandedAt(0, 1).Should().BeFalse("an empty group stays collapsed");
     }
+
+    [Test]
+    public void DiffGroup_should_equal_the_same_group_read_again_so_a_refresh_keeps_the_selected_file()
+    {
+        RevisionDiffFile file = new("M", "a.txt", null, IsTracked: true);
+        DiffGroup group = new(default(GitExtensions.Extensibility.Git.ObjectId), default, "Diff with A x", "Diff", [file]);
+        DiffGroup readAgain = group with { Files = [file] };
+
+        readAgain.Should().Be(group);
+        readAgain.GetHashCode().Should().Be(group.GetHashCode());
+        (file with { Group = readAgain }).Should().Be(file with { Group = group });
+        (group with { Summary = "Diff with B y" }).Should().NotBe(group);
+    }
 }

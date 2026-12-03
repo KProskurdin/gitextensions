@@ -295,7 +295,9 @@ public static class RepoObjectsTree
 
     /// <summary>
     ///  The trees in <paramref name="order"/> (the shown ones only), their texts passed through
-    ///  <paramref name="translate"/>. Branches, remotes, worktrees and submodules start expanded, as upstream's trees.
+    ///  <paramref name="translate"/>. As upstream's trees on their first fill, the branches, remotes and submodules roots
+    ///  start expanded (their folders and remotes collapsed, but the checked-out branch's folders), and the worktrees root
+    ///  with more than one worktree.
     /// </summary>
     public static IReadOnlyList<RepoObjectNode> Build(RepoObjects objects, IReadOnlyList<RepoObjectKind> order,
         Func<string, string> translate, RefSorting? sorting = null)
@@ -317,7 +319,8 @@ public static class RepoObjectsTree
                 case RepoObjectKind.WorktreesRoot:
                     foreach (WorktreeInfo worktree in objects.Worktrees.Where(worktree => !worktree.IsDeleted))
                     {
-                        root.Children.Add(new RepoObjectNode(RepoObjectKind.Worktree, worktree.Display, "WorkTree", worktree)
+                        root.Children.Add(new RepoObjectNode(RepoObjectKind.Worktree, worktree.TreeText ?? worktree.Display,
+                            "WorkTree", worktree)
                         {
                             Key = $"{root.Key}/{worktree.Path}",
                             IsBold = RecentRepositoryPaths.Same(worktree.Path, objects.RepositoryPath),
@@ -325,6 +328,8 @@ public static class RepoObjectsTree
                         });
                     }
 
+                    // Upstream's WorktreeTree expands on its first fill only with more than one worktree.
+                    root.IsExpanded = root.Children.Count > 1;
                     break;
                 case RepoObjectKind.TagsRoot:
                     foreach (string tag in objects.Tags)

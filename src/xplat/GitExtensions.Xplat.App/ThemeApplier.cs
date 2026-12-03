@@ -120,6 +120,34 @@ public static class ThemeApplier
         SetBrush(app, DialogFooterKey, controlLight.MakeDarkerBy(-0.04));
         SetBrush(app, DialogFooterLineKey, controlLight.MakeDarkerBy(0.04));
 
+        // Upstream's buttons (WinForms' themed Button): nearly white with a thin gray border, a pale highlight fill with a
+        // border in the highlight color under the pointer, and the Control color with gray text when disabled. Fluent's
+        // own are filled gray; its resources are replaced, so every Button, DropDownButton and the like follows.
+        System.Drawing.Color control = SystemColor(colors, System.Drawing.KnownColor.Control);
+        System.Drawing.Color highlight = SystemColor(colors, System.Drawing.KnownColor.Highlight);
+        System.Drawing.Color buttonFace = colors.IsDark ? control.MakeDarkerBy(-0.06) : window.MakeDarkerBy(0.008);
+        System.Drawing.Color buttonBorder = colors.IsDark ? control.MakeDarkerBy(-0.2) : controlLight.MakeDarkerBy(0.08);
+        System.Drawing.Color grayText = SystemColor(colors, System.Drawing.KnownColor.GrayText);
+        SetBrush(app, "ButtonBackground", buttonFace);
+        SetBrush(app, "ButtonBorderBrush", buttonBorder);
+        SetBrush(app, "ButtonBackgroundPointerOver", Blend(highlight, buttonFace, 0.12));
+        SetBrush(app, "ButtonBorderBrushPointerOver", highlight);
+        SetBrush(app, "ButtonBackgroundPressed", Blend(highlight, buttonFace, 0.25));
+        SetBrush(app, "ButtonBorderBrushPressed", highlight);
+        SetBrush(app, "ButtonBackgroundDisabled", control);
+        SetBrush(app, "ButtonBorderBrushDisabled", controlLight);
+        SetBrush(app, "ButtonForegroundDisabled", grayText);
+        SetBrush(app, DefaultButtonBorderKey, highlight);
+
+        // Upstream's disabled text boxes and combo boxes: the Control color with the text in gray, still readable. Fluent's
+        // are a dark gray block.
+        foreach (string prefix in (string[])["TextControl", "ComboBox"])
+        {
+            SetBrush(app, $"{prefix}BackgroundDisabled", control);
+            SetBrush(app, $"{prefix}BorderBrushDisabled", controlLight);
+            SetBrush(app, $"{prefix}ForegroundDisabled", grayText);
+        }
+
         // Upstream BlameControl's _commitHighlightColor, behind the lines of the commit under the mouse.
         SetBrush(app, BlameCommitHighlightKey, colors.IsDark
             ? (colors.Get(AppColor.EditorBackground) is { IsEmpty: false } editor ? editor : panel).MakeDarkerBy(-0.06)
@@ -180,6 +208,7 @@ public static class ThemeApplier
     public const string ErrorTextKey = "ErrorTextBrush";
     public const string WarningPanelKey = "WarningPanelBrush";
     public const string WarningPanelTextKey = "WarningPanelTextBrush";
+    public const string DefaultButtonBorderKey = "DefaultButtonBorderBrush";
 
     // A system color as the theme sets it, else the system's (on Windows the user's, elsewhere .NET's Windows defaults).
     private static System.Drawing.Color SystemColor(AppThemeColors colors, System.Drawing.KnownColor name)
@@ -295,6 +324,13 @@ public static class ThemeApplier
         app.Resources[key] = new Avalonia.Media.SolidColorBrush(
             Avalonia.Media.Color.FromArgb(color.A, color.R, color.G, color.B)).ToImmutable();
     }
+
+    // The color a part of the way from the background to the foreground, as a translucent fill looks on it.
+    private static System.Drawing.Color Blend(System.Drawing.Color foreground, System.Drawing.Color background, double amount)
+        => System.Drawing.Color.FromArgb(
+            (int)Math.Round(background.R + ((foreground.R - background.R) * amount)),
+            (int)Math.Round(background.G + ((foreground.G - background.G) * amount)),
+            (int)Math.Round(background.B + ((foreground.B - background.B) * amount)));
 
     private static bool SystemIsDark(Application app)
         => app.PlatformSettings?.GetColorValues().ThemeVariant == PlatformThemeVariant.Dark;

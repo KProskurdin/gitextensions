@@ -101,7 +101,7 @@ internal sealed class MainWindowTests
 
         Open(window, _repo.Path);
 
-        Find<TextBlock>(window, "StatusText").Text.Should().Be("2 commits");
+        window.Toolbar.GridStatusText.Should().Be("2 commits");
         Find<ListBox>(window, "CommitList").ItemCount.Should().Be(2);
         string branch = _repo.Run("rev-parse", "--abbrev-ref", "HEAD").Trim();
         WaitUntil(() => window.Title == $"{Path.GetFileName(_repo.Path)} ({branch}) - Git Extensions");
@@ -293,7 +293,7 @@ internal sealed class MainWindowTests
         Click(filter, "ApplyButton");
 
         WaitUntil(() => commits.ItemCount == 1);
-        Find<TextBlock>(window, "StatusText").Text.Should().Be("1 commit (filtered)");
+        window.Toolbar.GridStatusText.Should().Be("1 commit (filtered)");
         TestAppBuilder.Preferences.ShowCurrentBranchOnly = false;
     }
 
@@ -314,7 +314,7 @@ internal sealed class MainWindowTests
             List<CommitListItem> items = [.. commits.Items.OfType<CommitListItem>()];
             items.Select(item => item.Row.Subject).Should()
                 .Equal("Working directory", "Commit index", "second", "first");
-            Find<TextBlock>(window, "StatusText").Text.Should().Be("2 commits");
+            window.Toolbar.GridStatusText.Should().Be("2 commits");
 
             // Upstream's tooltip of an artificial row: the summary of its changes.
             WaitUntil(() => commits.Items.OfType<CommitListItem>().First().Changes?.IsKnown == true);
@@ -351,8 +351,8 @@ internal sealed class MainWindowTests
         commits.SelectedIndex = 0;
         ListBox files = Find<ListBox>(window, "CommitFilesList");
         Find<TabControl>(window, "DetailTabs").SelectedItem = Find<TabItem>(window, "DiffTab");
-        WaitUntil(() => files.ItemCount > 0);
-        files.SelectedIndex = 0;
+        WaitUntil(() => files.Items.OfType<CommitFile>().Any());
+        files.SelectedItem = files.Items.OfType<CommitFile>().First();
 
         // Upstream's BlameFile: the file's blame in the File tree tab.
         string file = files.Items.OfType<CommitFile>().First().Path;
@@ -536,8 +536,8 @@ internal sealed class MainWindowTests
         Find<ListBox>(window, "CommitList").SelectedIndex = 0;
         ListBox files = Find<ListBox>(window, "CommitFilesList");
         Find<TabControl>(window, "DetailTabs").SelectedItem = Find<TabItem>(window, "DiffTab");
-        WaitUntil(() => files.ItemCount > 0);
-        files.SelectedIndex = 0;
+        WaitUntil(() => files.Items.OfType<CommitFile>().Any());
+        files.SelectedItem = files.Items.OfType<CommitFile>().First();
 
         files.RaiseEvent(new TappedEventArgs(InputElement.DoubleTappedEvent, null!));
 
@@ -759,7 +759,7 @@ internal sealed class MainWindowTests
         WaitUntil(() => Find<ToolButton>(window, "CommitDialogButton").Text == "Commit (1)");
 
         string current = _repo.Run("rev-parse", "--abbrev-ref", "HEAD").Trim();
-        Find<TextBlock>(window, "BranchText").Text.Should().Be($"Branch: {current}");
+        window.Toolbar.StatusBranchText.Should().Be($"Branch: {current}");
     }
 
     [AvaloniaTest]
@@ -881,9 +881,9 @@ internal sealed class MainWindowTests
         Open(window, _repo.Path);
         Find<ListBox>(window, "CommitList").SelectedIndex = 0;
         ListBox files = Find<ListBox>(window, "CommitFilesList");
-        WaitUntil(() => files.ItemCount == 1);
+        WaitUntil(() => files.Items.OfType<CommitFile>().Count() == 1);
 
-        files.SelectedIndex = 0;
+        files.SelectedItem = files.Items.OfType<CommitFile>().Single();
 
         DiffView diff = Find<DiffView>(window, "CommitDiff");
         WaitUntil(() => diff.Lines.Count > 0);
@@ -924,10 +924,10 @@ internal sealed class MainWindowTests
         Open(window, _repo.Path);
         Find<ListBox>(window, "CommitList").SelectedIndex = 0;
         ListBox files = Find<ListBox>(window, "CommitFilesList");
-        WaitUntil(() => files.ItemCount == 1);
+        WaitUntil(() => files.Items.OfType<CommitFile>().Count() == 1);
 
-        files.SelectedIndex = 0;
-        Click(window, "ShowCommitDiffButton");
+        files.SelectedItem = files.Items.OfType<CommitFile>().Single();
+        window.Toolbar.ShowCommitDiffCommand.Execute(null);
         WaitUntil(() => window.OwnedWindows.OfType<DiffWindow>().Any());
 
         DiffWindow diff = window.OwnedWindows.OfType<DiffWindow>().Single();
@@ -1011,7 +1011,7 @@ internal sealed class MainWindowTests
         MergeBranchWindow merge = window.OwnedWindows.OfType<MergeBranchWindow>().Single();
         merge.Dialog.Branch.Should().Be("feature");
         Click(merge, "MergeButton");
-        WaitUntil(() => Find<TextBlock>(window, "OperationStatusText").Text == "Merged feature");
+        WaitUntil(() => window.Toolbar.OperationStatusText == "Merged feature");
 
         _repo.Run("log", "-1", "--format=%s").Trim().Should().Be("feature work");
         WaitUntil(() => !window.IsBusy);
@@ -1066,11 +1066,11 @@ internal sealed class MainWindowTests
         Click(window.OwnedWindows.OfType<CheckoutRevisionWindow>().Single(), "CheckoutButton");
 
         WaitUntil(() =>
-            (Find<TextBlock>(window, "OperationStatusText").Text ?? "").StartsWith("Checked out",
+            window.Toolbar.OperationStatusText.StartsWith("Checked out",
                 StringComparison.Ordinal));
         _repo.Run("rev-parse", "--abbrev-ref", "HEAD").Trim().Should().Be("HEAD");
         _repo.Run("log", "-1", "--format=%s").Trim().Should().Be("first");
-        WaitUntil(() => Find<TextBlock>(window, "BranchText").Text == "");
+        WaitUntil(() => window.Toolbar.StatusBranchText == "");
     }
 
     [AvaloniaTest]
@@ -1086,14 +1086,14 @@ internal sealed class MainWindowTests
         TreeView tree = Find<TreeView>(window, "BranchTreeView");
         tree.SelectedItem = Root(tree, RepoObjectKind.StashesRoot);
         Click(window, "TreeStashAllMenuItem");
-        WaitUntil(() => Find<TextBlock>(window, "OperationStatusText").Text == "Stashed");
+        WaitUntil(() => window.Toolbar.OperationStatusText == "Stashed");
         WaitUntil(() => commit.Text == "Commit");
         _repo.Run("stash", "list").Should().Contain("stash@{0}");
 
         WaitUntil(() => Root(tree, RepoObjectKind.StashesRoot)?.Children.Count == 1);
         tree.SelectedItem = Root(tree, RepoObjectKind.StashesRoot)!.Children[0];
         Click(window, "TreePopStashMenuItem");
-        WaitUntil(() => Find<TextBlock>(window, "OperationStatusText").Text == "Stash popped");
+        WaitUntil(() => window.Toolbar.OperationStatusText == "Stash popped");
         WaitUntil(() => commit.Text == "Commit (1)");
         File.ReadAllText(Path.Combine(_repo.Path, "a.txt")).Should().Be("changed");
     }
@@ -1137,7 +1137,7 @@ internal sealed class MainWindowTests
         Click(question, "YesButton");
 
         WaitUntil(() =>
-            (Find<TextBlock>(window, "OperationStatusText").Text ?? "").StartsWith("Reset to",
+            window.Toolbar.OperationStatusText.StartsWith("Reset to",
                 StringComparison.Ordinal));
         _repo.Run("log", "-1", "--format=%s").Trim().Should().Be("first");
     }
@@ -1202,7 +1202,7 @@ internal sealed class MainWindowTests
         Find<TextBox>(create, "BranchNameBox").Text = "from-first";
         Click(create, "CreateButton");
 
-        WaitUntil(() => Find<TextBlock>(window, "OperationStatusText").Text == "Created from-first");
+        WaitUntil(() => window.Toolbar.OperationStatusText == "Created from-first");
         _repo.Run("rev-parse", "--abbrev-ref", "HEAD").Trim().Should().Be("from-first");
         _repo.Run("log", "-1", "--format=%s").Trim().Should().Be("first");
     }
@@ -1269,7 +1269,7 @@ internal sealed class MainWindowTests
             lines.FindIndex(line => line.Text == "+line 2 changed"));
         ClickDiffMenuItem(diff, "StageLinesMenuItem");
 
-        WaitUntil(() => Find<TextBlock>(window, "OperationStatusText").Text == "Staged selected lines");
+        WaitUntil(() => window.Toolbar.OperationStatusText == "Staged selected lines");
         string staged = _repo.Run("diff", "--cached", "lines.txt");
         staged.Should().Contain("+line 2 changed").And.NotContain("line 19 changed");
         _repo.Run("diff", "lines.txt").Should().Contain("+line 19 changed").And.NotContain("line 2 changed");
@@ -1293,7 +1293,7 @@ internal sealed class MainWindowTests
         SelectDiffLines(diff, "+line 2", "+line 3");
         ClickDiffMenuItem(diff, "StageLinesMenuItem");
 
-        WaitUntil(() => Find<TextBlock>(window, "OperationStatusText").Text == "Staged selected lines");
+        WaitUntil(() => window.Toolbar.OperationStatusText == "Staged selected lines");
         _repo.Run("show", ":new.txt").ReplaceLineEndings("\n").Should().Be("line 2\nline 3\n");
         File.ReadAllLines(Path.Combine(_repo.Path, "new.txt")).Should().HaveCount(5);
         commit.Close();
@@ -1317,7 +1317,7 @@ internal sealed class MainWindowTests
         SelectDiffLines(diff, "+line 3");
         ClickDiffMenuItem(diff, "UnstageLinesMenuItem");
 
-        WaitUntil(() => Find<TextBlock>(window, "OperationStatusText").Text == "Unstaged selected lines");
+        WaitUntil(() => window.Toolbar.OperationStatusText == "Unstaged selected lines");
         _repo.Run("show", ":new.txt").ReplaceLineEndings("\n").Should().Be("line 1\nline 2\nline 4\nline 5\n");
         commit.Close();
     }
@@ -1359,7 +1359,7 @@ internal sealed class MainWindowTests
             RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter, KeyModifiers = Hotkeys.CommandModifier,
         });
 
-        WaitUntil(() => Find<TextBlock>(window, "OperationStatusText").Text == "Committed");
+        WaitUntil(() => window.Toolbar.OperationStatusText == "Committed");
         _repo.Run("log", "-1", "--format=%s").Trim().Should().Be("via shortcut");
         WaitUntil(() => !window.OwnedWindows.OfType<CommitWindow>().Any());
     }
@@ -1377,7 +1377,7 @@ internal sealed class MainWindowTests
 
         Click(commit, "StageAllButton");
 
-        WaitUntil(() => Find<TextBlock>(window, "OperationStatusText").Text == "Staged");
+        WaitUntil(() => window.Toolbar.OperationStatusText == "Staged");
         WaitUntil(() => Find<ListBox>(commit, "StagedList").ItemCount == 2);
         _repo.Run("diff", "--cached", "--name-only").Trim().Split('\n').Should().BeEquivalentTo(["a.txt", "new.txt"]);
         commit.Close();
@@ -1405,7 +1405,7 @@ internal sealed class MainWindowTests
 
             Click(commit, "CommitAndPushButton");
 
-            WaitUntil(() => Find<TextBlock>(window, "OperationStatusText").Text == "Pushed");
+            WaitUntil(() => window.Toolbar.OperationStatusText == "Pushed");
             GitProcess.Run(remote, "log", "-1", "--format=%s", branch).Trim().Should().Be("pushed change");
         }
         finally
@@ -1487,7 +1487,7 @@ internal sealed class MainWindowTests
                 "_Force push with lease");
             UiClicks.Raise(links[1], Button.ClickEvent);
 
-            WaitUntil(() => Find<TextBlock>(window, "OperationStatusText").Text == "Pushed");
+            WaitUntil(() => window.Toolbar.OperationStatusText == "Pushed");
             GitProcess.Run(remote, "log", "--format=%s", branch).Split('\n', StringSplitOptions.RemoveEmptyEntries)
                 .Take(2).Should().Equal("ours", "theirs");
             TestAppBuilder.Preferences.AutoPullOnPushRejectedAction.Should().BeNull();
@@ -1526,7 +1526,7 @@ internal sealed class MainWindowTests
             Find<CheckBox>(dialog, "ForceWithLeaseCheck").IsChecked = true;
             Click(dialog, "PushButton");
 
-            WaitUntil(() => Find<TextBlock>(window, "OperationStatusText").Text == "Pushed");
+            WaitUntil(() => window.Toolbar.OperationStatusText == "Pushed");
             GitProcess.Run(remote, "log", "-1", "--format=%s", branch).Trim().Should().Be("rewritten");
         }
         finally
@@ -1551,13 +1551,13 @@ internal sealed class MainWindowTests
 
         unstaged.SelectedIndex = 0;
         Click(commit, "StageButton");
-        WaitUntil(() => Find<TextBlock>(window, "OperationStatusText").Text == "Staged");
+        WaitUntil(() => window.Toolbar.OperationStatusText == "Staged");
         WaitUntil(() => Find<ListBox>(commit, "StagedList").ItemCount == 1);
 
         Find<TextBox>(commit, "CommitMessageBox").Text = "add new";
         WaitUntil(() => Find<Button>(commit, "CommitButton").IsEnabled);
         Click(commit, "CommitButton");
-        WaitUntil(() => Find<TextBlock>(window, "OperationStatusText").Text == "Committed");
+        WaitUntil(() => window.Toolbar.OperationStatusText == "Committed");
 
         _repo.Run("log", "-1", "--format=%s").Trim().Should().Be("add new");
         Find<TextBox>(commit, "CommitMessageBox").Text.Should().BeEmpty();
@@ -1588,7 +1588,7 @@ internal sealed class MainWindowTests
             Click(commit, "StageButton");
 
             WaitUntil(() => Find<ListBox>(commit, "StagedList").ItemCount == 1);
-            WaitUntil(() => files.Items.Cast<CommitFile>().Any(file => file.Path == "new.txt"));
+            WaitUntil(() => files.Items.OfType<CommitFile>().Any(file => file.Path == "new.txt"));
             commit.Close();
         }
         finally
@@ -2049,7 +2049,7 @@ internal sealed class MainWindowTests
 
         PressIn(diff.FindControl<DiffTextView>("DiffList")!, Key.S, KeyModifiers.None);
 
-        WaitUntil(() => Find<TextBlock>(window, "OperationStatusText").Text == "Staged selected lines");
+        WaitUntil(() => window.Toolbar.OperationStatusText == "Staged selected lines");
         _repo.Run("show", ":lines.txt").ReplaceLineEndings("\n").Should().Be("line 1\n");
         commit.Close();
     }
@@ -2077,7 +2077,7 @@ internal sealed class MainWindowTests
         ListBox grid = Find<ListBox>(window, "CommitList");
         WaitUntil(() => grid.ItemCount == 2);
         grid.SelectedIndex = 1;
-        StackPanel scripts = Find<StackPanel>(window, "UserScriptsPanel");
+        Panel scripts = Find<Panel>(window, "UserScriptsPanel");
         scripts.Children.OfType<Button>().Select(button => button.Content).Should().Equal("Tag it");
 
         UiClicks.Raise(scripts.Children.OfType<Button>().Single(), Button.ClickEvent);
@@ -2302,7 +2302,7 @@ internal sealed class MainWindowTests
             Enabled = true,
             HotkeyCommandIdentifier = 9001
         });
-        StackPanel userScripts = Find<StackPanel>(window, "UserScriptsPanel");
+        Panel userScripts = Find<Panel>(window, "UserScriptsPanel");
         WaitUntil(() => userScripts.Children.Count > 0);
         userScripts.Children.OfType<Button>().Select(button => button.Content).Should().Equal("Status");
     }

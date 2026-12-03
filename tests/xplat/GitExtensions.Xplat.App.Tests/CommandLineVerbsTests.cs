@@ -164,6 +164,24 @@ internal sealed class CommandLineVerbsTests
     }
 
     [AvaloniaTest]
+    public void Reset_without_files_resets_everything_and_deletes_the_new_files_as_upstream()
+    {
+        File.WriteAllText(Path.Combine(_repo.Path, "a.txt"), "changed");
+        File.WriteAllText(Path.Combine(_repo.Path, "new.txt"), "new");
+        MainWindow host = Open<MainWindow>(Request("reset"), _repo.Path);
+
+        ResetChangesWindow question = (ResetChangesWindow)WaitForOwned(host, typeof(ResetChangesWindow));
+        CheckBox delete = question.FindControl<CheckBox>("DeleteNewFilesCheck")!;
+        (delete.IsChecked, delete.IsEnabled).Should().Be((true, false), "upstream's verb selects no file, so it has no tracked one");
+        UiClicks.Raise(question.FindControl<Button>("ResetButton")!, Button.ClickEvent);
+
+        WaitUntil(() => _exitCode is not null);
+        _exitCode.Should().Be(0);
+        File.Exists(Path.Combine(_repo.Path, "new.txt")).Should().BeFalse();
+        File.ReadAllText(Path.Combine(_repo.Path, "a.txt")).Should().NotBe("changed");
+    }
+
+    [AvaloniaTest]
     public void Commit_quiet_with_nothing_to_commit_opens_no_window_and_succeeds()
     {
         _repo.Run("status", "--porcelain").Should().BeEmpty();

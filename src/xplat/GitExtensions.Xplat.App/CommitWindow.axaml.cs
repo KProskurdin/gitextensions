@@ -216,6 +216,7 @@ public partial class CommitWindow : Window
         };
 
         ShowChanges();
+        SelectFirstWhenNoneSelected();
         ShowCommitButtons();
     }
 
@@ -379,6 +380,7 @@ public partial class CommitWindow : Window
                 _headId = null;
                 ShowChanges();
                 SelectNextAfterMove();
+                SelectFirstWhenNoneSelected();
                 break;
             case nameof(CommitViewModel.ShowUntracked):
                 ShowChanges();

@@ -46,8 +46,10 @@ public sealed partial class CreateBranchDialog : ObservableObject
         CheckoutAfterCreate = true;
         if (IsOrphanOnly)
         {
-            // Upstream's ConfigureForOrphanBranch (an orphan is checked out, see OnCreateOrphanChanged).
+            // Upstream's ConfigureForOrphanBranch (an orphan is checked out, see OnCreateOrphanChanged); with no commit
+            // there is nothing to clear.
             CreateOrphan = true;
+            ClearOrphan = false;
         }
     }
 
@@ -79,8 +81,9 @@ public sealed partial class CreateBranchDialog : ObservableObject
     [NotifyPropertyChangedFor(nameof(CanClearOrphan))]
     public partial bool CreateOrphan { get; set; }
 
+    // Upstream's designer checks chkClearOrphan.
     [ObservableProperty]
-    public partial bool ClearOrphan { get; set; }
+    public partial bool ClearOrphan { get; set; } = true;
 
     public bool CanChangeRevision => !CreateOrphan;
 

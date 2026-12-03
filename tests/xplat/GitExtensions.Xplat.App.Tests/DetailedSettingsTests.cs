@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
@@ -111,7 +112,7 @@ internal sealed class DetailedSettingsTests
         settings.SourceHeaderOf(detailed).Level = SettingLevel.Local;
         Dispatcher.UIThread.RunJobs();
         fromServer.IsEffectivelyEnabled.Should().BeTrue();
-        Find<StackPanel>(settings, "RevisionGraphGroup").IsEffectivelyEnabled.Should()
+        Find<HeaderedContentControl>(settings, "RevisionGraphGroup").IsEffectivelyEnabled.Should()
             .BeFalse("the revision graph settings are the user's");
         fromServer.IsChecked = true;
         Find<CheckBox>(settings, "addLogMessages").IsChecked = true;

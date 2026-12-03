@@ -33,6 +33,17 @@ public partial class GitIgnoreWindow : Window
         DataContext = ViewModel;
         InitialFocus.Attach(this, () => _NO_TRANSLATE_GitIgnoreEdit);
 
+        // AvaloniaEdit's text is not a bindable property: the editor and the view model's text follow each other.
+        ViewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(GitIgnoreViewModel.Text)
+                && _NO_TRANSLATE_GitIgnoreEdit.Text != (ViewModel.Text ?? ""))
+            {
+                _NO_TRANSLATE_GitIgnoreEdit.Text = ViewModel.Text ?? "";
+            }
+        };
+        _NO_TRANSLATE_GitIgnoreEdit.TextChanged += (_, _) => ViewModel.Text = _NO_TRANSLATE_GitIgnoreEdit.Text;
+
         // View concerns: the editor takes the focus once the file is read, and a close with unsaved changes waits for
         // upstream's question, which closes the window again once answered.
         Closing += (sender, e) =>

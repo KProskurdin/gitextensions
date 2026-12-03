@@ -97,9 +97,11 @@ internal sealed class FilterAndPickerViewModelTests
         module.FilesEncoding.Returns(Encoding.UTF8);
         ViewPatchViewModel viewModel = new(new FakeDialogHost(), module, path);
         viewModel.Patches.Select(patch => patch.FileNameB).Should().Equal("b.txt", "a.txt");
+        viewModel.SelectedPatch!.FileNameB.Should().Be("b.txt", "upstream's list selects the first patch");
 
         viewModel.SortByCommand.Execute(0);
         viewModel.Patches.Select(patch => patch.FileNameB).Should().Equal("a.txt", "b.txt");
+        viewModel.SelectedPatch!.FileNameB.Should().Be("b.txt", "a sort keeps the selection");
         viewModel.SortByCommand.Execute(0);
         viewModel.Patches.Select(patch => patch.FileNameB).Should().Equal("b.txt", "a.txt");
     }

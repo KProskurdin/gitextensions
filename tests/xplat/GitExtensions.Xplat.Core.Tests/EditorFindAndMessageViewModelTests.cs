@@ -88,6 +88,15 @@ internal sealed class EditorFindAndMessageViewModelTests
     }
 
     [Test]
+    public void EditorViewModel_should_title_the_window_with_the_file_as_given()
+    {
+        EditorViewModel viewModel = new(new FakeDialogHost(), "todo", showWarning: false, _ => Encoding.UTF8);
+
+        viewModel.Title.Should().Be("todo", "upstream's FormEditor sets Text = fileName");
+        viewModel.Path.Should().Be(Path.GetFullPath("todo"));
+    }
+
+    [Test]
     public async Task EditorViewModel_should_ask_before_closing_with_changes_and_save_as_read()
     {
         string path = Path.Combine(_folder, "todo");

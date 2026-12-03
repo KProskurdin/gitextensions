@@ -35,6 +35,7 @@ public partial class FormatPatchWindow : Window
 
         // View concerns: the grid's columns as the settings say, and its selection, which a list cannot bind.
         RevisionGridColumns.ShowAsSettingsSay(this, RevisionGrid, preferences, ViewModel.Commits);
+        RevisionGridExtras.Attach(RevisionGrid, preferences, repositoryPath, ViewModel.Commits, selectHead: true);
         RevisionGrid.SelectionChanged += (_, _) => ViewModel.SelectedRows =
         [
             .. (RevisionGrid.SelectedItems ?? Array.Empty<object>()).OfType<CommitListItem>().Select(item => item.Row)

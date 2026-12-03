@@ -41,6 +41,7 @@ internal sealed class CreateBranchDialogTests
         dialog.CanChangeOrphan.Should().BeFalse();
         dialog.CanChangeCheckout.Should().BeFalse();
         dialog.CanClearOrphan.Should().BeTrue();
+        dialog.ClearOrphan.Should().BeFalse("upstream's ConfigureForOrphanBranch unchecks it: there is nothing to clear");
 
         dialog.SetCreateOrphan(false);
 
@@ -52,6 +53,7 @@ internal sealed class CreateBranchDialogTests
     {
         CreateBranchDialog dialog = new(hasCommits: true) { CheckoutAfterCreate = false };
         dialog.CanClearOrphan.Should().BeFalse();
+        dialog.ClearOrphan.Should().BeTrue("upstream's designer checks chkClearOrphan");
 
         dialog.SetCreateOrphan(true);
 

@@ -62,10 +62,10 @@ public sealed record GridLabel(string Text, RefKind Kind, GridLabelShape Shape =
 ///  Upstream's revision grid choices of the View menu: the "Grid labels" (<c>ShowTags</c>, <c>ShowRemoteBranches</c>),
 ///  the commit body after the subject (<c>ShowCommitBodyInRevisionGrid</c>), and the git notes (<c>ShowGitNotes</c>: the
 ///  notes after the body; <c>ShowGitNotesColumn</c>: a column of their own instead), as upstream's message column settings
-///  hold them.
+///  hold them. <c>ShowAnnotatedTagsMessages</c>, set on the Commit info page, adds " [...]" to an annotated tag's label.
 /// </summary>
 public sealed record GridViewOptions(bool ShowTags = true, bool ShowRemoteBranches = true, bool ShowCommitBody = true,
-    bool ShowGitNotes = false, bool NotesInSeparateColumn = false)
+    bool ShowGitNotes = false, bool NotesInSeparateColumn = false, bool ShowAnnotatedTagsMessages = true)
 {
     /// <summary>
     ///  Upstream's <c>RevisionReader.GetLog</c> argument: the log reads the notes while either choice shows them.
@@ -82,6 +82,8 @@ public sealed record GridViewOptions(bool ShowTags = true, bool ShowRemoteBranch
 /// </summary>
 public static class GridLabels
 {
+    private const string AnnotatedTagSuffix = " [...]";
+
     /// <summary>
     ///  The labels of a commit with <paramref name="labels"/>. In a submodule, a label whose ref the superproject has too
     ///  (in <paramref name="superprojectRefs"/>) is dashed, and the superproject's other refs on the commit follow as dashed
@@ -165,6 +167,13 @@ public static class GridLabels
                           && label.Name == $"{name}/{singleLocalBranch}"
                 ? name
                 : label.Name;
+
+            // Upstream's MessageColumnProvider: an annotated tag (its dereferenced ref) says it has a message.
+            if (label.Kind == RefKind.Tag && label.IsAnnotated && options.ShowAnnotatedTagsMessages)
+            {
+                text += AnnotatedTagSuffix;
+            }
+
             layout.Add(new GridLabel(text, label.Kind, label.Kind == RefKind.Tag ? GridLabelShape.PointLeft : GridLabelShape.Rect,
                 label.IsCurrent)
             {

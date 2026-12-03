@@ -33,8 +33,10 @@ public partial class ViewPatchWindow : Window
         UpstreamTranslation.Apply(this, ViewPatchViewModel.Category);
         InitialFocus.Attach(this);
 
-        // View concern: the diff control shows the selected file patch (upstream's ViewFixedPatch).
+        // View concern: the diff control shows the selected file patch (upstream's ViewFixedPatch); the first one is
+        // selected while the view model reads the patch file, before this handler is added.
         ViewModel.PropertyChanged += OnViewModelChanged;
+        ShowSelectedPatch();
     }
 
     public ViewPatchViewModel ViewModel { get; }
@@ -46,7 +48,15 @@ public partial class ViewPatchWindow : Window
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ViewPatchViewModel.SelectedPatch) && ViewModel.SelectedPatch is { } patch)
+        if (e.PropertyName == nameof(ViewPatchViewModel.SelectedPatch))
+        {
+            ShowSelectedPatch();
+        }
+    }
+
+    private void ShowSelectedPatch()
+    {
+        if (ViewModel.SelectedPatch is { } patch)
         {
             ChangesList.ShowPatch(patch.FileNameB ?? "", patch.Text ?? "");
         }

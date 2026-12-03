@@ -27,15 +27,15 @@ public sealed record NormaliseSymbolOption(string Label, string Symbol)
 }
 
 /// <summary>
-///  A theme in the list, named as upstream's appearance page names them.
+///  A theme in the list, named as upstream's Colors page names them (<c>FormattedThemeId</c>: a built-in theme by its
+///  name, a user's with ", user-defined"); upstream's "Windows app color mode" is named for every system here.
 /// </summary>
 public sealed record ThemeOption(ThemeId Id)
 {
     public override string ToString()
         => Id == ThemeId.WindowsAppColorModeId ? "Follow the operating system"
-            : Id == ThemeId.DefaultLight ? "light (default)"
             : Id.IsBuiltin ? Id.Name
-            : $"{Id.Name} (user)";
+            : $"{Id.Name}, user-defined";
 }
 
 /// <summary>

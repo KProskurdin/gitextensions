@@ -26,7 +26,10 @@ public sealed record StashFileRow(string Text, StashFile? File)
     /// </summary>
     public bool IsSelectable => IsFile;
 
-    public string? Image => File is null ? null : FileStatusList.ImageFor(File.Change.Kind);
+    // Upstream's group node image is its FileStatusWithDescription.IconName, Images.Diff for both stash groups.
+    public string? Image => File is null ? GroupIcon : FileStatusList.ImageFor(File.Change.Kind);
+
+    private const string GroupIcon = "Diff";
 }
 
 /// <summary>
@@ -249,12 +252,14 @@ public partial class StashWindow : Window
         _tree.BeginFill();
         foreach ((string group, IReadOnlyList<StashFileRow> files) in _fileGroups)
         {
+            List<StashFileRow> matching = [.. files.Where(file => FilesFilterBox.IsMatch(file.Text))];
             if (group.Length > 0)
             {
-                rows.Add(new StashFileRow(UpstreamTranslation.ByText(group), null));
+                // Upstream's GetGroupName: the shown and the total count, then the summary.
+                string count = matching.Count >= files.Count ? $"{files.Count}" : $"{matching.Count}/{files.Count}";
+                rows.Add(new StashFileRow($"({count}) {UpstreamTranslation.ByText(group)}", null));
             }
 
-            List<StashFileRow> matching = [.. files.Where(file => FilesFilterBox.IsMatch(file.Text))];
             shown += matching.Count;
             _tree.Add(rows, matching, depth: group.Length > 0 ? 1 : 0, keyPrefix: $"{group}\n");
         }

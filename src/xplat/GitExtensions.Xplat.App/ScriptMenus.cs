@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using Avalonia;
 using Avalonia.Controls;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Scripts;
@@ -39,6 +40,7 @@ internal static class ScriptMenus
             {
                 host.Items.Add(item);
                 host.IsEnabled = true;
+                host.SetCurrentValue(Visual.IsVisibleProperty, true);
             }
 
             added = true;
@@ -54,7 +56,11 @@ internal static class ScriptMenus
     {
         host.ItemsSource = null;
         host.Items.Clear();
+
+        // Upstream's Enable(false): the empty "Run script" is hidden, not only disabled. The current value keeps a
+        // binding the host may have, which the next fill decides again.
         host.IsEnabled = false;
+        host.SetCurrentValue(Visual.IsVisibleProperty, false);
         foreach (MenuItem item in menu.Items.OfType<MenuItem>().Where(item => item.Classes.Contains(ScriptItemClass)).ToList())
         {
             menu.Items.Remove(item);

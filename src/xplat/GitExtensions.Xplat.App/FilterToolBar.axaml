@@ -7,7 +7,7 @@
        state and actions are FilterToolBarViewModel's (MVVM.md), the data context of the panel, set by Bind; until then the panel
        has none (x:Null), as it would otherwise take the window's and its compiled bindings would fail on that type; the
        flyouts' items get it in code, as a flyout gives its items a data context only when it opens. -->
-  <StackPanel x:Name="LayoutRoot" DataContext="{x:Null}" Classes="toolStrip" x:DataType="vm:FilterToolBarViewModel">
+  <local:OverflowToolStrip x:Name="LayoutRoot" DataContext="{x:Null}" Classes="toolStrip" x:DataType="vm:FilterToolBarViewModel">
     <!-- The image and tooltip say whether a filter is on, as upstream's revisionGridFilter_FilterChanged sets them. -->
     <local:ToolSplitButton x:Name="AdvancedFilterButton" Image="{Binding AdvancedFilterImage}" ToolTip.Tip="{Binding AdvancedFilterTip}"
                            AutomationProperties.Name="Advanced filter" Command="{Binding AdvancedFilterCommand}">
@@ -77,5 +77,5 @@
     </local:ToolDropDownButton>
     <local:ToolToggleButton x:Name="ShowFirstParentButton" Image="ShowOnlyFirstParent" ToolTip.Tip="Show only first parent"
                             IsChecked="{Binding FirstParent, Mode=OneWay}" Command="{Binding ToggleFirstParentCommand}" />
-  </StackPanel>
+  </local:OverflowToolStrip>
 </UserControl>

@@ -269,6 +269,22 @@ public partial class CommitWindow
         }
     }
 
+    // Upstream's SelectStoredNextIndex when neither list kept a selection: the first unstaged file, else the first staged
+    // one, so its diff shows as soon as the window opens.
+    private void SelectFirstWhenNoneSelected()
+    {
+        if (_unstaged.List.SelectedItem is not null || _staged.List.SelectedItem is not null)
+        {
+            return;
+        }
+
+        FileListParts parts = _unstaged.List.Items.OfType<FileChange>().Any() ? _unstaged : _staged;
+        if (parts.List.Items.OfType<FileChange>().FirstOrDefault() is { } first)
+        {
+            parts.List.SelectedItem = first;
+        }
+    }
+
     // Upstream's FileStatusList.IsFilterActive.
     private static bool IsFiltered(FileListParts parts) => parts.Filter.IsActive;
 

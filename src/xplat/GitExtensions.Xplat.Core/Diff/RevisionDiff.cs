@@ -40,6 +40,12 @@ public sealed record RevisionDiffFile(string Status, string Path, string? OldPat
     ///  Upstream's <c>GitItemStatus.IsRangeDiff</c>: not a file but the range diff item, for display only.
     /// </summary>
     public bool IsRangeDiff { get; init; }
+
+    /// <summary>
+    ///  The diff group the file is listed in (upstream's <c>FileStatusItem.FirstRevision</c> and <c>SecondRevision</c>);
+    ///  null for a file listed between two revisions without groups.
+    /// </summary>
+    public DiffGroup? Group { get; init; }
 }
 
 /// <summary>

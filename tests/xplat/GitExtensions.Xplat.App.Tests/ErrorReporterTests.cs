@@ -189,7 +189,8 @@ internal sealed class ErrorReporterTests
             window?.Close();
             Environment.SetEnvironmentVariable(AssumeDifferentOwner, oldOwner);
             Environment.SetEnvironmentVariable("GIT_CONFIG_GLOBAL", oldGlobal);
-            Directory.Delete(folder, recursive: true);
+            // A git read the window started in the background can still have the global config open.
+            GitProcess.DeleteFolder(folder);
         }
     }
 

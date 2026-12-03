@@ -203,14 +203,6 @@ internal sealed class DiffViewOptionsTests
         TestAppBuilder.Preferences.DiffVerticalRulerPosition.Should().Be(72);
         TestAppBuilder.Preferences.MaxDiffFileSizeMb.Should().Be(0, "0 is upstream's \"no limit\" (6b4f8bd55)");
         TestAppBuilder.Preferences.OmitUninterestingDiff.Should().BeTrue();
-
-        Button choices = Find<Button>(window, "CommitDiffToolChoiceButton");
-        choices.IsVisible.Should().BeTrue();
-        MenuFlyout flyout = (MenuFlyout)choices.Flyout!;
-        flyout.ShowAt(choices);
-        WaitUntil(() => flyout.Items.Count == 2);
-        flyout.Items.OfType<MenuItem>().Select(item => ((TextBlock)item.Header!).Text).Should().Equal("meld", "vscode");
-        flyout.Hide();
         window.Close();
     }
 

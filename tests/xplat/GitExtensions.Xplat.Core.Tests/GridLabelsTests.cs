@@ -176,4 +176,17 @@ internal sealed class GridLabelsTests
             label.Text == "Local" && label.IsMergeSource && label.InSuperproject && label.IsSuperprojectCommit
             && label.Ref == null);
     }
+
+    [TestCase(true, "v2 [...]")]
+    [TestCase(false, "v2")]
+    public void Layout_should_mark_an_annotated_tag_while_its_messages_are_shown(bool showMessages, string expected)
+    {
+        IReadOnlyList<GridLabel> layout = GridLabels.Layout(
+        [
+            new RefLabel("v1", RefKind.Tag),
+            new RefLabel("v2", RefKind.Tag) { IsAnnotated = true },
+        ], new GridViewOptions(ShowAnnotatedTagsMessages: showMessages));
+
+        layout.Select(label => label.Text).Should().Equal("v1", expected);
+    }
 }

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Presentation;
+using GitUIPluginInterfaces;
 
 namespace GitExtensions.Xplat.Core.Diff;
 
@@ -78,6 +79,16 @@ public sealed partial class RevisionDiffViewModel : DialogViewModel
     public partial bool CanOpenDirectoryDiff { get; private set; }
 
     /// <summary>
+    ///  Whether the working directory's files include its skip-worktree files (the settings menu's choice).
+    /// </summary>
+    public bool ShowSkipWorktreeFiles { get; set; }
+
+    /// <summary>
+    ///  Whether the working directory's files include its untracked files (the settings menu's choice).
+    /// </summary>
+    public bool ShowUntrackedFiles { get; set; } = true;
+
+    /// <summary>
     ///  The changed files; null while they are read.
     /// </summary>
     [ObservableProperty]
@@ -97,6 +108,11 @@ public sealed partial class RevisionDiffViewModel : DialogViewModel
     ///  Completes when the last file list asked for is shown, for tests.
     /// </summary>
     public Task FilesShown { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    ///  Upstream's <c>FileStatusList.DescribeRevision</c> for the diff groups' names.
+    /// </summary>
+    public Func<ObjectId, string> DescribeRevision { get; init; } = id => id.ToShortString();
 
     /// <summary>
     ///  Picks a branch from the side's commit (upstream's FormCompareToBranch); the window sets it, as it opens a window.
@@ -153,11 +169,26 @@ public sealed partial class RevisionDiffViewModel : DialogViewModel
         return ShownFrom is { } from && Second is { } to ? ShowFilesAsync(populate, from, to) : Task.CompletedTask;
     }
 
+    // Upstream's DiffFiles.SetDiffsAsync([second, first]): FileStatusDiffCalculator's groups, the compared revision against
+    // BASE and, for revisions on separate branches with ShowDiffForAllParents, the range diff and BASE against each side.
     private async Task ShowFilesAsync(int populate, ObjectId from, ObjectId to)
     {
         try
         {
-            IReadOnlyList<RevisionDiffFile> files = await Task.Run(() => RevisionDiff.Files(_module, from, to));
+            Func<ObjectId, string> describe = DescribeRevision;
+            IReadOnlyList<RevisionDiffFile> files = await Task.Run(() =>
+            {
+                // Read before the groups: the calculator leaves out git's error, which upstream's list shows instead.
+                RevisionDiff.Files(_module, from, to);
+                IReadOnlyList<DiffGroup> groups = DiffGroups.Calculate(_module, [new GitRevision(to), new GitRevision(from)],
+                    _module.GetCurrentCheckout(), describe, showSkipWorktreeFiles: ShowSkipWorktreeFiles,
+                    showUntrackedFiles: ShowUntrackedFiles);
+                IReadOnlyList<RevisionDiffFile> listed =
+                [
+                    .. groups.SelectMany(group => group.Files.Select(file => file with { Group = group }))
+                ];
+                return listed;
+            });
             if (populate == _populate)
             {
                 Files = files;

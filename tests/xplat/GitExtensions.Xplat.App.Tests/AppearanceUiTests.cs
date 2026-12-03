@@ -69,10 +69,10 @@ internal sealed class AppearanceUiTests
         WaitUntil(() => settings.IsGitConfigLoaded);
         Find<ComboBox>(settings, "AvatarProviderBox").SelectedItem.Should().Be(new AvatarProviderOption(AvatarProvider.None));
         Find<ComboBox>(settings, "AvatarFallbackBox").SelectedItem?.ToString().Should().Be("Author initials");
-        Find<TextBox>(settings, "CustomAvatarTemplateBox").IsEnabled.Should().BeFalse();
+        Find<TextBox>(settings, "CustomAvatarTemplateBox").IsVisible.Should().BeFalse();
 
         Find<ComboBox>(settings, "AvatarProviderBox").SelectedItem = new AvatarProviderOption(AvatarProvider.Custom);
-        Find<TextBox>(settings, "CustomAvatarTemplateBox").IsEnabled.Should().BeTrue();
+        Find<TextBox>(settings, "CustomAvatarTemplateBox").IsVisible.Should().BeTrue();
         Find<TextBox>(settings, "CustomAvatarTemplateBox").Text = "https://img.example/{md5}";
         Find<ComboBox>(settings, "AvatarFallbackBox").SelectedItem = new AvatarFallbackOption(AvatarFallbackType.Retro);
         Find<NumericUpDown>(settings, "AvatarCacheDaysBox").Value = 3;

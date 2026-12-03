@@ -164,7 +164,11 @@ public sealed partial class BrowseToolbarViewModel : ObservableObject
     /// </summary>
     public bool IsStashCountVisible => _preferences.ShowStashCount && _repositoryPath is not null;
 
-    public string StashCountText => $"Stashes: {_repository.Stashes.Count}";
+    /// <summary>
+    ///  Upstream's <c>UpdateStashCount</c>: the stash toolbar button's text, the count in brackets while
+    ///  <see cref="IsStashCountVisible"/>, else none.
+    /// </summary>
+    public string StashCountText => IsStashCountVisible ? $"({_repository.Stashes.Count})" : "";
 
     /// <summary>
     ///  The grid's read: the commits shown, or the error.

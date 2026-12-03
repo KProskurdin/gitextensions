@@ -101,10 +101,12 @@ public partial class MainWindow
     }
 
     // Upstream's StartInitializeDialog (the Start menu, the init verb and the plugins): FormInit on the folder given, else
-    // on upstream's default clone destination; the new repository, which joins the recent ones as upstream's, or null.
+    // on the open repository's working directory, else on upstream's default clone destination; the new repository,
+    // which joins the recent ones as upstream's, or null.
     private async Task<string?> InitAsync(Window owner, string? folder)
     {
-        InitRepositoryWindow window = new(folder ?? "", await AppServices.RecentRepositories.LoadAsync());
+        InitRepositoryWindow window = new(folder ?? RepositoryPath ?? "",
+            await AppServices.RecentRepositories.LoadAsync());
         if (!await window.ShowDialog<bool>(owner) || window.ViewModel.CreatedRepository is not { } created)
         {
             return null;
@@ -200,7 +202,7 @@ public partial class MainWindow
             case "reset":
             case "revert":
                 return request.Arguments.Count == 0
-                    ? await ResetChangesAsync(path)
+                    ? await ResetAllFromVerbAsync(path)
                     : await ResetFilesAsync(path,
                         [.. request.Arguments.Select(file => Path.GetFullPath(file, currentDirectory))]);
             case "stash":
@@ -370,6 +372,17 @@ public partial class MainWindow
         {
             await ShowPushDialogAsync();
         }
+    }
+
+    // Upstream's StartResetChangesDialog(names) with no names: it selects no file, so the question has neither tracked
+    // nor new files, which checks and locks "delete new files", and then resets all changes with that choice.
+    private async Task<bool> ResetAllFromVerbAsync(string path)
+    {
+        ResetChangesAction action = await ResetChangesWindow.ShowResetDialogAsync(this, hasExistingFiles: false,
+            hasNewFiles: false);
+        return action != ResetChangesAction.Cancel
+               && await _actions.ResetAllChangesAsync(path, clean: action == ResetChangesAction.ResetAndDelete,
+                   onlyWorkTree: false);
     }
 
     // Upstream's StartResetChangesDialog(names): the changed files given or under the folders given ("." is all of

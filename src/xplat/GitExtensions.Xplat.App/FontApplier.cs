@@ -19,6 +19,10 @@ internal static class FontApplier
     internal const string ApplicationFamilyKey = "ContentControlThemeFontFamily";
     internal const string ApplicationSizeKey = "ControlContentThemeFontSize";
 
+    // Upstream's application font while none is set (SystemFonts.MessageBoxFont, Segoe UI 9 points): 12 pixels, where
+    // Fluent's own is 14, which made every window a sixth larger than upstream's.
+    private static readonly double _upstreamApplicationSize = new FontSetting("", 9).SizeInPixels;
+
     // Fluent's own application font, read before the first change so "(default)" can bring it back.
     private static (FontFamily Family, double Size)? _themeFont;
 
@@ -33,9 +37,7 @@ internal static class FontApplier
             app.TryGetResource(ApplicationFamilyKey, null, out object? family) && family is FontFamily themeFamily
                 ? themeFamily
                 : FontFamily.Default,
-            app.TryGetResource(ApplicationSizeKey, null, out object? size) && size is double themeSize
-                ? themeSize
-                : 14);
+            _upstreamApplicationSize);
 
         // Every resource is always set: a view whose dynamic resource disappears does not go back to its inherited size.
         FontSetting? application = preferences.GetFont(AppFont.Application);
@@ -54,6 +56,25 @@ internal static class FontApplier
             CodeFamilies, applicationSize);
         Set(app, preferences.GetFont(AppFont.Monospace), "MonospaceFontFamily", "MonospaceFontSize",
             new FontFamily(CodeFamilies), CodeFamilies, applicationSize);
+    }
+
+    /// <summary>
+    ///  The family each font is while none is set, as the Fonts page names it: the platform's UI font for the application and
+    ///  commit fonts, the first installed of <see cref="CodeFamilies"/> for the code and monospace ones.
+    /// </summary>
+    public static IReadOnlyDictionary<AppFont, string> DefaultFamilyNames()
+    {
+        string application = FontManager.Current.DefaultFontFamily.Name;
+        HashSet<string> installed = [.. FontManager.Current.SystemFonts.Select(font => font.Name)];
+        string code = CodeFamilies.Split(',', StringSplitOptions.TrimEntries).FirstOrDefault(installed.Contains)
+            ?? CodeFamilies.Split(',', StringSplitOptions.TrimEntries)[^1];
+        return new Dictionary<AppFont, string>
+        {
+            [AppFont.Application] = application,
+            [AppFont.Commit] = application,
+            [AppFont.Code] = code,
+            [AppFont.Monospace] = code,
+        };
     }
 
     private static void Set(Application app, FontSetting? setting, string familyKey, string sizeKey,

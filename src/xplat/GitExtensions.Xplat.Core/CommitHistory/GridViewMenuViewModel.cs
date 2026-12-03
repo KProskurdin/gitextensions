@@ -151,12 +151,34 @@ public sealed partial class GridViewMenuViewModel(
     public bool TopoOrder => preferences.RevisionSortOrder == RevisionSortOrder.Topology;
 
     /// <summary>
+    ///  Upstream's View > Toolbars > "Standard" (ToolStripMain), shown or hidden for this session, as upstream's.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ShowStandardToolbar { get; set; } = true;
+
+    /// <summary>
+    ///  Upstream's View > Toolbars > "Filters" (ToolStripFilters).
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ShowFiltersToolbar { get; set; } = true;
+
+    /// <summary>
+    ///  Upstream's View > Toolbars > "Scripts" (ToolStripScripts), which shows only with scripts for it.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ShowScriptsToolbar { get; set; } = true;
+
+    /// <summary>
     ///  Shows the check marks again, for a choice made elsewhere (the filter toolbar, the settings window).
     /// </summary>
     public void Refresh() => OnPropertyChanged(string.Empty);
 
     [RelayCommand]
     private void HighlightSelectedBranch() => services.HighlightSelectedBranch();
+
+    // Upstream's "Settings persistence" group: SaveCurrentViewSettingsAsDefault.
+    [RelayCommand]
+    private void SaveViewSettingsAsDefault() => preferences.SaveDiffOptionsAsDefault();
 
     [RelayCommand]
     private void ShowBranches(BranchesShown shown)

@@ -142,7 +142,8 @@ public sealed class StashDialog
     /// <summary>
     ///  The files of <paramref name="stash"/> as upstream's <c>InitializeSoft</c> and <c>LoadGitItemStatuses</c> list them:
     ///  for the working directory the staged changes and the others as two groups, for a stash its changes against the
-    ///  commit it was made on and the untracked files it kept.
+    ///  commit it was made on and the untracked files it kept. As upstream's <c>SetStashDiffs</c>, the working directory's
+    ///  group comes before the commit index's.
     /// </summary>
     public IReadOnlyList<StashFile> Files(GitModule module, GitStash stash)
     {
@@ -151,7 +152,7 @@ public sealed class StashDialog
             return
             [
                 .. module.GetAllChangedFiles().Select(GitRepositoryService.ToFileChange)
-                    .OrderBy(change => !change.Staged)
+                    .OrderBy(change => change.Staged)
                     .Select(change => new StashFile(change, change.Staged ? IndexGroup : WorkspaceGroup, Commit: null)),
             ];
         }

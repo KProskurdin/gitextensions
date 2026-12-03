@@ -28,14 +28,21 @@ public sealed partial class EditorViewModel : DialogViewModel
         : base(host)
     {
         Path = System.IO.Path.GetFullPath(path);
+        Title = path;
         ShowWarning = showWarning;
         _filesEncoding = filesEncoding ?? (folder => GitModules.Open(folder).FilesEncoding);
     }
 
     /// <summary>
-    ///  The file, also the window's title.
+    ///  The file's full path, which is read and saved.
     /// </summary>
     public string Path { get; }
+
+    /// <summary>
+    ///  The window's title: upstream's <c>Text = fileName</c>, the file as it was given (the fileeditor verb's argument,
+    ///  or a full path from a menu).
+    /// </summary>
+    public string Title { get; }
 
     /// <summary>
     ///  Upstream's <c>panelMessage</c>: "Here be dragons!", for .git/config.

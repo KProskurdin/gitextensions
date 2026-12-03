@@ -21,6 +21,20 @@ internal sealed class GridViewMenuViewModelTests
     }
 
     [Test]
+    public void Save_view_settings_as_default_should_keep_the_diff_view_choices_for_the_next_session()
+    {
+        _preferences.RememberShowEntireFilePreference = false;
+        _preferences.SetDiffOptions(_preferences.InitialDiffOptions() with { ShowEntireFile = true });
+        GridViewMenuViewModel menu = New();
+
+        menu.SaveViewSettingsAsDefaultCommand.Execute(null);
+        _preferences.SetDiffOptions(_preferences.InitialDiffOptions() with { ShowEntireFile = false });
+
+        _preferences.InitialDiffOptions().ShowEntireFile.Should().BeTrue();
+        (menu.ShowStandardToolbar, menu.ShowFiltersToolbar, menu.ShowScriptsToolbar).Should().Be((true, true, true));
+    }
+
+    [Test]
     public async Task The_checks_should_follow_the_grids_filter_and_the_preferences()
     {
         _preferences.GridViewOptions = new GridViewOptions(ShowTags: false, ShowGitNotes: true);

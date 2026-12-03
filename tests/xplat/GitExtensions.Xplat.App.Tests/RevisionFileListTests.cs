@@ -56,9 +56,9 @@ internal sealed class RevisionFileListTests
         ListBox commits = Find<ListBox>(window, "CommitList");
         commits.SelectedItem = commits.Items.Cast<CommitListItem>().Single(item => item.Row.Subject == "change z add b");
         ListBox files = Find<ListBox>(window, "CommitFilesList");
-        WaitUntil(() => files.ItemCount == 2);
+        WaitUntil(() => files.ItemCount == 3);
         Paths(files).Should().Equal("b.txt", "z.md");
-        files.Items.Cast<CommitFile>().Select(file => file.Image).Should().Equal("FileStatusAdded", "FileStatusModified");
+        files.Items.OfType<CommitFile>().Select(file => file.Image).Should().Equal("FileStatusAdded", "FileStatusModified");
 
         UiClicks.Raise(Find<ToolToggleButton>(window, "DiffFilesByStatusButton"), Button.ClickEvent);
         Paths(files).Should().Equal(["z.md", "b.txt"], "a modified file comes before an added one");
@@ -70,11 +70,11 @@ internal sealed class RevisionFileListTests
         filter.Text = "nothing";
         Dispatcher.UIThread.RunJobs();
         TextBlock noFiles = Find<TextBlock>(window, "DiffFilesNoFilesText");
-        noFiles.IsVisible.Should().BeTrue();
-        noFiles.Text.Should().Be("No changes");
+        noFiles.IsVisible.Should().BeFalse("upstream's group node stays and says how many files are shown");
+        files.Items.OfType<DiffGroupHeader>().Single().Text.Should().StartWith("(0/2) ");
         filter.Text = "(";
         Dispatcher.UIThread.RunJobs();
-        files.ItemCount.Should().Be(2, "an invalid expression filters nothing");
+        files.ItemCount.Should().Be(3, "an invalid expression filters nothing");
         filter.Error.Should().NotBeNull();
         window.Close();
     }
@@ -96,19 +96,21 @@ internal sealed class RevisionFileListTests
         ListBox commits = Find<ListBox>(window, "CommitList");
         commits.SelectedItem = commits.Items.Cast<CommitListItem>().Single(item => item.Row.Subject == "add src");
         ListBox files = Find<ListBox>(window, "CommitFilesList");
-        WaitUntil(() => files.ItemCount == 3);
+        WaitUntil(() => files.ItemCount == 4);
 
         Rows(files).Should().Equal("> src", "a.cs", "b.cs");
         Dispatcher.UIThread.RunJobs();
         files.GetVisualDescendants().OfType<ListBoxItem>().Where(item => item.DataContext is CommitFile)
             .Select(FileRows.GetIndent).Should().OnlyContain(indent => indent.Left > 0, "a folder's files are indented");
 
+        // The folder sits below the commit's group node, one level in; its glyph starts at its indent.
         FileTreeRow folder = files.Items.OfType<FileTreeRow>().Single();
-        ClickRow(window, files, folder, x: 20);
+        double indent = folder.Indent.Left;
+        ClickRow(window, files, folder, x: indent + 20);
         Rows(files).Should().Equal(["> src", "a.cs", "b.cs"], "a click on the node selects it, as upstream's tree");
         files.SelectedItem.Should().Be(folder);
 
-        ClickRow(window, files, folder, x: 4);
+        ClickRow(window, files, folder, x: indent + 4);
         Rows(files).Should().Equal(["+ src"], "a click on the glyph collapses the folder");
         files.SelectedItem.Should().BeOfType<FileTreeRow>("the folder stays selected");
 
@@ -144,7 +146,7 @@ internal sealed class RevisionFileListTests
         ListBox commits = Find<ListBox>(window, "CommitList");
         commits.SelectedItem = commits.Items.Cast<CommitListItem>().Single(item => item.Row.Subject == "add src");
         ListBox files = Find<ListBox>(window, "CommitFilesList");
-        WaitUntil(() => files.ItemCount == 5);
+        WaitUntil(() => files.ItemCount == 6);
         files.SelectedItem = files.Items.OfType<FileTreeRow>().First(row => row.Folder == "src");
         DiffView viewer = Find<DiffView>(window, "CommitDiff");
         WaitUntil(() => viewer.Lines.Any(line => line.Text == "(3) src/"));
@@ -194,7 +196,7 @@ internal sealed class RevisionFileListTests
         ListBox commits = Find<ListBox>(window, "CommitList");
         commits.SelectedItem = commits.Items.Cast<CommitListItem>().Single(item => item.Row.Subject == "change z add b");
         ListBox files = Find<ListBox>(window, "CommitFilesList");
-        WaitUntil(() => files.ItemCount == 2);
+        WaitUntil(() => files.ItemCount == 3);
         FileFilterBox filter = Find<FileFilterBox>(window, "DiffFilesFilterBox");
 
         // Only a shown tab's command-bound buttons can be clicked (MVVM.md, Pages not shown).
@@ -274,16 +276,18 @@ internal sealed class RevisionFileListTests
         owner.Close();
     }
 
-    private static IEnumerable<string> Paths(ListBox files) => files.Items.Cast<CommitFile>().Select(file => file.Path);
+    private static IEnumerable<string> Paths(ListBox files) => files.Items.OfType<CommitFile>().Select(file => file.Path);
 
     // The rows as shown: a folder with its state ("> " expanded, "+ " collapsed), a file with its text below its folder.
     private static List<string> Rows(ListBox files)
     {
         Dispatcher.UIThread.RunJobs();
         List<ListBoxItem> containers = [.. files.GetVisualDescendants().OfType<ListBoxItem>()];
+
+        // The commit's one diff group node (upstream's GroupByRevision) is the same for every test here.
         return
         [
-            .. files.Items.Cast<object>().Select(item => item switch
+            .. files.Items.Cast<object>().Where(item => item is not DiffGroupHeader).Select(item => item switch
             {
                 FileTreeRow row => (row.IsExpanded ? "> " : "+ ") + row.Text,
                 _ => containers.Single(container => container.DataContext == item) is { } container

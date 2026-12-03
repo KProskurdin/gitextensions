@@ -321,9 +321,10 @@ public sealed partial class RepoObjectMenuViewModel : ObservableObject
         MoveUp.Show(root, enabled: index > 0 && input.Roots[index - 1].Kind != RepoObjectKind.BisectRoot);
         MoveDown.Show(root, enabled: index >= 0 && index < input.Roots.Count - 1);
 
-        // Upstream's EnableSortContextMenu: the order only matters when the refs are not in git's order.
+        // Upstream's EnableSortContextMenu: the order only matters when the refs are not in git's order; its Enable hides
+        // the item when it cannot be used.
         SortBy.Show(isRef);
-        SortOrder.Show(isRef, enabled: input.RefsSortBy != GitRefsSortBy.Default);
+        SortOrder.Show(isRef && input.RefsSortBy != GitRefsSortBy.Default);
 
         RunScript.Show(kind == RepoObjectKind.LocalBranch && node?.IsHidden is false);
 

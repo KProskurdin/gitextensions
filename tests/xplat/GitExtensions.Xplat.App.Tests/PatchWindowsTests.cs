@@ -65,6 +65,32 @@ internal sealed class PatchWindowsTests
     }
 
     [AvaloniaTest]
+    public void The_format_patch_grid_selects_head_highlights_the_authors_commits_and_knows_the_remotes_as_upstreams()
+    {
+        _repo.Run("remote", "add", "origin", "https://example.invalid/demo.git");
+        _repo.Run("-c", "user.email=other@example.com", "commit", "-q", "--allow-empty", "-m", "third");
+        Window owner = Owner();
+        FormatPatchWindow window = new(_repo.Path, TestAppBuilder.Preferences);
+        _ = window.ShowDialog(owner);
+        WaitUntil(() => window.CommitsLoaded.IsCompleted);
+        ListBox grid = Find<ListBox>(window, "RevisionGrid");
+
+        WaitUntil(() => grid.SelectedItem is CommitListItem { Row.Subject: "third" });
+        WaitUntil(() => grid.GetValue(RefLabelView.RemoteNamesProperty) is ["origin"]);
+        Dispatcher.UIThread.RunJobs();
+        Authored(grid).Should().Equal(["third"], "upstream highlights the selected commit's author's commits");
+
+        grid.SelectedItem = grid.Items.Cast<CommitListItem>().Single(item => item.Row.Subject == "second");
+        Dispatcher.UIThread.RunJobs();
+        Authored(grid).Should().Equal(["second", "first"]);
+        owner.Close();
+
+        static IEnumerable<string> Authored(ListBox grid)
+            => grid.GetRealizedContainers().Where(container => container.Classes.Contains("authored"))
+                .Select(container => ((CommitListItem)container.DataContext!).Row.Subject);
+    }
+
+    [AvaloniaTest]
     public void View_patch_lists_the_file_patches_and_shows_the_selected_one()
     {
         string patch = FormatHead();
