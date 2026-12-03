@@ -334,7 +334,11 @@ public partial class DiffView : UserControl
                 ? new DiffLineItem(DisplayText(line),
                     ThemeBrushes.ForegroundFor(line.Kind), ThemeBrushes.BackgroundFor(line.Kind),
                     line.OldNumber?.ToString(CultureInfo.InvariantCulture) ?? "",
-                    line.NewNumber?.ToString(CultureInfo.InvariantCulture) ?? "") { Runs = Highlight(highlighter, line), }
+                    line.NewNumber?.ToString(CultureInfo.InvariantCulture) ?? "")
+                {
+                    Runs = Highlight(highlighter, line),
+                    Kind = line.Kind,
+                }
                 : ColoredItem(highlighter, line))))
         ];
         ResetFind();
@@ -443,6 +447,7 @@ public partial class DiffView : UserControl
             line.NewNumber?.ToString(CultureInfo.InvariantCulture) ?? "")
         {
             Runs = line.ColorRuns is { Count: > 0 } colors ? GitColorRuns(line, colors) : syntax,
+            Kind = line.Kind,
         };
     }
 
@@ -716,6 +721,12 @@ public sealed record DiffLineItem(
     ///  The line in parts with their syntax colors, or null when the file has no syntax definition.
     /// </summary>
     public IReadOnlyList<DiffTextRun>? Runs { get; init; }
+
+    /// <summary>
+    ///  The diff line's kind, which colors its line numbers as upstream's; also set where git's colors are shown instead of
+    ///  <see cref="Background"/>.
+    /// </summary>
+    public DiffLineKind Kind { get; init; } = DiffLineKind.Context;
 
     /// <summary>
     ///  Upstream's zero-width marks before these columns, where the paired line has text this one does not.

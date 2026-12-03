@@ -6,6 +6,7 @@ using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
+using GitExtensions.Xplat.Core.Diff;
 
 namespace GitExtensions.Xplat.App;
 
@@ -28,6 +29,7 @@ public sealed class DiffTextView : UserControl
 
     private IReadOnlyList<DiffLineItem> _items = [];
     private IReadOnlyList<(int Offset, int Length)> _occurrences = [];
+    private (int Open, int Close)? _matchingBrackets;
 
     // Moving the caret to an occurrence clears the editor's selection; upstream keeps the marks then.
     private bool _movingToOccurrence;
@@ -48,8 +50,10 @@ public sealed class DiffTextView : UserControl
         Editor.Options.HighlightCurrentLine = false;
         Editor.TextArea.LeftMargins.Insert(0, new NumberMargin(this));
         Editor.TextArea.TextView.BackgroundRenderers.Add(new LineBackgrounds(this));
+        Editor.TextArea.TextView.BackgroundRenderers.Add(new RunBackgrounds(this));
         Editor.TextArea.TextView.BackgroundRenderers.Add(new OccurrenceMarks(this));
         Editor.TextArea.TextView.BackgroundRenderers.Add(new InsertionAnchors(this));
+        Editor.TextArea.TextView.BackgroundRenderers.Add(new BracketBoxes(this));
         Editor.TextArea.TextView.LineTransformers.Add(new LineColors(this));
         Editor.TextArea.TextView.LineTransformers.Add(new OccurrenceTextColors(this));
         Editor.TextArea.SelectionChanged += (_, _) =>
@@ -58,6 +62,7 @@ public sealed class DiffTextView : UserControl
             SelectionChanged?.Invoke(this, EventArgs.Empty);
         };
         Editor.TextArea.Caret.PositionChanged += (_, _) => SelectionChanged?.Invoke(this, EventArgs.Empty);
+        Editor.TextArea.Caret.PositionChanged += (_, _) => FindMatchingBrackets();
         Editor.TextArea.TextView.ScrollOffsetChanged += (_, _) => ScrollChanged?.Invoke(this, EventArgs.Empty);
         Editor.Background = Brushes.Transparent;
         Content = Editor;
@@ -98,6 +103,7 @@ public sealed class DiffTextView : UserControl
                 Editor.TextArea.ClearSelection();
                 Editor.CaretOffset = 0;
                 Editor.ScrollToHome();
+                FindMatchingBrackets();
             }
 
             Editor.TextArea.TextView.Redraw();
@@ -162,6 +168,11 @@ public sealed class DiffTextView : UserControl
     ///  Upstream's marks of every occurrence of the selected text (<c>SelectionManagerSelectionChanged</c>).
     /// </summary>
     public IReadOnlyList<(int Offset, int Length)> Occurrences => _occurrences;
+
+    /// <summary>
+    ///  The offsets of the bracket before the caret and of its match, which upstream's editor boxes; null when there are none.
+    /// </summary>
+    public (int Open, int Close)? MatchingBrackets => _matchingBrackets;
 
     /// <summary>
     ///  Upstream's marks' colors: the background <c>HighlightAllOccurences</c>, the text the theme's window text adapted
@@ -276,6 +287,18 @@ public sealed class DiffTextView : UserControl
         Editor.TextArea.TextView.Redraw();
     }
 
+    // Upstream's editor finds them each time the caret moves (ICSharpCode's TextArea.SearchMatchingBracket).
+    private void FindMatchingBrackets()
+    {
+        TextDocument document = Editor.Document;
+        (int Open, int Close)? found = MatchingBracket.Find(document.TextLength, document.GetCharAt, Editor.CaretOffset);
+        if (found != _matchingBrackets)
+        {
+            _matchingBrackets = found;
+            Editor.TextArea.TextView.InvalidateLayer(KnownLayer.Caret);
+        }
+    }
+
     private void ShowSelectionColor()
     {
         if (this.FindResource("SelectionBackgroundBrush") is IBrush selection)
@@ -311,6 +334,14 @@ public sealed class DiffTextView : UserControl
                 }
 
                 double y = line.VisualTop - view.VerticalOffset;
+
+                // Upstream's DiffViewerLineNumberControl: an added, removed or hunk line's numbers on the line's color, also
+                // with git's colors, where the line itself has none.
+                if (ThemeBrushes.BackgroundFor(item.Kind) is { } kindBackground)
+                {
+                    context.FillRectangle(kindBackground, new Rect(0, y, Bounds.Width, line.Height));
+                }
+
                 IBrush foreground = WithOpacity(item.Foreground);
                 Draw(context, item.OldNumber, typeface, foreground, NumberColumnWidth - 6, y);
                 Draw(context, item.NewNumber, typeface, foreground, (2 * NumberColumnWidth) - 8, y);
@@ -350,6 +381,56 @@ public sealed class DiffTextView : UserControl
                         textView.Bounds.Width, line.Height));
                 }
             }
+        }
+    }
+
+    // The parts' own backgrounds (git's colors, find's marks), below the selection as upstream's editor draws them: as text
+    // run properties they would be drawn with the text, over the selection.
+    private sealed class RunBackgrounds(DiffTextView owner) : IBackgroundRenderer
+    {
+        public KnownLayer Layer => KnownLayer.Background;
+
+        public void Draw(TextView textView, DrawingContext drawingContext)
+        {
+            if (!textView.VisualLinesValid)
+            {
+                return;
+            }
+
+            foreach (VisualLine line in textView.VisualLines)
+            {
+                DocumentLine documentLine = line.FirstDocumentLine;
+                if (owner.ItemOf(documentLine)?.Runs is not { Count: <= MaxColoredPartsPerLine } runs
+                    || !runs.Any(run => run.Background is not null))
+                {
+                    continue;
+                }
+
+                // Only the parts in the columns shown: each one measures its line.
+                int first = OffsetAt(line, textView.HorizontalOffset);
+                int last = OffsetAt(line, textView.HorizontalOffset + textView.Bounds.Width);
+                int start = documentLine.Offset;
+                foreach (DiffTextRun run in runs)
+                {
+                    int end = Math.Min(start + run.Text.Length, documentLine.EndOffset);
+                    if (run.Background is { } background && end > start && end >= first && start <= last)
+                    {
+                        foreach (Rect rect in BackgroundGeometryBuilder.GetRectsForSegment(textView,
+                                     new TextSegment { StartOffset = start, EndOffset = end }))
+                        {
+                            drawingContext.FillRectangle(background, rect);
+                        }
+                    }
+
+                    start = end;
+                }
+            }
+
+            return;
+
+            static int OffsetAt(VisualLine line, double x)
+                => line.FirstDocumentLine.Offset
+                   + line.GetRelativeOffset(line.GetVisualColumnFloor(new Point(x, line.VisualTop)));
         }
     }
 
@@ -419,6 +500,38 @@ public sealed class DiffTextView : UserControl
             static int OffsetAt(VisualLine line, double x)
                 => line.FirstDocumentLine.Offset
                    + line.GetRelativeOffset(line.GetVisualColumnFloor(new Point(x, line.VisualTop)));
+        }
+    }
+
+    // ICSharpCode's DrawBracketHighlight, over the text as upstream's: a translucent blue box with a blue outline. These are
+    // the editor's own fixed colors, not a theme's.
+    private sealed class BracketBoxes(DiffTextView owner) : IBackgroundRenderer
+    {
+        private const byte FillAlpha = 50;
+
+        private static readonly IBrush Fill = new SolidColorBrush(Color.FromArgb(FillAlpha, 0, 0, 255));
+        private static readonly IPen Outline = new Pen(Brushes.Blue, 1);
+
+        public KnownLayer Layer => KnownLayer.Caret;
+
+        public void Draw(TextView textView, DrawingContext drawingContext)
+        {
+            if (owner._matchingBrackets is not { } brackets || !textView.VisualLinesValid)
+            {
+                return;
+            }
+
+            foreach (int offset in (int[])[brackets.Open, brackets.Close])
+            {
+                foreach (Rect rect in BackgroundGeometryBuilder.GetRectsForSegment(textView,
+                             new TextSegment { StartOffset = offset, Length = 1 }))
+                {
+                    // Upstream's rectangle is a pixel narrower and lower than the character's, and its outline is on whole pixels.
+                    Rect box = new(Math.Round(rect.X) + 0.5, Math.Round(rect.Y) + 0.5,
+                        Math.Max(0, Math.Round(rect.Width) - 1), Math.Max(0, Math.Round(rect.Height) - 1));
+                    drawingContext.DrawRectangle(Fill, Outline, box);
+                }
+            }
         }
     }
 
@@ -521,11 +634,6 @@ public sealed class DiffTextView : UserControl
                     ChangeLinePart(start, end, element =>
                     {
                         element.TextRunProperties.SetForegroundBrush(run.Foreground ?? item.Foreground);
-                        if (run.Background is { } background)
-                        {
-                            element.TextRunProperties.SetBackgroundBrush(background);
-                        }
-
                         if (run.Bold || run.Italic)
                         {
                             Typeface typeface = element.TextRunProperties.Typeface;
