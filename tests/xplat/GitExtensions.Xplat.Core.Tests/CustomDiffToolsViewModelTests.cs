@@ -105,6 +105,27 @@ internal sealed class CustomDiffToolsViewModelTests
     }
 
     [Test]
+    public async Task LoadAsync_should_read_the_tools_again_after_the_catalog_is_cleared()
+    {
+        CustomDiffToolsViewModel tools = New();
+        CustomDiffToolMenu menu = tools.Add(Open);
+        await tools.LoadAsync();
+
+        IReadOnlyList<string> more = ["diffmerge", "meld", "vscode"];
+        _catalog.GetAvailableAsync(true, Arg.Any<CancellationToken>()).Returns(more);
+        _catalog.Generation.Returns(1);
+        await tools.LoadAsync();
+        menu.Entries.Select(entry => entry.SearchText).Should().StartWith(["diffmerge", "meld", "vscode"]);
+
+        IReadOnlyList<string> one = ["meld"];
+        _catalog.GetAvailableAsync(true, Arg.Any<CancellationToken>()).Returns(one);
+        _catalog.Generation.Returns(2);
+        await tools.LoadAsync();
+        menu.Entries.Should().BeEmpty("a single tool leaves no choice");
+        await _catalog.Received(3).GetAvailableAsync(true, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public async Task LoadAsync_should_list_merge_tools_without_the_disable_item()
     {
         IReadOnlyList<string> mergeTools = ["kdiff3", "meld"];

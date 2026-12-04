@@ -1913,6 +1913,21 @@ internal sealed class MainWindowTests
     }
 
     [AvaloniaTest]
+    public void Closing_settings_has_the_diff_and_merge_tools_read_again_as_upstream()
+    {
+        IDiffMergeToolCatalog catalog = AppServices.DiffMergeTools;
+        int before = catalog.Generation;
+        MainWindow window = NewWindow();
+        window.Show();
+        Click(window, "SettingsMenuItem");
+        WaitUntil(() => window.OwnedWindows.OfType<SettingsWindow>().Any());
+
+        window.OwnedWindows.OfType<SettingsWindow>().Single().Close();
+
+        WaitUntil(() => catalog.Generation == before + 1);
+    }
+
+    [AvaloniaTest]
     public void A_hotkey_changed_in_settings_is_stored_in_the_upstream_setting_and_used_at_once()
     {
         MainWindow window = NewWindow();

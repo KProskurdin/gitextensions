@@ -121,6 +121,57 @@ internal sealed class ConflictsDialogTests
     }
 
     [Test]
+    public void ReadMergeTool_should_take_the_program_from_the_command_off_Windows()
+    {
+        const string program = "/Applications/DiffMerge.app/Contents/MacOS/DiffMerge";
+        Dictionary<string, string> settings = new()
+        {
+            ["merge.tool"] = "diffmerge",
+            ["mergetool.diffmerge.cmd"] = $"\"{program}\" --merge --result=\"$MERGED\" \"$LOCAL\" \"$BASE\" \"$REMOTE\"",
+            ["mergetool.diffmerge.path"] = "/elsewhere/diffmerge",
+        };
+        string Setting(string key) => settings.GetValueOrDefault(key, "");
+        bool Found(string name, out string? fullPath)
+        {
+            fullPath = name.StartsWith('/') ? name : "/found/" + name;
+            return name.Length > 0;
+        }
+
+        ConflictsDialog.ReadMergeTool(Setting, supportsGuiTool: false, isWindows: false, Found).Should().Be(new MergeTool(
+            "diffmerge", "--merge --result=\"$MERGED\" \"$LOCAL\" \"$BASE\" \"$REMOTE\"", program, null),
+            "git runs the command, so its program is the one started");
+
+        settings["mergetool.diffmerge.cmd"] = "\"$BASE\" \"$LOCAL\" -o \"$MERGED\"";
+        ConflictsDialog.ReadMergeTool(Setting, supportsGuiTool: false, isWindows: false, Found).Should().Be(new MergeTool(
+            "diffmerge", "\"$BASE\" \"$LOCAL\" -o \"$MERGED\"", "/elsewhere/diffmerge", null),
+            "a command of only arguments keeps the configured path");
+
+        settings["mergetool.diffmerge.cmd"] = "version";
+        ConflictsDialog.ReadMergeTool(Setting, supportsGuiTool: false, isWindows: false, Found).Should().Be(new MergeTool(
+            "diffmerge", "version", "/elsewhere/diffmerge", null), "next to a path a bare word may be an argument");
+
+        settings["mergetool.diffmerge.cmd"] = "diffmerge --merge \"$LOCAL\"";
+        settings.Remove("mergetool.diffmerge.path");
+        ConflictsDialog.ReadMergeTool(Setting, supportsGuiTool: false, isWindows: false, Found).Should().Be(new MergeTool(
+            "diffmerge", "--merge \"$LOCAL\"", "/found/diffmerge", null), "without a path the command is git's alone");
+    }
+
+    [Test]
+    public void SplitProgram_should_split_off_the_commands_first_word()
+    {
+        ConflictsDialog.SplitProgram("\"/opt/My Tools/meld\" \"$LOCAL\" \"$REMOTE\"").Should()
+            .Be(("/opt/My Tools/meld", "\"$LOCAL\" \"$REMOTE\""));
+        ConflictsDialog.SplitProgram("'/opt/meld' \"$LOCAL\"").Should().Be(("/opt/meld", "\"$LOCAL\""));
+        ConflictsDialog.SplitProgram("  meld \"$LOCAL\"").Should().Be(("meld", "\"$LOCAL\""));
+        ConflictsDialog.SplitProgram("meld").Should().Be(("meld", ""));
+        ConflictsDialog.SplitProgram("\"$BASE\" \"$LOCAL\"").Should().BeNull();
+        ConflictsDialog.SplitProgram("$LOCAL $REMOTE").Should().BeNull();
+        ConflictsDialog.SplitProgram("--merge \"$LOCAL\"").Should().BeNull();
+        ConflictsDialog.SplitProgram("\"/opt/meld").Should().BeNull("the quoted program is not closed");
+        ConflictsDialog.SplitProgram("").Should().BeNull();
+    }
+
+    [Test]
     public void The_tools_command_and_its_result_are_upstreams()
     {
         ConflictsDialog.TwoWayMergeArguments("KDiff3", "\"$BASE\" \"$LOCAL\" \"$REMOTE\" -o \"$MERGED\"").Should()

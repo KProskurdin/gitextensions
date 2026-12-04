@@ -21,8 +21,18 @@ public static class DiffMergeToolSettings
     private const string PathSuffix = "path";
     private const string CommandSuffix = "cmd";
 
-    // Upstream's defaults for a tool only need the file system, so no settings are given.
-    private static readonly DiffMergeToolConfigurationManager _tools = new(() => null);
+    // git's own merge arguments for the tool (its mergetools/diffmerge). Upstream's "-merge -result=" is the Windows form;
+    // the program's usage text lists only "/merge" and "--merge", and off Windows a slash starts a path.
+    private static readonly Dictionary<string, string> _mergeCommandsOffWindows = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["diffmerge"] = "--merge --result=\"$MERGED\" \"$LOCAL\" \"$BASE\" \"$REMOTE\"",
+    };
+
+    // Upstream's defaults for a tool only need the file system, so no settings are given. A tool installed on a Mac as
+    // only its app is found inside the bundle, which upstream's Windows program folders never are.
+    private static readonly DiffMergeToolConfigurationManager _tools = new(() => null,
+        (fileName, folders) => AppBundleDiffMergeTools.FindProgram(fileName, OperatingSystem.IsMacOS(),
+            AppBundleDiffMergeTools.ApplicationFolders) ?? fileName.FindInFolders(folders));
 
     /// <summary>
     ///  Gets the git config key of the tool's path.
@@ -59,21 +69,41 @@ public static class DiffMergeToolSettings
         }
 
         DiffMergeToolConfiguration found = await Task.Run(() => _tools.LoadDiffMergeToolConfig(tool, null));
-        return new DiffMergeToolRow(path.Length > 0 ? path : found.Path, command.Length > 0 ? command : FullCommand(found, diff));
+        return new DiffMergeToolRow(path.Length > 0 ? path : found.Path,
+            command.Length > 0 ? command : FullCommand(tool, found, diff, OperatingSystem.IsWindows()));
     }
 
     /// <summary>
     ///  Upstream's <c>SuggestDiffToolCommand</c> and <c>SuggestMergeToolCommand</c>, for the path on the page.
     /// </summary>
     public static string SuggestCommand(string tool, bool diff, string? path)
-        => string.IsNullOrWhiteSpace(tool) ? "" : FullCommand(_tools.LoadDiffMergeToolConfig(tool, path), diff);
+        => SuggestCommand(tool, diff, path, OperatingSystem.IsWindows());
+
+    /// <summary>
+    ///  <see cref="SuggestCommand(string, bool, string?)"/> as it is on Windows or off it: off Windows a tool whose
+    ///  upstream arguments are Windows' gets git's own.
+    /// </summary>
+    public static string SuggestCommand(string tool, bool diff, string? path, bool isWindows)
+        => string.IsNullOrWhiteSpace(tool)
+            ? ""
+            : FullCommand(tool, _tools.LoadDiffMergeToolConfig(tool, path), diff, isWindows);
 
     /// <summary>
     ///  A path or command in the form upstream writes to git config.
     /// </summary>
     public static string ToGitSetting(string value) => value.ConvertPathToGitSetting() ?? "";
 
-    private static string FullCommand(DiffMergeToolConfiguration tool, bool diff) => diff ? tool.FullDiffCommand : tool.FullMergeCommand;
+    private static string FullCommand(string tool, DiffMergeToolConfiguration found, bool diff, bool isWindows)
+    {
+        if (diff)
+        {
+            return found.FullDiffCommand;
+        }
+
+        return !isWindows && _mergeCommandsOffWindows.TryGetValue(tool.Trim(), out string? arguments)
+            ? $"\"{found.Path}\" {arguments}"
+            : found.FullMergeCommand;
+    }
 
     private static string Prefix(bool diff) => diff ? DiffToolPrefix : MergeToolPrefix;
 

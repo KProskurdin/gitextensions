@@ -529,7 +529,9 @@ command, the two-way fallback without a base); upstream's "Solve merge conflict"
 binary files, with the "Diff base with modified" link that keeps it open (the shim's `TaskDialogButton.AllowCloseDialog`);
 "Open in mergetool" with git's tools; a conflicted submodule opens `MergeSubmoduleWindow`. Differences:
 with the tool list shown, "Open in mergetool" itself does not run (an Avalonia item with a submenu does not click), so
-its first, bold entry is the default tool. Not ported: upstream's custom merge scripts for Word and OpenOffice files
+its first, bold entry is the default tool. Off Windows, where upstream's ".exe" never names the program, a command
+whose first word is a full path, or any command when no path is set, gives the program (`SplitProgram`), so the
+program is not passed to itself as a file. Not ported: upstream's custom merge scripts for Word and OpenOffice files
 (`merge-doc.js`, `merge-ods.vbs`, run with Windows' `wscript` from the `Diff-Scripts` folder, which the shell does not
 ship).
 
@@ -553,7 +555,9 @@ Load SSH key (given to Pageant as upstream's `BrowseAndLoad`), Retry and Cancel.
 
 **FormSettings** (`ported`). Every value is stored under upstream's key, so both apps share it. The diff and merge tools
 are chosen from those git finds (upstream's `CustomDiffMergeToolCache`) and stored in the `guitool` keys (see
-GitConfigSettingsPage); `credential.helper` offers git's and the OS's helpers (git's own helpers on Linux and macOS,
+GitConfigSettingsPage). On a Mac the page also offers DiffMerge when only its app is installed, which git cannot see
+(`Settings/AppBundleDiffMergeTools.cs`): its path is the program inside the bundle, and off Windows its merge command
+takes git's `--merge --result=` in place of upstream's Windows `-merge -result=`. `credential.helper` offers git's and the OS's helpers (git's own helpers on Linux and macOS,
 `PLAN.md` question 6; a value set more than once is left alone). Not ported, as not applicable: the Appearance page's
 "Show current branch in Visual Studio" off Windows and "Auto scale user interface when high DPI is used" (WinForms'
 scaling; Avalonia scales by itself).

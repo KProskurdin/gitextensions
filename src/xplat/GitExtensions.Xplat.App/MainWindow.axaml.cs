@@ -1749,6 +1749,10 @@ public partial class MainWindow : Window, ISettingsWindowHost
             await ReadShowUntrackedFilesAsync(repositoryPath);
         }
 
+        // Upstream's HandleSettingsChanged, saved or not: git's tool lists are read again, as a tool chosen in the
+        // settings is now one git lists; the difftool menus read them the next time they open.
+        await AppServices.DiffMergeTools.ClearAsync();
+
         _plugins.RaisePost(PluginEvent.Settings, saved);
     }
 

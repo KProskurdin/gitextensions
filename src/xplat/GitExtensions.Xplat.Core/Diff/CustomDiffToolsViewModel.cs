@@ -19,7 +19,7 @@ public sealed class CustomDiffToolsViewModel
     private readonly IDiffMergeToolCatalog _catalog;
     private readonly bool _diff;
     private readonly Func<string> _disableText;
-    private bool _loaded;
+    private int? _loadedGeneration;
 
     /// <param name="diff">Diff tools, else merge tools.</param>
     /// <param name="disableText">Upstream's "Disable this dropdown", translated.</param>
@@ -51,47 +51,48 @@ public sealed class CustomDiffToolsViewModel
 
     /// <summary>
     ///  Reads the tools once (upstream loads them when the menu is first used) and lists them under every item; a later
-    ///  call does nothing, so a failure is reported once.
+    ///  call does nothing, so a failure is reported once, until the catalog is cleared (upstream's LoadCustomDifftools
+    ///  again after the settings dialog), which reads them again.
     /// </summary>
     public Task LoadAsync()
     {
-        if (_loaded)
+        int generation = _catalog.Generation;
+        if (_loadedGeneration == generation)
         {
             return Task.CompletedTask;
         }
 
-        _loaded = true;
+        _loadedGeneration = generation;
         return ReadAsync();
     }
 
+    // Every item gets the list, empty when there is no choice, so a read after the settings dialog also takes away what
+    // the settings removed.
     private async Task ReadAsync()
     {
-        if (_diff && !_preferences.ShowAvailableDiffTools)
-        {
-            return;
-        }
-
-        IReadOnlyList<string> tools = await _catalog.GetAvailableAsync(_diff);
-        if (tools.Count <= 1)
-        {
-            return;
-        }
-
+        IReadOnlyList<string> tools = _diff && !_preferences.ShowAvailableDiffTools
+            ? []
+            : await _catalog.GetAvailableAsync(_diff);
         foreach (CustomDiffToolMenu menu in _menus)
         {
-            List<MenuEntry> entries =
-            [
-                .. tools.Select((tool, index) =>
-                    new MenuEntry(tool, menu.OpenCommand, tool) { IsBold = index == 0, SearchText = tool }),
-            ];
-            if (_diff)
-            {
-                entries.Add(MenuEntry.Separator());
-                entries.Add(new MenuEntry(_disableText(), DisableCommand) { HasAccessKey = true });
-            }
-
-            menu.Entries = entries;
+            menu.Entries = tools.Count <= 1 ? [] : Entries(menu, tools);
         }
+    }
+
+    private List<MenuEntry> Entries(CustomDiffToolMenu menu, IReadOnlyList<string> tools)
+    {
+        List<MenuEntry> entries =
+        [
+            .. tools.Select((tool, index) =>
+                new MenuEntry(tool, menu.OpenCommand, tool) { IsBold = index == 0, SearchText = tool }),
+        ];
+        if (_diff)
+        {
+            entries.Add(MenuEntry.Separator());
+            entries.Add(new MenuEntry(_disableText(), DisableCommand) { HasAccessKey = true });
+        }
+
+        return entries;
     }
 
     private void Disable()

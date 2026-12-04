@@ -153,6 +153,7 @@ public static class TestAppBuilder
         AppServices.EditorCommand = null;
         AppServices.AskPassExecutable = null;
         AppServices.DiffMergeTools = new FixedDiffMergeToolCatalog();
+        AppServices.MacApplicationFolders = [];
         UseWindowsInstallation(NewInstallation());
         AppServices.Scripts = Scripts;
 
@@ -268,6 +269,14 @@ public sealed class TestSplitterStore : ISplitterStore
 
 public sealed class FixedDiffMergeToolCatalog : IDiffMergeToolCatalog
 {
+    public int Generation { get; private set; }
+
+    public Task ClearAsync()
+    {
+        Generation++;
+        return Task.CompletedTask;
+    }
+
     public Task<IReadOnlyList<string>> GetAvailableAsync(bool diff, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<string>>(diff ? ["meld", "vscode"] : ["kdiff3", "meld"]);
 }

@@ -1,0 +1,89 @@
+namespace GitExtensions.Xplat.Core.Settings;
+
+/// <summary>
+///  The diff and merge tools whose macOS program sits inside an application bundle. git finds tools only through
+///  <c>PATH</c> and upstream looks only in Windows' program folders, so both miss a tool installed as just its app, such
+///  as DiffMerge in <c>/Applications/DiffMerge.app</c>.
+/// </summary>
+public static class AppBundleDiffMergeTools
+{
+    private const string ApplicationsFolder = "Applications";
+    private const string SystemApplicationsFolder = "/Applications";
+
+    // git's tool name, which off Windows is also upstream's file name for the tool, to its program inside the bundle. The
+    // program's name keeps its case, as a case-sensitive volume needs it.
+    private static readonly Dictionary<string, string> _programs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["diffmerge"] = "DiffMerge.app/Contents/MacOS/DiffMerge",
+    };
+
+    /// <summary>
+    ///  The folders macOS installs applications to: the computer's, then the user's.
+    /// </summary>
+    public static IReadOnlyList<string> ApplicationFolders { get; } =
+    [
+        SystemApplicationsFolder,
+        Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ApplicationsFolder),
+    ];
+
+    /// <summary>
+    ///  The program of <paramref name="tool"/> inside its bundle in one of <paramref name="applicationFolders"/>, or
+    ///  <see langword="null"/> when it is not installed so, is not such a tool, or <paramref name="isMacOS"/> is false.
+    /// </summary>
+    public static string? FindProgram(string tool, bool isMacOS, IEnumerable<string> applicationFolders)
+    {
+        if (!isMacOS || !_programs.TryGetValue(tool, out string? program))
+        {
+            return null;
+        }
+
+        return applicationFolders.Select(folder => Path.Join(folder, program)).FirstOrDefault(File.Exists);
+    }
+
+    /// <summary>
+    ///  <paramref name="available"/>, then the bundled tools installed in <paramref name="applicationFolders"/> that it
+    ///  does not have.
+    /// </summary>
+    public static IReadOnlyList<string> WithInstalled(IReadOnlyList<string> available, bool isMacOS,
+        IEnumerable<string> applicationFolders)
+        =>
+        [
+            .. available,
+            .. _programs.Keys.Where(tool =>
+                !available.Contains(tool, StringComparer.OrdinalIgnoreCase)
+                && FindProgram(tool, isMacOS, applicationFolders) is not null),
+        ];
+}
+
+/// <summary>
+///  The settings page's tools: git's, and the bundled tools installed on this Mac that git cannot see (see
+///  <see cref="AppBundleDiffMergeTools"/>). Only the page offers them: once chosen there, it saves the tool's path and
+///  command, and from then git lists the tool as user-defined, so the diff menus and the conflicts window offer it too
+///  once they read git's list again, after the settings window closes. Before that, git could not start it from those.
+/// </summary>
+public sealed class AppBundleDiffMergeToolCatalog : IDiffMergeToolCatalog
+{
+    private readonly IDiffMergeToolCatalog _git;
+    private readonly bool _isMacOS;
+    private readonly IReadOnlyList<string> _applicationFolders;
+
+    public AppBundleDiffMergeToolCatalog(IDiffMergeToolCatalog git)
+        : this(git, OperatingSystem.IsMacOS(), AppBundleDiffMergeTools.ApplicationFolders)
+    {
+    }
+
+    public AppBundleDiffMergeToolCatalog(IDiffMergeToolCatalog git, bool isMacOS, IReadOnlyList<string> applicationFolders)
+    {
+        _git = git;
+        _isMacOS = isMacOS;
+        _applicationFolders = applicationFolders;
+    }
+
+    public int Generation => _git.Generation;
+
+    public async Task<IReadOnlyList<string>> GetAvailableAsync(bool diff, CancellationToken cancellationToken = default)
+        => AppBundleDiffMergeTools.WithInstalled(await _git.GetAvailableAsync(diff, cancellationToken), _isMacOS,
+            _applicationFolders);
+
+    public Task ClearAsync() => _git.ClearAsync();
+}

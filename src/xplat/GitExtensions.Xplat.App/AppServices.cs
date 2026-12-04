@@ -129,6 +129,13 @@ public static class AppServices
     public static IDiffMergeToolCatalog DiffMergeTools { get; set; } = new GitDiffMergeToolCatalog();
 
     /// <summary>
+    ///  The folders the settings page looks in for diff and merge tools installed on a Mac as only their app, which git
+    ///  cannot see (<see cref="AppBundleDiffMergeTools"/>). Tests replace it, because what is installed depends on the
+    ///  machine.
+    /// </summary>
+    public static IReadOnlyList<string> MacApplicationFolders { get; set; } = AppBundleDiffMergeTools.ApplicationFolders;
+
+    /// <summary>
     ///  What upstream's Windows installer registered: the install folder and the Explorer shell extension. Nothing is
     ///  installed on the other systems. Tests replace it, so they never read or change the machine's registration.
     /// </summary>

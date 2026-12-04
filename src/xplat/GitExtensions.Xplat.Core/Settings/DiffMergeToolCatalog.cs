@@ -13,6 +13,17 @@ public interface IDiffMergeToolCatalog
     ///  one first. Empty when git cannot tell.
     /// </summary>
     Task<IReadOnlyList<string>> GetAvailableAsync(bool diff, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///  Counts the <see cref="ClearAsync"/> calls, so a list read before one can tell it is out of date.
+    /// </summary>
+    int Generation { get; }
+
+    /// <summary>
+    ///  Upstream's <c>CustomDiffMergeToolProvider.ClearAsync</c> after the settings dialog closes: forgets the lists read,
+    ///  as the settings may have added or removed a tool, so the next read asks git again.
+    /// </summary>
+    Task ClearAsync();
 }
 
 /// <summary>
@@ -23,6 +34,18 @@ public interface IDiffMergeToolCatalog
 /// </summary>
 public sealed class GitDiffMergeToolCatalog : IDiffMergeToolCatalog
 {
+    // Upstream's caches are static, so every catalog sees a clear.
+    private static int _generation;
+
+    public int Generation => Volatile.Read(ref _generation);
+
+    public async Task ClearAsync()
+    {
+        await CustomDiffMergeToolCache.DiffToolCache.ClearAsync();
+        await CustomDiffMergeToolCache.MergeToolCache.ClearAsync();
+        Interlocked.Increment(ref _generation);
+    }
+
     public async Task<IReadOnlyList<string>> GetAvailableAsync(bool diff, CancellationToken cancellationToken = default)
     {
         // --tool-help needs no repository; the user's folder gives git a working directory that always exists.

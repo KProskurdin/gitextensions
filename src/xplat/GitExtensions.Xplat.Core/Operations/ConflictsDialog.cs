@@ -341,7 +341,8 @@ public sealed class ConflictsDialog
     /// <summary>
     ///  Upstream's <c>InitMergetool</c>: <c>merge.guitool</c> when git supports it, else <c>merge.tool</c>, with its
     ///  <c>mergetool.&lt;tool&gt;.cmd</c> and <c>.path</c> (kdiff3 needs neither); on Windows a command that names an .exe
-    ///  gives the program; the program must be found.
+    ///  gives the program, elsewhere a full path as the command's first word does, or any first word when no path is set
+    ///  (<see cref="SplitProgram"/>); the program must be found.
     /// </summary>
     /// <param name="setting">Git's effective setting of a key; empty when not set.</param>
     /// <param name="supportsGuiTool">Upstream's <c>SupportGuiMergeTool</c> of the installed git.</param>
@@ -363,6 +364,7 @@ public sealed class ConflictsDialog
 
         string command = setting($"mergetool.{tool}.cmd");
         string path = setting($"mergetool.{tool}.path");
+        bool configuredCommand = command.Length > 0;
         if (tool == Kdiff3)
         {
             if (string.IsNullOrEmpty(path))
@@ -385,10 +387,57 @@ public sealed class ConflictsDialog
                 command = command[(index + ExecutablePattern.Length + 1)..];
             }
         }
+        else if (configuredCommand && SplitProgram(command) is { } split
+                 && (Path.IsPathRooted(split.Program) || string.IsNullOrEmpty(path)))
+        {
+            // Left in the command, the program would reach the tool as one more file to open. Only a full path is surely
+            // a program, as upstream's .exe is on Windows (what the settings page saves); a command of only arguments
+            // next to a path, upstream's own way, stays as it is.
+            path = split.Program;
+            command = split.Arguments;
+        }
 
         return tryFindFullPath(path, out string? fullPath)
             ? new MergeTool(tool, command, fullPath, null)
             : new MergeTool(tool, command, path, translate(NoMergeToolConfigured));
+    }
+
+    /// <summary>
+    ///  The program and the arguments of a <c>mergetool.&lt;tool&gt;.cmd</c>: git runs it through the shell, so its first
+    ///  word, quoted or not, is the program. <see langword="null"/> when the first word is one of git's variables (such as
+    ///  <c>"$BASE"</c>) or an option, as then the command holds only arguments.
+    /// </summary>
+    public static (string Program, string Arguments)? SplitProgram(string command)
+    {
+        string text = command.TrimStart();
+        if (text.Length == 0)
+        {
+            return null;
+        }
+
+        string program;
+        int end;
+        if (text[0] is '"' or '\'')
+        {
+            end = text.IndexOf(text[0], 1);
+            if (end < 0)
+            {
+                return null;
+            }
+
+            program = text[1..end];
+            end++;
+        }
+        else
+        {
+            end = text.IndexOfAny([' ', '\t']);
+            end = end < 0 ? text.Length : end;
+            program = text[..end];
+        }
+
+        return program.Length == 0 || program.Contains('$') || program.StartsWith('-')
+            ? null
+            : (program, text[end..].TrimStart());
     }
 
     /// <summary>
