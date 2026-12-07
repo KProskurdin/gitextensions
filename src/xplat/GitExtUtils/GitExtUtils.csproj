@@ -31,6 +31,8 @@
     <Compile Remove="$(UpstreamDir)GitUI\Theming\TabControlPaintContext.cs" />
     <Compile Remove="$(UpstreamDir)GitUI\Theming\TabControlRenderer.cs" />
     <Compile Remove="$(UpstreamDir)GitUI\Theming\ThemeFix.cs" />
+    <!-- Converts a WinForms Message.LParam (its doc cref does not resolve without WinForms); only upstream's GitUI calls it. -->
+    <Compile Remove="$(UpstreamDir)GitUI\Win32ApiUtil.cs" />
   </ItemGroup>
 
   <ItemGroup>

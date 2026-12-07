@@ -10,6 +10,8 @@
     <!-- Upstream's settings for this project: it does not follow the repository's style rules. -->
     <Nullable>disable</Nullable>
     <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <!-- Upstream builds externals without StyleCop: externals\Directory.Build.targets replaces the root one that adds it. -->
+    <EnableStyleCopAnalyzers>false</EnableStyleCopAnalyzers>
   </PropertyGroup>
 
   <Import Project="..\eng\SharedSources.targets" />
