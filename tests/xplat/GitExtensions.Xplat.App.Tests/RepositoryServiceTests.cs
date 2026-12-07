@@ -97,6 +97,38 @@ internal sealed class RepositoryServiceTests
         }
     }
 
+    // A bare repository has no working tree: upstream reads neither its status nor its stashes, which git refuses there.
+    [AvaloniaTest]
+    public async Task GetSnapshot_should_read_a_bare_repository_without_its_status_and_stashes()
+    {
+        string current = _repo.Run("rev-parse", "--abbrev-ref", "HEAD").Trim();
+        string bare = Path.Combine(Path.GetTempPath(), "xplat-bare-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            GitProcess.Run(Path.GetTempPath(), "clone", "--bare", "--recurse-submodules", "-q", _repo.Path, bare);
+
+            RepositorySnapshot snapshot = await _service.GetSnapshotAsync(bare);
+
+            snapshot.IsBareRepository.Should().BeTrue();
+            snapshot.CurrentBranch.Should().Be(current);
+            snapshot.Changes.Should().BeEmpty();
+            snapshot.Stashes.Should().BeEmpty();
+            (await _service.GetChangesAsync(bare)).Should().BeEmpty();
+        }
+        finally
+        {
+            GitProcess.DeleteFolder(bare);
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task GetSnapshot_should_report_a_repository_with_a_working_tree_as_not_bare()
+    {
+        RepositorySnapshot snapshot = await _service.GetSnapshotAsync(_repo.Path);
+
+        snapshot.IsBareRepository.Should().BeFalse();
+    }
+
     [AvaloniaTest]
     public async Task GetSnapshot_should_report_no_sync_status_without_an_upstream()
     {

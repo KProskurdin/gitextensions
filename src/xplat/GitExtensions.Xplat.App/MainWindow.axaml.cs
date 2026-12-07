@@ -1905,7 +1905,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
     // Upstream's Commands > Rebase...: the rebase window on the selected commit, which must not be an artificial one.
     private void ShowRebaseOnSelectedCommit()
     {
-        if (_commits.Selected is { } row && !ArtificialCommits.IsArtificial(row.Hash))
+        // Upstream's Rebase hotkey clicks its menu item, which a bare repository turns off.
+        if (_commits.Selected is { } row && !ArtificialCommits.IsArtificial(row.Hash) && !_repository.IsBareRepository)
         {
             RunOnRepository(path => ShowRebaseAsync(path, row.Hash));
         }
@@ -1940,7 +1941,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
     // a proposed name; as upstream, the submodules are updated when the new branch is checked out at another commit.
     private async Task PromptCreateBranchAsync(string? startPoint, string? namePrefix = null)
     {
-        if (RepositoryPath is not { } path)
+        // As upstream's StartCreateBranchDialog, which refuses a bare repository from every place that opens it.
+        if (RepositoryPath is not { } path || _repository.IsBareRepository)
         {
             return;
         }

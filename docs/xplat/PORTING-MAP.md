@@ -198,6 +198,14 @@ per-button lists below each toolbar are not ported). A one-line text box focused
 text, as a WinForms TextBox (`TextBoxSelection`), and dialog buttons centre their text. Tabs are WinForms' classic
 tabs (the TabItem template in `App.axaml`). The main, filter and scripts toolstrips share one row as upstream's
 `ToolStripPanel`: the last strip gives up its room first, down to its "»" overflow button (`ToolStripRow`).
+A bare repository (2026-12-07): as upstream's `UpdateStashCount` and `GitStatusMonitor`, its stashes and status are not
+read (`GitRepositoryService`, `RepositorySnapshot.IsBareRepository`), and the items upstream's `RefreshSelection` and
+commands menu state turn off with `!bareRepository` bind to `BrowseToolbarViewModel.CanUseWorkTree` (and its pull and
+selected-commit variants); the grid menu hides upstream's `bareRepositoryOrArtificial` items
+(`GridMenuViewModel.IsWorkTreeCommitItemVisible`); Tools > Git GUI is off, as upstream's `ToolsToolStripMenuItem.RefreshState`.
+The hotkeys follow upstream's `ExecuteCommand`: Commit and Create branch do nothing, as upstream's `StartCommitDialog` and
+`StartCreateBranchDialog` refuse a bare repository; Rebase does nothing, as it clicks the turned-off menu item; Checkout
+branch, Merge, Stash and Pull run and show git's error, as upstream's.
 
 **RevisionGridControl** (`ported`). The grid with upstream's columns, ref labels, lanes, quick search, working directory
 and index rows, multi-selection (core `GridSelection`; the latest selected is upstream's `LatestSelectedRevision`), the

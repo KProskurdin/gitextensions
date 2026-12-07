@@ -44,16 +44,16 @@
         <Separator />
         <MenuItem x:Name="RemoteRepositoriesMenuItem" Command="{Binding ManageRemotesCommand}" Header="Remo_te repositories..." Icon="{local:UpstreamIcon Remotes}" />
         <Separator />
-        <MenuItem x:Name="ManageSubmodulesMenuItem" Command="{Binding ManageSubmodulesCommand}" Header="Manage _submodules..." Icon="{local:UpstreamIcon SubmodulesManage}" IsEnabled="{Binding IsOpen}" />
-        <MenuItem x:Name="UpdateAllSubmodulesMenuItem" Command="{Binding UpdateAllSubmodulesCommand}" Header="_Update all submodules" Icon="{local:UpstreamIcon SubmodulesUpdate}" IsEnabled="{Binding IsOpen}" />
-        <MenuItem x:Name="SyncAllSubmodulesMenuItem" Command="{Binding SyncAllSubmodulesCommand}" Header="Synchronize all su_bmodules" Icon="{local:UpstreamIcon SubmodulesSync}" IsEnabled="{Binding IsOpen}" />
+        <MenuItem x:Name="ManageSubmodulesMenuItem" Command="{Binding ManageSubmodulesCommand}" Header="Manage _submodules..." Icon="{local:UpstreamIcon SubmodulesManage}" IsEnabled="{Binding CanUseWorkTree}" />
+        <MenuItem x:Name="UpdateAllSubmodulesMenuItem" Command="{Binding UpdateAllSubmodulesCommand}" Header="_Update all submodules" Icon="{local:UpstreamIcon SubmodulesUpdate}" IsEnabled="{Binding CanUseWorkTree}" />
+        <MenuItem x:Name="SyncAllSubmodulesMenuItem" Command="{Binding SyncAllSubmodulesCommand}" Header="Synchronize all su_bmodules" Icon="{local:UpstreamIcon SubmodulesSync}" IsEnabled="{Binding CanUseWorkTree}" />
         <Separator />
         <MenuItem x:Name="WorktreesMenuItem" Command="{Binding ManageWorktreesCommand}" Header="Manage _worktrees..." Icon="{local:UpstreamIcon WorkTree}" IsEnabled="{Binding IsOpen}" />
         <Separator />
-        <MenuItem x:Name="GitIgnoreMenuItem" Command="{Binding EditGitIgnoreCommand}" Header="Edit .git_ignore" Icon="{local:UpstreamIcon EditGitIgnore}" IsEnabled="{Binding IsOpen}" />
+        <MenuItem x:Name="GitIgnoreMenuItem" Command="{Binding EditGitIgnoreCommand}" Header="Edit .git_ignore" Icon="{local:UpstreamIcon EditGitIgnore}" IsEnabled="{Binding CanUseWorkTree}" />
         <MenuItem x:Name="GitInfoExcludeMenuItem" Command="{Binding EditGitInfoExcludeCommand}" Header="Edit .git/info/_exclude" IsEnabled="{Binding IsOpen}" />
-        <MenuItem x:Name="GitAttributesMenuItem" Command="{Binding EditGitAttributesCommand}" Header="Edit .git_attributes" IsEnabled="{Binding IsOpen}" />
-        <MenuItem x:Name="MailMapMenuItem" Command="{Binding EditMailMapCommand}" Header="Edit ._mailmap" IsEnabled="{Binding IsOpen}" />
+        <MenuItem x:Name="GitAttributesMenuItem" Command="{Binding EditGitAttributesCommand}" Header="Edit .git_attributes" IsEnabled="{Binding CanUseWorkTree}" />
+        <MenuItem x:Name="MailMapMenuItem" Command="{Binding EditMailMapCommand}" Header="Edit ._mailmap" IsEnabled="{Binding CanUseWorkTree}" />
         <MenuItem x:Name="SparseWorkingCopyMenuItem" Command="{Binding SparseWorkingCopyCommand}" Header="Sparse Wor_king Copy" IsEnabled="{Binding IsOpen}" />
         <Separator />
         <MenuItem x:Name="GitMaintenanceMenuItem" Header="_Git maintenance" Icon="{local:UpstreamIcon Maintenance}" IsEnabled="{Binding IsOpen}">
@@ -153,33 +153,33 @@
         </MenuItem>
       </MenuItem>
       <MenuItem x:Name="CommandsMenu" IsVisible="{Binding IsRepositoryShown}" Header="_Commands">
-        <MenuItem x:Name="CommitMenuItem" Command="{Binding CommitCommand}" Header="_Commit..." Icon="{local:UpstreamIcon RepoStateClean}" IsEnabled="{Binding IsOpen}" />
-        <MenuItem x:Name="UndoLastCommitMenuItem" Command="{Binding UndoLastCommitCommand}" Header="_Undo last commit..." Icon="{local:UpstreamIcon ResetFileTo}" IsEnabled="{Binding IsOpen}" />
+        <MenuItem x:Name="CommitMenuItem" Command="{Binding CommitCommand}" Header="_Commit..." Icon="{local:UpstreamIcon RepoStateClean}" IsEnabled="{Binding CanUseWorkTree}" />
+        <MenuItem x:Name="UndoLastCommitMenuItem" Command="{Binding UndoLastCommitCommand}" Header="_Undo last commit..." Icon="{local:UpstreamIcon ResetFileTo}" IsEnabled="{Binding CanUseWorkTree}" />
         <MenuItem x:Name="PullDialogMenuItem" Command="{Binding PullDialogCommand}" Header="Pull_/Fetch..." Icon="{local:UpstreamIcon Pull}" IsEnabled="{Binding CanOpenPullDialog}" />
         <MenuItem x:Name="PushDialogMenuItem" Command="{Binding PushDialogCommand}" Header="_Push..." Icon="{local:UpstreamIcon Push}" IsEnabled="{Binding CanOpenPushDialog}" />
         <Separator />
-        <MenuItem x:Name="ManageStashesCommandMenuItem" Command="{Binding ManageStashesCommand}" Header="Ma_nage stashes..." Icon="{local:UpstreamIcon Stash}" IsEnabled="{Binding IsOpen}" />
-        <MenuItem x:Name="ResetChangesMenuItem" Command="{Binding ResetChangesCommand}" Header="_Reset changes..." Icon="{local:UpstreamIcon ResetWorkingDirChanges}" IsEnabled="{Binding IsOpen}" />
-        <MenuItem x:Name="CleanupMenuItem" Command="{Binding CleanupCommand}" Header="Clean _working directory..." Icon="{local:UpstreamIcon CleanupRepo}" IsEnabled="{Binding IsOpen}" />
+        <MenuItem x:Name="ManageStashesCommandMenuItem" Command="{Binding ManageStashesCommand}" Header="Ma_nage stashes..." Icon="{local:UpstreamIcon Stash}" IsEnabled="{Binding CanUseWorkTree}" />
+        <MenuItem x:Name="ResetChangesMenuItem" Command="{Binding ResetChangesCommand}" Header="_Reset changes..." Icon="{local:UpstreamIcon ResetWorkingDirChanges}" IsEnabled="{Binding CanUseWorkTree}" />
+        <MenuItem x:Name="CleanupMenuItem" Command="{Binding CleanupCommand}" Header="Clean _working directory..." Icon="{local:UpstreamIcon CleanupRepo}" IsEnabled="{Binding CanUseWorkTree}" />
         <Separator />
-        <MenuItem x:Name="CreateBranchMenuItem" Command="{Binding CreateBranchCommand}" Header="Create _branch..." Icon="{local:UpstreamIcon BranchCreate}" IsEnabled="{Binding IsOpen}" />
-        <MenuItem x:Name="DeleteBranchMenuItem" Command="{Binding DeleteBranchCommand}" Header="De_lete branch..." Icon="{local:UpstreamIcon BranchDelete}" />
-        <MenuItem x:Name="CheckoutBranchMenuItem" Command="{Binding CheckoutBranchCommand}" Header="Chec_kout branch..." Icon="{local:UpstreamIcon BranchCheckout}" IsEnabled="{Binding IsOpen}" />
-        <MenuItem x:Name="MergeMenuItem" Command="{Binding MergeCommand}" Header="_Merge branches..." Icon="{local:UpstreamIcon Merge}" IsEnabled="{Binding IsOpen}" />
-        <MenuItem x:Name="RebaseMenuItem" Command="{Binding RebaseCommand}" Header="R_ebase..." Icon="{local:UpstreamIcon Rebase}" IsEnabled="{Binding IsOpen}" />
-        <MenuItem x:Name="ResolveConflictsMenuItem" Command="{Binding ResolveConflictsCommand}" Header="_Solve merge conflicts..." Icon="{local:UpstreamIcon Unmerged}" IsEnabled="{Binding IsOpen}" />
+        <MenuItem x:Name="CreateBranchMenuItem" Command="{Binding CreateBranchCommand}" Header="Create _branch..." Icon="{local:UpstreamIcon BranchCreate}" IsEnabled="{Binding CanUseWorkTree}" />
+        <MenuItem x:Name="DeleteBranchMenuItem" Command="{Binding DeleteBranchCommand}" IsEnabled="{Binding CanUseWorkTree}" Header="De_lete branch..." Icon="{local:UpstreamIcon BranchDelete}" />
+        <MenuItem x:Name="CheckoutBranchMenuItem" Command="{Binding CheckoutBranchCommand}" Header="Chec_kout branch..." Icon="{local:UpstreamIcon BranchCheckout}" IsEnabled="{Binding CanUseWorkTree}" />
+        <MenuItem x:Name="MergeMenuItem" Command="{Binding MergeCommand}" Header="_Merge branches..." Icon="{local:UpstreamIcon Merge}" IsEnabled="{Binding CanUseWorkTree}" />
+        <MenuItem x:Name="RebaseMenuItem" Command="{Binding RebaseCommand}" Header="R_ebase..." Icon="{local:UpstreamIcon Rebase}" IsEnabled="{Binding CanUseWorkTree}" />
+        <MenuItem x:Name="ResolveConflictsMenuItem" Command="{Binding ResolveConflictsCommand}" Header="_Solve merge conflicts..." Icon="{local:UpstreamIcon Unmerged}" IsEnabled="{Binding CanUseWorkTree}" />
         <Separator />
         <MenuItem x:Name="CreateTagMenuItem" Command="{Binding CreateTagCommand}" Header="Create _tag..." Icon="{local:UpstreamIcon TagCreate}" IsEnabled="{Binding IsOpen}" />
         <MenuItem x:Name="DeleteTagMenuItem" Command="{Binding DeleteTagCommand}" Header="_Delete tag..." Icon="{local:UpstreamIcon TagDelete}" />
         <Separator />
-        <MenuItem x:Name="CherryPickCommandMenuItem" Command="{Binding CherryPickCommand}" Header="Cherr_y pick..." Icon="{local:UpstreamIcon CherryPick}" IsEnabled="{Binding IsCommitSelected}" />
+        <MenuItem x:Name="CherryPickCommandMenuItem" Command="{Binding CherryPickCommand}" Header="Cherr_y pick..." Icon="{local:UpstreamIcon CherryPick}" IsEnabled="{Binding IsCommitSelectedInWorkTree}" />
         <MenuItem x:Name="ArchiveMenuItem" Command="{Binding ArchiveCommand}" Header="Archi_ve revision..." Icon="{local:UpstreamIcon ArchiveRevision}" IsEnabled="{Binding IsCommitSelected}" />
-        <MenuItem x:Name="CheckoutRevisionMenuItem" Command="{Binding CheckoutRevisionCommand}" Header="Check_out revision..." Icon="{local:UpstreamIcon Checkout}" IsEnabled="{Binding IsOpen}" />
-        <MenuItem x:Name="BisectMenuItem" Command="{Binding BisectCommand}" Header="B_isect..." Icon="{local:UpstreamIcon Bisect}" IsEnabled="{Binding IsCommitSelected}" />
-        <MenuItem x:Name="ReflogMenuItem" Command="{Binding ShowReflogCommand}" Header="Show reflo_g..." Icon="{local:UpstreamIcon Book}" IsEnabled="{Binding IsOpen}" />
+        <MenuItem x:Name="CheckoutRevisionMenuItem" Command="{Binding CheckoutRevisionCommand}" Header="Check_out revision..." Icon="{local:UpstreamIcon Checkout}" IsEnabled="{Binding CanUseWorkTree}" />
+        <MenuItem x:Name="BisectMenuItem" Command="{Binding BisectCommand}" Header="B_isect..." Icon="{local:UpstreamIcon Bisect}" IsEnabled="{Binding IsCommitSelectedInWorkTree}" />
+        <MenuItem x:Name="ReflogMenuItem" Command="{Binding ShowReflogCommand}" Header="Show reflo_g..." Icon="{local:UpstreamIcon Book}" IsEnabled="{Binding CanUseWorkTree}" />
         <Separator />
         <MenuItem x:Name="FormatPatchMenuItem" Command="{Binding FormatPatchCommand}" Header="_Format patch..." Icon="{local:UpstreamIcon PatchFormat}" IsEnabled="{Binding IsOpen}" />
-        <MenuItem x:Name="ApplyPatchMenuItem" Command="{Binding ApplyPatchCommand}" Header="_Apply patch..." Icon="{local:UpstreamIcon PatchApply}" IsEnabled="{Binding IsOpen}" />
+        <MenuItem x:Name="ApplyPatchMenuItem" Command="{Binding ApplyPatchCommand}" Header="_Apply patch..." Icon="{local:UpstreamIcon PatchApply}" IsEnabled="{Binding CanUseWorkTree}" />
         <MenuItem x:Name="ViewPatchMenuItem" Command="{Binding ViewPatchCommand}" Header="View patc_h file..." Icon="{local:UpstreamIcon PatchView}" IsEnabled="{Binding IsOpen}" />
       </MenuItem>
       <!-- Upstream's "(Repository hosts)" menu: named after the repository host plugin, shown when one is loaded. -->
@@ -196,7 +196,7 @@
       </MenuItem>
       <MenuItem Header="_Tools">
         <MenuItem x:Name="TerminalMenuItem" Command="{Binding OpenTerminalCommand}" Header="Git _bash" Icon="{local:UpstreamIcon GitForWindows}" IsEnabled="{Binding IsOpen}" />
-        <MenuItem x:Name="GitGuiMenuItem" Command="{Binding GitGuiCommand}" Header="Git _GUI" Icon="{local:UpstreamIcon GitGui}" IsEnabled="{Binding IsOpen}" />
+        <MenuItem x:Name="GitGuiMenuItem" Command="{Binding GitGuiCommand}" Header="Git _GUI" Icon="{local:UpstreamIcon GitGui}" IsEnabled="{Binding CanUseWorkTree}" />
         <MenuItem x:Name="GitKMenuItem" Command="{Binding GitKCommand}" Header="Git_K" Icon="{local:UpstreamIcon Gitk}" IsEnabled="{Binding IsOpen}" />
         <!-- Upstream shows PuTTY only on Windows (ToolsToolStripMenuItem). -->
         <Separator x:Name="PuttySeparator" />
@@ -273,10 +273,10 @@
           <local:ToolSplitButton x:Name="PullButton" Command="{Binding PullCommand}" Image="{Binding PullButtonImage}" ToolTip.Tip="{Binding PullButtonTip}" IsEnabled="{Binding CanPullOrPush}">
             <local:ToolSplitButton.Flyout>
               <MenuFlyout>
-                <MenuItem x:Name="PullMergeMenuItem" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.Merge}" Header="Pull - _merge" Icon="{local:UpstreamIcon PullMerge}" IsEnabled="{Binding CanPullOrPush}" />
-                <MenuItem x:Name="PullRebaseMenuItem" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.Rebase}" Header="Pull - _rebase" Icon="{local:UpstreamIcon PullRebase}" IsEnabled="{Binding CanPullOrPush}" />
+                <MenuItem x:Name="PullMergeMenuItem" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.Merge}" Header="Pull - _merge" Icon="{local:UpstreamIcon PullMerge}" IsEnabled="{Binding CanPullIntoWorkTree}" />
+                <MenuItem x:Name="PullRebaseMenuItem" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.Rebase}" Header="Pull - _rebase" Icon="{local:UpstreamIcon PullRebase}" IsEnabled="{Binding CanPullIntoWorkTree}" />
                 <MenuItem x:Name="PullFetchMenuItem" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.Fetch}" Header="_Fetch" Icon="{local:UpstreamIcon PullFetch}" ToolTip.Tip="Fetch branches and tags" IsEnabled="{Binding IsOpen}" />
-                <MenuItem x:Name="PullOpenDialogMenuItem" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.None}" Header="Open _pull dialog..." Icon="{local:UpstreamIcon Pull}" IsEnabled="{Binding CanOpenPullDialog}" />
+                <MenuItem x:Name="PullOpenDialogMenuItem" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.None}" Header="Open _pull dialog..." Icon="{local:UpstreamIcon Pull}" IsEnabled="{Binding CanOpenPullDialogInWorkTree}" />
                 <MenuItem x:Name="PullFetchAllMenuItem" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.FetchAll}" Header="Fetch _all" Icon="{local:UpstreamIcon PullFetchAll}" ToolTip.Tip="Fetch branches and tags from all remote repositories" IsEnabled="{Binding IsOpen}" IsVisible="{Binding IsFetchAllVisible}" />
                 <MenuItem x:Name="PullFetchPruneAllMenuItem" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.FetchPruneAll}" Header="F_etch and prune all" Icon="{local:UpstreamIcon PullFetchPruneAll}" ToolTip.Tip="Fetch branches and tags from all remote repositories also prune deleted branches" IsEnabled="{Binding IsOpen}" />
                 <Separator />
@@ -286,8 +286,8 @@
           </local:ToolSplitButton>
           <!-- Upstream shows the ahead and behind counts as the push button's text. -->
           <local:ToolButton x:Name="PushButton" Command="{Binding PushCommand}" IsEnabled="{Binding CanPullOrPush}" Text="{Binding PushButtonText}" Image="{Binding PushButtonImage}" ToolTip.Tip="{Binding PushButtonTip}" />
-          <local:ToolButton x:Name="CommitDialogButton" Command="{Binding CommitCommand}" IsEnabled="{Binding IsOpen}" Text="{Binding CommitButtonText}" Image="{Binding CommitButtonImage}" />
-          <local:ToolSplitButton x:Name="StashToolButton" Command="{Binding ManageStashesCommand}" Image="Stash" Text="{Binding StashCountText}" ToolTip.Tip="Manage stashes" IsEnabled="{Binding IsOpen}">
+          <local:ToolButton x:Name="CommitDialogButton" Command="{Binding CommitCommand}" IsEnabled="{Binding CanUseWorkTree}" Text="{Binding CommitButtonText}" Image="{Binding CommitButtonImage}" />
+          <local:ToolSplitButton x:Name="StashToolButton" Command="{Binding ManageStashesCommand}" Image="Stash" Text="{Binding StashCountText}" ToolTip.Tip="Manage stashes" IsEnabled="{Binding CanUseWorkTree}">
             <local:ToolSplitButton.Flyout>
               <MenuFlyout>
                 <MenuItem x:Name="StashChangesMenuItem" Command="{Binding StashChangesCommand}" Header="_Stash" ToolTip.Tip="Stash changes" />
@@ -719,31 +719,31 @@
                     <MenuItem x:Name="GridCheckoutBranchMenuItem" Header="Chec_kout branch..." Icon="{local:UpstreamIcon BranchCheckout}" IsVisible="{Binding GridMenu.IsCheckoutBranchVisible}" IsEnabled="{Binding GridMenu.IsCheckoutBranchVisible}" />
                     <MenuItem x:Name="GridPushBranchMenuItem" Header="Pus_h branch..." Icon="{local:UpstreamIcon Push}" IsVisible="{Binding GridMenu.IsPushBranchVisible}" IsEnabled="{Binding GridMenu.IsPushBranchVisible}" />
                     <MenuItem x:Name="GridMergeBranchMenuItem" Header="_Merge into current branch..." Icon="{local:UpstreamIcon Merge}" IsVisible="{Binding GridMenu.IsMergeBranchVisible}" IsEnabled="{Binding GridMenu.IsMergeBranchVisible}" />
-                    <MenuItem x:Name="GridRebaseOnMenuItem" Header="_Rebase current branch on" Icon="{local:UpstreamIcon Rebase}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" IsEnabled="{Binding GridMenu.IsCommitItemVisible}">
+                    <MenuItem x:Name="GridRebaseOnMenuItem" Header="_Rebase current branch on" Icon="{local:UpstreamIcon Rebase}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" IsEnabled="{Binding GridMenu.IsWorkTreeCommitItemVisible}">
                       <MenuItem x:Name="RebaseOnCommitMenuItem" Command="{Binding RebaseOnCommitCommand}" Header="_Selected commit" IsEnabled="{Binding GridMenu.CanRebaseOn}" />
                       <MenuItem x:Name="RebaseInteractiveMenuItem" Command="{Binding RebaseInteractiveCommand}" Header="Selected commit _interactively..." IsEnabled="{Binding GridMenu.CanRebaseInteractive}" />
                       <MenuItem x:Name="RebaseAdvancedMenuItem" Command="{Binding RebaseAdvancedCommand}" Header="Selected commit with _advanced options..." IsEnabled="{Binding GridMenu.CanRebaseOn}" />
                     </MenuItem>
                     <MenuItem x:Name="ResetCurrentBranchMenuItem" Command="{Binding ResetCurrentBranchCommand}" Header="Reset c_urrent branch to here..."
-                              Icon="{local:UpstreamIcon ResetCurrentBranchToHere}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" />
+                              Icon="{local:UpstreamIcon ResetCurrentBranchToHere}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
                     <Separator x:Name="BranchSeparator" />
                     <MenuItem x:Name="GridSelectInLeftPanelMenuItem" Command="{Binding SelectInLeftPanelCommand}" CommandParameter="{Binding GridMenu.SingleSelectInLeftPanel}" Header="Se_lect in left panel" Icon="{local:UpstreamIcon FileTree}" IsVisible="{Binding GridMenu.IsSelectInLeftPanelVisible}" IsEnabled="{Binding GridMenu.IsSelectInLeftPanelVisible}" />
-                    <MenuItem x:Name="CreateBranchHereMenuItem" Command="{Binding CreateBranchCommand}" Header="Create new branch here (_x)..." Icon="{local:UpstreamIcon BranchCreate}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" />
+                    <MenuItem x:Name="CreateBranchHereMenuItem" Command="{Binding CreateBranchCommand}" Header="Create new branch here (_x)..." Icon="{local:UpstreamIcon BranchCreate}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
                     <MenuItem x:Name="ResetAnotherBranchMenuItem" Command="{Binding ResetAnotherBranchCommand}" Header="Reset an_other branch to here..."
-                              Icon="{local:UpstreamIcon ResetAnotherBranchToHere}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" IsEnabled="{Binding GridMenu.IsCommitItemVisible}" />
+                              Icon="{local:UpstreamIcon ResetAnotherBranchToHere}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" IsEnabled="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
                     <MenuItem x:Name="GridRenameBranchMenuItem" Header="R_ename branch..." Icon="{local:UpstreamIcon Renamed}" IsVisible="{Binding GridMenu.IsRenameBranchVisible}" IsEnabled="{Binding GridMenu.IsRenameBranchVisible}" />
                     <MenuItem x:Name="GridDeleteBranchMenuItem" Header="_Delete branch..." Icon="{local:UpstreamIcon BranchDelete}" IsVisible="{Binding GridMenu.IsDeleteBranchVisible}" IsEnabled="{Binding GridMenu.CanDeleteBranch}" />
                     <Separator x:Name="BranchModificationSeparator" />
                     <MenuItem x:Name="CreateTagHereMenuItem" Command="{Binding CreateTagCommand}" Header="Create new ta_g here..." Icon="{local:UpstreamIcon TagCreate}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" />
                     <MenuItem x:Name="GridDeleteTagMenuItem" Header="_Delete tag..." Icon="{local:UpstreamIcon TagDelete}" IsVisible="{Binding GridMenu.IsDeleteTagVisible}" IsEnabled="{Binding GridMenu.IsDeleteTagVisible}" />
                     <Separator x:Name="CommitSeparator" />
-                    <MenuItem x:Name="CheckoutCommitMenuItem" Command="{Binding CheckoutCommitCommand}" Header="Checkout _this commit..." Icon="{local:UpstreamIcon Checkout}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" />
-                    <MenuItem x:Name="RevertMenuItem" Command="{Binding RevertCommand}" Header="Re_vert this commit..." Icon="{local:UpstreamIcon RevertCommit}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" />
+                    <MenuItem x:Name="CheckoutCommitMenuItem" Command="{Binding CheckoutCommitCommand}" Header="Checkout _this commit..." Icon="{local:UpstreamIcon Checkout}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
+                    <MenuItem x:Name="RevertMenuItem" Command="{Binding RevertCommand}" Header="Re_vert this commit..." Icon="{local:UpstreamIcon RevertCommit}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
                     <MenuItem x:Name="CherryPickMenuItem" Command="{Binding CherryPickCommand}" Header="Cherr_y pick this commit..."
-                              Icon="{local:UpstreamIcon CherryPick}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" />
+                              Icon="{local:UpstreamIcon CherryPick}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
                     <MenuItem x:Name="ArchiveCommitMenuItem" Command="{Binding ArchiveCommand}" Header="Arch_ive this commit..."
                               Icon="{local:UpstreamIcon ArchiveRevision}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" />
-                    <MenuItem x:Name="GridAdvancedMenuItem" Header="_Advanced" Icon="{local:UpstreamIcon Advanced}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" IsEnabled="{Binding GridMenu.IsCommitItemVisible}">
+                    <MenuItem x:Name="GridAdvancedMenuItem" Header="_Advanced" Icon="{local:UpstreamIcon Advanced}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" IsEnabled="{Binding GridMenu.IsWorkTreeCommitItemVisible}">
                       <MenuItem x:Name="EditCommitMenuItem" Command="{Binding RewriteSelectedCommitCommand}" CommandParameter="{x:Static ops:RewriteCommit.Edit}" Header="_Edit commit" />
                       <MenuItem x:Name="EditCommitWithFixupMenuItem" Command="{Binding EditSelectedCommitWithFixupCommand}" Header="E_dit commit by creating a fixup commit and squash-rebase..." />
                       <MenuItem x:Name="RewordCommitMenuItem" Command="{Binding RewriteSelectedCommitCommand}" CommandParameter="{x:Static ops:RewriteCommit.Reword}" Header="_Reword commit" />

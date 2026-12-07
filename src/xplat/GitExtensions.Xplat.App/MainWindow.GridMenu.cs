@@ -187,7 +187,8 @@ public partial class MainWindow
         // the separators left alone.
         Toolbar.GridMenu.Refresh(row, menus, editorAvailable: _actions.EditorCommand is not null,
             hasBuildReport: SelectedBuildStatus()?.Url is not null,
-            hasPullRequest: SelectedBuildStatus()?.PullRequestUrl is not null, CompareState());
+            hasPullRequest: SelectedBuildStatus()?.PullRequestUrl is not null, CompareState(),
+            bareRepository: _repository.IsBareRepository);
         ShowCompareMenu();
         UpdateGridMenuSeparators();
         return true;

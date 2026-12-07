@@ -42,6 +42,8 @@ public interface IRepositoryService
 /// labels of their branches take (upstream's <c>GitModule.GetRemoteColors</c>).</param>
 /// <param name="RelatedBranches">Upstream's <c>BaseBranchLeafNode.RelatedBranch</c>, by the branch names of
 /// <paramref name="AheadBehind"/>: a local branch's upstream, a remote branch's local branch, as full ref names.</param>
+/// <param name="IsBareRepository">The repository has no working tree (upstream's <c>GitModule.IsBareRepository</c>): it
+/// has no status and no stashes, and upstream's browse window turns off the commands that need a working tree.</param>
 public sealed record RepositorySnapshot(
     string? CurrentBranch,
     IReadOnlyList<BranchInfo> Branches,
@@ -63,7 +65,8 @@ public sealed record RepositorySnapshot(
     IReadOnlyList<string>? InactiveRemotes = null,
     IReadOnlyDictionary<string, System.Drawing.Color>? RemoteColors = null,
     IReadOnlyDictionary<string, string>? RelatedBranches = null,
-    IReadOnlyList<BisectRef>? BisectRefs = null);
+    IReadOnlyList<BisectRef>? BisectRefs = null,
+    bool IsBareRepository = false);
 
 /// <summary>
 ///  Commits the current branch has that its upstream lacks (<see cref="Ahead"/>) and the reverse (<see cref="Behind"/>).

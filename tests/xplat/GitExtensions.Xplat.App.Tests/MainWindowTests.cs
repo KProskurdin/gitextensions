@@ -749,6 +749,54 @@ internal sealed class MainWindowTests
         }
     }
 
+    // Upstream FormBrowse reads no status and no stashes of a bare repository and turns off what needs a working tree.
+    [AvaloniaTest]
+    public void Opening_a_bare_repository_shows_its_branch_without_an_error_and_turns_off_the_working_tree_commands()
+    {
+        string current = _repo.Run("rev-parse", "--abbrev-ref", "HEAD").Trim();
+        string bare = Path.Combine(Path.GetTempPath(), "xplat-bare-" + Guid.NewGuid().ToString("N"));
+        GitProcess.Run(Path.GetTempPath(), "clone", "--bare", "--recurse-submodules", "-q", _repo.Path, bare);
+        try
+        {
+            MainWindow window = NewWindow();
+            window.Show();
+
+            Open(window, bare);
+            WaitUntil(() => !Find<ToolSplitButton>(window, "SubmodulesButton").IsEnabled);
+            Dispatcher.UIThread.RunJobs();
+
+            window.OwnedWindows.Should().BeEmpty();
+            window.Title.Should().Be($"{Path.GetFileName(bare)} ({current}) - Git Extensions");
+            Find<ToolButton>(window, "CommitDialogButton").IsEnabled.Should().BeFalse();
+            Find<ToolSplitButton>(window, "StashToolButton").IsEnabled.Should().BeFalse();
+            Find<MenuItem>(window, "CommitMenuItem").IsEnabled.Should().BeFalse();
+            Find<MenuItem>(window, "CheckoutBranchMenuItem").IsEnabled.Should().BeFalse();
+            Find<MenuItem>(window, "PullMergeMenuItem").IsEnabled.Should().BeFalse();
+            Find<MenuItem>(window, "GitIgnoreMenuItem").IsEnabled.Should().BeFalse();
+            Find<MenuItem>(window, "CreateTagMenuItem").IsEnabled.Should().BeTrue();
+            Find<ToolButton>(window, "PushButton").IsEnabled.Should().BeTrue();
+            Find<MenuItem>(window, "GitGuiMenuItem").IsEnabled.Should().BeFalse();
+
+            // Upstream's StartCommitDialog and StartCreateBranchDialog refuse a bare repository, from their hotkeys too.
+            foreach (BrowseCommand command in new[] { BrowseCommand.Commit, BrowseCommand.CreateBranch })
+            {
+                KeyGesture gesture = Hotkeys.GestureFor(command)!;
+                window.RaiseEvent(new KeyEventArgs
+                {
+                    RoutedEvent = InputElement.KeyDownEvent, Key = gesture.Key, KeyModifiers = gesture.KeyModifiers,
+                });
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            window.OwnedWindows.Should().BeEmpty();
+            window.Close();
+        }
+        finally
+        {
+            GitProcess.DeleteFolder(bare);
+        }
+    }
+
     [AvaloniaTest]
     public void Open_shows_the_current_branch_and_the_number_of_changes_on_the_commit_button()
     {

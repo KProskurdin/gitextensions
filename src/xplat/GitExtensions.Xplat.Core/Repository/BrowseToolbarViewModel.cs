@@ -160,9 +160,10 @@ public sealed partial class BrowseToolbarViewModel : ObservableObject
     }
 
     /// <summary>
-    ///  Upstream's "Show stash count on status bar in browse window", for a shown repository.
+    ///  Upstream's "Show stash count on status bar in browse window", for a shown repository that is not bare (upstream's
+    ///  <c>UpdateStashCount</c> empties the text there).
     /// </summary>
-    public bool IsStashCountVisible => _preferences.ShowStashCount && _repositoryPath is not null;
+    public bool IsStashCountVisible => _preferences.ShowStashCount && _repositoryPath is not null && !IsBareRepository;
 
     /// <summary>
     ///  Upstream's <c>UpdateStashCount</c>: the stash toolbar button's text, the count in brackets while
@@ -390,6 +391,33 @@ public sealed partial class BrowseToolbarViewModel : ObservableObject
     ///  Upstream disables the submodules button in a bare repository.
     /// </summary>
     public bool CanUseSubmodules => IsOpen && _submodules?.IsBareRepository is not true;
+
+    /// <summary>
+    ///  The open repository has no working tree, as its last read found.
+    /// </summary>
+    public bool IsBareRepository => _repository.IsBareRepository;
+
+    /// <summary>
+    ///  Upstream FormBrowse's <c>!bareRepository</c> items (<c>RefreshSelection</c> and the commands menu's state): commit,
+    ///  stash, checkout, merge, rebase, reset, clean, patch, conflicts, reflog, the submodule commands and the edits of
+    ///  .gitignore, .gitattributes and .mailmap need a working tree.
+    /// </summary>
+    public bool CanUseWorkTree => IsOpen && !IsBareRepository;
+
+    /// <summary>
+    ///  Upstream's commands menu items for a single selected commit that also need a working tree: cherry pick and bisect.
+    /// </summary>
+    public bool IsCommitSelectedInWorkTree => IsCommitSelected && !IsBareRepository;
+
+    /// <summary>
+    ///  Upstream's pull drop-down "Pull - merge" and "Pull - rebase", which update the working tree.
+    /// </summary>
+    public bool CanPullIntoWorkTree => CanPullOrPush && !IsBareRepository;
+
+    /// <summary>
+    ///  Upstream's pull drop-down "Open pull dialog...", off in a bare repository.
+    /// </summary>
+    public bool CanOpenPullDialogInWorkTree => CanOpenPullDialog && !IsBareRepository;
 
     /// <summary>
     ///  Upstream's <c>EmptyRepoControl</c> shows in place of the grid: the repository has no commit yet.

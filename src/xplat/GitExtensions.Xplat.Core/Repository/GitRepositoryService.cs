@@ -67,14 +67,23 @@ public sealed class GitRepositoryService : IRepositoryService
     public static Task<IReadOnlyList<FileChange>> GetWorkTreeChangesAsync(string repositoryPath, bool showIgnored,
         bool showAssumeUnchanged, bool showSkipWorktree) =>
         Task.Run<IReadOnlyList<FileChange>>(() =>
-        [
-            .. new GitModule(new GitExecutorProvider(new GitDirectoryResolver()), repositoryPath)
-                .GetAllChangedFilesWithSubmodulesStatus(excludeIgnoredFiles: !showIgnored,
-                    excludeAssumeUnchangedFiles: !showAssumeUnchanged, excludeSkipWorktreeFiles: !showSkipWorktree,
-                    UntrackedFilesMode.Default, CancellationToken.None)
-                .Where(status => !status.IsStatusOnly)
-                .Select(ToFileChange)
-        ]);
+        {
+            // Upstream's commit window does not open in a bare repository, which has no working tree to read changes of.
+            GitModule module = new(new GitExecutorProvider(new GitDirectoryResolver()), repositoryPath);
+            if (module.IsBareRepository())
+            {
+                return [];
+            }
+
+            return
+            [
+                .. module.GetAllChangedFilesWithSubmodulesStatus(excludeIgnoredFiles: !showIgnored,
+                        excludeAssumeUnchangedFiles: !showAssumeUnchanged, excludeSkipWorktreeFiles: !showSkipWorktree,
+                        UntrackedFilesMode.Default, CancellationToken.None)
+                    .Where(status => !status.IsStatusOnly)
+                    .Select(ToFileChange)
+            ];
+        });
 
     /// <summary>
     ///  The full names of the local and remote branches that <paramref name="commit"/> contains: upstream's
@@ -237,6 +246,12 @@ public sealed class GitRepositoryService : IRepositoryService
     // failed read is read again as GitModule reads it, which lists the error as a file.
     internal static IReadOnlyList<GitItemStatus> ChangedFiles(GitModule module)
     {
+        // Upstream's GitStatusMonitor does not run in a bare repository, which has no working tree to read a status of.
+        if (module.IsBareRepository())
+        {
+            return [];
+        }
+
         ExecutionResult result = module.GitExecutable.Execute(
             Commands.GetAllChangedFiles(excludeIgnoredFiles: true, UntrackedFilesMode.Default, noLocks: true),
             throwOnErrorExit: false);
@@ -259,6 +274,7 @@ public sealed class GitRepositoryService : IRepositoryService
         }
 
         string currentBranch = module.GetSelectedBranch(emptyIfDetached: true);
+        bool bare = module.IsBareRepository();
 
         List<BranchInfo> branches =
         [
@@ -274,7 +290,9 @@ public sealed class GitRepositoryService : IRepositoryService
         bool isMerging = module.InTheMiddleOfMerge();
         bool isRebasing = module.InTheMiddleOfRebase();
         bool isApplyingPatch = !isRebasing && module.InTheMiddleOfPatch();
-        List<StashInfo> stashes = [.. module.GetStashes().Select(stash => new StashInfo(stash.Name, stash.Message))];
+
+        // Upstream's UpdateStashCount reads no stashes in a bare repository: git refuses "stash list" without a working tree.
+        List<StashInfo> stashes = bare ? [] : [.. module.GetStashes().Select(stash => new StashInfo(stash.Name, stash.Message))];
         List<string> tags =
         [
             .. module.GitExecutable.GetOutput(new GitArgumentBuilder("tag") { "--list" })
@@ -298,6 +316,6 @@ public sealed class GitRepositoryService : IRepositoryService
             isApplyingPatch, module.InTheMiddleOfBisect(), aheadBehind, GetWorktrees(module),
             remoteUrls, module.GetEffectiveSetting(SettingKeyString.UserEmail),
             [.. inactiveRemotes.Select(inactive => inactive.Name)], module.GetRemoteColors(), related,
-            BisectRef.Parse(module.GitExecutable.GetOutput(BisectRef.ListArguments)));
+            BisectRef.Parse(module.GitExecutable.GetOutput(BisectRef.ListArguments)), bare);
     }
 }

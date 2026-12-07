@@ -21,6 +21,7 @@ public sealed class RepositoryViewModel : ObservableObject
     private bool _isRebasing;
     private bool _isApplyingPatch;
     private bool _isBisecting;
+    private bool _isBareRepository;
     private IReadOnlyList<string> _remotes = [];
     private IReadOnlyList<string> _inactiveRemotes = [];
     private string? _trackingRemote;
@@ -223,6 +224,15 @@ public sealed class RepositoryViewModel : ObservableObject
         private set => SetProperty(ref _isBisecting, value);
     }
 
+    /// <summary>
+    ///  The repository has no working tree (see <see cref="RepositorySnapshot.IsBareRepository"/>).
+    /// </summary>
+    public bool IsBareRepository
+    {
+        get => _isBareRepository;
+        private set => SetProperty(ref _isBareRepository, value);
+    }
+
     public bool IsLoading
     {
         get => _isLoading;
@@ -275,6 +285,7 @@ public sealed class RepositoryViewModel : ObservableObject
         RemoteUrls = new Dictionary<string, string>();
         RemoteColors = new Dictionary<string, System.Drawing.Color>();
         UserEmail = "";
+        IsBareRepository = false;
     }
 
     /// <summary>
@@ -327,6 +338,7 @@ public sealed class RepositoryViewModel : ObservableObject
             IsRebasing = snapshot.IsRebasing;
             IsApplyingPatch = snapshot.IsApplyingPatch;
             IsBisecting = snapshot.IsBisecting;
+            IsBareRepository = snapshot.IsBareRepository;
             Stashes = snapshot.Stashes;
             Tags = snapshot.Tags;
             Remotes = snapshot.Remotes ?? [];

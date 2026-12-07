@@ -73,6 +73,35 @@ internal sealed class GridMenuViewModelTests
         viewModel.IsAmendVisible.Should().BeFalse();
     }
 
+    // Upstream's bareRepositoryOrArtificial: a bare repository hides what needs a working tree, the rest stays.
+    [Test]
+    public void A_commit_of_a_bare_repository_should_hide_the_actions_that_need_a_working_tree()
+    {
+        GridMenuViewModel viewModel = new(supportsAmend: () => true);
+        GridMenuRef main = new("main", IsRemote: false);
+
+        viewModel.Refresh(Row(Hash), _noRefs with
+        {
+            Checkout = [main], Merge = [main], Push = [main], Delete = [main], DeleteTags = [main],
+        }, editorAvailable: true, hasBuildReport: false, hasPullRequest: false, bareRepository: true);
+
+        viewModel.IsCommitItemVisible.Should().BeTrue("copy and create a tag here still apply");
+        viewModel.IsWorkTreeCommitItemVisible.Should().BeFalse();
+        viewModel.IsCheckoutBranchVisible.Should().BeFalse();
+        viewModel.IsMergeBranchVisible.Should().BeFalse();
+        viewModel.IsPushBranchVisible.Should().BeFalse();
+        viewModel.CanDeleteBranch.Should().BeFalse();
+        viewModel.IsDeleteBranchVisible.Should().BeFalse();
+        viewModel.IsAmendVisible.Should().BeFalse();
+        viewModel.IsDeleteTagVisible.Should().BeTrue();
+
+        viewModel.Refresh(Row(Hash), _noRefs with { Checkout = [main] }, editorAvailable: true, hasBuildReport: false,
+            hasPullRequest: false);
+
+        viewModel.IsWorkTreeCommitItemVisible.Should().BeTrue();
+        viewModel.IsCheckoutBranchVisible.Should().BeTrue();
+    }
+
     [Test]
     public void The_ref_submenus_should_show_when_they_have_refs_and_separators_alone_do_not_count()
     {

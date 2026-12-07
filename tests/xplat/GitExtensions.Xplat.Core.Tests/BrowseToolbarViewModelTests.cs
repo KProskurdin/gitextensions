@@ -74,6 +74,42 @@ internal sealed class BrowseToolbarViewModelTests
     }
 
     [Test]
+    public async Task In_a_bare_repository_the_working_tree_commands_should_be_off_and_push_and_fetch_on()
+    {
+        _preferences.ShowStashCount = true;
+        BrowseToolbarViewModel viewModel = NewViewModel();
+        await LoadAsync(new RepositorySnapshot("main", [new BranchInfo("main", false, true)], [], false, [], [], false,
+            Remotes: ["origin"], IsBareRepository: true));
+
+        viewModel.Refresh(RepositoryPath);
+
+        viewModel.IsBareRepository.Should().BeTrue();
+        viewModel.IsOpen.Should().BeTrue();
+        viewModel.CanUseWorkTree.Should().BeFalse();
+        viewModel.CanPullIntoWorkTree.Should().BeFalse();
+        viewModel.CanOpenPullDialogInWorkTree.Should().BeFalse();
+        viewModel.CanPullOrPush.Should().BeTrue("upstream keeps the pull button and push on");
+        viewModel.CanOpenPushDialog.Should().BeTrue();
+        viewModel.Title.Should().Contain("main");
+        viewModel.StashCountText.Should().BeEmpty("upstream's UpdateStashCount shows no count in a bare repository");
+    }
+
+    [Test]
+    public async Task With_a_working_tree_the_working_tree_commands_should_be_on()
+    {
+        BrowseToolbarViewModel viewModel = NewViewModel();
+        await LoadAsync(new RepositorySnapshot("main", [new BranchInfo("main", false, true)], [], false, [], [], false,
+            Remotes: ["origin"]));
+
+        viewModel.Refresh(RepositoryPath);
+
+        viewModel.IsBareRepository.Should().BeFalse();
+        viewModel.CanUseWorkTree.Should().BeTrue();
+        viewModel.CanPullIntoWorkTree.Should().BeTrue();
+        viewModel.CanOpenPullDialogInWorkTree.Should().BeTrue();
+    }
+
+    [Test]
     public async Task On_a_detached_head_pull_and_push_should_wait_and_the_branch_should_be_upstreams_no_branch()
     {
         BrowseToolbarViewModel viewModel = NewViewModel();

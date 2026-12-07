@@ -22,6 +22,7 @@ public sealed class GridMenuViewModel : ObservableObject
     private bool _editorAvailable;
     private bool _hasBuildReport;
     private bool _hasPullRequest;
+    private bool _bareRepository;
     private GridCompareState _compare;
 
     /// <param name="supportsAmend">Whether git can make an amend commit (upstream's <c>SupportAmendCommits</c>).</param>
@@ -50,11 +51,17 @@ public sealed class GridMenuViewModel : ObservableObject
     /// </summary>
     public bool IsStashItemVisible => IsCommitItemVisible && _row is { IsStash: true };
 
-    public bool IsCheckoutBranchVisible => IsCommitItemVisible && HasRefs(_menus?.Checkout);
+    /// <summary>
+    ///  Upstream's <c>bareRepositoryOrArtificial</c> items, which a bare repository hides too: checkout this commit,
+    ///  revert, cherry pick, the advanced items, create a branch here, reset the current or another branch, rebase on.
+    /// </summary>
+    public bool IsWorkTreeCommitItemVisible => IsCommitItemVisible && !_bareRepository;
 
-    public bool IsMergeBranchVisible => IsCommitItemVisible && HasRefs(_menus?.Merge);
+    public bool IsCheckoutBranchVisible => IsWorkTreeCommitItemVisible && HasRefs(_menus?.Checkout);
 
-    public bool IsPushBranchVisible => IsCommitItemVisible && HasRefs(_menus?.Push);
+    public bool IsMergeBranchVisible => IsWorkTreeCommitItemVisible && HasRefs(_menus?.Merge);
+
+    public bool IsPushBranchVisible => IsWorkTreeCommitItemVisible && HasRefs(_menus?.Push);
 
     /// <summary>
     ///  Upstream's rebase items: on a commit that another branch can be rebased on.
@@ -70,11 +77,11 @@ public sealed class GridMenuViewModel : ObservableObject
     /// </summary>
     public bool IsDeleteBranchVisible => CanDeleteBranch || _menus is { IsHeadOfCurrentBranch: true };
 
-    public bool CanDeleteBranch => HasRefs(_menus?.Delete);
+    public bool CanDeleteBranch => !_bareRepository && HasRefs(_menus?.Delete);
 
     public bool IsDeleteTagVisible => HasRefs(_menus?.DeleteTags);
 
-    public bool IsAmendVisible => IsCommitItemVisible && _supportsAmend();
+    public bool IsAmendVisible => IsWorkTreeCommitItemVisible && _supportsAmend();
 
     public bool IsSelectInLeftPanelVisible => _menus is { SelectInLeftPanel.Count: > 0 };
 
@@ -110,10 +117,12 @@ public sealed class GridMenuViewModel : ObservableObject
     /// <param name="hasBuildReport">The commit's build has a report page.</param>
     /// <param name="hasPullRequest">The commit's build has a pull request page.</param>
     /// <param name="compare">What the compare items can compare.</param>
+    /// <param name="bareRepository">The repository has no working tree, which hides the items that need one.</param>
     public void Refresh(CommitRow row, GridRefMenus menus, bool editorAvailable, bool hasBuildReport, bool hasPullRequest,
-        GridCompareState compare = default)
+        GridCompareState compare = default, bool bareRepository = false)
     {
         _compare = compare;
+        _bareRepository = bareRepository;
         _row = row;
         _menus = menus;
         _editorAvailable = editorAvailable;
