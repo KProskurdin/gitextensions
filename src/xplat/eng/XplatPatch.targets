@@ -51,9 +51,20 @@
                     Destination="$(_XplatPatchedDir)%(XplatPatch.Identity)"
                     Patches="@(XplatPatch)" />
 
+    <!--
+      An .editorconfig governs only files below its own directory, so when ArtifactsDir lies outside the repository (as in
+      publish-app.sh) the patched copies would lose the rule severities that upstream's files get (e.g. SA1629 = none).
+      A copy of the editorconfig that governs the upstream sources keeps them analyzed exactly as the originals.
+    -->
+    <Copy SourceFiles="$([MSBuild]::GetPathOfFileAbove('.editorconfig', '$(UpstreamDir)'))"
+          DestinationFiles="$(_XplatPatchedDir).editorconfig"
+          SkipUnchangedFiles="true" />
+
     <ItemGroup>
       <Compile Remove="@(XplatPatch->'$(UpstreamDir)%(Identity)')" />
       <Compile Include="@(XplatPatch->'$(_XplatPatchedDir)%(Identity)'->Distinct())" />
+      <EditorConfigFiles Include="$(_XplatPatchedDir).editorconfig" />
+      <FileWrites Include="$(_XplatPatchedDir).editorconfig" />
     </ItemGroup>
   </Target>
 </Project>
