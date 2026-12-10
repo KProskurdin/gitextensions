@@ -47,6 +47,10 @@ public partial class MainWindow
             _menuHistory = await AppServices.RecentRepositories.LoadHistoryAsync();
             ShowRecentRepositories(_menuHistory.Recent);
             ShowFavouriteRepositories(_menuHistory.Favourites);
+            if (BrowseWindows.InProcess)
+            {
+                BrowseWindows.ShowDockMenu(_menuHistory.Recent);
+            }
         });
     }
 
@@ -64,8 +68,8 @@ public partial class MainWindow
         MenuEntries.Fill(FavouritesMenu.Items, entries, this, TrackNewInstanceClick);
     }
 
-    // Upstream's OpenRepo: with Ctrl (Cmd on macOS) held the repository opens in a new instance. A click gives no modifiers,
-    // so the release that makes it is read first.
+    // Upstream's OpenRepo: with Ctrl (Cmd on macOS) held the repository opens in a new instance (a new window on macOS,
+    // BrowseWindows). A click gives no modifiers, so the release that makes it is read first.
     private void TrackNewInstanceClick(MenuItem item, MenuEntry entry)
     {
         if (entry.Command == Toolbar.OpenRecentRepositoryCommand)
@@ -80,7 +84,7 @@ public partial class MainWindow
     {
         if (_openRecentInNewInstance)
         {
-            NewInstanceCommand.Start(_launcher, path);
+            BrowseWindows.OpenInNewInstance(_launcher, path);
         }
         else
         {

@@ -86,6 +86,61 @@ internal sealed class PluginHostTests
     }
 
     [AvaloniaTest]
+    public void Plugins_are_registered_with_the_active_browse_window_only()
+    {
+        MainWindow first = NewWindow();
+        first.Show();
+        WaitForPluginItem(first);
+        Open(first, _repo.Path);
+        WaitUntil(() => _plugin.Calls.Contains($"register {_repo.Path}"));
+        using TestRepository other = new();
+        MainWindow second = NewWindow();
+        second.Show();
+        WaitForPluginItem(second);
+        Open(second, other.Path);
+        first.Activate();
+        Dispatcher.UIThread.RunJobs();
+        _plugin.Commands!.Module.WorkingDir.Should().StartWith(_repo.Path);
+        _plugin.Calls.Clear();
+
+        // Upstream's plugins are shared and some keep the last host (BackgroundFetch, GitHub3): one window holds them.
+        second.Activate();
+        Dispatcher.UIThread.RunJobs();
+        _plugin.Calls.Should().Equal($"unregister {_repo.Path}", $"register {other.Path}");
+        _plugin.Commands!.Module.WorkingDir.Should().StartWith(other.Path);
+
+        // Closing the window that holds them hands them to the window left.
+        _plugin.Calls.Clear();
+        second.Close();
+        _plugin.Calls.Should().Equal($"unregister {other.Path}", $"register {_repo.Path}");
+    }
+
+    [AvaloniaTest]
+    public void Plugins_follow_a_window_a_browse_window_owns_when_it_becomes_active()
+    {
+        MainWindow first = NewWindow();
+        first.Show();
+        WaitForPluginItem(first);
+        Open(first, _repo.Path);
+        using TestRepository other = new();
+        MainWindow second = NewWindow();
+        second.Show();
+        WaitForPluginItem(second);
+        Open(second, other.Path);
+        second.Activate();
+        Dispatcher.UIThread.RunJobs();
+        _plugin.Commands!.Module.WorkingDir.Should().StartWith(other.Path);
+
+        // The commit window raises its browse window's plugin events, so activating it moves the plugins there.
+        Window owned = new();
+        owned.Show(first);
+        owned.Activate();
+        Dispatcher.UIThread.RunJobs();
+
+        _plugin.Commands!.Module.WorkingDir.Should().StartWith(_repo.Path);
+    }
+
+    [AvaloniaTest]
     public void A_plugin_can_stop_the_commit_window_from_opening_and_hears_when_it_closes()
     {
         MainWindow window = NewWindow();

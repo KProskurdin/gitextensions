@@ -55,7 +55,7 @@ public partial class MainWindow : IPluginFlows
 
     // A browse window of its own, as upstream's FormBrowse that StartBrowseDialog shows.
     private void ShowAnotherBrowseWindow(string? repository, BrowseFilters? filters)
-        => new MainWindow(_git) { StartRepository = repository, StartFilters = filters }.Show();
+        => new MainWindow(_git) { StartRepository = repository, StartFilters = filters, IsAdditional = true }.Show();
 
     Task<bool> IPluginFlows.CheckoutBranchAsync(Window owner, string path, string branch, bool remote,
         IReadOnlyList<ObjectId>? containObjectIds)

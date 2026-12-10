@@ -720,7 +720,7 @@ the mouse's back and forward buttons over the grid and the commit details (`Main
 **Working directory drop-down and FormRecentReposSettings** (`ported`). Upstream's `FillDropDown` with its search, and
 `RecentRepositoriesSettingsWindow` (core `RecentRepositoriesSettingsDialog`) with upstream's keys, so both apps split and
 sort the lists alike (`RecentRepoSplitter`). A repository clicked with Ctrl held opens in a new instance, as upstream's
-`OpenRepo`.
+`OpenRepo` (on macOS a new window of the same process, `BrowseWindows`).
 
 **Delete branch and Delete tag windows** (`ported`). `DeleteBranchWindow` with upstream's BranchComboBox and
 `SelectMultipleBranchesWindow`, upstream's `HandleWorktreeBranches` (core `DeleteBranchDialog.ClassifyWorktreeBranches`)
@@ -1235,7 +1235,11 @@ from the window's `MainMenu` when macOS opens it, a click raising the window ite
 the copy shows). Not copied: the keys beside the items (a key macOS also gave a menu item might run twice) and the icons.
 A macOS menu item has one text, so a recent repository's branch (upstream's shortcut text, on the right) follows its name
 in parentheses.
-Only the browse window has the copy. "New instance" goes through `NewInstanceCommand` (`open -n` in a bundle). Difference
+Only the browse window has the copy; its Start menu begins with New Window (Option+Cmd+N), which the window's own menu
+does not have. The browse windows share one process (`BrowseWindows`, core `BrowseWindowsViewModel`; `MACOS.md`, MAC4):
+"new instance", folders from Finder and the Dock, and the Dock menu open or bring forward a window of the same process,
+and the app keeps running with no window open; elsewhere "new instance" goes through `NewInstanceCommand`. Upstream's
+plugins are registered with the active browse window only, as upstream has one browse window per process. Difference
 on every OS: a typing pause while the completion words are still being read shows the list when they arrive; upstream shows
 nothing until the next key.
 

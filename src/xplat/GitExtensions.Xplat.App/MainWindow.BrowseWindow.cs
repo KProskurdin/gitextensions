@@ -23,7 +23,19 @@ public partial class MainWindow : IBrowseWindow
 
     void IBrowseWindow.CloseRepository() => CloseRepository();
 
-    void IBrowseWindow.Exit() => Close();
+    // Upstream's Exit ends the app of its one browse window; where the browse windows share the process (macOS), all of
+    // them, as the app menu's Quit.
+    void IBrowseWindow.Exit()
+    {
+        if (BrowseWindows.InProcess)
+        {
+            BrowseWindows.Quit();
+        }
+        else
+        {
+            Close();
+        }
+    }
 
     void IBrowseWindow.RefreshRepository() => RefreshRepository();
 

@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
+using GitExtensions.Xplat.Core.Presentation;
 
 namespace GitExtensions.Xplat.App;
 
@@ -18,13 +19,18 @@ public static class SystemMenuBar
 {
     private static readonly ConditionalWeakTable<NativeMenu, MenuItem> _sources = [];
 
+    // Items only the menu bar has, before the copied ones (New Window in the first menu, upstream's Start).
+    private static readonly ConditionalWeakTable<NativeMenu, IReadOnlyList<MenuEntry>> _leading = [];
+
     /// <summary>
     ///  Shows <paramref name="menu"/> in the system menu bar while <paramref name="window"/> is active, and hides the
     ///  window's own menu once the platform shows it there (macOS; never in the headless tests or on other OSes).
     /// </summary>
-    public static void Show(Window window, Menu menu)
+    /// <param name="leading">Items of the menu bar's first menu only, above the copied items: the window's menu keeps
+    ///  upstream's items (<c>MainMenuParityTests</c>).</param>
+    public static void Show(Window window, Menu menu, IReadOnlyList<MenuEntry>? leading = null)
     {
-        NativeMenu.SetMenu(window, Mirror(menu));
+        NativeMenu.SetMenu(window, Mirror(menu, leading));
         menu.IsVisible = !NativeMenu.GetIsNativeMenuExported(window);
         window.PropertyChanged += (_, e) =>
         {
@@ -36,14 +42,15 @@ public static class SystemMenuBar
     }
 
     /// <summary>
-    ///  The native menu for <paramref name="menu"/>: one item per top level item, each opening a copy of its submenu.
+    ///  The native menu for <paramref name="menu"/>: one item per top level item, each opening a copy of its submenu, the
+    ///  first one after <paramref name="leading"/>.
     /// </summary>
-    public static NativeMenu Mirror(Menu menu)
+    public static NativeMenu Mirror(Menu menu, IReadOnlyList<MenuEntry>? leading = null)
     {
         NativeMenu bar = new();
         foreach (MenuItem item in menu.Items.OfType<MenuItem>())
         {
-            NativeMenuItem top = new(Text(item.Header)) { Menu = Submenu(item) };
+            NativeMenuItem top = new(Text(item.Header)) { Menu = Submenu(item, bar.Items.Count == 0 ? leading : null) };
             Follow(item, top);
             bar.Add(top);
         }
@@ -128,10 +135,14 @@ public static class SystemMenuBar
         };
     }
 
-    private static NativeMenu Submenu(MenuItem source)
+    private static NativeMenu Submenu(MenuItem source, IReadOnlyList<MenuEntry>? leading = null)
     {
         NativeMenu menu = new();
         _sources.Add(menu, source);
+        if (leading is { Count: > 0 })
+        {
+            _leading.Add(menu, leading);
+        }
 
         // Opening when the user opens it; NeedsUpdate also before macOS looks for a key's item.
         menu.Opening += (_, _) => Open(menu);
@@ -149,6 +160,16 @@ public static class SystemMenuBar
         }
 
         menu.Items.Clear();
+        if (_leading.TryGetValue(menu, out IReadOnlyList<MenuEntry>? leading))
+        {
+            foreach (NativeMenuItemBase item in NativeMenuEntries.Items(leading))
+            {
+                menu.Add(item);
+            }
+
+            menu.Add(new NativeMenuItemSeparator());
+        }
+
         foreach (object? child in source.Items)
         {
             switch (child)

@@ -17,6 +17,7 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        AttachMacOSMenus();
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -99,7 +100,10 @@ public partial class App : Application
             }
             else
             {
-                desktop.MainWindow = new MainWindow(FindGit()) { CheckSettingsAtStartup = true };
+                // On macOS the system keeps one instance of the app, so its browse windows live in this process.
+                BrowseWindows.InProcess = OperatingSystem.IsMacOS();
+                BrowseWindows.Git = FindGit();
+                desktop.MainWindow = new MainWindow(BrowseWindows.Git) { CheckSettingsAtStartup = true };
                 SetUpMacOS(desktop);
             }
         }

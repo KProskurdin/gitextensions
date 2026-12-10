@@ -134,7 +134,7 @@ public partial class MainWindow
         {
             if (await SubmoduleDirectoryExistsAsync(project))
             {
-                NewInstanceCommand.Start(_launcher, FolderOf(project.Path));
+                BrowseWindows.OpenInNewInstance(_launcher, FolderOf(project.Path));
             }
         });
 

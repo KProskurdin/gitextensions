@@ -33,7 +33,7 @@ public partial class MergeSubmoduleWindow : Window
         IProcessLauncher processLauncher = launcher ?? new SystemProcessLauncher();
         ViewModel = new MergeSubmoduleViewModel(new WindowDialogHost(this), GitModules.Open(repositoryPath), fileName,
             checkoutBranch is null ? null : (path, commits) => checkoutBranch(this, path, commits),
-            path => NewInstanceCommand.Start(processLauncher, path));
+            path => BrowseWindows.OpenInNewInstance(processLauncher, path));
         DataContext = ViewModel;
         InitializeComponent();
         InitialFocus.Attach(this);

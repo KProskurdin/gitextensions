@@ -38,7 +38,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
 {
     // Developer aid: when set, the window loads XPLAT_BENCHMARK_COMMITS commits (default 5000), scrolls through them, writes
     // frame times to this file, and the app exits (ScrollBenchmark).
-    private const string BenchmarkEnvironmentVariable = "XPLAT_BENCHMARK";
+    internal const string BenchmarkEnvironmentVariable = "XPLAT_BENCHMARK";
     private const string BenchmarkCommitsEnvironmentVariable = "XPLAT_BENCHMARK_COMMITS";
     private const int DefaultBenchmarkCommits = 5000;
     private const string RemoteName = "origin";
@@ -88,6 +88,9 @@ public partial class MainWindow : Window, ISettingsWindowHost
     private int _fileTreeVersion;
     private DateTime _lastActivationRefresh = DateTime.MinValue;
 
+    // Whether a repository opening has started, after which StartRepository no longer says what the window shows.
+    private bool _openingStarted;
+
     /// <summary>
     ///  The design-time constructor (<see cref="DesignTime"/>): the window's XAML only.
     /// </summary>
@@ -111,6 +114,19 @@ public partial class MainWindow : Window, ISettingsWindowHost
     ///  does not.
     /// </summary>
     public bool CheckSettingsAtStartup { get; init; }
+
+    /// <summary>
+    ///  True for a window opened after the app started (New Window, a folder from Finder, a plugin's browse dialog): it
+    ///  opens <see cref="StartRepository"/> or the dashboard, never the app's command line or the last repository again.
+    /// </summary>
+    public bool IsAdditional { get; init; }
+
+    /// <summary>
+    ///  The repository the window shows or is opening, null for the dashboard: where a folder from Finder goes
+    ///  (<see cref="BrowseWindows"/>).
+    /// </summary>
+    public string? ShownRepository
+        => RepositoryPath ?? (_openings > 0 ? _requestedPath : null) ?? (_openingStarted ? null : StartRepository);
 
     /// <param name="commandLineVerb">Upstream's command line verb to run instead of browsing (<see cref="CommandLineVerbs"/>):
     ///  the window then only owns the verb's windows, unseen, and closes when the verb is done.</param>
@@ -149,11 +165,16 @@ public partial class MainWindow : Window, ISettingsWindowHost
         else
         {
             WindowPlacementTracker.Attach(this, "Xplat.MainWindow");
+            BrowseWindows.Add(this);
 
-            // On macOS the menus are in the system menu bar (PLAN.md section 9, question 15), copied from the window's.
+            // On macOS the menus are in the system menu bar (PLAN.md section 9, question 15), copied from the window's,
+            // with New Window first where the app keeps its windows in one process (BrowseWindows).
             if (OperatingSystem.IsMacOS())
             {
-                SystemMenuBar.Show(this, MainMenu);
+                SystemMenuBar.Show(this, MainMenu,
+                    BrowseWindows.InProcess
+                        ? [BrowseWindows.ViewModel.NewWindowEntry(BrowseWindows.NewWindowGesture)]
+                        : null);
             }
         }
 
@@ -467,7 +488,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
         await _recent.LoadAsync();
 
         // As upstream's command line: the clone verb or a URL. Upstream shows the dialog alone; here it is over the dashboard.
-        if (Program.StartsWithClone)
+        if (!IsAdditional && Program.StartsWithClone)
         {
             CloneWindow clone = NewCloneWindow(Program.CloneUrl, repositoryPath: Environment.CurrentDirectory);
             Task shown = clone.ShowDialog<bool>(this);
@@ -486,12 +507,14 @@ public partial class MainWindow : Window, ISettingsWindowHost
         }
 
         // As upstream's Program: without a repository argument, the one used last when the setting asks for it.
-        string? initial = StartRepository ?? Program.InitialRepository ??
-                          (_preferences.StartWithRecentWorkingDir &&
-                           _preferences.RecentWorkingDir is { Length: > 0 } recent &&
-                           GitModule.IsValidGitWorkingDir(recent)
-                              ? recent
-                              : null);
+        string? initial = StartRepository ?? (IsAdditional
+            ? null
+            : Program.InitialRepository ??
+              (_preferences.StartWithRecentWorkingDir &&
+               _preferences.RecentWorkingDir is { Length: > 0 } recent &&
+               GitModule.IsValidGitWorkingDir(recent)
+                  ? recent
+                  : null));
         if (initial is null || _git?.Status == GitDiscoveryStatus.NotFound)
         {
             // The dashboard, after the history and the plugins' links show.
@@ -512,7 +535,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
             await ApplyBrowseFiltersAsync(filters.RevisionFilter, filters.PathFilter, filters.Commit, filters.FirstCommit,
                 filters.FileHistoryMode);
         }
-        else if (Program.BrowseRequest is { } browse)
+        else if (!IsAdditional && Program.BrowseRequest is { } browse)
         {
             await ApplyBrowseArgumentsAsync(browse);
         }
@@ -1014,6 +1037,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
 
         _requestedPath = path;
         _openings++;
+        _openingStarted = true;
         try
         {
             // The repository's state is read while the commits are, as neither needs the other. A folder that is no
@@ -1046,6 +1070,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
                 if (_commandLineVerb is null)
                 {
                     await _recent.AddAsync(repositoryPath);
+                    BrowseWindows.RecentChanged(this);
                 }
 
                 if (_showUntrackedReadFor != repositoryPath)
@@ -1789,17 +1814,45 @@ public partial class MainWindow : Window, ISettingsWindowHost
         _plugins.RaisePostBrowseInitialize(_plugins.Owner);
     }
 
-    // As upstream's SetGitModule: the plugins move to the repository now shown, or to the dashboard.
+    /// <summary>
+    ///  Unregisters the plugins, which another browse window takes (<see cref="BrowseWindows"/>).
+    /// </summary>
+    internal void ReleasePlugins()
+    {
+        _plugins.Unregister();
+        _pluginRepository = null;
+    }
+
+    /// <summary>
+    ///  Registers the plugins with this window's repository, as it becomes the active browse window.
+    /// </summary>
+    internal void TakePlugins() => RegisterPlugins();
+
+    /// <summary>
+    ///  The <see cref="BrowseWindows.RecentVersion"/> of the recent repositories this window shows.
+    /// </summary>
+    internal int RecentVersionSeen { get; set; }
+
+    /// <summary>
+    ///  Reads the recent repositories again, which another window changed.
+    /// </summary>
+    internal void ReloadRecentRepositories() => Run(_recent.LoadAsync);
+
+    // As upstream's SetGitModule: the plugins move to the repository now shown, or to the dashboard. Upstream's plugins are
+    // shared by the browse windows, so only the window holding them registers them (BrowseWindows).
     private void RegisterPlugins()
     {
         string repository = RepositoryPath ?? "";
-        if (_loadedPlugins is null || _pluginRepository == repository)
+        if (_loadedPlugins is null)
         {
             return;
         }
 
-        _pluginRepository = repository;
-        _plugins.Register(_loadedPlugins, RepositoryPath);
+        if (_pluginRepository != repository && BrowseWindows.ClaimPlugins(this))
+        {
+            _pluginRepository = repository;
+            _plugins.Register(_loadedPlugins, RepositoryPath);
+        }
 
         // Plugins that work on a repository are off on the dashboard, as upstream's UpdatePluginMenu turns them off.
         foreach (MenuItem item in PluginsMenu.Items.OfType<MenuItem>())

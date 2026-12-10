@@ -76,7 +76,7 @@ public partial class MainWindow
                     return;
                 }
 
-                NewInstanceCommand.Start(_launcher, full);
+                BrowseWindows.OpenInNewInstance(_launcher, full);
             },
             Update: async paths =>
             {

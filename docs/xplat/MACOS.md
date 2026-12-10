@@ -111,6 +111,11 @@ These live in the repository so they survive even if memory is not copied.
   `GIT_CEILING_DIRECTORIES` for this, after a failed run left a proxy setting and a branch here. After any crashed run, check
   that `git config --get http.proxy` and `git branch --list 'pr/*'` print nothing.
 - Say which platform a result comes from in every status report.
+- **Driving the app through System Events or `open`:** the user's installed app has the same process name
+  (`GitExtensions`) and bundle identifier (`org.gitextensions.xplat`) as a build under test. Target the process started
+  for the test by its pid (`first process whose unix id is <pid>`), never by name or bundle id, and check
+  `ps -axo pid,command | grep GitExtensions` first: `open -a <bundle>` without `-n` goes to the running copy, which may be
+  the user's. On 2026-12-10 a script that matched by name clicked in the user's running app.
 - **A real run of the app uses the user's settings**, and on macOS `HOME` does not move them. Start every trial run with
   `GITEXTENSIONS_XPLAT_USER_DATA=<scratch folder>` (through `open`: `open -n -W --env GITEXTENSIONS_XPLAT_USER_DATA=<folder>`).
   Tests set it themselves (`tests/xplat/XplatTestUserData.cs`); a test setup without it once deleted the user's settings file
@@ -203,13 +208,31 @@ Done 2026-11-08 and 2026-11-20, but for the checks at the screen (section 10, ro
 - **`PATH`:** a program started from Finder gets a minimal `PATH`, so `LoginShellPath` reads the login shell's once at
   startup (3 second limit) for the processes the app starts.
 - **Menus:** the application menu has the name, About and Settings (`App.MacOS.cs`); the browse window's menus are copied
-  into the system menu bar (`SystemMenuBar`), and the window's own menu row hides.
+  into the system menu bar (`SystemMenuBar`), and the window's own menu row hides. The application and Dock menus are
+  attached in `App.Initialize`: macOS reads them when the platform starts, so a menu set later never showed (Avalonia's
+  "About Avalonia" stayed until 2026-12-10), and items added later came after Quit.
 - **Dock icon:** a bundle's comes from its `.icns`, pinned and running alike (macOS draws it on its own tile); only
   outside a bundle (`dotnet run`) the app sets `NSApplication.applicationIconImage` itself (`MacApplicationIcon`,
   `AppBundle`).
-- **Opening and closing:** a folder sent with `open` or dropped on the Dock icon arrives as an activation event and opens;
-  closing the last window quits the app, kept because a window here is a repository browser.
-- **"New instance"** runs `open -n` in a bundle (`NewInstanceCommand`).
+- **Several windows, one process** (2026-12-10): macOS keeps one instance of an app, so the browse windows live in one
+  process (`BrowseWindows`, rules in core `BrowseWindowsViewModel`). New Window (Option+Cmd+N: Cmd+N and Shift+Cmd+N are
+  upstream's "Go to child" and "Add notes") is first in the menu bar's Start menu and in the Dock menu, which also lists
+  the recent repositories; the window's own menu keeps upstream's items. Windows cascade from the active one.
+- **Opening and closing:** a folder sent with `open`, opened from Finder or dropped on the Dock icon arrives as an
+  activation event and goes to the window that shows its repository, else a window on the dashboard, else a new window;
+  the window shown is never replaced. The app keeps running with no window open, as Mac apps do (decided with the user
+  2026-12-10, replacing the earlier choice to quit with the last window); a click on the Dock icon then opens a window,
+  and About and Settings open one first. Quit (Cmd+Q) ends the app.
+- **"New instance"** (Cmd+click on a recent repository in the working directory drop-down; the menu bar's copy of the
+  Start menu gets no modifier keys; the submodule items) opens a window of the
+  same process: the repository's window if one shows it, else a new one (`BrowseWindows.OpenInNewInstance`). Outside the
+  app's browse mode, and on the other OSes, it still starts the app again (`NewInstanceCommand`, `open -n` in a bundle).
+- **Plugins** are one instance each, shared by the windows, and some keep the last host that registered them
+  (BackgroundFetch, GitHub3), so they are registered with the active window only and move as another window becomes
+  active; a window a browse window owns (its commit window, a dialog) counts as that browse window. A plugin that acts on
+  registration (BackgroundFetch's "fetch on opening") runs again at each switch. Start > Exit quits the app, as the app
+  menu's Quit (upstream's Exit ended the app of its one browse window). A screenshot or benchmark run still ends with its
+  window.
 - **"Interactive add" and "Reset chunk"** run in Terminal through a generated `.command` script that leaves git's exit code
   in a file (`InteractivePatch.MacScript`).
 - **Dark mode and the font** (decided 2026-11-22): upstream's theme setting stays as it is (its "follow the operating
@@ -268,7 +291,7 @@ bundle is the `Git Extensions.app` in the zip whose path `publish-app.sh` printe
 | 7 | Refresh after an outside commit (MAC2) | Commit `a.txt` from Terminal: the grid shows the commit without a manual refresh | |
 | 8 | Themes, plugins, language (MAC2) | Settings, Colors: light, dark and a dark upstream theme on the Retina screen; the Plugins menu lists the plugins; a non-English language after a restart | |
 | 9 | Tools through `PATH` from Finder (MAC4) | Start the bundle from Finder: a difftool or `git lfs` found only through the login shell's `PATH` runs | |
-| 10 | Paths with a space (MAC2) | From the bundle: "New instance" opens a second app with its own Dock icon | |
+| 10 | Paths with a space (MAC2) | From the bundle: "New instance" (Cmd+click a recent repository in the working directory drop-down) opens a second window of the same app, one Dock icon | |
 | 11 | Real keys (MAC3) | Cmd+A in the commit list; Ctrl+click opens the grid's menu; Cmd+Return opens the commit window; Cmd+Option+M merge; Option+Space in the left panel; Option as Alt in a text box types the character; F5 (Fn+F5) refreshes; trackpad scrolling in the grid and diff; menu mnemonics show no stray underscores | |
 | 12 | Application menu (MAC4) | The app menu has the name, About, Settings (Cmd+,), Hide and Quit, and each works | |
 | 13 | Dock icon (MAC4) | Both `dotnet run` and the bundle show the Git Extensions logo in the Dock, not the generic icon; the bundle's icon is the same pinned and running | |
@@ -280,3 +303,4 @@ bundle is the `Git Extensions.app` in the zip whose path `publish-app.sh` printe
 | 19 | Command line verbs | From Terminal in the smoke repository, run the built app with `commit`, `push`, `pull --quiet`, `stash`, `blame a.txt`, `filehistory a.txt`, `searchfile`, `settings` and `help`: only the verb's window shows, centred, with no browse window and no extra Dock or Cmd+Tab entry beyond the app's; closing it ends the app (`echo $?`: 0, or 255 for upstream's -1 after a cancel); `browse . -commit=<hash>` opens the browse window on that commit | |
 | 20 | New windows of 2026-11-22 | Start > Open...: "Open local repository" lists the folders, Go up and Browse work; a repository with no commits shows "This repository does not yet contain any commits." | |
 | 21 | Terminal command (question 10) | Settings, Paths: an empty "Terminal command" opens Terminal; `open -a iTerm {folder}` (with iTerm installed) opens iTerm in the repository's folder | |
+| 22 | Several windows (2026-12-10) | From the bundle: Start > New Window and Option+Cmd+N open a window on the dashboard, cascaded; `open <bundle> "$REPO"` twice brings the same window forward, another repository opens a new window; Cmd+` cycles the windows; right-click the Dock icon: New Window and the recent repositories; close every window: the app stays in the Dock, a click on its icon opens a window, About and Settings work with none open, Cmd+Q quits; with BackgroundFetch on, only the active window's repository is fetched | 2026-12-10, through System Events. Bundle: one process; a second repository opened a second window, a subfolder and the same repository brought their window forward; Option+Cmd+N opened a dashboard window; New Window is first in the bar's Start menu; with every window closed the process stayed, `open` opened a window, Quit ended it. Debug build, after the application menu fix: the menu shows About and Settings first, and About with no window opened a window and its dialog. Not yet seen: the Dock menu, Cmd+`, cascading, BackgroundFetch, the fixed menu in a bundle |

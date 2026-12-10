@@ -7,12 +7,14 @@ using Avalonia.Input;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using GitExtensions.Xplat.Core.Platform;
+using GitExtensions.Xplat.Core.Repository;
 
 namespace GitExtensions.Xplat.App;
 
 /// <summary>
-///  What only macOS asks of an app: the application menu, and folders that arrive as events from Finder and the Dock, not
-///  on the command line.
+///  What only macOS asks of an app: the application menu, the Dock menu, folders that arrive as events from Finder and the
+///  Dock, not on the command line, and a click on the Dock icon with no window open. The app keeps running with no window
+///  open, as Mac apps do (decided with the user 2026-12-10); the browse windows are <see cref="BrowseWindows"/>.
 /// </summary>
 public partial class App
 {
@@ -58,6 +60,28 @@ public partial class App
         }
     }
 
+    // The application and Dock menus are read when the platform starts, which is before OnFrameworkInitializationCompleted:
+    // a menu set there was never shown (Avalonia's "About Avalonia" menu stayed, seen 2026-12-10), and items added later
+    // come after Quit. So the menus are attached here with their items, About and Settings hidden until the browse mode
+    // shows them (SetUpMacOS): the password prompt and git's editor have no browse window to show them in.
+    private void AttachMacOSMenus()
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            return;
+        }
+
+        BrowseWindowsViewModel windows = BrowseWindows.ViewModel;
+        NativeMenu menu = ApplicationMenu(settingsGesture: null, windows.AboutCommand, windows.SettingsCommand);
+        foreach (NativeMenuItem item in menu.Items.OfType<NativeMenuItem>())
+        {
+            item.IsVisible = false;
+        }
+
+        NativeMenu.SetMenu(this, menu);
+        NativeDock.SetMenu(this, BrowseWindows.DockMenu);
+    }
+
     private void SetUpMacOS(IClassicDesktopStyleApplicationLifetime desktop)
     {
         if (!OperatingSystem.IsMacOS() || desktop.MainWindow is not MainWindow)
@@ -65,18 +89,46 @@ public partial class App
             return;
         }
 
-        MainWindow main = (MainWindow)desktop.MainWindow;
-        NativeMenu.SetMenu(this, ApplicationMenu(Hotkeys.GestureFor(BrowseCommand.Settings), main.Toolbar.AboutCommand,
-            main.Toolbar.OpenSettingsCommand));
+        // Quit (Cmd+Q) still ends the app; closing the last window no longer does. Not for a screenshot or benchmark run,
+        // which ends by closing its window.
+        if (Screenshot.RequestedFile is null &&
+            string.IsNullOrEmpty(Environment.GetEnvironmentVariable(MainWindow.BenchmarkEnvironmentVariable)))
+        {
+            desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        }
+
+        // About and Settings go to the active browse window, or to a new one when none is open (BrowseWindowsViewModel).
+        // Settings takes its key now that the window has read the hotkeys.
+        BrowseWindowsViewModel windows = BrowseWindows.ViewModel;
+        if (NativeMenu.GetMenu(this) is { } applicationMenu)
+        {
+            foreach (NativeMenuItem item in applicationMenu.Items.OfType<NativeMenuItem>())
+            {
+                item.IsVisible = true;
+                if (item.Header == SettingsText)
+                {
+                    item.Gesture = Hotkeys.GestureFor(BrowseCommand.Settings);
+                }
+            }
+        }
+
+        BrowseWindows.ShowDockMenu([]);
 
         if (this.TryGetFeature<IActivatableLifetime>() is { } activatable)
         {
             activatable.Activated += (_, e) =>
             {
-                if (e is FileActivatedEventArgs { Files: [{ } first, ..] }
-                    && first.TryGetLocalPath() is { } path && desktop.MainWindow is MainWindow window)
+                if (e is FileActivatedEventArgs { Files: { } files })
                 {
-                    window.OpenRepository(OpenedItem.Folder(path, Directory.Exists));
+                    // Each folder goes to its repository's window, a window on the dashboard, or a new one.
+                    foreach (string path in files.Select(file => file.TryGetLocalPath()).OfType<string>())
+                    {
+                        windows.OpenRepository(OpenedItem.Folder(path, Directory.Exists));
+                    }
+                }
+                else if (e.Kind == ActivationKind.Reopen && !BrowseWindows.AnyVisible)
+                {
+                    windows.NewWindowCommand.Execute(null);
                 }
             };
         }

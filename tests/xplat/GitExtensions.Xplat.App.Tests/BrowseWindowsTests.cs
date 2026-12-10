@@ -1,0 +1,170 @@
+using Avalonia.Controls;
+using Avalonia.Headless.NUnit;
+using Avalonia.Threading;
+using GitCommands;
+using GitExtensions.Xplat.Core.Platform;
+using NSubstitute;
+using NUnit.Framework;
+
+namespace GitExtensions.Xplat.App.Tests;
+
+/// <summary>
+///  Several browse windows in one process, as macOS runs the app (<see cref="BrowseWindows"/>).
+/// </summary>
+internal sealed class BrowseWindowsTests
+{
+    private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(20);
+
+    private TestRepository _repo = null!;
+    private readonly List<MainWindow> _opened = [];
+    private IDisposable? _watch;
+
+    [SetUp]
+    public void Setup()
+    {
+        _repo = new TestRepository();
+        _opened.Clear();
+        _watch = Window.WindowOpenedEvent.AddClassHandler<MainWindow>((window, _) => _opened.Add(window));
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        _watch?.Dispose();
+        BrowseWindows.InProcess = false;
+        TestAppBuilder.Preferences.StartWithRecentWorkingDir = false;
+        _repo.Dispose();
+    }
+
+    [AvaloniaTest]
+    public void New_Window_opens_another_browse_window_on_the_dashboard_not_the_last_repository()
+    {
+        MainWindow first = OpenWindow(_repo.Path);
+        TestAppBuilder.Preferences.StartWithRecentWorkingDir = true;
+
+        BrowseWindows.ViewModel.NewWindowCommand.Execute(null);
+
+        MainWindow added = WaitForAnother(first);
+        WaitUntil(() => !added.IsBusy);
+        added.IsAdditional.Should().BeTrue();
+        added.OpenRepositoryPath.Should().BeNull("a new window starts on the dashboard");
+        BrowseWindows.Open.Should().Contain([first, added]);
+    }
+
+    [AvaloniaTest]
+    public void A_folder_of_a_repository_already_shown_goes_to_its_window()
+    {
+        MainWindow first = OpenWindow(_repo.Path);
+        string subfolder = Path.Combine(_repo.Path, "docs");
+        Directory.CreateDirectory(subfolder);
+
+        BrowseWindows.ViewModel.OpenRepositoryCommand.Execute(subfolder);
+        Dispatcher.UIThread.RunJobs();
+
+        _opened.Should().Equal([first], "no other window opens");
+        BrowseWindows.Open[0].Should().BeSameAs(first);
+    }
+
+    [AvaloniaTest]
+    public void A_folder_opens_in_a_window_on_the_dashboard()
+    {
+        MainWindow window = NewWindow();
+        window.Show();
+        WaitUntil(() => !window.IsBusy);
+
+        BrowseWindows.ViewModel.OpenRepositoryCommand.Execute(_repo.Path);
+
+        WaitUntil(() => window is { IsBusy: false, OpenRepositoryPath: not null });
+        window.OpenRepositoryPath.Should().StartWith(_repo.Path);
+        _opened.Should().Equal([window]);
+    }
+
+    [AvaloniaTest]
+    public void A_folder_of_another_repository_opens_a_new_window_and_leaves_the_shown_one()
+    {
+        MainWindow first = OpenWindow(_repo.Path);
+        using TestRepository other = new();
+
+        BrowseWindows.ViewModel.OpenRepositoryCommand.Execute(other.Path);
+
+        MainWindow added = WaitForAnother(first);
+        WaitUntil(() => added is { IsBusy: false, OpenRepositoryPath: not null });
+        added.OpenRepositoryPath.Should().StartWith(other.Path);
+        first.OpenRepositoryPath.Should().StartWith(_repo.Path);
+    }
+
+    [AvaloniaTest]
+    public void New_instance_opens_a_window_of_the_process_when_the_app_keeps_its_windows_in_one()
+    {
+        MainWindow first = OpenWindow(_repo.Path);
+        using TestRepository other = new();
+        IProcessLauncher launcher = Substitute.For<IProcessLauncher>();
+        BrowseWindows.InProcess = true;
+
+        BrowseWindows.OpenInNewInstance(launcher, other.Path);
+
+        MainWindow added = WaitForAnother(first);
+        WaitUntil(() => added is { IsBusy: false, OpenRepositoryPath: not null });
+        added.OpenRepositoryPath.Should().StartWith(other.Path);
+        launcher.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [AvaloniaTest]
+    public void A_window_lists_a_repository_another_window_opened_once_it_is_active_again()
+    {
+        MainWindow first = OpenWindow(_repo.Path);
+        using TestRepository other = new();
+        OpenWindow(other.Path);
+
+        first.Activate();
+
+        MenuItem recent = first.FindControl<MenuItem>("RecentMenu")!;
+        WaitUntil(() => recent.Items.OfType<MenuItem>()
+            .Any(item => item.CommandParameter is string path && path.StartsWith(other.Path, StringComparison.Ordinal)));
+    }
+
+    [AvaloniaTest]
+    public void A_closed_window_leaves_the_list()
+    {
+        MainWindow first = OpenWindow(_repo.Path);
+        BrowseWindows.ViewModel.NewWindowCommand.Execute(null);
+        MainWindow added = WaitForAnother(first);
+
+        added.Close();
+
+        BrowseWindows.Open.Should().Equal(first);
+    }
+
+    private static MainWindow NewWindow() =>
+        new(new GitDiscoveryResult(GitDiscoveryStatus.Found, "git", Version: null));
+
+    private static MainWindow OpenWindow(string path)
+    {
+        MainWindow window = NewWindow();
+        window.Show();
+        window.OpenRepository(path);
+        WaitUntil(() => window is { IsBusy: false, OpenRepositoryPath: not null });
+        return window;
+    }
+
+    private MainWindow WaitForAnother(MainWindow first)
+    {
+        WaitUntil(() => _opened.Any(window => window != first));
+        return _opened.First(window => window != first);
+    }
+
+    private static void WaitUntil(Func<bool> condition)
+    {
+        DateTime deadline = DateTime.UtcNow + _timeout;
+        while (!condition())
+        {
+            if (DateTime.UtcNow > deadline)
+            {
+                Assert.Fail("Timed out waiting for the UI");
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(20);
+        }
+    }
+}
