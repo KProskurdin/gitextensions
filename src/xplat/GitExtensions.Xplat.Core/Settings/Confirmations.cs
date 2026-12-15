@@ -152,6 +152,20 @@ public static class Confirmations
     public const string ResolveConflictsCaption = "Merge conflicts";
 
     /// <summary>
+    ///  Upstream's <c>MiddleOfRebase</c> question and caption, after conflicts were solved during a rebase.
+    /// </summary>
+    public const string MiddleOfRebaseQuestion = "You are in the middle of a rebase, continue rebase?";
+
+    public const string MiddleOfRebaseCaption = "Rebase";
+
+    /// <summary>
+    ///  Upstream's <c>MiddleOfPatchApply</c> question and caption, after conflicts were solved during a patch.
+    /// </summary>
+    public const string MiddleOfPatchQuestion = "You are in the middle of a patch apply, continue patch apply?";
+
+    public const string MiddleOfPatchCaption = "Patch apply";
+
+    /// <summary>
     ///  Upstream FormCommit's amend question.
     /// </summary>
     public static string AmendQuestion { get; } =

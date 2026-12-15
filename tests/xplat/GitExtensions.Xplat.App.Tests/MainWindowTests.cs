@@ -1125,6 +1125,7 @@ internal sealed class MainWindowTests
     public void Stash_and_pop_from_the_window_restore_the_change()
     {
         MainWindow window = NewWindow();
+        window.Show();
         Open(window, _repo.Path);
         File.WriteAllText(Path.Combine(_repo.Path, "a.txt"), "changed");
         Click(window, "RefreshButton");

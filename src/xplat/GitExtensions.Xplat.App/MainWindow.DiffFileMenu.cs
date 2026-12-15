@@ -24,7 +24,7 @@ public partial class MainWindow
     private FileListMenuServices FileListMenuServices
         => _fileListMenuServices ??= new FileListMenuServices(_actions,
             (path, file, revision, showBlame) => NewFileHistoryWindow(path, file, revision, showBlame),
-            OfferToResolveConflictsAsync);
+            (owner, path) => OfferToResolveConflictsAsync(owner, path));
 
     private void WireDiffFileMenu()
         => CommitFilesContextMenu.Bind(new FileStatusListMenuBinding

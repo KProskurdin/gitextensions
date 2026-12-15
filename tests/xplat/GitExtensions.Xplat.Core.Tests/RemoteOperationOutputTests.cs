@@ -141,12 +141,12 @@ internal sealed class RemoteOperationOutputTests
         FakeGitOperations git = new();
         RepositoryOperationsViewModel viewModel = new(git);
 
-        Task<bool> fetch = viewModel.PullAsync(RepositoryPath, new PullRequest("origin", "main", PullAction.FetchOnly, Prune: true, AutoStash: false));
+        Task<PullOutcome> fetch = viewModel.PullAsync(RepositoryPath, new PullRequest("origin", "main", PullAction.FetchOnly, Prune: true, AutoStash: false));
         viewModel.OutputTitle.Should().Be("Fetch origin/main");
         git.NameAt(0).Should().Be("PullRequest");
         git.Complete(0);
 
-        (await fetch).Should().BeTrue();
+        (await fetch).Should().Be(PullOutcome.Pulled);
         viewModel.StatusMessage.Should().Be("Fetched");
     }
 

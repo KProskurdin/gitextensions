@@ -59,7 +59,7 @@ public partial class MainWindow : IRepoObjectWindow
         => StartCheckoutBranchAsync(path, branch, remote: true);
 
     Task<bool> IRepoObjectWindow.PullBranchAsync(string path, string remote, string branch, bool rebase)
-        => PullAndUpdateSubmodulesAsync(path, () => QuickPullAsync(path, remote, branch, rebase), remote);
+        => QuickPullAsync(path, remote, branch, rebase);
 
     Task IRepoObjectWindow.StashAllAsync() => StashAsync();
 

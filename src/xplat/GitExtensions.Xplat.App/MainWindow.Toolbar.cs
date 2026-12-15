@@ -167,10 +167,7 @@ public partial class MainWindow
                 break;
             default:
                 RunOnCurrentBranch(async (path, branch) => await LoadPuttyKeysAsync(path, TrackingRemote())
-                    && await WithScriptsAsync(path, ScriptEvent.BeforePull, ScriptEvent.AfterPull,
-                        () => PullAndUpdateSubmodulesAsync(path,
-                            () => QuickPullAsync(path, TrackingRemote(), branch, action == GitPullAction.Rebase),
-                            TrackingRemote())));
+                    && await QuickPullAsync(path, TrackingRemote(), branch, action == GitPullAction.Rebase));
                 break;
         }
     }

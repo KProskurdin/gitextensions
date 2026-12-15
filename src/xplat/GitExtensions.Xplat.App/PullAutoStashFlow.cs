@@ -22,8 +22,8 @@ public static class PullAutoStashFlow
     ///  Runs <paramref name="request"/> with upstream's auto stash, when it asks for it.
     /// </summary>
     /// <param name="owner">The window the question belongs to.</param>
-    public static Task<bool> PullAsync(RepositoryOperationsViewModel actions, IAppPreferences preferences, string path,
-        PullRequest request, Func<Window> owner)
+    public static Task<PullOutcome> PullAsync(RepositoryOperationsViewModel actions, IAppPreferences preferences,
+        string path, PullRequest request, Func<Window> owner)
         => new PullAutoStash(preferences, new PullAutoStashServices
         {
             HasLocalChanges = () => Task.Run(() =>

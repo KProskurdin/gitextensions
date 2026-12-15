@@ -452,11 +452,16 @@ public sealed class GitOperations : IGitOperations
     public Task StashStagedAsync(string repositoryPath)
         => RunAsync(repositoryPath, _ => new GitArgumentBuilder("stash") { "--staged" });
 
-    public Task ApplyStashAsync(string repositoryPath, string stashName)
-        => RunAsync(repositoryPath, _ => new GitArgumentBuilder("stash") { "apply", "-q", stashName.Quote() });
+    public Task ApplyStashAsync(string repositoryPath, string stashName, IProgress<GitOutputLine>? output = null,
+        CancellationToken cancellationToken = default)
+        => RunWithOutputAsync(repositoryPath, new GitArgumentBuilder("stash") { "apply", stashName.QuoteNE() }, output,
+            cancellationToken);
 
-    public Task PopStashAsync(string repositoryPath, string stashName)
-        => RunAsync(repositoryPath, _ => new GitArgumentBuilder("stash") { "pop", "-q", stashName.Quote() });
+    // As upstream's StashPop, no name pops the newest stash.
+    public Task PopStashAsync(string repositoryPath, string stashName, IProgress<GitOutputLine>? output = null,
+        CancellationToken cancellationToken = default)
+        => RunWithOutputAsync(repositoryPath, new GitArgumentBuilder("stash") { "pop", stashName.QuoteNE() }, output,
+            cancellationToken);
 
     public Task DropStashAsync(string repositoryPath, string stashName)
         => RunAsync(repositoryPath, _ => new GitArgumentBuilder("stash") { "drop", "-q", stashName.Quote() });

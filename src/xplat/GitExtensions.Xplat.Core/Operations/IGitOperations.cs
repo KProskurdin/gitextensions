@@ -212,9 +212,11 @@ public interface IGitOperations
     /// </summary>
     Task StashStagedAsync(string repositoryPath);
 
-    Task ApplyStashAsync(string repositoryPath, string stashName);
+    Task ApplyStashAsync(string repositoryPath, string stashName, IProgress<GitOutputLine>? output = null,
+        CancellationToken cancellationToken = default);
 
-    Task PopStashAsync(string repositoryPath, string stashName);
+    Task PopStashAsync(string repositoryPath, string stashName, IProgress<GitOutputLine>? output = null,
+        CancellationToken cancellationToken = default);
 
     Task DropStashAsync(string repositoryPath, string stashName);
 

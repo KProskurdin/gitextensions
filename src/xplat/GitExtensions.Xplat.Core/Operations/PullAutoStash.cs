@@ -49,7 +49,7 @@ public sealed class PullAutoStash(IAppPreferences preferences, PullAutoStashServ
     ///  Runs <paramref name="pull"/> for <paramref name="request"/>, stashing around it when the request asks for auto
     ///  stash; the pull gets the request without it, as this stashes instead of git.
     /// </summary>
-    public async Task<bool> PullAsync(PullRequest request, Func<PullRequest, Task<bool>> pull)
+    public async Task<PullOutcome> PullAsync(PullRequest request, Func<PullRequest, Task<PullOutcome>> pull)
     {
         if (!request.AutoStash || request.Action == PullAction.FetchOnly)
         {
@@ -61,19 +61,20 @@ public sealed class PullAutoStash(IAppPreferences preferences, PullAutoStashServ
         {
             if (!await services.Stash(preferences.IncludeUntrackedFilesInAutoStash))
             {
-                return false;
+                return PullOutcome.Failed;
             }
 
             stashed = true;
         }
 
-        bool done = await pull(request with { AutoStash = false });
-        if (stashed && done && !await services.IsInTheMiddleOfAction() && await ShouldPopAsync())
+        PullOutcome outcome = await pull(request with { AutoStash = false });
+        if (stashed && outcome == PullOutcome.Pulled && !await services.IsInTheMiddleOfAction()
+            && await ShouldPopAsync())
         {
             await services.Pop();
         }
 
-        return done;
+        return outcome;
     }
 
     // Upstream's AutoPopStashAfterPull question; dismissing the dialog is not an answer to remember.

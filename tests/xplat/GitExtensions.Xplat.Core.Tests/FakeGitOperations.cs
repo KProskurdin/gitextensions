@@ -129,11 +129,13 @@ internal sealed class FakeGitOperations : IGitOperations
 
     public Task StashStagedAsync(string repositoryPath) => Record("StashStaged", repositoryPath);
 
-    public Task ApplyStashAsync(string repositoryPath, string stashName) =>
-        Record("ApplyStash", $"{repositoryPath} {stashName}");
+    public Task ApplyStashAsync(string repositoryPath, string stashName, IProgress<GitOutputLine>? output = null,
+        CancellationToken cancellationToken = default) =>
+        RecordRemote("ApplyStash", $"{repositoryPath} {stashName}", output, cancellationToken);
 
-    public Task PopStashAsync(string repositoryPath, string stashName) =>
-        Record("PopStash", $"{repositoryPath} {stashName}");
+    public Task PopStashAsync(string repositoryPath, string stashName, IProgress<GitOutputLine>? output = null,
+        CancellationToken cancellationToken = default) =>
+        RecordRemote("PopStash", $"{repositoryPath} {stashName}", output, cancellationToken);
 
     public Task DropStashAsync(string repositoryPath, string stashName) =>
         Record("DropStash", $"{repositoryPath} {stashName}");

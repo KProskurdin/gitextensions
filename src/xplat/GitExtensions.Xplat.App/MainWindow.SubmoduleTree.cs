@@ -168,7 +168,7 @@ public partial class MainWindow
     // here a commit window with the submodule's own repository state; the browse window reads its repository again after.
     private async Task CommitSubmoduleAsync(string path)
     {
-        if (RepositoryPath is { } shown && RecentRepositoryPaths.Same(shown, path))
+        if (IsShown(path))
         {
             ShowCommitWindow();
             return;
@@ -183,7 +183,10 @@ public partial class MainWindow
         await repository.RefreshAsync(path);
         CommitWindow window = new(path, repository, _actions, _repositoryService, _preferences,
             () => repository.RefreshAsync(path), _commitMessages, _plugins.ExecuteByName,
-            (owner, page) => ShowSettingsAsync(owner: owner, page: page));
+            (owner, page) => ShowSettingsAsync(owner: owner, page: page))
+        {
+            Pull = RunPullAsync,
+        };
         _submoduleActionRepositories.Add(path);
         window.Closed += (_, _) =>
         {
@@ -193,6 +196,8 @@ public partial class MainWindow
         };
         window.Show(this);
     }
+
+    private bool IsShown(string path) => RepositoryPath is { } shown && RecentRepositoryPaths.Same(shown, path);
 
     // An action in another repository than the shown one (a submodule or a superproject) leaves the browse window on its
     // repository, which it reads again, as upstream's submodule commands notify the browse window's repository.

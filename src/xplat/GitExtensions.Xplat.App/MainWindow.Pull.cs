@@ -1,8 +1,10 @@
+using Avalonia.Controls;
 using GitCommands;
 using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Platform;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Ui;
+using GitUI.ScriptsEngine;
 using DialogResult = System.Windows.Forms.DialogResult;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
 using TaskDialogButton = System.Windows.Forms.TaskDialogButton;
@@ -16,35 +18,65 @@ public partial class MainWindow
     private const string AllRemotesArgument = "--all";
 
     // Upstream's FormPull.PullChanges, which every pull runs through (the dialog, the toolbar's and the hotkeys' quick
-    // pulls, the left panel's fetch and merge or rebase): after a pull that did not fail, the submodules; after one that
-    // failed from <paramref name="remote"/>, upstream's prune offer.
-    private async Task<bool> PullAndUpdateSubmodulesAsync(string path, Func<Task<bool>> pull, string? remote = null)
+    // pulls, the left panel's fetch and merge or rebase, a rejected push, a submodule's pull): the scripts, a pull's
+    // around its fetch's; after a pull that did not fail, the submodules; after one that failed from the remote,
+    // upstream's prune offer. One that stopped on conflicts has asked about them by then
+    // (RepositoryOperationsViewModel.ConflictPrompts) and runs the scripts after it, too.
+    private async Task<PullOutcome> RunPullAsync(string path, PullRequest request, Func<Window> owner)
     {
-        bool done = await pull();
-        if (done)
+        bool fetchOnly = request.Action == PullAction.FetchOnly;
+        if ((!fetchOnly && !await RunScriptsAsync(ScriptEvent.BeforePull))
+            || !await RunScriptsAsync(ScriptEvent.BeforeFetch))
+        {
+            return PullOutcome.Failed;
+        }
+
+        PullOutcome outcome = await PullAutoStashFlow.PullAsync(_actions, _preferences, path, request, owner);
+        if (!fetchOnly && outcome == PullOutcome.Pulled)
         {
             await UpdateSubmodulesAfterPullAsync(path);
         }
-        else if (remote is not null)
+        else if (!fetchOnly && outcome == PullOutcome.Failed)
         {
-            await OfferPruneAfterRejectedPullAsync(path, remote);
+            await OfferPruneAfterRejectedPullAsync(path, request.Remote);
         }
 
-        return done;
+        if (outcome != PullOutcome.Failed)
+        {
+            await RunScriptsAsync(ScriptEvent.AfterFetch);
+            if (!fetchOnly)
+            {
+                await RunScriptsAsync(ScriptEvent.AfterPull);
+            }
+        }
+
+        return outcome;
+
+        // The selected commits are the shown repository's, not a submodule's.
+        Task<bool> RunScriptsAsync(ScriptEvent scriptEvent)
+        {
+            Window top = TopDialog();
+            ScriptHost scripts = top == this
+                ? Scripts
+                : new ScriptHost(top, _actions, SelectRefAsync, _plugins.ExecuteByName);
+            return scripts.RunEventAsync(scriptEvent, path, IsShown(path) ? SelectedHashes : []);
+        }
     }
 
-    // Upstream's quick pulls (StartPullDialogAndPullImmediately) run FormPull's pull with the stored "Auto stash".
-    private Task<bool> QuickPullAsync(string path, string remote, string branch, bool rebase)
-        => PullAutoStashFlow.PullAsync(_actions, _preferences, path,
+    // Upstream's quick pulls (StartPullDialogAndPullImmediately) run FormPull's pull with the stored "Auto stash"; true
+    // when the pull went through (upstream's pullCompleted).
+    private async Task<bool> QuickPullAsync(string path, string remote, string branch, bool rebase)
+        => await RunPullAsync(path,
             new PullRequest(remote, branch, rebase ? PullAction.Rebase : PullAction.Merge, Prune: false,
                 AutoStash: _preferences.AutoStash),
-            () => this);
+            () => this) == PullOutcome.Pulled;
 
     // Upstream's HandlePullOnExit: a pull from a remote that failed because the branch's remote ref no longer exists
     // offers to delete the remote's stale remote-tracking branches (Yes, No, Cancel; No by default).
     private async Task OfferPruneAfterRejectedPullAsync(string path, string remote)
     {
-        if (!_repository.Remotes.Contains(remote) || !PullDialog.IsRefRemoved(_actions.OutputLines))
+        if (!PullDialog.IsRefRemoved(_actions.OutputLines)
+            || !await Task.Run(() => GitModules.Open(path).GetRemoteNames().Contains(remote)))
         {
             return;
         }
@@ -57,7 +89,7 @@ public partial class MainWindow
             Buttons = { TaskDialogButton.Yes, TaskDialogButton.No, TaskDialogButton.Cancel },
             DefaultButton = TaskDialogButton.No,
         });
-        await question.ShowDialog(this);
+        await question.ShowDialog(TopDialog());
         if (question.ChosenButton == TaskDialogButton.Yes)
         {
             await _actions.RunProgramAsync(string.Format(UpstreamTranslation.ByText(PullDialog.PruneFromCaption), remote),
@@ -112,7 +144,7 @@ public partial class MainWindow
     {
         MessageBoxWindow question = new(UpstreamTranslation.ByText(PullDialog.InitSubmodulesQuestion),
             UpstreamTranslation.ByText(PullDialog.SubmodulesCaption), MessageBoxButtons.YesNo);
-        await question.ShowDialog(this);
+        await question.ShowDialog(TopDialog());
         return question.Result == DialogResult.Yes;
     }
 }

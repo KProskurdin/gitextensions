@@ -32,14 +32,14 @@ internal sealed class PullAutoStashTests
     {
         PullRequest? pulled = null;
 
-        bool done = await New().PullAsync(_request, request =>
+        PullOutcome outcome = await New().PullAsync(_request, request =>
         {
             pulled = request;
             _steps.Add("pull");
-            return Task.FromResult(true);
+            return Task.FromResult(PullOutcome.Pulled);
         });
 
-        done.Should().BeTrue();
+        outcome.Should().Be(PullOutcome.Pulled);
         pulled.Should().Be(_request with { AutoStash = false });
         _steps.Should().Equal("stash untracked=False", "pull", "ask", "pop");
         _preferences.AutoPopStashAfterPull.Should().BeNull("the answer was not to be remembered");
@@ -84,9 +84,9 @@ internal sealed class PullAutoStashTests
     {
         _stashSucceeds = false;
 
-        bool done = await New().PullAsync(_request, Pull(true));
+        PullOutcome outcome = await New().PullAsync(_request, Pull(true));
 
-        done.Should().BeFalse();
+        outcome.Should().Be(PullOutcome.Failed);
         _steps.Should().Equal("stash untracked=False");
     }
 
@@ -102,10 +102,22 @@ internal sealed class PullAutoStashTests
         _steps.Should().Equal("pull", "pull", "pull");
     }
 
-    private Func<PullRequest, Task<bool>> Pull(bool succeeds) => _ =>
+    [Test]
+    public async Task PullAsync_should_keep_the_stash_when_the_pull_stopped_on_conflicts_even_if_they_are_solved_by_now()
+    {
+        PullOutcome outcome = await New().PullAsync(_request, Pull(PullOutcome.StoppedOnConflicts));
+
+        outcome.Should().Be(PullOutcome.StoppedOnConflicts);
+        _steps.Should().Equal("stash untracked=False", "pull");
+    }
+
+    private Func<PullRequest, Task<PullOutcome>> Pull(bool succeeds)
+        => Pull(succeeds ? PullOutcome.Pulled : PullOutcome.Failed);
+
+    private Func<PullRequest, Task<PullOutcome>> Pull(PullOutcome outcome) => _ =>
     {
         _steps.Add("pull");
-        return Task.FromResult(succeeds);
+        return Task.FromResult(outcome);
     };
 
     private PullAutoStash New() => new(_preferences, new PullAutoStashServices

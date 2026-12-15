@@ -216,6 +216,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
 
         // Upstream FormRemoteProcess's questions after a plink failure, over the output window while it is open.
         _actions.PuttyPrompts = new PuttyPrompts(() => _processWindow ?? (Window)this);
+        _actions.ConflictPrompts = this;
         _recent.PropertyChanged += (_, e) => OnRecentChanged(e.PropertyName);
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
         Opened += (_, _) => Run(OnOpenedAsync);
@@ -1214,10 +1215,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
 
         return _repository.CurrentBranch is { Length: > 0 } branch
                && await LoadPuttyKeysAsync(path, TrackingRemote())
-               && await WithScriptsAsync(path, ScriptEvent.BeforePull, ScriptEvent.AfterPull,
-                   () => PullAndUpdateSubmodulesAsync(path,
-                       () => QuickPullAsync(path, TrackingRemote(), branch, action == GitPullAction.Rebase),
-                       TrackingRemote()));
+               && await QuickPullAsync(path, TrackingRemote(), branch, action == GitPullAction.Rebase);
     }
 
     private void Push() => Run(PushAtOnceAsync);
@@ -1484,15 +1482,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
             return false;
         }
 
-        // As upstream's pull dialog, "fetch only" runs the fetch scripts and a pull the pull scripts.
-        bool fetchOnly = request.Action == PullAction.FetchOnly;
-        return await WithScriptsAsync(path, fetchOnly ? ScriptEvent.BeforeFetch : ScriptEvent.BeforePull,
-            fetchOnly ? ScriptEvent.AfterFetch : ScriptEvent.AfterPull,
-            () => fetchOnly
-                ? _actions.PullAsync(path, request)
-                : PullAndUpdateSubmodulesAsync(path,
-                    () => PullAutoStashFlow.PullAsync(_actions, _preferences, path, request, () => owner),
-                    request.Remote));
+        return await RunPullAsync(path, request, () => owner) == PullOutcome.Pulled;
     }
 
     private async Task<Window?> ScreenshotDialogAsync(string? name)
@@ -1627,7 +1617,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
             _commitMessages, _plugins.ExecuteByName,
             (owner, page) => ShowSettingsAsync(owner: owner, page: page))
         {
-            Submodules = DiffFileSubmodules(() => _commitWindow ?? (Window)this)
+            Submodules = DiffFileSubmodules(() => _commitWindow ?? (Window)this),
+            Pull = RunPullAsync,
         };
         _commitWindow = window;
         window.Closed += (_, _) =>
@@ -1652,7 +1643,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
     }
 
     // Upstream's handling of a rejected push, with its questions over the process window that shows git's output.
-    private PushRejectedFlow PushFlow => new(_actions, _preferences);
+    private PushRejectedFlow PushFlow => new(_actions, _preferences, RunPullAsync);
 
     private Window ProcessOwner() => _processWindow ?? (Window)this;
 
@@ -1679,10 +1670,14 @@ public partial class MainWindow : Window, ISettingsWindowHost
         }
     }
 
+    // Another repository's conflicts (a submodule's) have their own repository state, which leaves this window on its
+    // repository, and their commit window is the submodule's.
     private ConflictsWindow NewConflictsWindow(string path, bool offerCommit = true)
-        => new(path, _repository, _actions, _preferences,
+        => new(path,
+            IsShown(path) ? _repository : new RepositoryViewModel(_repositoryService),
+            _actions, _preferences,
             (owner, file) => NewFileHistoryWindow(path, file, revision: null, showBlame: false).Show(owner),
-            _ => ShowCommitWindow(), UpdateSubmodulesAfterCheckoutAsync, offerCommit,
+            _ => Run(() => CommitSubmoduleAsync(path)), UpdateSubmodulesAfterCheckoutAsync, offerCommit,
             checkoutSubmoduleBranch: (owner, submodulePath, commits) =>
                 CheckoutFlow().StartAsync(owner, submodulePath, containObjectIds: commits));
 
@@ -1972,7 +1967,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
 
     private RebaseWindow NewRebaseWindow(string path, string? onto, bool interactive, bool immediately,
         string from = "", string? to = null)
-        => new(path, _actions, _preferences, from, to, onto, interactive, immediately, _ => ShowCommitWindow(),
+        => new(path, _actions, _preferences, from, to, onto, interactive, immediately,
+            _ => Run(() => CommitSubmoduleAsync(path)),
             owner => _ = NewConflictsWindow(path).ShowDialog(owner))
         {
             RunGit = arguments => RunGitWithOutputAsync(path, arguments),
@@ -2441,7 +2437,10 @@ public partial class MainWindow : Window, ISettingsWindowHost
     // "Update submodules on checkout" says, or after upstream's question, whose remembered answer sets that setting.
     private async Task<bool> UpdateSubmodulesAfterCheckoutAsync(string repositoryPath)
     {
-        if (_repository.Submodules.Count == 0)
+        // A submodule's own submodules are not the shown repository's.
+        if (IsShown(repositoryPath)
+                ? _repository.Submodules.Count == 0
+                : !await Task.Run(() => GitModules.Open(repositoryPath).HasSubmodules()))
         {
             return true;
         }
@@ -2455,7 +2454,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
         {
             ConfirmWindow question = new(UpdateSubmodulesQuestion, "Yes", "Update submodules", offerDontShowAgain: true,
                 cancelText: "No", dontShowAgainText: "Remember choice");
-            update = await question.ShowDialog<bool>(this);
+            update = await question.ShowDialog<bool>(TopDialog());
             if (question.DontShowAgain)
             {
                 _preferences.UpdateSubmodulesOnCheckout = update;

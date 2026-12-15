@@ -47,7 +47,7 @@ internal sealed class PullAutoStashFlowTests
         owner.Show();
         RepositoryOperationsViewModel actions = new(new GitOperations());
 
-        Task<bool> pull = PullAutoStashFlow.PullAsync(actions, TestAppBuilder.Preferences, _repo.Path,
+        Task<PullOutcome> pull = PullAutoStashFlow.PullAsync(actions, TestAppBuilder.Preferences, _repo.Path,
             new PullRequest("origin", branch, PullAction.Merge, Prune: false, AutoStash: true), () => owner);
 
         WaitUntil(() => owner.OwnedWindows.OfType<MessageBoxWindow>().Any());
@@ -62,7 +62,7 @@ internal sealed class PullAutoStashFlowTests
             .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
         WaitUntil(() => pull.IsCompleted);
-        (await pull).Should().BeTrue();
+        (await pull).Should().Be(PullOutcome.Pulled);
         _repo.ReadFile("a.txt").Should().Be("local edit");
         _repo.Run("stash", "list").Trim().Should().BeEmpty();
         TestAppBuilder.Preferences.AutoPopStashAfterPull.Should().BeTrue();

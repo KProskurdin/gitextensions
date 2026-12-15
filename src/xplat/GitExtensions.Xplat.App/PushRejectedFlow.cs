@@ -29,7 +29,10 @@ internal sealed record PushOrigin(
 ///  default action, rebase or merge) or a force push with lease, as upstream's task dialog over the process window, and is
 ///  then pushed again. The choice can be kept (<see cref="IAppPreferences.AutoPullOnPushRejectedAction"/>).
 /// </summary>
-internal sealed class PushRejectedFlow(RepositoryOperationsViewModel actions, IAppPreferences preferences)
+/// <param name="pull">Runs the pull before the push is tried again, with its scripts, stash and questions, as upstream's
+///  <c>StartPullDialogAndPullImmediately</c>.</param>
+internal sealed class PushRejectedFlow(RepositoryOperationsViewModel actions, IAppPreferences preferences,
+    Func<string, PullRequest, Func<Window>, Task<PullOutcome>> pull)
 {
     /// <summary>
     ///  Pushes <paramref name="request"/> and handles a rejection as upstream does; true when the push finally succeeded.
@@ -37,9 +40,8 @@ internal sealed class PushRejectedFlow(RepositoryOperationsViewModel actions, IA
     /// <param name="owner">The window the questions belong to; the process window shows git's output over it.</param>
     public async Task<bool> PushAsync(Func<Window> owner, string repositoryPath, PushRequest request, PushOrigin origin)
     {
-        bool pushed = await actions.PushAsync(repositoryPath, request);
-        while (!pushed && PushRejection.Find(actions.OutputLines, origin.PushedBranch, origin.CurrentBranch,
-                   origin.ToUrl, origin.IsBare) is { } currentBranchRejected)
+        bool pushed = await PushOnceAsync();
+        while (!pushed && FindRejection() is { } currentBranchRejected)
         {
             (GitPullAction pullAction, bool forcePush) = await AskAsync(owner(), request.Remote, currentBranchRejected);
             if (forcePush)
@@ -48,9 +50,9 @@ internal sealed class PushRejectedFlow(RepositoryOperationsViewModel actions, IA
             }
             else
             {
-                PullAction? pull = PushRejection.PullFor(pullAction, preferences.DefaultPullAction, out string? error);
+                PullAction? chosen = PushRejection.PullFor(pullAction, preferences.DefaultPullAction, out string? error);
                 string remoteBranch = request.RemoteBranch.Length > 0 ? request.RemoteBranch : request.LocalBranch;
-                if (error is null && pull is not null &&
+                if (error is null && chosen is not null &&
                     PushRejection.ChecksRebasedMergeCommits(preferences.DefaultPullAction, request, origin.ToUrl,
                         origin.PushedBranch, origin.CurrentBranch, origin.CurrentBranchRemote) &&
                     await actions.RebasesMergeCommitAsync(repositoryPath, request.Remote, remoteBranch,
@@ -65,19 +67,28 @@ internal sealed class PushRejectedFlow(RepositoryOperationsViewModel actions, IA
                     return false;
                 }
 
-                if (pull is not { } action ||
-                    !await PullAutoStashFlow.PullAsync(actions, preferences, repositoryPath,
+                // A pull that stopped on conflicts has asked about them; as upstream, the push is then not tried again.
+                if (chosen is not { } action ||
+                    await pull(repositoryPath,
                         new PullRequest(request.Remote, remoteBranch, action, Prune: false,
-                            AutoStash: preferences.AutoStash, FetchTags: null), owner))
+                            AutoStash: preferences.AutoStash, FetchTags: null), owner) != PullOutcome.Pulled)
                 {
                     return false;
                 }
             }
 
-            pushed = await actions.PushAsync(repositoryPath, request);
+            pushed = await PushOnceAsync();
         }
 
         return pushed;
+
+        bool? FindRejection()
+            => PushRejection.Find(actions.OutputLines, origin.PushedBranch, origin.CurrentBranch, origin.ToUrl,
+                origin.IsBare);
+
+        // As upstream, the question over git's output is all a rejected push shows.
+        Task<bool> PushOnceAsync()
+            => actions.PushAsync(repositoryPath, request, isHandled: () => FindRejection() is not null);
     }
 
     // Upstream's AskForAutoPullOnPushRejectedAction: the kept choice, else the question with its command links.

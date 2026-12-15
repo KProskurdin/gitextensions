@@ -53,7 +53,8 @@ public partial class MainWindow
             .ShowDialog<PullRequest?>(owner);
         if (request is not null)
         {
-            await PullAutoStashFlow.PullAsync(_actions, _preferences, submodulePath, request, () => owner);
+            await InSubmoduleRepositoryAsync(submodulePath, async path =>
+                await RunPullAsync(path, request, () => owner) == PullOutcome.Pulled);
         }
     }
 }

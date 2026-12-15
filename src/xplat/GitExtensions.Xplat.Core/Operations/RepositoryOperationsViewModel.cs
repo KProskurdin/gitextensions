@@ -58,6 +58,23 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     public IPuttyPrompts? PuttyPrompts { get; set; }
 
     /// <summary>
+    ///  Upstream's windows for a pull or a stash that stopped on conflicts (the app's); without them it is shown as any
+    ///  other failure.
+    /// </summary>
+    public IConflictPrompts? ConflictPrompts { get; set; }
+
+    /// <summary>
+    ///  Upstream's <c>InTheMiddleOfRebase</c> for a repository, read when a pull fails; tests replace it.
+    /// </summary>
+    public Func<string, bool> IsRebasing { get; set; } = path => GitModules.Open(path).InTheMiddleOfRebase();
+
+    /// <summary>
+    ///  Upstream's <c>InTheMiddleOfConflictedMerge</c> for a repository, read when a pull or a stash fails; tests replace
+    ///  it.
+    /// </summary>
+    public Func<string, bool> HasConflicts { get; set; } = path => GitModules.Open(path).InTheMiddleOfConflictedMerge();
+
+    /// <summary>
     ///  Whether git uses PuTTY's plink (upstream's <c>GitSshHelpers.IsPlink</c>), read when an operation fails.
     /// </summary>
     public Func<bool> UsesPlink { get; set; } = () => GitSshHelpers.IsPlink;
@@ -346,7 +363,9 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
             (output, cancellation) => _operations.PushAsync(repositoryPath, remote, branch, output, cancellation),
             putty: new PuttyTarget(repositoryPath, remote));
 
-    public Task<bool> PushAsync(string repositoryPath, PushRequest request)
+    /// <param name="isHandled">Whether the caller handles the failed push (a rejected one, read from
+    ///  <see cref="OutputLines"/>), so it is not shown as an error; the output window keeps git's output.</param>
+    public Task<bool> PushAsync(string repositoryPath, PushRequest request, Func<bool>? isHandled = null)
     {
         // Only a branch push names a branch; the others push tags, every branch or the rows of several branches.
         if (string.IsNullOrWhiteSpace(request.Remote) ||
@@ -365,22 +384,49 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
         };
         return RunRemoteAsync($"Push {what} to {request.Remote}", "Pushed", repositoryPath,
             (output, cancellation) => _operations.PushAsync(repositoryPath, request, output, cancellation),
-            putty: new PuttyTarget(repositoryPath, request.Remote));
+            putty: new PuttyTarget(repositoryPath, request.Remote),
+            isHandled: isHandled is null ? null : () => Task.FromResult(isHandled()));
     }
 
-    public Task<bool> PullAsync(string repositoryPath, PullRequest request)
+    /// <summary>
+    ///  Runs <paramref name="request"/>. As upstream's <c>FormPull.CheckMergeConflictsOnError</c>, a pull that stopped on
+    ///  conflicts shows no error but <see cref="ConflictPrompts"/>'s windows, and completes when they are closed.
+    /// </summary>
+    public async Task<PullOutcome> PullAsync(string repositoryPath, PullRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Remote))
         {
-            return RejectAsync("Choose a remote to pull from.");
+            await RejectAsync("Choose a remote to pull from.");
+            return PullOutcome.Failed;
         }
 
         bool fetchOnly = request.Action == PullAction.FetchOnly;
         string what = request.RemoteBranch.Length == 0 ? request.Remote : $"{request.Remote}/{request.RemoteBranch}";
-        return RunRemoteAsync(fetchOnly ? $"Fetch {what}" : $"Pull {what}", fetchOnly ? "Fetched" : "Pulled",
+        ConflictStop stop = ConflictStop.None;
+        bool done = await RunRemoteAsync(fetchOnly ? $"Fetch {what}" : $"Pull {what}", fetchOnly ? "Fetched" : "Pulled",
             repositoryPath,
             (output, cancellation) => _operations.PullAsync(repositoryPath, request, output, cancellation),
-            putty: new PuttyTarget(repositoryPath, request.Remote));
+            putty: new PuttyTarget(repositoryPath, request.Remote),
+            isHandled: async () =>
+            {
+                stop = fetchOnly
+                    ? ConflictStop.None
+                    : await ReadConflictStopAsync(repositoryPath, rebase: request.Action == PullAction.Rebase);
+                return stop != ConflictStop.None;
+            },
+            reloadsOnFailure: true);
+        if (done)
+        {
+            return PullOutcome.Pulled;
+        }
+
+        if (stop == ConflictStop.None)
+        {
+            return PullOutcome.Failed;
+        }
+
+        await ShowConflictStopAsync(repositoryPath, stop, offerCommit: true);
+        return PullOutcome.StoppedOnConflicts;
     }
 
     public Task<bool> StashAsync(string repositoryPath, string message, bool includeUntracked, bool keepIndex,
@@ -391,11 +437,21 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     public Task<bool> StashStagedAsync(string repositoryPath)
         => RunAsync("Stashed staged changes", repositoryPath, () => _operations.StashStagedAsync(repositoryPath));
 
+    /// <summary>
+    ///  Applies a stash with git's output shown; one that stopped on conflicts offers to solve them, as upstream's
+    ///  <c>StashApply</c>.
+    /// </summary>
     public Task<bool> ApplyStashAsync(string repositoryPath, string stashName)
-        => RunAsync("Stash applied", repositoryPath, () => _operations.ApplyStashAsync(repositoryPath, stashName));
+        => RunStashAsync($"Stash apply {stashName}", "Stash applied", repositoryPath,
+            (output, cancellation) => _operations.ApplyStashAsync(repositoryPath, stashName, output, cancellation));
 
+    /// <summary>
+    ///  Pops a stash with git's output shown; one that stopped on conflicts stays in the list and offers to solve them,
+    ///  as upstream's <c>StashPop</c>.
+    /// </summary>
     public Task<bool> PopStashAsync(string repositoryPath, string stashName)
-        => RunAsync("Stash popped", repositoryPath, () => _operations.PopStashAsync(repositoryPath, stashName));
+        => RunStashAsync($"Stash pop {stashName}", "Stash popped", repositoryPath,
+            (output, cancellation) => _operations.PopStashAsync(repositoryPath, stashName, output, cancellation));
 
     public Task<bool> DropStashAsync(string repositoryPath, string stashName)
         => RunAsync("Stash dropped", repositoryPath, () => _operations.DropStashAsync(repositoryPath, stashName));
@@ -774,7 +830,7 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
 
     private async Task<bool> RunRemoteAsync(string title, string successMessage, string? repositoryPath,
         Func<IProgress<GitOutputLine>, CancellationToken, Task> operation, bool keepOutputOpen = false,
-        PuttyTarget? putty = null)
+        PuttyTarget? putty = null, Func<Task<bool>>? isHandled = null, bool reloadsOnFailure = false)
     {
         lock (_outputLock)
         {
@@ -822,8 +878,19 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
             StatusMessage = "";
             RemoteState = RemoteOperationState.Failed;
             ErrorMessage = null;
-            Error = ex;
-            ErrorMessage = ex.Message;
+            if (isHandled is null || !await isHandled())
+            {
+                Error = ex;
+                ErrorMessage = ex.Message;
+            }
+
+            // A pull or stash has changed the repository although it failed (it fetched, or left conflicts), so the
+            // repository is reloaded, as upstream does.
+            if (reloadsOnFailure && repositoryPath is not null)
+            {
+                RepositoryChanged?.Invoke(this, new RepositoryChangedEventArgs(repositoryPath));
+            }
+
             return false;
         }
         finally
@@ -970,6 +1037,36 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
             IsBusy = false;
         }
     }
+
+    // Upstream's StashApply and StashPop: the command, then MergeConflictHandler without its offer to commit.
+    private async Task<bool> RunStashAsync(string title, string successMessage, string repositoryPath,
+        Func<IProgress<GitOutputLine>, CancellationToken, Task> operation)
+    {
+        ConflictStop stop = ConflictStop.None;
+        bool done = await RunRemoteAsync(title, successMessage, repositoryPath, operation, isHandled: async () =>
+        {
+            stop = await ReadConflictStopAsync(repositoryPath, rebase: false);
+            return stop != ConflictStop.None;
+        }, reloadsOnFailure: true);
+        if (stop != ConflictStop.None)
+        {
+            await ShowConflictStopAsync(repositoryPath, stop, offerCommit: false);
+        }
+
+        return done;
+    }
+
+    private async Task<ConflictStop> ReadConflictStopAsync(string repositoryPath, bool rebase)
+        => ConflictPrompts is null
+            ? ConflictStop.None
+            : await Task.Run(() => rebase && IsRebasing(repositoryPath) ? ConflictStop.Rebase
+                : HasConflicts(repositoryPath) ? ConflictStop.Conflicts
+                : ConflictStop.None);
+
+    private Task ShowConflictStopAsync(string repositoryPath, ConflictStop stop, bool offerCommit)
+        => ConflictPrompts is not { } prompts ? Task.CompletedTask
+            : stop == ConflictStop.Rebase ? prompts.ContinueRebaseAsync(repositoryPath)
+            : prompts.OfferToResolveConflictsAsync(repositoryPath, offerCommit);
 }
 
 public sealed class RepositoryChangedEventArgs(string repositoryPath, bool onlyFileStatus = false) : EventArgs

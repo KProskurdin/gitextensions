@@ -70,7 +70,8 @@ public partial class CommitWindow : Window
                 RunScripts = scriptEvent
                     => new ScriptHost(this, actions, runPlugin: runPlugin).RunEventAsync(scriptEvent,
                         repositoryPath, []),
-                Push = request => new PushRejectedFlow(actions, preferences).PushAsync(() => this, repositoryPath, request,
+                Push = request => new PushRejectedFlow(actions, preferences, Pull ?? PullAsync).PushAsync(() => this,
+                    repositoryPath, request,
                     new PushOrigin(request.LocalBranch, request.LocalBranch, repository.TrackingRemote)),
                 AskResetChanges = (hasExistingFiles, hasNewFiles)
                     => ResetChangesWindow.ShowResetDialogAsync(this, hasExistingFiles, hasNewFiles),
@@ -235,6 +236,15 @@ public partial class CommitWindow : Window
     /// </summary>
     public void StartSpecialCommit(CommitKind kind, string subject, string fullMessage)
         => ViewModel.StartSpecialCommit(kind, subject, fullMessage);
+
+    /// <summary>
+    ///  The browse window's pull, with its scripts and submodule update, for a "Commit &amp; push" the remote rejected;
+    ///  without it the pull runs alone.
+    /// </summary>
+    internal Func<string, PullRequest, Func<Window>, Task<PullOutcome>>? Pull { get; init; }
+
+    private Task<PullOutcome> PullAsync(string path, PullRequest request, Func<Window> owner)
+        => PullAutoStashFlow.PullAsync(_actions, _preferences, path, request, owner);
 
     private void Run(Func<Task> action) => UiActions.Run(action, ex => ShowError(ex.Message));
 

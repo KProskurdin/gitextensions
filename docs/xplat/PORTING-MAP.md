@@ -30,7 +30,7 @@ what keeps a reimplementation traceable to the upstream code it copies.
 | `src/app/GitUI/CommandsDialogs/FormCommit.cs` | `src/xplat/GitExtensions.Xplat.App/CommitWindow.axaml(.cs)`; `src/xplat/GitExtensions.Xplat.Core/Repository/CommitViewModel.cs`, `CommitViewModel.FileLists.cs`, `CommitViewModel.Menus.cs` (MVVM, `MVVM.md`), `src/xplat/GitExtensions.Xplat.Core/Operations/GitOperations.cs` (commit), `RepositoryOperationsViewModel.cs` | `bd69886b7` | ported |
 | `src/app/GitUI/UserControls/FileStatusList*.cs` (toolbar, filter, NoFiles, item menu, `GetItemImageKey`); `src/app/GitUI/CommandsDialogs/RevisionDiffController.cs` (menu rules); `CommandsDialogs/Menus/CopyPathsToolStripMenuItem.cs`; `FormCommit.Designer.cs` (`toolbarStaged`, `SolveMergeconflicts`); `GitIgnoreDialog/GitLocalExcludeModel.cs` | `src/xplat/GitExtensions.Xplat.Core/Repository/FileFilterViewModel.cs` (the filter box, MVVM, `MVVM.md`), `Diff/FileListGroupingViewModel.cs` (the group-by and tree buttons, MVVM), `Diff/FileListToolbarViewModel.cs` (the collapse button and the diff status filter, MVVM), `Diff/FileListToolbarChoicesViewModel.cs` (the Toolbar submenu, MVVM), `Diff/CopyPathsMenuViewModel.cs` (Copy path(s), MVVM), `Diff/FileListMenuViewModel.cs` (the item menu's state, MVVM), `src/xplat/GitExtensions.Xplat.Core/Repository/FileStatusList.cs` (`FileStatusList`, `FileMenuState`), `GitIgnoreFile.cs`, `Operations/GitOperations.cs` (reset files to, stop tracking); `src/xplat/GitExtensions.Xplat.App/CommitWindow.FileLists.cs`, `CommitWindow.axaml`, `GitIgnoreWindow.axaml.cs`, `FileStatusListMenu.axaml(.cs)` (the item menu of a list of the files between two revisions), `Diff/AiDiffPrompt.cs` (Copy AI prompt) | `bd69886b7` | ported |
 | `src/app/GitUI/CommandsDialogs/FormPush.cs` | `src/xplat/GitExtensions.Xplat.Core/Operations/PushDialog.cs`, `PushViewModel.cs` (MVVM, `MVVM.md`), `PushRejection.cs`, `GitOperations.cs` (push), `RepositoryOperationsViewModel.cs`, `RemoteRequests.cs`; `src/xplat/GitExtensions.Xplat.App/PushWindow.axaml(.cs)`, `PushRejectedFlow.cs`, `MainWindow.axaml(.cs)` (Push), `CommitWindow.axaml.cs` (Commit & push) | `52d08e996` | ported |
-| `src/app/GitUI/CommandsDialogs/FormPull.cs` | `src/xplat/GitExtensions.Xplat.Core/Operations/PullDialog.cs`, `PullViewModel.cs` (MVVM, `MVVM.md`), `GitOperations.cs` (pull, `RebasesMergeCommitAsync`), `RepositoryOperationsViewModel.cs`, `RemoteRequests.cs`; `src/xplat/GitExtensions.Xplat.App/PullWindow.axaml(.cs)`, `HelpImageView.cs`, `MainWindow.axaml(.cs)` (Pull), `PullAutoStashFlow.cs`; `src/xplat/GitExtensions.Xplat.Core/Operations/PullAutoStash.cs` (auto stash) | `bd69886b7` | ported |
+| `src/app/GitUI/CommandsDialogs/FormPull.cs` | `src/xplat/GitExtensions.Xplat.Core/Operations/PullDialog.cs`, `PullViewModel.cs` (MVVM, `MVVM.md`), `GitOperations.cs` (pull, `RebasesMergeCommitAsync`), `RepositoryOperationsViewModel.cs`, `RemoteRequests.cs`; `src/xplat/GitExtensions.Xplat.App/PullWindow.axaml(.cs)`, `HelpImageView.cs`, `MainWindow.axaml(.cs)` (Pull), `MainWindow.Pull.cs`, `PullAutoStashFlow.cs`, `MainWindow.ConflictPrompts.cs`; `src/xplat/GitExtensions.Xplat.Core/Operations/PullAutoStash.cs` (auto stash), `ConflictStop.cs` (conflicts) | `bd69886b7` | ported |
 | `src/app/GitUI/UserControls/HelpImageDisplayUserControl.cs`; `src/app/GitUI/GitExtensionsDialog.cs` (button strip colors and line); WinForms `GroupBox` | `src/xplat/GitExtensions.Xplat.App/HelpImageView.cs`; `App.axaml` (`Border.dialogFooter`, `HeaderedContentControl.groupBox`), `ThemeApplier.cs` (`DialogFooterBrush`, `DialogFooterLineBrush`) | `52d08e996` | ported |
 | `src/app/GitExtUtils/GitUI/Theming/LightnessCorrection.cs`; `ColorHelper.AdaptLightness`; `SystemColorMode.Dark` of WinForms (as `src/app/GitUI/Themes/dark.css` lists it) | `src/xplat/GitExtensions.Xplat.Core/Settings/ImageLightness.cs`, `AppTheme.cs` (`GetNonEmpty`); `src/xplat/GitExtensions.Xplat.App/ThemedImages.cs` | `0174ba1cc` | ported |
 | `src/app/GitUI/CommandsDialogs/FormClone.cs`; `src/app/GitUI/BrowseForPrivateKey.cs` (browse only) | `src/xplat/GitExtensions.Xplat.Core/Operations/CloneDialog.cs`, `CloneViewModel.cs` (MVVM, `MVVM.md`), `GitOperations.cs` (clone, `RunCloneAsync`), `RepositoryOperationsViewModel.cs`; `src/xplat/GitExtensions.Xplat.Core/Repository/RemoteUrlHistory.cs` (`AddAsMostRecentAsync`); `src/xplat/GitExtensions.Xplat.App/CloneWindow.axaml(.cs)`, `ThemeApplier.cs` (info label colors) | `bd69886b7` | ported |
@@ -59,7 +59,7 @@ what keeps a reimplementation traceable to the upstream code it copies.
 | `src/app/GitUI/CommandsDialogs/FormCompareToBranch.cs`; `UserControls/BranchSelector.cs` | `src/xplat/GitExtensions.Xplat.App/CompareToBranchWindow.axaml(.cs)`; `src/xplat/GitExtensions.Xplat.Core/Operations/CompareToBranchViewModel.cs` (MVVM, `MVVM.md`) | `52d08e996` | ported |
 | `src/app/GitUI/UserControls/RevisionGrid/RevisionGridControl.cs` (`LaunchRebase`, fixup, squash and amend items); `src/app/GitUI/CommandsDialogs/FormCommit.cs` (`CommitKind`, `modifyCommitMessageButton`) | `src/xplat/GitExtensions.Xplat.Core/Operations/RewriteCommit.cs`, `Repository/CommitKinds.cs`, `GitOperations.cs` (`RunRebaseAsync` sequence editor); `src/xplat/GitExtensions.Xplat.App/MainWindow.GridMenu.cs`, `CommitWindow.axaml(.cs)` | `bd69886b7` | ported |
 | `src/app/GitUI/HelperDialogs/FormResetAnotherBranch.cs` | `src/xplat/GitExtensions.Xplat.Core/Operations/ResetAnotherBranchDialog.cs`, `ResetAnotherBranchViewModel.cs` (MVVM, `MVVM.md`); `src/xplat/GitExtensions.Xplat.App/ResetAnotherBranchWindow.axaml(.cs)`, `MainWindow.GridMenu.cs` (`ShowResetAnotherBranchAsync`) | `bd69886b7` | ported |
-| `src/app/GitUI/CommandsDialogs/FormRevertCommit.cs`; `MergeConflictHandler.cs` (`HandleMergeConflicts`) | `src/xplat/GitExtensions.Xplat.App/RevertCommitWindow.axaml(.cs)`, `MainWindow.CommandsMenu.cs` (`RevertSelectedRevision`, `OfferToResolveConflictsAsync`); `src/xplat/GitExtensions.Xplat.Core/Operations/RevertCommitDialog.cs`, `RevertCommitViewModel.cs` (MVVM, `MVVM.md`) | `52d08e996` | ported |
+| `src/app/GitUI/CommandsDialogs/FormRevertCommit.cs`; `MergeConflictHandler.cs` (`HandleMergeConflicts`, `SolveMergeConflicts`) | `src/xplat/GitExtensions.Xplat.App/RevertCommitWindow.axaml(.cs)`, `MainWindow.CommandsMenu.cs` (`RevertSelectedRevision`, `OfferToResolveConflictsAsync`), `MainWindow.ConflictPrompts.cs`; `src/xplat/GitExtensions.Xplat.Core/Operations/RevertCommitDialog.cs`, `RevertCommitViewModel.cs` (MVVM, `MVVM.md`) | `52d08e996` | ported |
 | `src/app/GitUI/CommandsDialogs/FormRenameBranch.cs`; `src/app/GitUI/GitUICommands.cs` (`StartRenameDialog`) | `src/xplat/GitExtensions.Xplat.App/RenameBranchWindow.axaml(.cs)`, `RenameBranchViewModel.cs` (MVVM, `MVVM.md`), `MainWindow.LeftPanel.cs` (`RenameBranchAsync`) | `bd69886b7` | ported |
 | `src/app/GitUI/CommandsDialogs/FormResolveConflicts.cs` | `src/xplat/GitExtensions.Xplat.App/ConflictsWindow.axaml(.cs)`; `src/xplat/GitExtensions.Xplat.Core/Operations/ConflictsDialog.cs`, `ConflictsViewModel.cs` (MVVM, `MVVM.md`), `GitOperations.cs` (`RunMergeToolAsync`), `RepositoryOperationsViewModel.cs` | `bd69886b7` | ported |
 | `src/app/GitUI/CommandsDialogs/FormMergeSubmodule.cs`; `FormCheckoutBranch.cs` (`containObjectIds`) | `src/xplat/GitExtensions.Xplat.App/MergeSubmoduleWindow.axaml(.cs)`, `CheckoutBranchFlow.cs` (`containObjectIds`); `src/xplat/GitExtensions.Xplat.Core/Operations/MergeSubmoduleDialog.cs`, `MergeSubmoduleViewModel.cs` (MVVM, `MVVM.md`), `CheckoutBranchDialog.cs` (`ContainingBranches`) | `52d08e996` | ported |
@@ -231,7 +231,9 @@ the window chooses a commit itself (`RevisionGridExtras`).
 **FormStash** (`ported`). `StashWindow` (core `StashDialog`): upstream's form, with the file tree, grouping, filter and
 upstream FileStatusList's item menu as FormStash binds it (core `DiffMenuRevisions`). Differences: the "Commit index" and
 "Working directory" headers are not collapsible nodes, so the collapse button collapses only the extension and status
-groups; the loading animation is an indeterminate progress bar where upstream has its `LoadingControl`.
+groups; the loading animation is an indeterminate progress bar where upstream has its `LoadingControl`. An apply or pop
+that stopped on conflicts, from here or anywhere else, asks upstream's resolve conflicts question (`StashApply`,
+`StashPop`; core `IConflictPrompts`) over git's output, which the process window shows as upstream's does.
 The working directory group comes before the commit index (`SetStashDiffs`), each with the Diff image and upstream's
 "(count) name" text; the message box has the Info background.
 
@@ -245,7 +247,10 @@ its TagCreate image.
 (`push <remote> :refs/tags/<tag>`), or both (see the "Delete branch and Delete tag windows" note).
 
 **FormCherryPick** (`ported`). `CherryPickWindow` (core `CherryPickDialog`), with upstream's FormChooseCommit, a merge's
-parents, `-x` and `--no-commit`; conflicts ask upstream's MergeConflictHandler question. Several selected commits get one
+parents, `-x` and `--no-commit`; conflicts ask upstream's MergeConflictHandler question, and once they are solved its
+question to continue the rebase or patch the repository is in the middle of. Difference: the shell asks about the rebase
+first, as `InTheMiddleOfPatch` is also true for a rebase with git's merge backend, which upstream therefore calls a patch.
+Several selected commits get one
 window each from the bottom of the grid until one is aborted (upstream's `StartCherryPickDialog(revisions)`), the options
 carried over through their saved settings as upstream's `CopyOptions`.
 
@@ -399,6 +404,11 @@ conflicts, Stash changes, Auto stash; upstream's rules and checks (the detached 
 the rebase of a merge commit, a missing remote branch), `FetchCmd` and `PullCmd`, the submodule initialization and update
 after a pull, and the prune offer when a pull is rejected for a removed branch. Auto stash is upstream's own (`PullChanges`,
 `CalculateStashedValue`, `PopStash`; core `PullAutoStash`, App `PullAutoStashFlow`) for the dialog and the quick pulls.
+A pull that stopped on conflicts is handled as upstream's `CheckMergeConflictsOnError` (core `IConflictPrompts`,
+`PullOutcome`; App `MainWindow.ConflictPrompts.cs`): the rebase window for a stopped rebase, else the resolve conflicts
+question, for every pull, with the scripts after it run and the repository read again. Every pull (the dialog, the quick
+pulls, the left panel, a rejected push, a submodule) runs through `MainWindow.Pull.cs` (`RunPullAsync`), with upstream's
+script order: before pull, before fetch, after fetch, after pull.
 Difference: the dialog's prune does not ask first; upstream asks only for the quick "Fetch and prune all".
 The note above the help picture is on one line.
 
@@ -755,7 +765,7 @@ zeros; the check marks survive a filter change (upstream's are lost).
 
 **FormSubmodules and FormAddSubmodule** (`ported`). `SubmodulesWindow` (core `SubmodulesDialog`) and `AddSubmoduleWindow`:
 upstream's forms, `Commands.SubmoduleSync`, `SubmoduleUpdate` and `AddSubmodule`, Remove as upstream's (the folder left),
-the splitter under upstream's key. Differences: pulling a submodule runs no pull scripts and offers no conflict solving;
+the splitter under upstream's key. Difference:
 Synchronize's and Update's texts are not translated (an icon and text in one button). The left panel's submodule
 "Manage..." is not added: upstream enables it only on the node of the open repository, which the shell's submodule tree
 does not have.
