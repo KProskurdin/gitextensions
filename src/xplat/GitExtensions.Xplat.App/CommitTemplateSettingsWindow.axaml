@@ -1,7 +1,7 @@
 <Window CanMinimize="False" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:GitExtensions.Xplat.Core.Settings"
-        x:Class="GitExtensions.Xplat.App.CommitTemplateSettingsWindow"
+        x:Class="GitExtensions.Xplat.App.CommitTemplateSettingsWindow" Classes="panel"
         x:DataType="vm:CommitTemplateSettingsViewModel"
         Title="Commit message settings"
         Width="620" Height="440" WindowStartupLocation="CenterOwner">

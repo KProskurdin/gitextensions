@@ -32,6 +32,7 @@ public partial class SettingsWindow
         WireToolPath(MergeToolPathBox, diff: false);
         WireToolPath(DiffToolPathBox, diff: true);
         Opened += (_, _) => UiActions.Run(LoadGitConfigAsync, ex => ViewModel.ErrorText = ex.Message);
+        Opened += (_, _) => UiActions.Run(ViewModel.LoadCloneDestinationsAsync, ex => ViewModel.ErrorText = ex.Message);
     }
 
     private void WireToolPath(TextBox path, bool diff)

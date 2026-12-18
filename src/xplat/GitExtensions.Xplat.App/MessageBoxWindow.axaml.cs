@@ -6,6 +6,7 @@ using GitExtensions.Xplat.Core.Presentation;
 using DialogResult = System.Windows.Forms.DialogResult;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
 using MessageBoxDefaultButton = System.Windows.Forms.MessageBoxDefaultButton;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 using TaskDialogButton = System.Windows.Forms.TaskDialogButton;
 using TaskDialogPage = System.Windows.Forms.TaskDialogPage;
 
@@ -32,9 +33,10 @@ public partial class MessageBoxWindow : Window
 #pragma warning restore CS8618
 
     public MessageBoxWindow(string text, string caption, MessageBoxButtons buttons,
+        MessageBoxIcon icon = MessageBoxIcon.None,
         MessageBoxDefaultButton defaultButton = MessageBoxDefaultButton.Button1)
     {
-        ViewModel = new MessageBoxViewModel(new WindowDialogHost(this), text, caption, buttons, defaultButton);
+        ViewModel = new MessageBoxViewModel(new WindowDialogHost(this), text, caption, buttons, icon, defaultButton);
         DataContext = ViewModel;
         InitializeComponent();
         AddButtons();
@@ -80,6 +82,7 @@ public partial class MessageBoxWindow : Window
                     : choice.IsCommandLink ? CommandLinkContent(label, choice.Description)
                     : label,
                 MinWidth = 80,
+                IsEnabled = choice.TaskButton?.Enabled != false,
                 IsDefault = choice.IsDefault,
                 IsCancel = choice.IsCancel,
                 HorizontalAlignment = choice.IsCommandLink ? HorizontalAlignment.Stretch : HorizontalAlignment.Right,

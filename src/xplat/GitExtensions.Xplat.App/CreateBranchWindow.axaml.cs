@@ -35,7 +35,7 @@ public partial class CreateBranchWindow : Window
         InitializeComponent();
         DialogHelp.Attach(this, HelpButton, DialogHelp.Manual("branches", "create-branch"));
 
-        // View concerns: the name is normalised when its box is left, and focused with the caret at its end once loaded.
+        // View concerns: the name is normalised when its box is left, and focused, its text selected, once loaded.
         BranchNameBox.LostFocus += (_, _) => ViewModel.NormaliseName();
         Opened += (_, _) => UiActions.Run(ShowAsync, ex => _ = new ErrorWindow(ex.Message).ShowDialog(this));
     }
@@ -62,6 +62,5 @@ public partial class CreateBranchWindow : Window
     {
         await ViewModel.LoadAsync();
         BranchNameBox.Focus();
-        BranchNameBox.CaretIndex = BranchNameBox.Text?.Length ?? 0;
     }
 }

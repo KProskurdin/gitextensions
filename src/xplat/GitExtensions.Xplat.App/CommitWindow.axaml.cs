@@ -10,8 +10,14 @@ using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Core.Scripts;
 using GitExtensions.Xplat.Core.Settings;
 using GitExtensions.Xplat.Core.Spelling;
+using GitExtensions.Xplat.Ui;
 using GitUI.ScriptsEngine;
 using Microsoft.VisualStudio.Threading;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
+using TaskDialogButton = System.Windows.Forms.TaskDialogButton;
+using TaskDialogCommandLinkButton = System.Windows.Forms.TaskDialogCommandLinkButton;
+using TaskDialogIcon = System.Windows.Forms.TaskDialogIcon;
+using TaskDialogPage = System.Windows.Forms.TaskDialogPage;
 
 namespace GitExtensions.Xplat.App;
 
@@ -66,13 +72,14 @@ public partial class CommitWindow : Window
                 ConfirmSuppressible = (confirmation, text, confirmText, caption)
                     => ConfirmWindow.AskAsync(this, preferences, confirmation, text, confirmText, caption),
                 AskValidation = (question, caption)
-                    => new ConfirmWindow(question, "Yes", caption, cancelText: "No").ShowDialog<bool>(this),
+                    => new ConfirmWindow(question, "Yes", caption, cancelText: "No", icon: MessageBoxIcon.Information)
+                        .ShowDialog<bool>(this),
+                AskNothingStaged = AskNothingStagedAsync,
                 RunScripts = scriptEvent
                     => new ScriptHost(this, actions, runPlugin: runPlugin).RunEventAsync(scriptEvent,
                         repositoryPath, []),
-                Push = request => new PushRejectedFlow(actions, preferences, Pull ?? PullAsync).PushAsync(() => this,
-                    repositoryPath, request,
-                    new PushOrigin(request.LocalBranch, request.LocalBranch, repository.TrackingRemote)),
+                Push = forceWithLease => Push?.Invoke(this, repositoryPath, null, forceWithLease)
+                                         ?? Task.FromResult(false),
                 AskResetChanges = (hasExistingFiles, hasNewFiles)
                     => ResetChangesWindow.ShowResetDialogAsync(this, hasExistingFiles, hasNewFiles),
                 CreateBranch = () => new CreateBranchWindow(repositoryPath, actions, preferences).ShowDialog<bool>(this),
@@ -193,6 +200,7 @@ public partial class CommitWindow : Window
 
         // Upstream's _addSelectionToCommitMessageToolStripMenuItem, at the end of the diff's menu with its key; it replaces
         // the message's selection, which the view model is told as it changes.
+        Diff.ViewModel.AddedMenuEntries.Add(MenuEntry.Separator());
         Diff.ViewModel.AddedMenuEntries.Add(new MenuEntry(
             GitExtensions.Xplat.Ui.UpstreamTranslation.ByText(AddSelectionToCommitMessageText),
             ViewModel.AddSelectionToCommitMessageCommand, Diff.ViewModel)
@@ -238,13 +246,10 @@ public partial class CommitWindow : Window
         => ViewModel.StartSpecialCommit(kind, subject, fullMessage);
 
     /// <summary>
-    ///  The browse window's pull, with its scripts and submodule update, for a "Commit &amp; push" the remote rejected;
-    ///  without it the pull runs alone.
+    ///  The browse window's push at once for "Commit &amp; push" (the owner, the repository, the branch or null for the
+    ///  current one, force with lease); true once pushed.
     /// </summary>
-    internal Func<string, PullRequest, Func<Window>, Task<PullOutcome>>? Pull { get; init; }
-
-    private Task<PullOutcome> PullAsync(string path, PullRequest request, Func<Window> owner)
-        => PullAutoStashFlow.PullAsync(_actions, _preferences, path, request, owner);
+    internal Func<Window, string, string?, bool, Task<bool>>? Push { get; init; }
 
     private void Run(Func<Task> action) => UiActions.Run(action, ex => ShowError(ex.Message));
 
@@ -551,6 +556,28 @@ public partial class CommitWindow : Window
         CommitMessageBox.Text = formatted;
         CommitMessageBox.CaretIndex = caret;
         _formatting = false;
+    }
+
+    // Upstream's ConfirmAndStageAllUnstaged task dialog.
+    private async Task<NothingStagedChoice> AskNothingStagedAsync(bool filtered, bool canStage)
+    {
+        TaskDialogCommandLinkButton stageAll = new(UpstreamTranslation.ByText(
+            filtered ? CommitViewModel.StageFilteredAndCommitText : CommitViewModel.StageAllAndCommitText), enabled: canStage);
+        TaskDialogCommandLinkButton emptyCommit = new(UpstreamTranslation.ByText(CommitViewModel.MakeEmptyCommitText));
+        TaskDialogPage page = new()
+        {
+            AllowCancel = true,
+            Caption = UpstreamTranslation.ByText(CommitViewModel.NothingStagedCaption),
+            Icon = TaskDialogIcon.Error,
+            Heading = UpstreamTranslation.ByText(CommitViewModel.NothingStagedHeading),
+            Buttons = { TaskDialogButton.Cancel, stageAll, emptyCommit },
+            SizeToContent = true,
+        };
+        MessageBoxWindow box = new(page);
+        await box.ShowDialog(this);
+        return box.ChosenButton == stageAll ? NothingStagedChoice.StageAllAndCommit
+            : box.ChosenButton == emptyCommit ? NothingStagedChoice.MakeEmptyCommit
+            : NothingStagedChoice.Cancel;
     }
 
     // Upstream's message box menu, made each time it opens (see FillMessageMenu), before the flyout starts to open: items

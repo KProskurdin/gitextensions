@@ -17,4 +17,24 @@ internal sealed class FilePathDisplayTests
     {
         FilePathDisplay.Text(path, method).Should().Be(expected);
     }
+
+    [TestCase("b/new.cs", "a/old.cs", TruncatePathMethod.None, "b/new.cs (a/old.cs)")]
+    [TestCase("b/new.cs", "a/old.cs", TruncatePathMethod.FileNameOnly, "new.cs (old.cs)")]
+    [TestCase("b/same.cs", "a/same.cs", TruncatePathMethod.FileNameOnly, "same.cs")]
+    [TestCase("b/new.cs", null, TruncatePathMethod.None, "b/new.cs")]
+    public void Text_should_add_the_old_name_of_a_renamed_file(string path, string? oldPath, TruncatePathMethod method,
+        string expected)
+    {
+        string text = FilePathDisplay.Text(path, oldPath, method);
+
+        text.Should().Be(expected);
+        FilePathDisplay.Text(text, method).Should().Be(expected, "the row's template writes the text once more");
+    }
+
+    [TestCase(ChangeKind.Modified, false, "SubmodulesManage")]
+    [TestCase(ChangeKind.Modified, true, "SubmoduleDirty")]
+    [TestCase(ChangeKind.Deleted, false, "FileStatusRemoved")]
+    public void Image_should_be_upstreams_for_a_submodule(ChangeKind kind, bool dirty, string expected)
+        => new FileChange("sub", kind, Staged: false) { IsSubmodule = true, IsSubmoduleDirty = dirty }
+            .Image.Should().Be(expected);
 }

@@ -204,7 +204,10 @@ public sealed partial class FileListMenuViewModel : ObservableObject
 
     public bool IsFileHistoryDefault => HasSelection && _context.HasShowInFileTree && !OpensSubmodule;
 
-    public bool IsBlameEnabled => _state is { Blame: true } && (_context.HasBlame || _context.HasFileHistory);
+    // Upstream: a tab with a blame view of its own offers Blame for folders too, which toggles that view.
+    public bool IsBlameEnabled
+        => _state is { } state && (IsBlameCheckable ? state.Blame || state.ShowInFileTree : state.Blame)
+                               && (_context.HasBlame || _context.HasFileHistory);
 
     /// <summary>
     ///  Upstream's <c>tsmiBlame.Checked</c> (the File tree tab): Blame is a check item there.

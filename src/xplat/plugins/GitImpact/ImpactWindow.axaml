@@ -3,7 +3,7 @@
         xmlns:local="using:GitExtensions.Plugins.GitImpact"
         x:Class="GitExtensions.Plugins.GitImpact.ImpactWindow"
         Title="Impact"
-        Width="880" Height="520" WindowStartupLocation="CenterOwner">
+        Width="863" Height="484" WindowStartupLocation="CenterOwner" Classes="panel">
   <!-- Upstream FormImpact: the author under the pointer with their color, the submodules option, and the graph. Texts are named as the
        form's fields, for its translations. -->
   <DockPanel>
@@ -12,7 +12,8 @@
       <Border x:Name="AuthorColor" Width="20" Height="20" IsVisible="False" Margin="0,0,6,0" />
       <TextBlock x:Name="lblAuthor" VerticalAlignment="Center" IsVisible="False" />
     </DockPanel>
-    <ScrollViewer x:Name="GraphScroll" HorizontalScrollBarVisibility="Visible" VerticalScrollBarVisibility="Disabled">
+    <ScrollViewer x:Name="GraphScroll" HorizontalScrollBarVisibility="Visible" VerticalScrollBarVisibility="Disabled"
+                  AllowAutoHide="False">
       <local:ImpactGraph x:Name="Graph" />
     </ScrollViewer>
   </DockPanel>

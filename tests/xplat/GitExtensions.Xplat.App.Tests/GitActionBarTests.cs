@@ -25,13 +25,11 @@ internal sealed class GitActionBarTests
         _repo = new TestRepository();
         TestAppBuilder.Preferences.ResetConfirmations();
         TestAppBuilder.Preferences.ShowCurrentBranchOnly = false;
-        TestAppBuilder.Preferences.CloseProcessDialog = true;
     }
 
     [TearDown]
     public void TearDown()
     {
-        TestAppBuilder.Preferences.CloseProcessDialog = false;
         _repo.Dispose();
         foreach (string folder in _folders)
         {

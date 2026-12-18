@@ -4,6 +4,7 @@ using GitExtensions.Xplat.Core.Platform;
 using GitExtensions.Xplat.Ui;
 using DialogResult = System.Windows.Forms.DialogResult;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -34,7 +35,8 @@ public sealed class PuttyPrompts(Func<Window> owner) : IPuttyPrompts
                     PuttyFailure.FingerprintNotRegisteredText),
                 UpstreamTranslation.Text(RemoteProcessCategory, "_fingerprintNotRegistredTextCaption",
                     PuttyFailure.FingerprintNotRegisteredCaption));
-        MessageBoxWindow box = new(text, caption, MessageBoxButtons.YesNo);
+        MessageBoxWindow box = new(text, caption, MessageBoxButtons.YesNo,
+            question == PuttyQuestion.CacheHostKey ? MessageBoxIcon.Question : MessageBoxIcon.Warning);
         await box.ShowDialog(owner());
         return box.Result == DialogResult.Yes;
     }

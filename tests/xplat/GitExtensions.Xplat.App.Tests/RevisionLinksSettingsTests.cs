@@ -42,34 +42,32 @@ internal sealed class RevisionLinksSettingsTests
         SettingsWindow settings = OpenSettings(window);
         Find<ListBox>(settings, "RevisionLinksList").ItemCount.Should().Be(0);
         Find<StackPanel>(settings, "RevisionLinkDetails").IsEnabled.Should().BeFalse();
-        Find<StackPanel>(settings, "RevisionLinkTemplateButtons").Children.OfType<Button>()
-            .Select(button => ((StackPanel)button.Content!).Children.OfType<TextBlock>().Single().Text).Should()
-            .Equal("Add GitHub templates", "Add Azure DevOps templates");
-        Find<StackPanel>(settings, "RevisionLinkTemplateButtons").Children.OfType<Button>()
-            .Should().OnlyContain(
-                button => ((StackPanel)button.Content!).Children.OfType<Image>().Single().Source != null,
-                "upstream's menu shows the service's icon");
+        IEnumerable<MenuItem> templates =
+            ((MenuFlyout)Find<SplitButton>(settings, "AddRevisionLinkButton").Flyout!).Items.OfType<MenuItem>();
+        templates.Select(item => (item.Header as TextBlock)?.Text).Should().Equal("Add GitHub templates", "Add Azure DevOps templates");
+        templates.Should().OnlyContain(item => item.Icon != null, "upstream's menu shows the service's icon");
 
         // A command-bound button is clicked only on the page shown.
         Find<TabControl>(settings, "Tabs").SelectedItem = Find<TabItem>(settings, "RevisionLinksTab");
         Dispatcher.UIThread.RunJobs();
-        Click(settings, "AddRevisionLinkButton");
+        UiClicks.Raise(Find<SplitButton>(settings, "AddRevisionLinkButton"), SplitButton.ClickEvent);
         Find<TextBox>(settings, "RevisionLinkNameBox").Text.Should().Be("<new>");
         Find<TextBox>(settings, "RevisionLinkNameBox").Text = "Issues";
         Find<TextBox>(settings, "RevisionLinkSearchPatternBox").Text = "#\\d+";
         Find<TextBox>(settings, "RevisionLinkNestedPatternBox").Text = "\\d+";
         Find<CheckBox>(settings, "RevisionLinkLocalBranchCheck").IsChecked = true;
-        Click(settings, "AddRevisionLinkFormatButton");
         RevisionLinkItem item = settings.RevisionLinkEditor.Items.Single();
+        item.Rows[0].Caption = "#{0}";
+        item.Rows[0].Format = "https://example.com/issues/{0}";
         item.Formats.Should().ContainSingle();
-        item.Formats[0].Caption = "#{0}";
-        item.Formats[0].Format = "https://example.com/issues/{0}";
-        Click(settings, "AddRevisionLinkFormatButton");
+        item.Rows[1].Caption = "Other";
         Find<TabControl>(settings, "Tabs").SelectedItem = Find<TabItem>(settings, "RevisionLinksTab");
         Dispatcher.UIThread.RunJobs();
         Button? removeSecond = null;
         WaitUntil(() => (removeSecond = settings.GetVisualDescendants().OfType<Button>()
             .Where(button => button.Name == "RemoveRevisionLinkFormatButton").Skip(1).FirstOrDefault()) is not null);
+        settings.GetVisualDescendants().OfType<Button>()
+            .Count(button => button.Name == "RemoveRevisionLinkFormatButton" && button.IsVisible).Should().Be(2);
         UiClicks.Raise(removeSecond!, Button.ClickEvent);
         item.Formats.Select(row => row.Caption).Should().Equal("#{0}");
         Click(settings, "SaveButton");
@@ -149,11 +147,11 @@ internal sealed class RevisionLinksSettingsTests
         levels.Levels.Should().Equal(SettingLevel.Effective, SettingLevel.Local, SettingLevel.Distributed,
             SettingLevel.Global);
         levels.Level.Should().Be(SettingLevel.Effective);
-        Find<Button>(settings, "AddRevisionLinkButton").IsEffectivelyEnabled.Should()
+        Find<SplitButton>(settings, "AddRevisionLinkButton").IsEffectivelyEnabled.Should()
             .BeFalse("upstream shows the effective settings read-only");
 
         levels.Level = SettingLevel.Local;
-        Click(settings, "AddRevisionLinkButton");
+        UiClicks.Raise(Find<SplitButton>(settings, "AddRevisionLinkButton"), SplitButton.ClickEvent);
         Find<TextBox>(settings, "RevisionLinkNameBox").Text = "Local links";
         levels.Level = SettingLevel.Effective;
         Find<ListBox>(settings, "RevisionLinksList").ItemCount.Should().Be(0, "the effective list was read before");

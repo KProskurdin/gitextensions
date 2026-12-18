@@ -53,7 +53,8 @@ internal sealed class StashWindowTests
         StashWindow window = Open(manageStashes: true);
 
         window.Dialog.Selected!.Name.Should().Be("stash@{0}");
-        Rows(window).Select(row => row.Text).Should().Equal("a.txt");
+        Rows(window).Select(row => row.Text).Should().Equal(
+            $"(1) Diff with A {_repo.Run("rev-parse", "--short=8", "HEAD").Trim()}", "a.txt");
         Find<TextBox>(window, "MessageBox").Text.Should().EndWith("first stash");
         Find<TextBox>(window, "MessageBox").IsReadOnly.Should().BeTrue();
         Find<Button>(window, "DropButton").IsEnabled.Should().BeTrue();
@@ -142,6 +143,19 @@ internal sealed class StashWindowTests
         {
             TestAppBuilder.Preferences.DiffListSorting = sorting;
         }
+    }
+
+    [AvaloniaTest]
+    public void The_settings_menu_is_upstreams_without_the_groups_choice()
+    {
+        Write("a.txt", "changed");
+        StashWindow window = Open(manageStashes: false);
+
+        MenuFlyout menu = (MenuFlyout)Find<ToolDropDownButton>(window, "FilesSettingsButton").Flyout!;
+        menu.Items.OfType<MenuItem>().Select(item => item.Name).Should().StartWith(["ShowSkipWorktreeMenuItem",
+            "ShowUntrackedMenuItem", "EditGitIgnoreMenuItem", "EditLocallyIgnoredMenuItem"])
+            .And.NotContain("ShowDiffForAllParentsMenuItem");
+        window.Close();
     }
 
     [AvaloniaTest]

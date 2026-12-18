@@ -10,9 +10,10 @@ namespace GitExtensions.Xplat.Core.Operations;
 ///  A piece of git's output. <see cref="IsProgress"/> marks a line that git ended with a carriage return: it is redrawn in
 ///  place, like "Receiving objects:  45%", so the next line replaces it. <see cref="IsPrompt"/> marks text git wrote
 ///  without ending the line and then waited, as a question for input does; it is shown at once and the rest of the line
-///  replaces it.
+///  replaces it. <see cref="IsCommand"/> marks the command line the output starts with.
 /// </summary>
-public sealed record GitOutputLine(string Text, bool IsProgress, bool IsPrompt = false);
+public sealed record GitOutputLine(string Text, bool IsProgress, bool IsPrompt = false,
+    bool IsCommand = false);
 
 /// <summary>
 ///  An output that also takes input for git (upstream's process dialog's <c>PasswordInput</c>): while git runs, its
@@ -24,7 +25,7 @@ public interface IGitInputTarget
 }
 
 /// <summary>
-///  Runs git and reports its output while it runs, for the long remote operations (fetch, pull, push, clone). Upstream's
+///  Runs git and reports its output while it runs, for the commands shown in the process window. Upstream's
 ///  <see cref="IExecutable"/> returns standard error only after git exits, so this starts the process itself; like upstream's
 ///  <c>Executable</c>, it sets the environment first and records the call in <see cref="CommandLog"/>.
 /// </summary>
@@ -66,7 +67,8 @@ public static class GitOutputRunner
     ///  git's last messages when it exits with an error. <paramref name="environment"/> adds variables for this git process
     ///  only. <paramref name="program"/> runs another program the same way (a user script), instead of git. When
     ///  <paramref name="output"/> takes input (<see cref="IGitInputTarget"/>), git's standard input is given to it while git
-    ///  runs, as upstream's <c>PlainTextConsoleCommandRunner</c> keeps it open.
+    ///  runs, as upstream's <c>PlainTextConsoleCommandRunner</c> keeps it open. The output starts with the command line, as
+    ///  that runner writes it.
     /// </summary>
     public static async Task RunAsync(string workingDirectory, ArgumentString arguments,
         IProgress<GitOutputLine> output, CancellationToken cancellationToken,
@@ -78,12 +80,20 @@ public static class GitOutputRunner
         // Upstream's executable writes quotes inside arguments as this marker (see Executable.Start).
         string args = (arguments.Arguments ?? "").Replace("$QUOTE$", "\\\"");
         string fileName = program ?? AppSettings.GitCommand;
+        if (program is null && AppSettings.WslGitEnabled && PathUtil.GetWslDistro(workingDirectory) is { Length: > 0 } distro)
+        {
+            // As upstream's FormProcess: git of the distro, started without its login shell.
+            fileName = AppSettings.WslCommand;
+            args = $"-d {distro} --cd {workingDirectory.RemoveTrailingPathSeparator().Quote()} --exec {AppSettings.WslGitCommand} {args}";
+        }
+
         IGitInputTarget? inputTarget = output as IGitInputTarget;
         ProcessStartInfo info = StartInfo(fileName, args, workingDirectory, environment, AppSettings.ShowGitCommandLine,
             redirectInput: inputTarget is not null);
         ProcessOperation log = CommandLog.LogProcessStart(fileName, args, workingDirectory);
         using Process process = Process.Start(info) ?? throw new GitOperationException($"Could not start {fileName}");
         log.SetProcessId(process.Id);
+        output.Report(new GitOutputLine($"{fileName.Quote()} {args}", IsProgress: false, IsCommand: true));
         List<string> errorLines = [];
         using CancellationTokenRegistration kill = cancellationToken.Register(() => KillQuietly(process));
         inputTarget?.Attach(process.StandardInput);

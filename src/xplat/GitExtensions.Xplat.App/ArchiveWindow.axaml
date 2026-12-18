@@ -57,8 +57,13 @@
           <RadioButton x:Name="_NO_TRANSLATE_radioButtonFormatTar" GroupName="Format" Content="tar" />
         </StackPanel>
       </HeaderedContentControl>
-      <Button x:Name="buttonArchiveRevision" Content="Save as..." MinWidth="111" VerticalAlignment="Bottom"
-              HorizontalContentAlignment="Center" IsDefault="True" Command="{Binding SaveCommand}" />
+      <Button x:Name="buttonArchiveRevision" MinWidth="111" VerticalAlignment="Bottom"
+              HorizontalContentAlignment="Center" IsDefault="True" Command="{Binding SaveCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Image Source="{local:UpstreamImage SaveAs}" Width="16" Height="16" />
+          <TextBlock Text="Save as..." VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
     </StackPanel>
   </Grid>
 </Window>

@@ -55,7 +55,8 @@ internal sealed class PatchCleanupAndTemplateViewModelTests
     {
         int cleaned = 0;
         FakeDialogHost host = new() { Answer = false };
-        CleanupRepositoryViewModel viewModel = new(host, Substitute.For<IGitModule>(), () => cleaned++);
+        CleanupRepositoryViewModel viewModel = new(host, Substitute.For<IGitModule>(), () => cleaned++,
+            command => throw new InvalidOperationException($"{command} ran"));
 
         await viewModel.CleanupCommand.ExecuteAsync(null);
 
@@ -69,7 +70,7 @@ internal sealed class PatchCleanupAndTemplateViewModelTests
     {
         IGitModule module = Substitute.For<IGitModule>();
         module.WorkingDir.Returns(WorkingDir);
-        CleanupRepositoryViewModel viewModel = new(new FakeDialogHost(), module, null)
+        CleanupRepositoryViewModel viewModel = new(new FakeDialogHost(), module, null, _ => Task.FromResult<string?>(null))
         {
             PickFile = start => Task.FromResult<string?>(start + "keep.txt"),
         };

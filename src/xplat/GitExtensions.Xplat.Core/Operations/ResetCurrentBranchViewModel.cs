@@ -4,6 +4,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Settings;
 using GitUIPluginInterfaces;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.Core.Operations;
 
@@ -92,7 +93,7 @@ public sealed partial class ResetCurrentBranchViewModel : DialogViewModel
         }
 
         if (Dialog.AsksFirst && !await Host.ConfirmAsync(Host.Translate(ResetCurrentBranchDialog.ResetHardWarning),
-                Host.Translate(ResetCurrentBranchDialog.ResetCaption)))
+                Host.Translate(ResetCurrentBranchDialog.ResetCaption), icon: MessageBoxIcon.Warning))
         {
             return;
         }
@@ -101,7 +102,7 @@ public sealed partial class ResetCurrentBranchViewModel : DialogViewModel
         ObjectId revision = _revision;
         (bool movesHead, bool hasSubmodules) = await Task.Run(() =>
             (_module.GetCurrentCheckout() != revision, _module.HasSubmodules()));
-        bool reset = await _actions.ResetAsync(repositoryPath, revision.ToString(), Dialog.Mode);
+        bool reset = await _actions.ResetCurrentBranchAsync(repositoryPath, revision.ToString(), Dialog.Mode);
         if (reset && Dialog.UpdatesSubmodules(movesHead, _preferences.UpdateSubmodulesOnCheckout, hasSubmodules))
         {
             await _updateSubmodules(repositoryPath);

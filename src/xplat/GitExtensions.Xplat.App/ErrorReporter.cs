@@ -9,6 +9,7 @@ using GitExtensions.Xplat.Core.Diagnostics;
 using GitExtensions.Xplat.Core.Platform;
 using GitExtensions.Xplat.Ui;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 using TaskDialogButton = System.Windows.Forms.TaskDialogButton;
 using TaskDialogCommandLinkButton = System.Windows.Forms.TaskDialogCommandLinkButton;
 using TaskDialogIcon = System.Windows.Forms.TaskDialogIcon;
@@ -94,7 +95,7 @@ public static class ErrorReporter
     {
         if (AppSettings.WriteErrorLog && ErrorReports.LogError(exception, isTerminating, out string? logError) is null)
         {
-            await ShowAsync(new MessageBoxWindow(logError ?? "", "Error writing log", MessageBoxButtons.OK));
+            await ShowAsync(new MessageBoxWindow(logError ?? "", "Error writing log", MessageBoxButtons.OK, MessageBoxIcon.Error));
         }
 
         ErrorReport report = ErrorReports.Classify(exception);

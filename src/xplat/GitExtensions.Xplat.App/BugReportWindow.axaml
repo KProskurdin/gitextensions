@@ -95,8 +95,8 @@
           <TextBlock x:Name="exceptionDetailsLabel" DockPanel.Dock="Top" Margin="0,8,0,4"
                      Text="Exception Details (double click on items to see details):" />
           <Grid DockPanel.Dock="Top" ColumnDefinitions="101,*" Margin="4,0">
-            <TextBlock x:Name="propertyColumnHeader" Text="Property" FontWeight="SemiBold" />
-            <TextBlock x:Name="informationColumnHeader" Grid.Column="1" Text="Information" FontWeight="SemiBold" />
+            <TextBlock x:Name="propertyColumnHeader" Text="Property" />
+            <TextBlock x:Name="informationColumnHeader" Grid.Column="1" Text="Information" />
           </Grid>
           <ListBox x:Name="exceptionDetailsListView" ItemsSource="{Binding Properties}" SelectedItem="{Binding SelectedProperty}">
             <ListBox.ItemTemplate>

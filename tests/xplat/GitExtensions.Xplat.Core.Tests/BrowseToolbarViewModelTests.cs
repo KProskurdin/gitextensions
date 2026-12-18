@@ -59,8 +59,6 @@ internal sealed class BrowseToolbarViewModelTests
         changed.Should().Equal(string.Empty);
         viewModel.IsOpen.Should().BeTrue();
         viewModel.CanPullOrPush.Should().BeTrue();
-        viewModel.CanOpenPullDialog.Should().BeTrue();
-        viewModel.CanOpenPushDialog.Should().BeTrue();
         viewModel.IsFetchAllVisible.Should().BeTrue("upstream shows Fetch all with more than one remote");
         viewModel.BranchText.Should().Be("main");
         viewModel.PushButtonText.Should().Be(new AheadBehindData("main", "", "2", "1").ToDisplay());
@@ -68,7 +66,7 @@ internal sealed class BrowseToolbarViewModelTests
         viewModel.PushButtonTip.Should().Be(
             $"[t]2 new commit(s) will be pushed{Environment.NewLine}[t]1 commit(s) should be integrated (or will be lost if force pushed)",
             "upstream translates the push button's texts");
-        viewModel.CommitButtonText.Should().Be("[t]Commit (2)", "upstream counts the changed files once");
+        viewModel.CommitButtonText.Should().Be("[t]Commit (3)", "upstream counts a file's staged and unstaged changes each");
         viewModel.CommitButtonImage.Should().Be(RepoStates.Of(_repository.Changes).ToString());
         viewModel.Title.Should().Contain("main");
     }
@@ -89,7 +87,6 @@ internal sealed class BrowseToolbarViewModelTests
         viewModel.CanPullIntoWorkTree.Should().BeFalse();
         viewModel.CanOpenPullDialogInWorkTree.Should().BeFalse();
         viewModel.CanPullOrPush.Should().BeTrue("upstream keeps the pull button and push on");
-        viewModel.CanOpenPushDialog.Should().BeTrue();
         viewModel.Title.Should().Contain("main");
         viewModel.StashCountText.Should().BeEmpty("upstream's UpdateStashCount shows no count in a bare repository");
     }
@@ -110,16 +107,15 @@ internal sealed class BrowseToolbarViewModelTests
     }
 
     [Test]
-    public async Task On_a_detached_head_pull_and_push_should_wait_and_the_branch_should_be_upstreams_no_branch()
+    public async Task On_a_detached_head_pull_and_push_should_stay_on_and_the_branch_should_be_upstreams_no_branch()
     {
         BrowseToolbarViewModel viewModel = NewViewModel();
         await LoadAsync(new RepositorySnapshot(null, [], [], false, [], [], false, Remotes: ["origin"]));
 
         viewModel.Refresh(RepositoryPath);
 
-        viewModel.CanPullOrPush.Should().BeFalse();
-        viewModel.CanOpenPullDialog.Should().BeTrue();
-        viewModel.CanOpenPushDialog.Should().BeFalse("there is no local branch to push");
+        viewModel.CanPullOrPush.Should().BeTrue("a fetch needs no branch, and the dialogs explain the rest");
+        viewModel.CanPullIntoWorkTree.Should().BeTrue("upstream asks whether to check out a branch first");
         viewModel.IsFetchAllVisible.Should().BeFalse();
         viewModel.BranchText.Should().Be(DetachedHeadParser.DetachedBranch);
         viewModel.PushButtonText.Should().BeNull();

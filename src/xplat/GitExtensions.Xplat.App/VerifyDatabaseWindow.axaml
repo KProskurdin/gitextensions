@@ -46,45 +46,47 @@
               HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" TabIndex="9" />
     </Grid>
     <Grid x:Name="splitContainer1" ColumnDefinitions="700,5,*">
-      <DockPanel Grid.IsSharedSizeScope="True">
-        <Grid x:Name="WarningsHeader" DockPanel.Dock="Top">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="24" />
-            <ColumnDefinition Width="Auto" SharedSizeGroup="Date" />
-            <ColumnDefinition Width="Auto" SharedSizeGroup="Type" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="150" />
-            <ColumnDefinition Width="60" />
-            <ColumnDefinition Width="60" />
-          </Grid.ColumnDefinitions>
-          <CheckBox x:Name="columnIsLostObjectSelected" IsChecked="{Binding AllSelected}" Margin="4,0,0,0" MinWidth="0" Padding="0" />
-          <Button x:Name="columnDate" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:VerifyDatabaseViewModel.DateColumn}" Grid.Column="1" Content="Date" Classes="tool" HorizontalAlignment="Stretch" />
-          <Button x:Name="columnType" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:VerifyDatabaseViewModel.TypeColumn}" Grid.Column="2" Content="Type" Classes="tool" HorizontalAlignment="Stretch" />
-          <Button x:Name="columnSubject" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:VerifyDatabaseViewModel.SubjectColumn}" IsVisible="{Binding ShowCommitsAndTags}" Grid.Column="3" Content="Subject" Classes="tool" HorizontalAlignment="Stretch" />
-          <Button x:Name="columnAuthor" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:VerifyDatabaseViewModel.AuthorColumn}" IsVisible="{Binding ShowCommitsAndTags}" Grid.Column="4" Content="Author" Classes="tool" HorizontalAlignment="Stretch" />
-          <Button x:Name="columnHash" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:VerifyDatabaseViewModel.HashColumn}" Grid.Column="5" Content="Hash" Classes="tool" HorizontalAlignment="Stretch" />
-          <Button x:Name="columnParent" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:VerifyDatabaseViewModel.ParentColumn}" IsVisible="{Binding ShowCommitsAndTags}" Grid.Column="6" Classes="tool" Padding="2,0" HorizontalAlignment="Stretch">
-            <TextBlock Text="Parent(s) hashs" TextWrapping="Wrap" />
-          </Button>
-        </Grid>
-        <ListBox x:Name="Warnings" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" TabIndex="4">
-          <ListBox.ContextMenu>
-            <ContextMenu x:Name="mnuLostObjects">
-              <MenuItem x:Name="mnuLostObjectView" Command="{Binding ViewCommand}" Header="View" Icon="{local:UpstreamIcon ViewFile}" />
-              <MenuItem x:Name="mnuLostObjectsCreateTag" Command="{Binding CreateTagCommand}" IsEnabled="{Binding SelectedIsCommit}" Header="Create tag" Icon="{local:UpstreamIcon TagCreate}"
-                        InputGesture="{local:CommandGesture T}" />
-              <MenuItem x:Name="mnuLostObjectsCreateBranch" Command="{Binding CreateBranchCommand}" IsEnabled="{Binding SelectedIsCommit}" Header="Create branch" Icon="{local:UpstreamIcon BranchCreate}"
-                        InputGesture="{local:CommandGesture B}" />
-              <MenuItem x:Name="copyHashToolStripMenuItem" Command="{Binding CopyHashCommand}" Header="Copy object hash"
-                        Icon="{local:UpstreamIcon CopyToClipboard}" />
-              <MenuItem x:Name="copyParentHashToolStripMenuItem" Command="{Binding CopyParentHashCommand}" IsEnabled="{Binding SelectedIsCommit}" Header="Copy parent hash"
-                        Icon="{local:UpstreamIcon CopyToClipboard}" />
-              <MenuItem x:Name="saveAsToolStripMenuItem" Command="{Binding SaveAsCommand}" IsEnabled="{Binding SelectedIsBlob}" Header="Save as..." Icon="{local:UpstreamIcon SaveAs}"
-                        InputGesture="{local:CommandGesture S}" />
-            </ContextMenu>
-          </ListBox.ContextMenu>
-        </ListBox>
-      </DockPanel>
+      <Border Classes="table">
+        <DockPanel Grid.IsSharedSizeScope="True">
+          <local:TableRow x:Name="WarningsHeader" DockPanel.Dock="Top">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="24" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Date" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Type" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="150" />
+              <ColumnDefinition Width="60" />
+              <ColumnDefinition Width="60" />
+            </Grid.ColumnDefinitions>
+            <CheckBox x:Name="columnIsLostObjectSelected" IsChecked="{Binding AllSelected}" Margin="4,0,0,0" MinWidth="0" Padding="0" />
+            <Button x:Name="columnDate" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:VerifyDatabaseViewModel.DateColumn}" Grid.Column="1" Content="Date" Classes="columnHeader" />
+            <Button x:Name="columnType" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:VerifyDatabaseViewModel.TypeColumn}" Grid.Column="2" Content="Type" Classes="columnHeader" />
+            <Button x:Name="columnSubject" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:VerifyDatabaseViewModel.SubjectColumn}" IsVisible="{Binding ShowCommitsAndTags}" Grid.Column="3" Content="Subject" Classes="columnHeader" />
+            <Button x:Name="columnAuthor" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:VerifyDatabaseViewModel.AuthorColumn}" IsVisible="{Binding ShowCommitsAndTags}" Grid.Column="4" Content="Author" Classes="columnHeader" />
+            <Button x:Name="columnHash" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:VerifyDatabaseViewModel.HashColumn}" Grid.Column="5" Content="Hash" Classes="columnHeader" />
+            <Button x:Name="columnParent" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:VerifyDatabaseViewModel.ParentColumn}" IsVisible="{Binding ShowCommitsAndTags}" Grid.Column="6" Classes="columnHeader">
+              <TextBlock Text="Parent(s) hashs" TextWrapping="Wrap" />
+            </Button>
+          </local:TableRow>
+          <ListBox x:Name="Warnings" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" TabIndex="4">
+            <ListBox.ContextMenu>
+              <ContextMenu x:Name="mnuLostObjects">
+                <MenuItem x:Name="mnuLostObjectView" Command="{Binding ViewCommand}" Header="View" Icon="{local:UpstreamIcon ViewFile}" />
+                <MenuItem x:Name="mnuLostObjectsCreateTag" Command="{Binding CreateTagCommand}" IsEnabled="{Binding SelectedIsCommit}" Header="Create tag" Icon="{local:UpstreamIcon TagCreate}"
+                          InputGesture="{local:CommandGesture T}" />
+                <MenuItem x:Name="mnuLostObjectsCreateBranch" Command="{Binding CreateBranchCommand}" IsEnabled="{Binding SelectedIsCommit}" Header="Create branch" Icon="{local:UpstreamIcon BranchCreate}"
+                          InputGesture="{local:CommandGesture B}" />
+                <MenuItem x:Name="copyHashToolStripMenuItem" Command="{Binding CopyHashCommand}" Header="Copy object hash"
+                          Icon="{local:UpstreamIcon CopyToClipboard}" />
+                <MenuItem x:Name="copyParentHashToolStripMenuItem" Command="{Binding CopyParentHashCommand}" IsEnabled="{Binding SelectedIsCommit}" Header="Copy parent hash"
+                          Icon="{local:UpstreamIcon CopyToClipboard}" />
+                <MenuItem x:Name="saveAsToolStripMenuItem" Command="{Binding SaveAsCommand}" IsEnabled="{Binding SelectedIsBlob}" Header="Save as..." Icon="{local:UpstreamIcon SaveAs}"
+                          InputGesture="{local:CommandGesture S}" />
+              </ContextMenu>
+            </ListBox.ContextMenu>
+          </ListBox>
+        </DockPanel>
+      </Border>
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
       <local:DiffView x:Name="fileViewer" Grid.Column="2" />
     </Grid>

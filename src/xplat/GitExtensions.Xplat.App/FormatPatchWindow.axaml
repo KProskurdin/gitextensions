@@ -4,7 +4,7 @@
         x:Class="GitExtensions.Xplat.App.FormatPatchWindow"
         x:DataType="vm:FormatPatchViewModel"
         Title="Format patch"
-        Width="1030" Height="665" MinWidth="558" MinHeight="395" WindowStartupLocation="CenterOwner">
+        Width="824" Height="532" MinWidth="446" MinHeight="316" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormFormatPatch: the output folder with Browse, the revision grid to select the commits in, the current
        branch, and Create patch(es). Bound to FormatPatchViewModel (PLAN.md principle 6). -->
   <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,Auto" Margin="4">

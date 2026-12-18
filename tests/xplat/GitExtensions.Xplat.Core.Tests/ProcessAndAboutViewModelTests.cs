@@ -23,7 +23,7 @@ internal sealed class ProcessAndAboutViewModelTests
         viewModel.StateText.Should().Be("Running...");
         viewModel.AbortCommand.CanExecute(null).Should().BeTrue();
         viewModel.CloseCommand.CanExecute(null).Should().BeFalse();
-        viewModel.Title.Should().Be(actions.OutputTitle);
+        viewModel.Title.Should().StartWith($"{FakeDialogHost.TranslatedMark}Process (", "upstream's title");
         git.Complete(0);
         await fetch;
         viewModel.StateText.Should().Be("Done");

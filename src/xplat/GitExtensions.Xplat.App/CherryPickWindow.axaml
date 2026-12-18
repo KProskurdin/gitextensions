@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:GitExtensions.Xplat.App"
         xmlns:vm="using:GitExtensions.Xplat.Core.Operations"
-        x:Class="GitExtensions.Xplat.App.CherryPickWindow"
+        x:Class="GitExtensions.Xplat.App.CherryPickWindow" Classes="panel"
         x:DataType="vm:CherryPickViewModel"
         Title="Cherry pick commit"
         Width="614" SizeToContent="Height" MinWidth="614" CanMinimize="False" CanMaximize="False"

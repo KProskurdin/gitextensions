@@ -34,6 +34,7 @@ public partial class LogWindow : Window
             () => new CommitDateStyle(preferences.RelativeDate, preferences.ShowAuthorDate),
             () => preferences.RevisionSortOrder,
             showArtificialCommits: () => preferences.RevisionGraphShowArtificialCommits,
+            showStashes: () => preferences.ShowStashes,
             gridView: () => preferences.GridViewOptions, showSessionRefs: () => preferences.ShowSessionRefs),
             StoredRevisionFilter.Initial(preferences));
         DataContext = ViewModel;
@@ -43,7 +44,7 @@ public partial class LogWindow : Window
         // View concerns: the grid's columns, the file list (its filter, grouping and group nodes) and the diff.
         RevisionGridColumns.ShowAsSettingsSay(this, RevisionGrid, preferences, ViewModel.Commits);
         RevisionGridExtras.Attach(RevisionGrid, preferences, repositoryPath, ViewModel.Commits, selectHead: true);
-        FileListToolbar.Attach(DiffFilesByPathButton, preferences);
+        WireFileSettings(preferences);
         _files = new RevisionFileList<CommitFile>(DiffFiles, DiffFilesFilterBox, DiffFilesToolbar, DiffFilesNoFilesText,
             preferences, file => file.Path, file => file.Status, file => file.Group,
             file => file.DiffFile?.DiffStatus ?? DiffBranchStatus.Unknown, oldPath: file => file.DiffFile?.OldPath);
@@ -65,10 +66,23 @@ public partial class LogWindow : Window
             FileListNodes.SelectNeighbourFile(DiffFiles, next: true, item => item is CommitFile);
             diffViewer.ScrollToTop();
         };
-        Opened += (_, _) => Run(ViewModel.LoadAsync);
+        Opened += (_, _) => Run(async () =>
+        {
+            if (_repositoryPath.Length > 0)
+            {
+                await DiffFilesSettings.ReadShowUntrackedAsync(_repositoryPath);
+            }
+
+            await ViewModel.LoadAsync();
+        });
     }
 
     public LogViewModel ViewModel { get; }
+
+    /// <summary>
+    ///  The state of the settings menu over the files.
+    /// </summary>
+    public DiffFilesSettingsViewModel DiffFilesSettings { get; private set; } = null!;
 
     /// <summary>
     ///  The files the list shows, for tests.
@@ -85,6 +99,35 @@ public partial class LogWindow : Window
                 diffViewer.Clear();
             }
         }
+    }
+
+    // Upstream's settings menu: its choices are read again with the files, as upstream's RequestRefresh does. Git's
+    // status.showuntrackedfiles only sets its check, as upstream's InitializeContextMenuAndToolbar.
+    private void WireFileSettings(IAppPreferences preferences)
+    {
+        DiffFilesSettings = new DiffFilesSettingsViewModel(preferences, new DiffFilesSettingsServices
+        {
+            RefreshFiles = RefreshFiles,
+            ShowFiles = () => ViewModel.ShowUntrackedFiles = DiffFilesSettings.ShowUntracked,
+            RecalculateGroups = RefreshFiles,
+            EditIgnoredFiles = async localExclude =>
+            {
+                if (await GitIgnoreWindow.ShowAsync(this, _repositoryPath, localExclude))
+                {
+                    RefreshFiles();
+                }
+            },
+            ShowError = ex => _ = new ErrorWindow(ex.Message).ShowDialog(this),
+        });
+        FileListSettingsMenu.Attach(DiffFilesSettingsButton, DiffFilesSettings, preferences, hasDiffForAllParents: true,
+            () => ViewModel.IsWorkTreeSelected);
+    }
+
+    private void RefreshFiles()
+    {
+        ViewModel.ShowSkipWorktreeFiles = DiffFilesSettings.ShowSkipWorktree;
+        ViewModel.ShowUntrackedFiles = DiffFilesSettings.ShowUntracked;
+        Run(ViewModel.RefreshFilesAsync);
     }
 
     // Upstream's ViewSelectedFileDiff: the file's diff between its group's revisions; a range diff group shows what git

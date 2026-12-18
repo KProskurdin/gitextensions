@@ -6,6 +6,7 @@ using GitExtensions.Xplat.Core.Diff;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Scripts;
 using GitExtensions.Xplat.Core.Settings;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.Core.CommitHistory;
 
@@ -149,6 +150,7 @@ public sealed partial class FileHistoryViewModel : DialogViewModel
         Commits = new CommitListViewModel(services.History ?? new GitCommitHistory(
             () => new CommitDateStyle(preferences.RelativeDate, preferences.ShowAuthorDate),
             () => preferences.RevisionSortOrder, fileHistory: () => preferences.FileHistory,
+            showStashes: () => preferences.ShowStashes,
             gridView: () => preferences.GridViewOptions, showSessionRefs: () => preferences.ShowSessionRefs));
         Title = Dialog.Title(PathUtil.GetDisplayPath(repositoryPath));
         IsBlameTabVisible = Dialog.HasBlame;
@@ -475,7 +477,8 @@ public sealed partial class FileHistoryViewModel : DialogViewModel
     // Upstream's quickSearchToolStripMenuItem: how the grid's quick search works.
     [RelayCommand]
     private Task QuickSearchHelpAsync()
-        => GuardAsync(() => Host.ShowMessageAsync(Host.Translate(QuickSearchHelpText), QuickSearchHelpCaption));
+        => GuardAsync(() => Host.ShowMessageAsync(Host.Translate(QuickSearchHelpText), QuickSearchHelpCaption,
+            MessageBoxIcon.Information));
 
     [RelayCommand]
     private void ShowCommandLog() => _services.ShowCommandLog?.Invoke();
@@ -572,7 +575,7 @@ public sealed partial class FileHistoryViewModel : DialogViewModel
 
         string shortHash = ObjectId.TryParse(hash, out ObjectId id) ? id.ToShortString() : hash;
         await Host.ShowMessageAsync(string.Format(Host.Translate(RevisionFiltered), shortHash),
-            Host.Translate(RevisionFilteredCaption));
+            Host.Translate(RevisionFilteredCaption), MessageBoxIcon.Information);
     }
 
     private string FileNameIn(CommitRow row)

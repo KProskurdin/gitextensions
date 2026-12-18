@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Settings;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -19,10 +20,11 @@ public partial class ConfirmWindow : Window
 #pragma warning restore CS8618
 
     public ConfirmWindow(string message, string confirmText, string? caption = null, bool offerDontShowAgain = false,
-        string? cancelText = null, string? dontShowAgainText = null)
+        string? cancelText = null, string? dontShowAgainText = null, MessageBoxIcon icon = MessageBoxIcon.Question,
+        bool defaultIsCancel = false)
     {
         ViewModel = new ConfirmViewModel(new WindowDialogHost(this), message, confirmText, caption, offerDontShowAgain,
-            cancelText, dontShowAgainText);
+            cancelText, dontShowAgainText, icon, defaultIsCancel);
         DataContext = ViewModel;
         InitializeComponent();
     }
@@ -48,7 +50,8 @@ public partial class ConfirmWindow : Window
         }
 
         ConfirmWindow window = new(message, confirmText, caption,
-            offerDontShowAgain: confirmation != Confirmation.BranchCheckout);
+            offerDontShowAgain: confirmation != Confirmation.BranchCheckout, icon: Confirmations.IconOf(confirmation),
+            defaultIsCancel: confirmation == Confirmation.DeleteUnmergedBranch);
         bool confirmed = await window.ShowDialog<bool>(owner);
         if (window.DontShowAgain)
         {

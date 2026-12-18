@@ -15,6 +15,7 @@ using GitExtensions.Xplat.Core.Settings;
 using GitExtensions.Xplat.Ui;
 using GitUI.ScriptsEngine;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -149,28 +150,7 @@ public partial class MainWindow
     }
 
     // Upstream's pull menu items run their action directly, whatever the default is.
-    private void PullWith(GitPullAction action)
-    {
-        switch (action)
-        {
-            case GitPullAction.None or GitPullAction.Default:
-                Run(ShowPullDialogAsync);
-                break;
-            case GitPullAction.Fetch:
-                Fetch(remote: TrackingRemote(), prune: false);
-                break;
-            case GitPullAction.FetchAll:
-                Fetch(remote: "--all", prune: false);
-                break;
-            case GitPullAction.FetchPruneAll:
-                Fetch(remote: "--all", prune: true);
-                break;
-            default:
-                RunOnCurrentBranch(async (path, branch) => await LoadPuttyKeysAsync(path, TrackingRemote())
-                    && await QuickPullAsync(path, TrackingRemote(), branch, action == GitPullAction.Rebase));
-                break;
-        }
-    }
+    private void PullWith(GitPullAction action) => Run(() => PullAtOnceAsync(action));
 
     // Upstream's toggleLeftPanel: the left panel and its splitter collapse, and come back at their width.
     private void ToggleLeftPanel()
@@ -358,7 +338,7 @@ public partial class MainWindow
         {
             await new MessageBoxWindow(
                 string.Format(UpstreamTranslation.ByText(ManageWorktreeDialog.DirectoryNotFound), worktreePath),
-                UpstreamTranslation.ByText(ManageWorktreeDialog.Error), MessageBoxButtons.OK).ShowDialog(this);
+                UpstreamTranslation.ByText(ManageWorktreeDialog.Error), MessageBoxButtons.OK, MessageBoxIcon.Error).ShowDialog(this);
             return;
         }
 

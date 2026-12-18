@@ -43,6 +43,21 @@ internal sealed class FileListToolbarViewModelTests
     }
 
     [Test]
+    public void The_refresh_button_should_be_enabled_only_while_the_list_shows_an_artificial_commit()
+    {
+        FileListToolbarViewModel toolbar = new(new InMemoryAppPreferences());
+        int requests = 0;
+        toolbar.RefreshRequested += (_, _) => requests++;
+
+        toolbar.RefreshCommand.CanExecute(null).Should().BeFalse();
+        toolbar.IsRefreshEnabled = true;
+        toolbar.RefreshCommand.CanExecute(null).Should().BeTrue();
+        toolbar.RefreshCommand.Execute(null);
+
+        requests.Should().Be(1);
+    }
+
+    [Test]
     public void A_toolbar_item_unchecked_should_be_stored_hidden_and_the_settings_button_should_stay()
     {
         InMemoryAppPreferences preferences = new();

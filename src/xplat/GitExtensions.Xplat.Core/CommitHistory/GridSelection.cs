@@ -61,7 +61,7 @@ public sealed class GridSelection
     /// <summary>
     ///  What the grid selects after its rows were read again, as upstream's <c>GetToBeSelectedRevisions</c> and
     ///  <c>SetToBeSelectedFromParents</c>: the commits selected before that it still shows; with none selected before, the
-    ///  row labeled HEAD (upstream's current checkout); when it shows none of them, the first shown of the latest selected
+    ///  row labeled HEAD (upstream's current checkout), else the first row, as a DataGridView does; when it shows none of them, the first shown of the latest selected
     ///  commit's ancestors (the commit itself first), nothing for a working directory or index row.
     /// </summary>
     /// <param name="previous">The commits selected before, the earliest selected first.</param>
@@ -74,8 +74,9 @@ public sealed class GridSelection
         HashSet<string> shownHashes = new(shown.Select(row => row.Hash), StringComparer.OrdinalIgnoreCase);
         if (previous.Count == 0)
         {
-            return shown.FirstOrDefault(row => row.Labels?.Any(label => label.Kind == RefKind.Head) == true) is { } head
-                ? [head.Hash]
+            return (shown.FirstOrDefault(row => row.Labels?.Any(label => label.Kind == RefKind.Head) == true)
+                    ?? shown.FirstOrDefault()) is { } row
+                ? [row.Hash]
                 : [];
         }
 

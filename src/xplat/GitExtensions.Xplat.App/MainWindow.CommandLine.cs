@@ -5,6 +5,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Core.Settings;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -50,7 +51,7 @@ public partial class MainWindow
     /// </summary>
     public static bool RunsCommandLineVerb(string verb)
         => verb is "add" or "addfiles" or "apply" or "applypatch" or "blame" or "blamehistory" or "filehistory"
-            or "branch" or "checkout" or "checkoutbranch" or "checkoutrevision" or "cherry" or "commit"
+            or "branch" or "checkout" or "checkoutbranch" or "checkoutrevision" or "cherry" or "cleanup" or "commit"
             or CommandLine.CompareVerb or "init" or "merge"
             or "mergeconflicts" or "mergetool" or "pull" or "push" or "rebase" or "reset" or "revert" or "stash"
             or "synchronize" or "tag" or "viewdiff";
@@ -88,7 +89,7 @@ public partial class MainWindow
         {
             return await InitAsync(this, request.Argument(0) is { } folder
                 ? Path.GetFullPath(folder, currentDirectory)
-                : null) is not null;
+                : CommandLine.WorkingDirectory(request, currentDirectory)) is not null;
         }
 
         if (CommandLine.WorkingDirectory(request, currentDirectory) is not { } workingDir)
@@ -177,6 +178,9 @@ public partial class MainWindow
                 return await new CherryPickWindow(path, revision: null, _preferences,
                         (owner, commit, arguments) => CherryPickAsync(owner, path, commit, arguments))
                     .ShowDialog<bool>(this);
+            case "cleanup":
+                await NewCleanupWindow(path).ShowDialog(this);
+                return true;
             case "commit":
                 return Commit(options);
             case "mergeconflicts":
@@ -361,12 +365,12 @@ public partial class MainWindow
         }
     }
 
-    // Upstream's Push: --quiet pushes at once to the tracked remote, as the toolbar's Push.
+    // Upstream's Push: --quiet pushes at once.
     private async Task PushAsync(IReadOnlyDictionary<string, string?> options)
     {
         if (options.ContainsKey("quiet"))
         {
-            Push();
+            Run(() => PushAtOnceAsync());
         }
         else
         {
@@ -415,7 +419,7 @@ public partial class MainWindow
         if (output.Length > 0)
         {
             await new MessageBoxWindow(output, GitExtensions.Xplat.Ui.UpstreamTranslation.ByText(ResetChangesCaption),
-                System.Windows.Forms.MessageBoxButtons.OK).ShowDialog(this);
+                System.Windows.Forms.MessageBoxButtons.OK, MessageBoxIcon.Error).ShowDialog(this);
         }
 
         RefreshRepository();

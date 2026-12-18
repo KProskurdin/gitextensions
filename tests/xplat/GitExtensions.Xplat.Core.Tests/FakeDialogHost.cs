@@ -1,4 +1,5 @@
 using GitExtensions.Xplat.Core.Presentation;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.Core.Tests;
 
@@ -29,14 +30,22 @@ internal sealed class FakeDialogHost : IDialogHost
 
     public string Translate(string category, string name, string english) => TranslatedMark + english;
 
-    public Task ShowMessageAsync(string text, string? caption = null)
+    /// <summary>
+    ///  The icon of the last message or question.
+    /// </summary>
+    public MessageBoxIcon LastIcon { get; private set; }
+
+    public Task ShowMessageAsync(string text, string? caption = null, MessageBoxIcon icon = MessageBoxIcon.Error)
     {
+        LastIcon = icon;
         Messages.Add(text);
         return Task.CompletedTask;
     }
 
-    public Task<bool> ConfirmAsync(string text, string? caption = null, bool defaultIsNo = false)
+    public Task<bool> ConfirmAsync(string text, string? caption = null, bool defaultIsNo = false,
+        MessageBoxIcon icon = MessageBoxIcon.Question)
     {
+        LastIcon = icon;
         Questions.Add(text);
         return Task.FromResult(Answer);
     }
@@ -46,8 +55,10 @@ internal sealed class FakeDialogHost : IDialogHost
     /// </summary>
     public bool? ThreeWayAnswer { get; set; } = true;
 
-    public Task<bool?> AskAsync(string text, string? caption = null, bool defaultIsNo = false)
+    public Task<bool?> AskAsync(string text, string? caption = null, bool defaultIsNo = false,
+        MessageBoxIcon icon = MessageBoxIcon.Question)
     {
+        LastIcon = icon;
         Questions.Add(text);
         return Task.FromResult(ThreeWayAnswer);
     }

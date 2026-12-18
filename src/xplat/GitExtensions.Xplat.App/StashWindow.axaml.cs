@@ -27,7 +27,7 @@ public sealed record StashFileRow(string Text, StashFile? File)
     public bool IsSelectable => IsFile;
 
     // Upstream's group node image is its FileStatusWithDescription.IconName, Images.Diff for both stash groups.
-    public string? Image => File is null ? GroupIcon : FileStatusList.ImageFor(File.Change.Kind);
+    public string? Image => File is null ? GroupIcon : File.Change.Image;
 
     private const string GroupIcon = "Diff";
 }
@@ -46,6 +46,7 @@ public partial class StashWindow : Window
     private readonly string _repositoryPath;
     private readonly RepositoryOperationsViewModel _actions;
     private readonly IAppPreferences _preferences;
+    private readonly FileListToolbarViewModel _filesToolbar;
     private FileTreeRows<StashFileRow> _tree = null!;
     private IReadOnlyList<(string Group, IReadOnlyList<StashFileRow> Files)> _fileGroups = [];
 
@@ -65,6 +66,7 @@ public partial class StashWindow : Window
         _repositoryPath = repositoryPath;
         _actions = actions;
         _preferences = preferences;
+        _filesToolbar = new FileListToolbarViewModel(preferences);
         ViewModel = new StashViewModel(new WindowDialogHost(this), repositoryPath, actions, preferences, manageStashes,
             initialStash, () => ConfirmWindow.AskAsync(this, preferences, Confirmation.StashDrop,
                 Confirmations.StashDropQuestion, "Drop", StashDialog.DropConfirmTitle));
@@ -76,7 +78,8 @@ public partial class StashWindow : Window
         // View concerns: the file list (its rows, tree, filter, grouping and menu), the selected file's diff, the left
         // panel's width and the hotkeys.
         _tree = new FileTreeRows<StashFileRow>(FilesList, preferences, row => row.Text,
-            row => row.Image ?? "", row => row.File?.Change.Kind ?? ChangeKind.Modified, ShowFileRows);
+            row => row.Image ?? "", row => row.File?.Change.Kind ?? ChangeKind.Modified, ShowFileRows,
+            row => row.File?.Change.OldPath);
         WireFileListToolbar();
         ViewModel.PropertyChanged += OnViewModelChanged;
         FilesList.SelectionChanged += (_, _) => ShowSelectedFile();
@@ -108,6 +111,7 @@ public partial class StashWindow : Window
         FilesMenu.Bind(new FileStatusListMenuBinding
         {
             Owner = this,
+            Grouping = _filesToolbar.Grouping,
             RepositoryPath = () => _repositoryPath,
             Selection = MenuSelection,
             DescribeRevision = FileStatusListMenu.DescribeByHash,
@@ -133,11 +137,20 @@ public partial class StashWindow : Window
         {
             FitLeftPanel();
             _ = ViewModel.LoadAsync();
+            if (_repositoryPath.Length > 0)
+            {
+                Run(() => FilesSettings.ReadShowUntrackedAsync(_repositoryPath));
+            }
         };
         Closing += (_, _) => ViewModel.SaveOptions();
     }
 
     public StashViewModel ViewModel { get; }
+
+    /// <summary>
+    ///  The state of the settings menu over the files.
+    /// </summary>
+    public DiffFilesSettingsViewModel FilesSettings { get; private set; } = null!;
 
     /// <summary>
     ///  The dialog state, for tests.
@@ -246,6 +259,7 @@ public partial class StashWindow : Window
     // directory's changes), then its files in upstream's tree (FileTreeRows).
     private void ShowFileRows()
     {
+        _filesToolbar.IsRefreshEnabled = ViewModel.Dialog.IsWorkingDirectorySelected;
         HashSet<StashFileRow> selected = [.. FilesList.SelectedItems?.OfType<StashFileRow>() ?? []];
         List<object> rows = [];
         int shown = 0;
@@ -285,12 +299,27 @@ public partial class StashWindow : Window
     // headers stay).
     private void WireFileListToolbar()
     {
-        // This window has no settings menu, but upstream's choice holds for every file list.
-        FileListToolbar.Attach(FilesByExtensionButton, _preferences);
-        FileListToolbarViewModel toolbar = new(_preferences);
-        FileListToolbar.Bind(FilesToolbar, toolbar);
-        toolbar.Changed += (_, _) => ShowFileRows();
-        toolbar.CollapseGroupsRequested += (_, _) =>
+        // As upstream's, the show items only read the working directory's changes again: FormStash lists them all.
+        FilesSettings = new DiffFilesSettingsViewModel(_preferences, new DiffFilesSettingsServices
+        {
+            RefreshFiles = () => ViewModel.RefreshWorkingDirectory(),
+            ShowFiles = () => { },
+            RecalculateGroups = () => ViewModel.RefreshWorkingDirectory(),
+            EditIgnoredFiles = async localExclude =>
+            {
+                if (await GitIgnoreWindow.ShowAsync(this, _repositoryPath, localExclude))
+                {
+                    ViewModel.RefreshWorkingDirectory();
+                }
+            },
+            ShowError = ex => _ = new ErrorWindow(ex.Message).ShowDialog(this),
+        });
+        FileListSettingsMenu.Attach(FilesSettingsButton, FilesSettings, _preferences, hasDiffForAllParents: false,
+            () => ViewModel.Dialog.IsWorkingDirectorySelected);
+        FileListToolbar.Bind(FilesToolbar, _filesToolbar);
+        _filesToolbar.Changed += (_, _) => ShowFileRows();
+        _filesToolbar.RefreshRequested += (_, _) => ViewModel.RefreshWorkingDirectory();
+        _filesToolbar.CollapseGroupsRequested += (_, _) =>
         {
             _tree.CollapseGroups([.. FilesList.ItemsSource?.Cast<object>() ?? []]);
             ShowFileRows();
@@ -352,7 +381,7 @@ public partial class StashWindow : Window
         List<DiffMenuFile> menuFiles =
         [
             .. files.Select(file => new DiffMenuFile(FileStatusList.StatusLetter(file.Change.Kind), file.Change.Path,
-                OldPath: null,
+                file.Change.OldPath,
                 IsTracked: file.Change.Kind != ChangeKind.Untracked, revisions.Of(file.Change))
             {
                 IsSubmodule = file.Change.IsSubmodule,

@@ -43,6 +43,7 @@ public partial class SettingsWindow
             }
 
             DockPanel.SetDock(header, Dock.Top);
+            body.Classes.Add("settingsPage");
             page.Content = new DockPanel { Children = { header, body } };
             _headers[page] = header;
             ShowReadOnly();

@@ -104,7 +104,10 @@ public sealed partial class CommitViewModel
         AddGroup(CommitTemplates.FromSettings(_preferences.CommitTemplates));
         entries.Add(ConventionalCommitsEntry());
         entries.Add(MenuEntry.Separator());
-        entries.Add(new MenuEntry(Host.Translate(TemplateSettingsText), EditTemplatesCommand) { HasAccessKey = true });
+        entries.Add(new MenuEntry(Host.Translate(TemplateSettingsText), EditTemplatesCommand)
+        {
+            HasAccessKey = true, Image = "Settings",
+        });
         return entries;
 
         void AddGroup(IReadOnlyList<CommitTemplate> templates)
@@ -163,6 +166,7 @@ public sealed partial class CommitViewModel
         return new MenuEntry(Host.Translate(ConventionalCommitText))
         {
             HasAccessKey = true,
+            Image = "GitCommandLog",
             Name = ConventionalCommitsName,
             Children = children,
         };

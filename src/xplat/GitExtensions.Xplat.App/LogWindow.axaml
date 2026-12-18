@@ -68,6 +68,9 @@
           <local:ToolToggleButton x:Name="DiffFilesByStatusButton" IsChecked="{Binding Grouping.IsByStatus, Mode=OneWay}"
                     Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileStatus}"
                     Image="FileStatusModified" ToolTip.Tip="Group by diff status" />
+          <Rectangle Classes="toolSeparator" />
+          <!-- Its menu is filled by FileListSettingsMenu. -->
+          <local:ToolDropDownButton x:Name="DiffFilesSettingsButton" Image="Settings" ToolTip.Tip="Settings" />
         </StackPanel>
         <local:FileFilterBox x:Name="DiffFilesFilterBox" DockPanel.Dock="Top" Margin="0,0,0,2" />
         <Panel>

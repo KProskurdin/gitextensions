@@ -129,10 +129,10 @@ internal sealed class DiffViewOptionsTests
 
         DiffLineItem added = diff.Lines.Single(line => line.Text == "+// changed");
         string.Concat(added.Runs!.Select(run => run.Text)).Should().Be("+// changed");
-        added.Runs![0].Foreground.Should().BeNull("the + keeps the line's color");
-        added.Runs!.Skip(1).Select(run => run.Foreground).Should()
-            .OnlyContain(brush => brush == added.Runs![1].Foreground)
-            .And.NotContainNulls("the comment has the definition's comment color");
+        added.Runs!.Select(run => run.Foreground).Should()
+            .OnlyContain(brush => brush == null, "upstream's marker of an added line has its own text color");
+        diff.Lines.Single(line => line.Text == " int x = 1;").Runs!.Select(run => run.Foreground).Should()
+            .Contain(brush => brush != null, "an unchanged line has the definition's colors");
         diff.Lines.Single(line => line.Text.StartsWith("@@", StringComparison.Ordinal)).Runs.Should().BeNull();
         Dispatcher.UIThread.RunJobs();
         diff.FindControl<DiffTextView>("DiffList")!.Editor.Text.Should().Contain("+// changed", "the editor shows the lines");

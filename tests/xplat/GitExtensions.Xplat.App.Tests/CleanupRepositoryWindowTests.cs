@@ -3,6 +3,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using GitExtensions.Xplat.Core.Operations;
 using NUnit.Framework;
 
 namespace GitExtensions.Xplat.App.Tests;
@@ -88,7 +89,8 @@ internal sealed class CleanupRepositoryWindowTests
     {
         Window owner = new();
         owner.Show();
-        CleanupRepositoryWindow window = new(_repo.Path, cleaned);
+        RepositoryOperationsViewModel actions = new(new GitOperations());
+        CleanupRepositoryWindow window = new(_repo.Path, cleaned, command => actions.ReadGitAsync(_repo.Path, command));
         _ = window.ShowDialog(owner);
         Dispatcher.UIThread.RunJobs();
         return (owner, window);

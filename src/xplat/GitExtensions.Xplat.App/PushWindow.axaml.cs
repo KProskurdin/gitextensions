@@ -23,24 +23,31 @@ public partial class PushWindow : Window
     public PushWindow() => InitializeComponent();
 #pragma warning restore CS8618
 
+    private readonly WindowDialogHost _host;
+
     /// <param name="canCreatePullRequest">True when a repository host plugin knows the repository; a remote on Azure DevOps
     ///  enables the choice too, as upstream's.</param>
     /// <param name="openPull">Opens the pull dialog over this window (upstream's Pull button).</param>
     /// <param name="manageRemotes">Opens the remotes window over this window with a remote chosen, and reads the
     ///  repository again (upstream's Manage remotes).</param>
+    /// <param name="push">Runs the push while this window stays open, as upstream's; it closes once the push succeeded.
+    ///  Without it the window closes with the push to run.</param>
     public PushWindow(PushDialog dialog, IAppPreferences preferences, string workingDirectory,
         bool canCreatePullRequest = false, Func<Window, Task>? openPull = null,
         Func<Window, string?, Task<PushRepository>>? manageRemotes = null, Func<string, Task>? loadSshKey = null,
-        Func<string, Task<IReadOnlyList<IGitRef>?>>? readRemoteHeads = null)
+        Func<string, Task<IReadOnlyList<IGitRef>?>>? readRemoteHeads = null,
+        Func<PushDialog, PushRequest, Task<bool>>? push = null)
     {
-        ViewModel = new PushViewModel(new WindowDialogHost(this), dialog, preferences, AppServices.RemoteUrls,
+        _host = new WindowDialogHost(this);
+        ViewModel = new PushViewModel(_host, dialog, preferences, AppServices.RemoteUrls,
             workingDirectory, canCreatePullRequest,
             openPull is null ? null : () => openPull(this),
             manageRemotes is null ? null : remote => manageRemotes(this, remote),
             loadSshKey, readRemoteHeads,
-            () => ConfirmWindow.AskAsync(this, preferences, Confirmation.PushNewBranch,
-                UpstreamTranslation.ByText(Confirmations.PushNewBranchQuestion), UpstreamTranslation.ByText("Push"),
-                UpstreamTranslation.ByText(PushDialog.PushCaption)))
+            () => ConfirmWindow.AskAsync(IsVisible ? this : _host.HiddenOwner ?? this, preferences,
+                Confirmation.PushNewBranch, UpstreamTranslation.ByText(Confirmations.PushNewBranchQuestion),
+                UpstreamTranslation.ByText("Push"), UpstreamTranslation.ByText(PushDialog.PushCaption)),
+            push is null ? null : request => push(dialog, request))
         {
             PickDestination = PickDestinationAsync,
         };
@@ -67,9 +74,15 @@ public partial class PushWindow : Window
     public PushDialog Dialog => ViewModel.Dialog;
 
     /// <summary>
-    ///  Upstream's "Create pull request after push", read by the caller once the push succeeded.
+    ///  Upstream's <c>PushAndShowDialogWhenFailed</c>: pushes as the dialog opens, and shows it only when the push failed or
+    ///  a question stopped it; true once pushed.
     /// </summary>
-    public bool CreatePullRequestAfterPush => ViewModel.Dialog.CreatePullRequest;
+    public async Task<bool> PushAtOnceAsync(Window owner)
+    {
+        _host.HiddenOwner = owner;
+        await ViewModel.PushCommand.ExecuteAsync(null);
+        return _host.IsClosed || await ShowDialog<PushRequest?>(owner) is not null;
+    }
 
     // Upstream's folder browser: a local repository to push to, as a file URL.
     private async Task<string?> PickDestinationAsync()

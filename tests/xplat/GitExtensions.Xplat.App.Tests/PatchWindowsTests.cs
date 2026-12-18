@@ -103,7 +103,7 @@ internal sealed class PatchWindowsTests
         Find<ListBox>(window, "GridChangedFiles").SelectedIndex = 0;
         Dispatcher.UIThread.RunJobs();
 
-        window.FindControl<DiffView>("ChangesList")!.FindControl<TextBlock>("TitleText")!.Text.Should().Be("a.txt");
+        window.FindControl<DiffView>("ChangesList")!.ViewModel.Title.Should().Be("a.txt");
         owner.Close();
     }
 

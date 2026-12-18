@@ -18,7 +18,8 @@ namespace GitExtensions.Xplat.App;
 /// </summary>
 public sealed class DiffTextView : UserControl
 {
-    private const double NumberColumnWidth = 44;
+    // Upstream's DiffViewerLineNumberControl._textHorizontalMargin.
+    private const double NumberMarginWidth = 4;
     private const double NumberOpacity = 0.55;
 
     // AvaloniaEdit splits a line's elements for each part it colors and walks them to find each part again, so a line's time
@@ -210,9 +211,20 @@ public sealed class DiffTextView : UserControl
     public double HorizontalOffset => Editor.HorizontalOffset;
 
     /// <summary>
-    ///  The width the line numbers take on the left.
+    ///  The width the line numbers take on the left: as upstream's, two columns of the longest number and a space.
     /// </summary>
-    public static double NumbersWidth => 2 * NumberColumnWidth;
+    public double NumbersWidth => NumberMarginWidth + (2 * NumberColumnWidth);
+
+    private double NumberColumnWidth
+    {
+        get
+        {
+            int digits = _items.Count == 0 ? 0 : _items.Max(item => Math.Max(item.OldNumber.Length, item.NewNumber.Length));
+            FormattedText digit = new("0", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                new Typeface(FontFamily, FontStyle, FontWeight), FontSize, Brushes.Black);
+            return digits == 0 ? 0 : (digits + 1) * digit.WidthIncludingTrailingWhitespace;
+        }
+    }
 
     /// <summary>
     ///  Selects the lines <paramref name="first"/> to <paramref name="last"/>, whole, and scrolls the first into view.
@@ -313,7 +325,7 @@ public sealed class DiffTextView : UserControl
     // Upstream's two line number columns, old and new, on the line number background.
     private sealed class NumberMargin(DiffTextView owner) : AbstractMargin
     {
-        protected override Size MeasureOverride(Size availableSize) => new(NumbersWidth, 0);
+        protected override Size MeasureOverride(Size availableSize) => new(owner.NumbersWidth, 0);
 
         public override void Render(DrawingContext context)
         {
@@ -326,6 +338,7 @@ public sealed class DiffTextView : UserControl
             IBrush background = owner.FindResource("LineNumberBackgroundBrush") as IBrush ?? Brushes.Transparent;
             context.FillRectangle(background, new Rect(Bounds.Size));
             Typeface typeface = new(owner.FontFamily, owner.FontStyle, owner.FontWeight);
+            double column = owner.NumberColumnWidth;
             foreach (VisualLine line in view.VisualLines)
             {
                 if (owner.ItemOf(line.FirstDocumentLine) is not { } item)
@@ -343,12 +356,12 @@ public sealed class DiffTextView : UserControl
                 }
 
                 IBrush foreground = WithOpacity(item.Foreground);
-                Draw(context, item.OldNumber, typeface, foreground, NumberColumnWidth - 6, y);
-                Draw(context, item.NewNumber, typeface, foreground, (2 * NumberColumnWidth) - 8, y);
+                Draw(context, item.OldNumber, typeface, foreground, NumberMarginWidth, y);
+                Draw(context, item.NewNumber, typeface, foreground, NumberMarginWidth + column, y);
             }
         }
 
-        private void Draw(DrawingContext context, string number, Typeface typeface, IBrush brush, double right, double y)
+        private void Draw(DrawingContext context, string number, Typeface typeface, IBrush brush, double left, double y)
         {
             if (number.Length == 0)
             {
@@ -357,7 +370,7 @@ public sealed class DiffTextView : UserControl
 
             FormattedText text = new(number, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface,
                 owner.FontSize, brush);
-            context.DrawText(text, new Point(right - text.Width, y));
+            context.DrawText(text, new Point(left, y));
         }
 
         private static IBrush WithOpacity(IBrush brush)
@@ -366,7 +379,8 @@ public sealed class DiffTextView : UserControl
                 : brush;
     }
 
-    // Each line's background (added, removed, hunk), across the whole width as upstream's.
+    // An added or removed line's background, behind its text as upstream's markers; a hunk line has one only behind its
+    // numbers.
     private sealed class LineBackgrounds(DiffTextView owner) : IBackgroundRenderer
     {
         public KnownLayer Layer => KnownLayer.Background;
@@ -375,10 +389,14 @@ public sealed class DiffTextView : UserControl
         {
             foreach (VisualLine line in textView.VisualLines)
             {
-                if (owner.ItemOf(line.FirstDocumentLine)?.Background is { } background)
+                DocumentLine documentLine = line.FirstDocumentLine;
+                if (documentLine.Length > 0
+                    && owner.ItemOf(documentLine) is { Background: { } background, Kind: not DiffLineKind.Hunk })
                 {
-                    drawingContext.FillRectangle(background, new Rect(0, line.VisualTop - textView.VerticalOffset,
-                        textView.Bounds.Width, line.Height));
+                    foreach (Rect rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, documentLine))
+                    {
+                        drawingContext.FillRectangle(background, rect);
+                    }
                 }
             }
         }

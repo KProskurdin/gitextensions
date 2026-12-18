@@ -8,8 +8,7 @@
   <!-- Upstream's FileViewer, bound to DiffViewModel (PLAN.md principle 6). The view model is this panel's data context, not
        the control's, so the window around keeps its own. The lines' colors, find and the selection stay in the view. -->
   <DockPanel x:Name="LayoutRoot" LastChildFill="True">
-    <TextBlock x:Name="TitleText" DockPanel.Dock="Top" Margin="0,0,0,4" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-               Text="{Binding Title}" />
+
     <TextBlock x:Name="ErrorText" DockPanel.Dock="Top" Classes="errorText" TextWrapping="Wrap" Text="{Binding ErrorMessage}"
                IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
     <!-- Upstream's _NO_TRANSLATE_lblShowPreview: a large file waits for a click. -->
@@ -25,7 +24,7 @@
     </Border>
     <!-- Upstream's FileViewer text: an editor (read only) with real text selection, the two line number columns, each
          line's background and colors (DiffTextView). -->
-    <local:DiffTextView x:Name="DiffList" IsVisible="{Binding !IsShowingImage}" FontFamily="{DynamicResource DiffFontFamily}" FontWeight="{DynamicResource DiffFontWeight}" FontStyle="{DynamicResource DiffFontStyle}" FontSize="{DynamicResource DiffFontSize}"
+    <local:DiffTextView x:Name="DiffList" AutomationProperties.Name="{Binding Title}" IsVisible="{Binding !IsShowingImage}" FontFamily="{DynamicResource DiffFontFamily}" FontWeight="{DynamicResource DiffFontWeight}" FontStyle="{DynamicResource DiffFontStyle}" FontSize="{DynamicResource DiffFontSize}"
                         Background="{DynamicResource EditorBackgroundBrush}">
       <local:DiffTextView.ContextMenu>
         <ContextMenu x:Name="DiffContextMenu">
@@ -39,7 +38,7 @@
                     Icon="{local:UpstreamIcon ResetWorkingDirChanges}"
                     IsVisible="{Binding IsResetLinesVisible}" IsEnabled="{Binding HasSelectedLines}"
                     Command="{Binding RequestLinesCommand}" CommandParameter="{x:Static vm:DiffLinesCommand.Reset}" />
-          <MenuItem x:Name="CopyMenuItem" Header="_Copy" Command="{Binding CopyCommand}" />
+          <MenuItem x:Name="CopyMenuItem" Header="_Copy" IsEnabled="{Binding HasSelectedText}" Command="{Binding CopyCommand}" />
           <MenuItem x:Name="CopyPatchMenuItem" Header="Copy _patch" IsVisible="{Binding IsCopyPatchVisible}"
                     Command="{Binding CopyPatchCommand}" />
           <MenuItem x:Name="CopyNewVersionMenuItem" Header="Copy _new version" IsVisible="{Binding AreCopyVersionsVisible}"
@@ -51,17 +50,17 @@
                     IsVisible="{Binding HasOptions}" IsEnabled="{Binding CanIncreaseContext}" Command="{Binding IncreaseContextCommand}" />
           <MenuItem x:Name="DecreaseContextMenuItem" Header="_Decrease the number of lines of context" Icon="{local:UpstreamIcon NumberOfLinesDecrease}"
                     IsVisible="{Binding HasOptions}" IsEnabled="{Binding CanDecreaseContext}" Command="{Binding DecreaseContextCommand}" />
-          <MenuItem x:Name="EntireFileMenuItem" Header="Show _entire file" ToggleType="CheckBox"
+          <MenuItem x:Name="EntireFileMenuItem" Icon="{local:UpstreamIcon ShowEntireFile}" Header="Show _entire file" ToggleType="CheckBox"
                     IsVisible="{Binding HasOptions}" IsChecked="{Binding ShowEntireFile, Mode=TwoWay}" />
-          <MenuItem x:Name="NonPrintingMenuItem" Header="S_how nonprinting characters" ToggleType="CheckBox"
-                    IsVisible="{Binding HasOptions}" IsChecked="{Binding ShowNonPrintingChars, Mode=TwoWay}" />
-          <MenuItem x:Name="SyntaxHighlightingMenuItem" Header="Show synta_x highlighting" ToggleType="CheckBox"
+          <MenuItem x:Name="NonPrintingMenuItem" Icon="{local:UpstreamIcon ShowWhitespace}" Header="S_how nonprinting characters" ToggleType="CheckBox"
+                    IsChecked="{Binding ShowNonPrintingChars, Mode=TwoWay}" />
+          <MenuItem x:Name="SyntaxHighlightingMenuItem" Icon="{local:UpstreamIcon SyntaxHighlighting}" Header="Show synta_x highlighting" ToggleType="CheckBox"
                     IsVisible="{Binding HasOptions}" IsChecked="{Binding ShowSyntaxHighlighting, Mode=TwoWay}" />
-          <MenuItem x:Name="IgnoreWhitespaceEolMenuItem" Header="Ignore whitespace changes at end of _line" ToggleType="CheckBox"
+          <MenuItem x:Name="IgnoreWhitespaceEolMenuItem" Icon="{local:UpstreamIcon WhitespaceIgnoreEol, Adapt=True}" Header="Ignore whitespace changes at end of _line" ToggleType="CheckBox"
                     IsVisible="{Binding HasOptions}" IsChecked="{Binding IgnoreWhitespaceEol, Mode=TwoWay}" />
-          <MenuItem x:Name="IgnoreWhitespaceChangeMenuItem" Header="Ignore changes in _amount of whitespace" ToggleType="CheckBox"
+          <MenuItem x:Name="IgnoreWhitespaceChangeMenuItem" Icon="{local:UpstreamIcon WhitespaceIgnore, Adapt=True}" Header="Ignore changes in _amount of whitespace" ToggleType="CheckBox"
                     IsVisible="{Binding HasOptions}" IsChecked="{Binding IgnoreWhitespaceChange, Mode=TwoWay}" />
-          <MenuItem x:Name="IgnoreAllWhitespaceMenuItem" Header="Ignore all _whitespace changes" ToggleType="CheckBox"
+          <MenuItem x:Name="IgnoreAllWhitespaceMenuItem" Icon="{local:UpstreamIcon WhitespaceIgnoreAll, Adapt=True}" Header="Ignore all _whitespace changes" ToggleType="CheckBox"
                     IsVisible="{Binding HasOptions}" IsChecked="{Binding IgnoreAllWhitespace, Mode=TwoWay}" />
           <!-- Upstream's diffAppearanceToolStripMenuItem; a click on the item itself goes back to the patch (code-behind,
                as the click of a sub-item reaches it too). -->

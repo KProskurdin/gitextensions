@@ -12,6 +12,7 @@ using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Ui;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -60,7 +61,7 @@ public partial class MainWindow : IDashboardWindow
         if (!GitModule.IsValidGitWorkingDir(folder))
         {
             await new MessageBoxWindow(UpstreamTranslation.ByText(InvalidRepositoryText),
-                UpstreamTranslation.ByText(CannotOpenFolderCaption), System.Windows.Forms.MessageBoxButtons.OK)
+                UpstreamTranslation.ByText(CannotOpenFolderCaption), System.Windows.Forms.MessageBoxButtons.OK, MessageBoxIcon.Warning)
                 .ShowDialog(this);
             return;
         }

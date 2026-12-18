@@ -9,6 +9,7 @@ using GitExtensions.Xplat.Core.Platform;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Core.Settings;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 using UserRepository = GitCommands.UserRepositoryHistory.Repository;
 
 namespace GitExtensions.Xplat.Core.Operations;
@@ -516,7 +517,7 @@ public sealed partial class RemotesViewModel : DialogViewModel
         {
             if (outcome.Message is { } message)
             {
-                await Host.ShowMessageAsync(message, Host.Translate(RemotesDialog.GitMessage));
+                await Host.ShowMessageAsync(message, Host.Translate(RemotesDialog.GitMessage), MessageBoxIcon.Warning);
                 return;
             }
 
@@ -544,7 +545,7 @@ public sealed partial class RemotesViewModel : DialogViewModel
     {
         if (Dialog.Selected is null
             || !await Host.ConfirmAsync(Host.Translate(RemotesDialog.QuestionDeleteRemote),
-                Host.Translate(RemotesDialog.QuestionDeleteRemoteCaption), defaultIsNo: true))
+                Host.Translate(RemotesDialog.QuestionDeleteRemoteCaption), defaultIsNo: true, MessageBoxIcon.Warning))
         {
             return;
         }
@@ -552,7 +553,7 @@ public sealed partial class RemotesViewModel : DialogViewModel
         string output = await Task.Run(Dialog.Delete);
         if (!string.IsNullOrEmpty(output))
         {
-            await Host.ShowMessageAsync(output, Host.Translate(RemotesDialog.GitMessage));
+            await Host.ShowMessageAsync(output, Host.Translate(RemotesDialog.GitMessage), MessageBoxIcon.Information);
         }
 
         await ReloadAsync(null);

@@ -22,6 +22,7 @@ public sealed partial class LogViewModel : DialogViewModel
     private readonly string _repositoryPath;
     private readonly RevisionFilter _filter;
     private readonly GridSelection _selection = new();
+    private IReadOnlyList<CommitRow> _selected = [];
     private int _selections;
 
     /// <param name="host">The window.</param>
@@ -48,6 +49,26 @@ public sealed partial class LogViewModel : DialogViewModel
     public partial IReadOnlyList<CommitFile> Files { get; private set; } = [];
 
     /// <summary>
+    ///  The settings menu's "Show skip-worktree files", off at first.
+    /// </summary>
+    public bool ShowSkipWorktreeFiles { get; set; }
+
+    /// <summary>
+    ///  The settings menu's "Show untracked files".
+    /// </summary>
+    public bool ShowUntrackedFiles { get; set; } = true;
+
+    /// <summary>
+    ///  Whether the working directory's row is selected, which the menu's two items above need.
+    /// </summary>
+    public bool IsWorkTreeSelected => _selected.Any(row => row.Hash == ArtificialCommits.WorkTreeHash);
+
+    /// <summary>
+    ///  The selected commits' files read again (upstream's <c>RequestRefresh</c>).
+    /// </summary>
+    public Task RefreshFilesAsync() => SelectAsync(_selected);
+
+    /// <summary>
     ///  Upstream's <c>FormDiffLoad</c>: the grid loads. The window calls it when it opens.
     /// </summary>
     public Task LoadAsync() => GuardAsync(async () =>
@@ -72,6 +93,7 @@ public sealed partial class LogViewModel : DialogViewModel
     public Task SelectAsync(IReadOnlyList<CommitRow> selected) => GuardAsync(async () =>
     {
         int selection = ++_selections;
+        _selected = selected;
         Files = [];
         if (selected.Count == 0)
         {
@@ -83,7 +105,8 @@ public sealed partial class LogViewModel : DialogViewModel
         IReadOnlyList<DiffGroup> groups = await Task.Run(() =>
         {
             GitModule module = GitModules.Open(_repositoryPath);
-            return DiffGroups.Calculate(module, revisions, module.GetCurrentCheckout(), describe);
+            return DiffGroups.Calculate(module, revisions, module.GetCurrentCheckout(), describe,
+                showSkipWorktreeFiles: ShowSkipWorktreeFiles, showUntrackedFiles: ShowUntrackedFiles);
         });
         if (selection == _selections)
         {

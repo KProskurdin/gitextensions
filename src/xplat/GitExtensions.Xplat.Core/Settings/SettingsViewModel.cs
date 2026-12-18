@@ -12,6 +12,7 @@ using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Core.Scripts;
 using GitExtUtils.GitUI.Theming;
 using GitUIPluginInterfaces;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.Core.Settings;
 
@@ -179,6 +180,12 @@ public sealed record SettingsViewModelServices
     ///  The file picker: its title, and true to offer images first; the path chosen, or null.
     /// </summary>
     public Func<string, bool, Task<string?>> PickFile { get; init; } = (_, _) => Task.FromResult<string?>(null);
+
+    /// <summary>
+    ///  Reads the folders offered as the default clone destination.
+    /// </summary>
+    public Func<Task<IReadOnlyList<string>>> LoadCloneDestinations { get; init; } =
+        () => Task.FromResult<IReadOnlyList<string>>([]);
 
     /// <summary>
     ///  The folder picker with its title; the path chosen, or null.
@@ -369,7 +376,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
             ReadCheckAtStartup = () => preferences.CheckSettings,
             WriteCheckAtStartup = value => preferences.CheckSettings = value,
             Locate = isWindows && services.GitLookup is not null ? LocateAsync : null,
-            ShowMessage = (text, caption) => host.ShowMessageAsync(text, caption),
+            ShowMessage = (text, caption, icon) => host.ShowMessageAsync(text, caption, icon),
             Translate = host.Translate,
         });
         PageTree = new SettingsPageTreeViewModel(services.PageTree with { PageTexts = PageTexts }, PluginsPage.Pages);
@@ -681,6 +688,12 @@ public sealed partial class SettingsViewModel : DialogViewModel
 
     [ObservableProperty]
     public partial string? DefaultCloneDestinationPath { get; set; }
+
+    /// <summary>
+    ///  The folders offered as the default clone destination.
+    /// </summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<string> CloneDestinations { get; private set; } = [];
 
     [ObservableProperty]
     public partial bool RelativeDate { get; set; }
@@ -1015,7 +1028,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
 
         (string name, string english) = found.Message;
         await Host.ShowMessageAsync(string.Format(Host.Translate(FixHomeCategory, name, english), found.Folder),
-            Host.Translate("Information"));
+            Host.Translate("Information"), MessageBoxIcon.Information);
     }
 
     // Upstream's OnPageShown: a plugin's page shows the plugin's settings, and the Checklist checks again.

@@ -14,6 +14,7 @@ using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Core.Scripts;
 using GitExtensions.Xplat.Ui;
 using GitUI.ScriptsEngine;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -63,6 +64,10 @@ public partial class FileStatusListMenu : ContextMenu
         Opening += (_, _) =>
         {
             Refresh();
+            ShowHotkeys();
+
+            // Upstream's RequerySortingMethod: another list may have changed the one setting.
+            _binding?.Grouping?.Refresh();
             Run(ViewModel.DiffTools.LoadAsync);
         };
         ToolTip.SetTip(tsmiSkipWorktree, UpstreamTranslation.ByText(SkipWorktreeToolTip));
@@ -84,6 +89,7 @@ public partial class FileStatusListMenu : ContextMenu
     internal void Bind(FileStatusListMenuBinding binding)
     {
         _binding = binding;
+        sortByMenuItem.DataContext = binding.Grouping;
         ViewModel.Bind(new FileListMenuSource
         {
             RepositoryPath = binding.RepositoryPath,
@@ -115,6 +121,38 @@ public partial class FileStatusListMenu : ContextMenu
             tsmiStageFile.FontWeight = FontWeight.Bold;
             tsmiUnstageFile.FontWeight = FontWeight.Bold;
         }
+    }
+
+    // Upstream's ReloadHotkeys: the keys of the list beside the items.
+    private void ShowHotkeys()
+    {
+        Show(tsmiDeleteFile, BrowseDiffCommand.DeleteSelectedFiles);
+        Show(tsmiFileHistory, BrowseDiffCommand.ShowHistory);
+        Show(tsmiBlame, BrowseDiffCommand.Blame);
+        Show(tsmiDiffFirstToSelected, BrowseDiffCommand.OpenWithDifftool);
+        Show(tsmiDiffFirstToLocal, BrowseDiffCommand.OpenWithDifftoolFirstToLocal);
+        Show(tsmiDiffSelectedToLocal, BrowseDiffCommand.OpenWithDifftoolSelectedToLocal);
+        Show(tsmiOpenWorkingDirectoryFile, BrowseDiffCommand.OpenWorkingDirectoryFile);
+        Show(tsmiOpenWorkingDirectoryFileWith, BrowseDiffCommand.OpenWorkingDirectoryFileWith);
+        Show(tsmiEditWorkingDirectoryFile, BrowseDiffCommand.EditFile);
+        Show(tsmiOpenRevisionFile, BrowseDiffCommand.OpenAsTempFile);
+        Show(tsmiOpenRevisionFileWith, BrowseDiffCommand.OpenAsTempFileWith);
+        Show(tsmiResetFileToParent, BrowseDiffCommand.ResetSelectedFiles);
+        Show(tsmiStageFile, BrowseDiffCommand.StageSelectedFile);
+        Show(tsmiUnstageFile, BrowseDiffCommand.UnStageSelectedFile);
+        Show(tsmiShowInFileTree, BrowseDiffCommand.ShowFileTree);
+        Show(tsmiFilterFileInGrid, BrowseDiffCommand.FilterFileInGrid);
+        Show(tsmiFindFile, BrowseDiffCommand.FindFile);
+        Show(tsmiOpenFindInCommitFilesGitGrepDialog, _binding?.IsFileTreeMode == true
+            ? BrowseDiffCommand.FindInCommitFilesUsingGitGrepFileTreeTab
+            : BrowseDiffCommand.FindInCommitFilesUsingGitGrepDiffTab);
+        Show(tsmiOpenInVisualStudio, BrowseDiffCommand.OpenInVisualStudio);
+        Show(tsmiAddFileToGitIgnore, BrowseDiffCommand.AddFileToGitIgnore);
+        Show(tsmiMove, BrowseDiffCommand.RenameMove);
+        return;
+
+        static void Show(MenuItem item, BrowseDiffCommand command)
+            => item.InputGesture = Hotkeys.BrowseDiff.GestureFor(command);
     }
 
     /// <summary>
@@ -330,7 +368,7 @@ public partial class FileStatusListMenu : ContextMenu
                 .ShowDialog<PromptResult?>(Owner))?.Value;
 
         public Task<bool> ConfirmAsync(string text, string caption)
-            => new ConfirmWindow(text, "Yes", caption, cancelText: "No").ShowDialog<bool>(Owner);
+            => new ConfirmWindow(text, "Yes", caption, cancelText: "No", icon: MessageBoxIcon.Warning).ShowDialog<bool>(Owner);
 
         public async Task<string?> PickSaveFileAsync(string suggestion)
         {
@@ -439,6 +477,11 @@ internal sealed class FileStatusListMenuBinding
     ///  The window the menu's dialogs open over.
     /// </summary>
     public required Window Owner { get; init; }
+
+    /// <summary>
+    ///  The list's sorting and grouping, for "Sort and group by"; null for a list without it (upstream's file tree).
+    /// </summary>
+    public FileListGroupingViewModel? Grouping { get; init; }
 
     public required Func<string?> RepositoryPath { get; init; }
 

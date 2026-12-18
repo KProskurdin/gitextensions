@@ -159,7 +159,7 @@ internal sealed class RevisionFileListTests
         Item("_collapseRootFolders").IsVisible.Should().BeFalse("upstream offers it in the File tree tab only");
         Item("tsmiMove").IsVisible.Should().BeTrue("upstream renames a selected folder");
         Item("tsmiFileHistory").IsEnabled.Should().BeTrue("upstream shows a folder's history");
-        Item("tsmiBlame").IsEnabled.Should().BeFalse();
+        Item("tsmiBlame").IsEnabled.Should().BeTrue("as upstream, Blame toggles the tab's blame view");
 
         UiClicks.Raise(Item("_collapseAll"), MenuItem.ClickEvent);
         Dispatcher.UIThread.RunJobs();

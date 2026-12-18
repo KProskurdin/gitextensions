@@ -344,7 +344,7 @@ public static class RepoObjectsTree
                 case RepoObjectKind.StashesRoot:
                     foreach (StashInfo stash in objects.Stashes)
                     {
-                        root.Children.Add(new RepoObjectNode(RepoObjectKind.Stash, stash.Display, "Stash", stash)
+                        root.Children.Add(new RepoObjectNode(RepoObjectKind.Stash, stash.TreeText, "Stash", stash)
                         {
                             Key = $"{root.Key}/{stash.Name}",
                         });

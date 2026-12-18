@@ -9,6 +9,7 @@ namespace GitExtensions.Xplat.Core.Settings;
 public enum SettingsPathField
 {
     GitCommand,
+    DefaultCloneDestination,
     LinuxToolsDir,
     OtherHome,
     OtherSsh,
@@ -25,7 +26,18 @@ public enum SettingsPathField
 // SettingsViewModelServices. A failure shows in the window's error line, as before.
 public sealed partial class SettingsViewModel
 {
+    /// <summary>
+    ///  Upstream's text of the SSH page (<c>SshSettingsPage.label18</c>).
+    /// </summary>
+    public static string SshClientText { get; } =
+        """
+        OpenSSH is a commandline tool. PuTTY is more userfriendly to use for windows users,
+        but requires the PuTTY authentication client to run  in the background.
+        When OpenSSH is used, command line dialogs are shown!
+        """;
+
     // Upstream's titles of the pickers.
+    public const string CloneDestinationTitle = "Default clone destination";
     public const string GitCommandTitle = "Command used to run git";
     public const string LinuxToolsTitle = "Path to linux tools";
     public const string HomeTitle = "HOME";
@@ -51,6 +63,9 @@ public sealed partial class SettingsViewModel
     {
         switch (field)
         {
+            case SettingsPathField.DefaultCloneDestination:
+                DefaultCloneDestinationPath = await _services.PickFolder(CloneDestinationTitle) ?? DefaultCloneDestinationPath;
+                return;
             case SettingsPathField.LinuxToolsDir:
                 LinuxToolsDir = await _services.PickFolder(LinuxToolsTitle) ?? LinuxToolsDir;
                 return;
@@ -114,7 +129,13 @@ public sealed partial class SettingsViewModel
         }
     });
 
-    // Upstream's SortingSettingsPage help pictures: a section of the user manual.
+    /// <summary>
+    ///  Upstream's list of the default clone destination (the folders holding the recent repositories); the window calls it
+    ///  when it opens.
+    /// </summary>
+    public async Task LoadCloneDestinationsAsync() => CloneDestinations = await _services.LoadCloneDestinations();
+
+    // The help of upstream's Sorting and Revision links pages: a section of the user manual.
     [RelayCommand]
     private void OpenManual(string anchor) => _services.OpenUrl(_services.ManualUrl(ManualSubfolder, anchor));
 

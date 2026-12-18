@@ -16,6 +16,8 @@ public sealed class GitOperations : IGitOperations
 {
     private readonly IReadOnlyDictionary<string, string>? _remoteEnvironment;
     private readonly Func<bool> _showStagingErrors;
+    private readonly IProgress<GitOutputLine>? _output;
+    private readonly CancellationToken _cancellation;
 
     // Upstream's UpdateIndexCmd: without the setting, git's line ending check (core.safecrlf) does not stop the staging.
     private static readonly ArgumentString _noSafeCrlf = "-c core.safecrlf=false";
@@ -31,6 +33,17 @@ public sealed class GitOperations : IGitOperations
         _showStagingErrors = showStagingErrors ?? (() => AppSettings.ShowErrorsWhenStagingFiles);
         _remoteEnvironment = askPassExecutable is null ? null : GitAskPass.Environment(askPassExecutable);
     }
+
+    private GitOperations(GitOperations operations, IProgress<GitOutputLine> output, CancellationToken cancellation)
+    {
+        _remoteEnvironment = operations._remoteEnvironment;
+        _showStagingErrors = operations._showStagingErrors;
+        _output = output;
+        _cancellation = cancellation;
+    }
+
+    public IGitOperations WithOutput(IProgress<GitOutputLine> output, CancellationToken cancellationToken)
+        => new GitOperations(this, output, cancellationToken);
 
     public Task StageAsync(string repositoryPath, IReadOnlyList<string> paths, Action<int>? processed = null)
         => RunForFilesAsync(repositoryPath, new GitArgumentBuilder("add", gitOptions: _showStagingErrors() ? default : _noSafeCrlf) { "--" }, paths, processed);
@@ -109,7 +122,7 @@ public sealed class GitOperations : IGitOperations
 
     public Task CommitAsync(string repositoryPath, string message, bool amend, bool signOff, string author,
         CommitExtras? extras = null)
-        => Task.Run(() =>
+        => Task.Run(async () =>
         {
             GitModule module = CreateModule(repositoryPath);
             string messageFile = Path.GetTempFileName();
@@ -120,8 +133,8 @@ public sealed class GitOperations : IGitOperations
                     useExplicitCommitMessage: true,
                     commitMessageFile: messageFile, getPathForGitExecution: module.GetPathForGitExecution,
                     noVerify: extras?.NoVerify ?? false, gpgSign: extras?.GpgSign, gpgKeyId: extras?.GpgKeyId ?? "",
-                    resetAuthor: extras?.ResetAuthor ?? false);
-                Execute(module.GitExecutable, commit);
+                    allowEmpty: extras?.AllowEmpty ?? false, resetAuthor: extras?.ResetAuthor ?? false);
+                await ExecuteAsync(module, commit);
             }
             finally
             {
@@ -139,8 +152,8 @@ public sealed class GitOperations : IGitOperations
             ArgumentString commit = Commands.Commit(amend, signOff, author, useExplicitCommitMessage: false,
                 commitMessageFile: null, getPathForGitExecution: module.GetPathForGitExecution,
                 noVerify: extras?.NoVerify ?? false, gpgSign: extras?.GpgSign, gpgKeyId: extras?.GpgKeyId ?? "",
-                resetAuthor: extras?.ResetAuthor ?? false);
-            await GitOutputRunner.RunAsync(module.WorkingDir, commit, NullOutput.Instance, CancellationToken.None,
+                allowEmpty: extras?.AllowEmpty ?? false, resetAuthor: extras?.ResetAuthor ?? false);
+            await GitOutputRunner.RunAsync(module.WorkingDir, commit, _output ?? NullOutput.Instance, _cancellation,
                 GitEditorCommand.Environment(editorCommand));
         });
 
@@ -155,17 +168,17 @@ public sealed class GitOperations : IGitOperations
         });
 
     public Task RunCommandsAsync(string repositoryPath, IReadOnlyList<ArgumentString> commands)
-        => Task.Run(() =>
+        => Task.Run(async () =>
         {
             GitModule module = CreateModule(repositoryPath);
             foreach (ArgumentString command in commands)
             {
-                Execute(module.GitExecutable, command);
+                await ExecuteAsync(module, command);
             }
         });
 
     public Task CreateBranchAsync(string repositoryPath, string name, bool checkout, string? startPoint = null)
-        => Task.Run(() =>
+        => Task.Run(async () =>
         {
             GitModule module = CreateModule(repositoryPath);
             ArgumentString create = startPoint is null
@@ -174,7 +187,7 @@ public sealed class GitOperations : IGitOperations
                 {
                     { checkout, "-b" }, name.Trim().Quote(), startPoint.Quote()
                 };
-            Execute(module.GitExecutable, create);
+            await ExecuteAsync(module, create);
         });
 
     public Task CheckoutRemoteAsync(string repositoryPath, string remoteBranch)
@@ -184,20 +197,20 @@ public sealed class GitOperations : IGitOperations
     // and the stash popped (a conflicting pop leaves the stash in place and reports git's message).
     public Task CheckoutAsync(string repositoryPath, string branch,
         LocalChangesAction localChanges = LocalChangesAction.DontChange)
-        => Task.Run(() =>
+        => Task.Run(async () =>
         {
             GitModule module = CreateModule(repositoryPath);
             if (localChanges != LocalChangesAction.Stash)
             {
-                Execute(module.GitExecutable, Commands.Checkout(branch, localChanges));
+                await ExecuteAsync(module, Commands.Checkout(branch, localChanges));
                 return;
             }
 
-            Execute(module.GitExecutable,
+            await ExecuteAsync(module,
                 Commands.StashSave(AppSettings.IncludeUntrackedFilesInAutoStash, keepIndex: false,
                     message: $"Checkout of {branch}", selectedFiles: null));
-            Execute(module.GitExecutable, Commands.Checkout(branch, LocalChangesAction.DontChange));
-            Execute(module.GitExecutable, new GitArgumentBuilder("stash") { "pop", "-q" });
+            await ExecuteAsync(module, Commands.Checkout(branch, LocalChangesAction.DontChange));
+            await ExecuteAsync(module, new GitArgumentBuilder("stash") { "pop", "-q" });
         });
 
     public Task DeleteBranchAsync(string repositoryPath, string branch, bool force)
@@ -212,12 +225,13 @@ public sealed class GitOperations : IGitOperations
     public Task FetchAsync(string repositoryPath, string remote, bool prune, IProgress<GitOutputLine>? output = null,
         CancellationToken cancellationToken = default)
         => RunRemoteAsync(repositoryPath,
-            module => module.FetchCmd(remote, remoteBranch: "", localBranch: "", pruneRemoteBranches: prune), output,
-            cancellationToken);
+            module => module.FetchCmd(remote, remoteBranch: "", localBranch: "", fetchTags: null,
+                pruneRemoteBranches: prune),
+            output, cancellationToken);
 
     public Task PullAsync(string repositoryPath, string remote, string branch, bool rebase,
         IProgress<GitOutputLine>? output = null, CancellationToken cancellationToken = default)
-        => RunRemoteAsync(repositoryPath, module => module.PullCmd(remote, branch, rebase, fetchTags: false), output,
+        => RunRemoteAsync(repositoryPath, module => module.PullCmd(remote, branch, rebase, fetchTags: null), output,
             cancellationToken);
 
     public Task PushAsync(string repositoryPath, string remote, string branch, IProgress<GitOutputLine>? output = null,
@@ -270,10 +284,10 @@ public sealed class GitOperations : IGitOperations
         => RunRemoteAsync(repositoryPath, _ => Commands.PushTag(remote, tag: "", all: true), output, cancellationToken);
 
     public Task MergeAsync(string repositoryPath, string branch)
-        => Task.Run(() =>
+        => Task.Run(async () =>
         {
             GitModule module = CreateModule(repositoryPath);
-            Execute(module.GitExecutable, Commands.MergeBranch(branch, allowFastForward: true, squash: false,
+            await ExecuteAsync(module, Commands.MergeBranch(branch, allowFastForward: true, squash: false,
                 noCommit: false, strategy: "",
                 allowUnrelatedHistories: false, mergeCommitFilePath: null, module.GetPathForGitExecution, log: null));
         });
@@ -464,7 +478,7 @@ public sealed class GitOperations : IGitOperations
             cancellationToken);
 
     public Task DropStashAsync(string repositoryPath, string stashName)
-        => RunAsync(repositoryPath, _ => new GitArgumentBuilder("stash") { "drop", "-q", stashName.Quote() });
+        => RunAsync(repositoryPath, _ => new GitArgumentBuilder("stash") { "drop", stashName.Quote() });
 
     public Task CreateTagAsync(string repositoryPath, string name, string commit, string message)
         => RunAsync(repositoryPath, _ => string.IsNullOrWhiteSpace(message)
@@ -485,7 +499,7 @@ public sealed class GitOperations : IGitOperations
         => RunAsync(repositoryPath, _ => new GitArgumentBuilder("cherry-pick") { commit.Quote() });
 
     public Task ResetAsync(string repositoryPath, string commit, ResetMode mode)
-        => RunAsync(repositoryPath, _ => Commands.Reset(mode, commit));
+        => RunAsync(repositoryPath, _ => Commands.Reset(mode, commit, quiet: _output is null));
 
     // Upstream's CalculateRemoteBranchName: the branch named, else the one branch.<name>.merge names, by name-rev.
     public Task<bool> RebasesMergeCommitAsync(string repositoryPath, string remote, string remoteBranch,
@@ -557,8 +571,8 @@ public sealed class GitOperations : IGitOperations
         => Task.Run(async () =>
         {
             GitModule module = CreateModule(repositoryPath);
-            await GitOutputRunner.RunAsync(module.WorkingDir, Commands.EditTodoRebase(), NullOutput.Instance,
-                CancellationToken.None, GitEditorCommand.Environment(editorCommand));
+            await GitOutputRunner.RunAsync(module.WorkingDir, Commands.EditTodoRebase(), _output ?? NullOutput.Instance,
+                _cancellation, GitEditorCommand.Environment(editorCommand));
         });
 
     public Task ContinueMergeAsync(string repositoryPath, string? editorCommand = null)
@@ -652,18 +666,18 @@ public sealed class GitOperations : IGitOperations
     // With the app's editor, git opens it for the messages of the steps that follow, as upstream does through core.editor.
     // Without one the step runs with core.editor=true, so git keeps each message instead of waiting for an editor nobody
     // sees. (A plain rebase also writes rebase-merge/interactive, so that file cannot tell the two kinds apart.)
-    private static Task RunRebaseStepAsync(string repositoryPath, ArgumentString step, string? editorCommand)
+    private Task RunRebaseStepAsync(string repositoryPath, ArgumentString step, string? editorCommand)
         => Task.Run(async () =>
         {
             GitModule module = CreateModule(repositoryPath);
             if (editorCommand is not null)
             {
-                await GitOutputRunner.RunAsync(module.WorkingDir, step, NullOutput.Instance, CancellationToken.None,
+                await GitOutputRunner.RunAsync(module.WorkingDir, step, _output ?? NullOutput.Instance, _cancellation,
                     GitEditorCommand.Environment(editorCommand));
                 return;
             }
 
-            Execute(module.GitExecutable, (ArgumentString)$"-c core.editor=true {step}");
+            await ExecuteAsync(module, (ArgumentString)$"-c core.editor=true {step}");
         });
 
     private static Task RunWithOutputAsync(string repositoryPath, ArgumentString arguments,
@@ -673,11 +687,11 @@ public sealed class GitOperations : IGitOperations
                 output ?? NullOutput.Instance, cancellationToken),
             cancellationToken);
 
-    private static Task RunAsync(string repositoryPath, Func<GitModule, ArgumentString> build)
-        => Task.Run(() =>
+    private Task RunAsync(string repositoryPath, Func<GitModule, ArgumentString> build)
+        => Task.Run(async () =>
         {
             GitModule module = CreateModule(repositoryPath);
-            Execute(module.GitExecutable, build(module));
+            await ExecuteAsync(module, build(module));
         });
 
     // As upstream's BatchUnstageFiles: split by the length of a command line, which on Windows only a few hundred paths reach.
@@ -692,6 +706,19 @@ public sealed class GitOperations : IGitOperations
                 processed?.Invoke(batch.BatchItemsCount);
             }
         });
+
+    // Bound to an output (WithOutput), the command runs as upstream's process dialog runs it: shown while it runs, and
+    // stopped by the dialog's Abort.
+    private Task ExecuteAsync(GitModule module, ArgumentString arguments)
+    {
+        if (_output is not null)
+        {
+            return GitOutputRunner.RunAsync(module.WorkingDir, arguments, _output, _cancellation, _remoteEnvironment);
+        }
+
+        Execute(module.GitExecutable, arguments);
+        return Task.CompletedTask;
+    }
 
     private static void Execute(IExecutable executable, ArgumentString arguments)
     {

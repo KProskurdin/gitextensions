@@ -5,6 +5,7 @@ using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Settings;
 using GitExtensions.Xplat.Ui;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 using TaskDialogButton = System.Windows.Forms.TaskDialogButton;
 using TaskDialogCommandLinkButton = System.Windows.Forms.TaskDialogCommandLinkButton;
 using TaskDialogIcon = System.Windows.Forms.TaskDialogIcon;
@@ -40,6 +41,15 @@ internal sealed class PushRejectedFlow(RepositoryOperationsViewModel actions, IA
     /// <param name="owner">The window the questions belong to; the process window shows git's output over it.</param>
     public async Task<bool> PushAsync(Func<Window> owner, string repositoryPath, PushRequest request, PushOrigin origin)
     {
+        // A rejection that was asked about leaves the process window open: what follows the push waits for it, as upstream.
+        bool pushed = await PushUntilSettledAsync(owner, repositoryPath, request, origin);
+        await actions.OutputClosed();
+        return pushed;
+    }
+
+    private async Task<bool> PushUntilSettledAsync(Func<Window> owner, string repositoryPath, PushRequest request,
+        PushOrigin origin)
+    {
         bool pushed = await PushOnceAsync();
         while (!pushed && FindRejection() is { } currentBranchRejected)
         {
@@ -63,7 +73,7 @@ internal sealed class PushRejectedFlow(RepositoryOperationsViewModel actions, IA
 
                 if (error is not null)
                 {
-                    await new MessageBoxWindow(error, "Error", MessageBoxButtons.OK).ShowDialog(owner());
+                    await new MessageBoxWindow(error, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error).ShowDialog(owner());
                     return false;
                 }
 

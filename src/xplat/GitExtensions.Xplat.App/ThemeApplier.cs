@@ -139,13 +139,36 @@ public static class ThemeApplier
         SetBrush(app, "ButtonForegroundDisabled", grayText);
         SetBrush(app, DefaultButtonBorderKey, highlight);
 
-        // Upstream's disabled text boxes and combo boxes: the Control color with the text in gray, still readable. Fluent's
-        // are a dark gray block.
-        foreach (string prefix in (string[])["TextControl", "ComboBox"])
+        // Forms, and the lists, trees, tab pages and boxes on them, which Fluent makes half transparent.
+        SetBrush(app, ControlBackgroundKey, control);
+        SetBrush(app, WindowBackgroundKey, window);
+        foreach (string state in (string[])["", "PointerOver", "Focused", "Pressed"])
+        {
+            SetBrush(app, $"TextControlBackground{state}", window);
+            SetBrush(app, $"ComboBoxBackground{state}", window);
+            SetBrush(app, $"CalendarDatePickerBackground{state}", window);
+        }
+
+        // Upstream's disabled text boxes, combo boxes and date boxes: the Control color with the text in gray, still
+        // readable. Fluent's are a dark gray block, and so are the arrows of a disabled number box.
+        foreach (string prefix in (string[])["TextControl", "ComboBox", "CalendarDatePicker"])
         {
             SetBrush(app, $"{prefix}BackgroundDisabled", control);
             SetBrush(app, $"{prefix}BorderBrushDisabled", controlLight);
             SetBrush(app, $"{prefix}ForegroundDisabled", grayText);
+        }
+
+        SetBrush(app, "CalendarDatePickerTextForegroundDisabled", grayText);
+        SetBrush(app, "CalendarDatePickerCalendarGlyphForegroundDisabled", grayText);
+        SetBrush(app, "RepeatButtonBackgroundDisabled", System.Drawing.Color.Transparent);
+
+        // The selected node of Explorer's trees, which upstream's are.
+        System.Drawing.Color selectedNode = Blend(highlight, window, 0.2);
+        foreach (string state in (string[])["Selected", "SelectedPointerOver", "SelectedPressed"])
+        {
+            SetBrush(app, $"TreeViewItemBackground{state}", selectedNode);
+            SetBrush(app, $"TreeViewItemBorderBrush{state}", Blend(highlight, window, 0.6));
+            SetBrush(app, $"TreeViewItemForeground{state}", windowText);
         }
 
         // Upstream BlameControl's _commitHighlightColor, behind the lines of the commit under the mouse.
@@ -178,6 +201,8 @@ public static class ThemeApplier
     }
 
     public const string PanelBackgroundKey = "PanelBackgroundBrush";
+    public const string ControlBackgroundKey = "ControlBackgroundBrush";
+    public const string WindowBackgroundKey = "WindowBackgroundBrush";
     public const string EditorBackgroundKey = "EditorBackgroundBrush";
     public const string LineNumberBackgroundKey = "LineNumberBackgroundBrush";
     public const string SelectionKey = "SelectionBackgroundBrush";

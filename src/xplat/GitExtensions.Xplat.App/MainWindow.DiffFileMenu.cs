@@ -7,6 +7,7 @@ using GitExtensions.Xplat.Core.Platform;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Ui;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -30,6 +31,7 @@ public partial class MainWindow
         => CommitFilesContextMenu.Bind(new FileStatusListMenuBinding
         {
             Owner = this,
+            Grouping = _diffFiles?.Toolbar.Grouping,
             RepositoryPath = () => RepositoryPath,
             Selection = DiffMenuSelection,
             DescribeRevision = DescribeRevision,
@@ -72,7 +74,7 @@ public partial class MainWindow
                 {
                     await new MessageBoxWindow(
                         string.Format(UpstreamTranslation.ByText(SubmoduleDirectoryDoesNotExistText), full, path),
-                        UpstreamTranslation.ByText(CannotOpenSubmoduleCaption), MessageBoxButtons.OK).ShowDialog(owner());
+                        UpstreamTranslation.ByText(CannotOpenSubmoduleCaption), MessageBoxButtons.OK, MessageBoxIcon.Error).ShowDialog(owner());
                     return;
                 }
 

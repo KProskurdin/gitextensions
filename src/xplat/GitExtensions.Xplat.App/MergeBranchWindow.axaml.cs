@@ -26,19 +26,26 @@ public partial class MergeBranchWindow : Window
 
     /// <param name="defaultBranch">The branch to merge; null for the branch the current one tracks.</param>
     /// <param name="withScripts">Runs the merge between the before and after merge scripts.</param>
-    /// <param name="showConflicts">Opens the conflicts window.</param>
+    /// <param name="resolveConflicts">Upstream's <c>MergeConflictHandler</c> over this window: with conflicts, the question and
+    /// the conflicts window, which offers to commit when told to; false without conflicts.</param>
     /// <param name="startCommit">Opens the commit window with the given message after a squash merge.</param>
+    /// <param name="updateSubmodules">Upstream's <c>UpdateSubmodules</c>, after a merge without conflicts.</param>
     public MergeBranchWindow(string repositoryPath, RepositoryOperationsViewModel actions, IAppPreferences preferences,
-        string? defaultBranch, Func<string, Func<Task<bool>>, Task<bool>> withScripts, Action showConflicts,
-        Action<string?>? startCommit = null)
+        string? defaultBranch, Func<string, Func<Task<bool>>, Task<bool>> withScripts,
+        Func<Window, bool, Task<bool>> resolveConflicts,
+        Action<string?>? startCommit = null, Func<string, Task<bool>>? updateSubmodules = null)
     {
         ViewModel = new MergeBranchViewModel(new WindowDialogHost(this), repositoryPath,
             GitModules.Open(repositoryPath),
-            actions, preferences, AppServices.MergeSettings, defaultBranch, withScripts, showConflicts,
-            () => ConfirmWindow.AskAsync(this, preferences, Confirmation.ResolveConflicts,
-                UpstreamTranslation.ByText(Confirmations.ResolveConflictsQuestion), "Yes",
-                UpstreamTranslation.ByText(Confirmations.ResolveConflictsCaption)),
-            startCommit ?? (_ => { }));
+            actions, preferences, AppServices.MergeSettings, defaultBranch, withScripts,
+            offerCommit => resolveConflicts(this, offerCommit),
+            startCommit ?? (_ => { }), updateSubmodules,
+            async (branches, selected) =>
+            {
+                SelectMultipleBranchesWindow window = new(branches, selected);
+                await window.ShowDialog(this);
+                return window.SelectedBranches;
+            });
         DataContext = ViewModel;
         InitializeComponent();
 

@@ -4,6 +4,7 @@ using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Diff;
 using GitExtensions.Xplat.Ui;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -122,5 +123,5 @@ public partial class BlameView
     }
 
     private static async Task ShowMessageAsync(Window owner, string text, string caption)
-        => await new MessageBoxWindow(text, caption, MessageBoxButtons.OK).ShowDialog(owner);
+        => await new MessageBoxWindow(text, caption, MessageBoxButtons.OK, MessageBoxIcon.Information).ShowDialog(owner);
 }

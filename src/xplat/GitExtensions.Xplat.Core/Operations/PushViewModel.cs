@@ -4,6 +4,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Core.Settings;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.Core.Operations;
 
@@ -22,6 +23,7 @@ public sealed partial class PushViewModel : DialogViewModel
     private readonly Func<string, Task>? _loadSshKey;
     private readonly Func<string, Task<IReadOnlyList<IGitRef>?>>? _readRemoteHeads;
     private readonly Func<Task<bool>> _confirmNewBranch;
+    private readonly Func<PushRequest, Task<bool>>? _push;
     private bool _showing;
     private string? _rowsRemote;
 
@@ -39,10 +41,13 @@ public sealed partial class PushViewModel : DialogViewModel
     ///  the repository knows.</param>
     /// <param name="confirmNewBranch">Upstream's confirmation of a branch new for the remote, which can be turned
     ///  off.</param>
+    /// <param name="push">Runs the push; as upstream's, the dialog stays open until it succeeded, so a failed push can be
+    ///  changed and tried again. Null closes the dialog with the push to run.</param>
     public PushViewModel(IDialogHost host, PushDialog dialog, IAppPreferences preferences, IRemoteUrlHistory remoteUrls,
         string workingDirectory, bool canCreatePullRequest, Func<Task>? openPull,
         Func<string?, Task<PushRepository>>? manageRemotes, Func<string, Task>? loadSshKey,
-        Func<string, Task<IReadOnlyList<IGitRef>?>>? readRemoteHeads, Func<Task<bool>> confirmNewBranch)
+        Func<string, Task<IReadOnlyList<IGitRef>?>>? readRemoteHeads, Func<Task<bool>> confirmNewBranch,
+        Func<PushRequest, Task<bool>>? push = null)
         : base(host)
     {
         Dialog = dialog;
@@ -53,6 +58,7 @@ public sealed partial class PushViewModel : DialogViewModel
         _loadSshKey = loadSshKey;
         _readRemoteHeads = readRemoteHeads;
         _confirmNewBranch = confirmNewBranch;
+        _push = push;
         Title = string.Format("{0} ({1})", Host.Translate(PushDialog.PushCaption), workingDirectory);
         ForceWithLeaseTip = Host.Translate(PushDialog.ForceWithLeaseTooltip);
         CanCreatePullRequest = canCreatePullRequest || dialog.HasAzureDevOpsRemote;
@@ -340,7 +346,7 @@ public sealed partial class PushViewModel : DialogViewModel
         ShowDialogState();
     }
 
-    // Upstream's PushChanges, up to running the push.
+    // Upstream's PushChanges.
     [RelayCommand]
     private Task PushAsync() => GuardAsync(async () =>
     {
@@ -350,7 +356,7 @@ public sealed partial class PushViewModel : DialogViewModel
         if (Dialog.Remotes.Count == 0 && _manageRemotes is not null && !Dialog.ToUrl)
         {
             if (!await Host.ConfirmAsync(Host.Translate(PushDialog.ConfigureRemote),
-                    Host.Translate(PushDialog.ErrorPushToRemoteCaption)))
+                    Host.Translate(PushDialog.ErrorPushToRemoteCaption), icon: MessageBoxIcon.Error))
             {
                 return;
             }
@@ -411,6 +417,10 @@ public sealed partial class PushViewModel : DialogViewModel
             }
         }
 
-        Host.Close(Dialog.Request(track));
+        PushRequest request = Dialog.Request(track);
+        if (_push is null || await _push(request))
+        {
+            Host.Close(request);
+        }
     });
 }

@@ -23,9 +23,12 @@ public partial class MainWindow
 
     // FormVerify's create tag and create branch windows on a lost commit.
     private VerifyDatabaseWindow NewVerifyDatabaseWindow(string path)
-        => new(path, arguments => RunGitWithOutputAsync(path, arguments),
+        => new(path, arguments => RunGitWithOutputAsync(path, arguments), arguments => _actions.ReadGitAsync(path, arguments),
             (owner, id) => ShowCreateTagAsync(id.ToString(), owner),
             (owner, id) => new CreateBranchWindow(path, _actions, _preferences, id.ToString()).ShowDialog<bool>(owner));
+
+    private CleanupRepositoryWindow NewCleanupWindow(string path)
+        => new(path, RefreshRepository, arguments => _actions.ReadGitAsync(path, arguments));
 
     // Upstream deletes the index.lock files of the repository and its submodules, and shows the file that would not go.
     private async Task DeleteIndexLockAsync(string path)

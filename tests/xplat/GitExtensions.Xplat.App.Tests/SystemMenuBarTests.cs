@@ -54,8 +54,8 @@ internal sealed class SystemMenuBarTests
                 source.IsEnabled && (source.Command?.CanExecute(source.CommandParameter) ?? true)),
             _ => ("-", true),
         }));
-        copy.Items.Select(Row).Should().Contain([("Commit...", true), ("Pull/Fetch...", false)],
-            "a repository without remotes has nothing to pull from");
+        copy.Items.Select(Row).Should().Contain([("Commit...", true), ("Pull/Fetch...", true)],
+            "as upstream, a repository without remotes can open the pull dialog to add one");
     }
 
     [AvaloniaTest]

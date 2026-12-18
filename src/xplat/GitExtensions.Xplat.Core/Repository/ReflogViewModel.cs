@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Presentation;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.Core.Repository;
 
@@ -168,6 +169,9 @@ public sealed partial class ReflogViewModel : DialogViewModel
                 SortColumn = null;
                 SortDescending = false;
                 Entries = entries;
+
+                // As upstream's DataGridView, which has its first row selected.
+                SelectedEntry = entries.FirstOrDefault();
             }
         });
 
@@ -226,7 +230,7 @@ public sealed partial class ReflogViewModel : DialogViewModel
         }
 
         if (IsDirty && !await Host.ConfirmAsync(Host.Translate(ContinueResetWithChanges),
-                Host.Translate(ContinueResetCaption), defaultIsNo: true))
+                Host.Translate(ContinueResetCaption), defaultIsNo: true, MessageBoxIcon.Warning))
         {
             return;
         }

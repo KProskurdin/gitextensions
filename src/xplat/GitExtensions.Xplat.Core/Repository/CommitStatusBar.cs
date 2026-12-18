@@ -27,6 +27,12 @@ public static class CommitStatusBar
     // Upstream's FormCommit and GitUI TranslatedStrings texts.
     private const string CommitterText = "Committer";
     private const string AuthorText = "Author";
+
+    /// <summary>
+    ///  Upstream's window title while no branch with a commit is checked out.
+    /// </summary>
+    public const string TitleWithoutBranch = "Commit";
+
     private const string UntrackedRemoteText = "(untracked)";
     private const string RemoteNotConfiguredText = "(remote not configured)";
     private const string NotConfiguredText = "{0} not configured";

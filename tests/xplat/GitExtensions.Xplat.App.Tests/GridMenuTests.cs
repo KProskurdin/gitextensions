@@ -135,7 +135,8 @@ internal sealed partial class GridMenuTests
 
         MenuItem view = Find<MenuItem>(window, "GridViewMenuItem");
         view.Items.Select(entry => (entry as MenuItem)?.Header).Should()
-            .Equal(Find<MenuItem>(window, "ViewMenu").Items.Select(entry => (entry as MenuItem)?.Header));
+            .Equal(Find<MenuItem>(window, "ViewMenu").Items.SkipLast(2).Select(entry => (entry as MenuItem)?.Header),
+                "upstream's \"Toolbars\" is the browse window's alone");
         MenuItem copy = view.Items.OfType<MenuItem>().Single(item => item.Header as string == "Show _tags");
         copy.IsChecked.Should().Be(shown);
         UiClicks.Raise(copy, MenuItem.ClickEvent);

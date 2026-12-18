@@ -133,6 +133,7 @@ public sealed partial class FilterViewModel : DialogViewModel
     public partial bool SimplifyByDecoration { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSimplifyMerges))]
     public partial bool FullHistory { get; set; }
 
     [ObservableProperty]
@@ -152,6 +153,11 @@ public sealed partial class FilterViewModel : DialogViewModel
     ///  Upstream's <c>UpdateFilters</c>: not with the current branch only or the reflog.
     /// </summary>
     public bool CanFilterBranches => !CurrentBranchOnly && !ShowReflog;
+
+    /// <summary>
+    ///  Upstream's <c>UpdateFilters</c>: simplifying the merges has no effect without the full history.
+    /// </summary>
+    public bool CanSimplifyMerges => FullHistory;
 
     // Upstream's option_CheckedChanged: an unchecked limit shows the default again.
     partial void OnHasCommitsLimitChanged(bool value)

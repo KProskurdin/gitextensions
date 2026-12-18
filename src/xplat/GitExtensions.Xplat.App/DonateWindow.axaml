@@ -12,7 +12,7 @@
     <TextBlock x:Name="lblText" Margin="10" TextWrapping="Wrap" Text="{Binding Text}" />
     <Button x:Name="pbxDonate" Grid.Row="1" Classes="tool" Padding="0" MinWidth="90" MinHeight="35" Margin="12,0"
             HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Cursor="Hand" Command="{Binding DonateCommand}">
-      <Image Source="{local:UpstreamImage DonateBadge}" Stretch="Uniform" />
+      <Image Source="{local:UpstreamImage DonateBadge}" Stretch="Uniform" Height="56" />
     </Button>
   </Grid>
 </Window>

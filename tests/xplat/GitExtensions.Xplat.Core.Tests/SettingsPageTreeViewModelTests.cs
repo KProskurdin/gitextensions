@@ -87,6 +87,17 @@ internal sealed class SettingsPageTreeViewModelTests
         tree.Title.Should().Be("Settings - Plugin: Gource");
     }
 
+    [Test]
+    public void The_plugins_settings_should_start_at_their_introduction_without_a_plugin()
+    {
+        SettingsPageTreeViewModel tree = New(pluginPages: [new PluginOption(Substitute.For<IGitPlugin>())]);
+
+        tree.GoToInitialPage(pluginsPage: true, plugin: null);
+
+        tree.ShownNode!.Page.Should().Be(SettingsPageTreeViewModel.PluginRootPage);
+        tree.ShownNode.Plugin.Should().BeNull();
+    }
+
     private static SettingsPageTreeViewModel New(Func<SettingsPageNode, IEnumerable<string>>? pageTexts = null,
         IEnumerable<object>? pluginPages = null)
         => new(new SettingsPageTreeServices { Pages = _pages.ToHashSet(), PageTexts = pageTexts ?? (_ => []) },

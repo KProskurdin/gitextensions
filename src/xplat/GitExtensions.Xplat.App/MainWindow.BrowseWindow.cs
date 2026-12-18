@@ -123,7 +123,7 @@ public partial class MainWindow : IBrowseWindow
 
     Task IBrowseWindow.ShowViewPatchAsync(string path) => new ViewPatchWindow(path, patchFile: null).ShowDialog(this);
 
-    Task IBrowseWindow.ShowCleanupAsync(string path) => new CleanupRepositoryWindow(path, RefreshRepository).ShowDialog(this);
+    Task IBrowseWindow.ShowCleanupAsync(string path) => NewCleanupWindow(path).ShowDialog(this);
 
     void IBrowseWindow.StartGitGui(string path) => GitModules.Open(path).RunGui();
 

@@ -285,12 +285,16 @@ public static class VerifyDatabase
     public const string RemoveArguments = "prune";
 
     /// <summary>
-    ///  Upstream's <c>UpdateLostObjects</c>: <c>git fsck-objects</c> with <paramref name="options"/>, its lines parsed,
-    ///  newest first, and the commits' data read in batches.
+    ///  The command that finds the lost objects, for <see cref="Load"/>.
     /// </summary>
-    public static IReadOnlyList<LostObject> Load(IGitModule module, string options)
+    public static string CheckArguments(string options) => $"fsck-objects{options}";
+
+    /// <summary>
+    ///  Upstream's <c>UpdateLostObjects</c>: the <paramref name="output"/> of <see cref="CheckArguments"/>, its lines
+    ///  parsed, newest first, and the commits' data read in batches.
+    /// </summary>
+    public static IReadOnlyList<LostObject> Load(IGitModule module, string output)
     {
-        string output = module.GitExecutable.GetOutput($"fsck-objects{options}");
         List<LostObject> lostObjects =
         [
             .. output.Split(Delimiters.LineFeedAndCarriageReturn)
@@ -385,21 +389,12 @@ public static class VerifyDatabase
             : number.ToString());
 
     /// <summary>
-    ///  Upstream's <c>CreateLostFoundTags</c>: a lightweight LOST_FOUND_ tag on each selected object; the count created.
+    ///  The commands of upstream's <c>CreateLostFoundTags</c>: a lightweight LOST_FOUND_ tag on each selected object.
     /// </summary>
-    public static int CreateLostFoundTags(GitModule module, IReadOnlyList<LostObject> selected)
-    {
-        int number = 0;
-        foreach (LostObject lostObject in selected)
-        {
-            number++;
-            GitCreateTagArgs args = new(LostFoundTagName(lostObject, number), lostObject.ObjectId);
-            _ = module.GitExecutable.RunCommand(
-                Commands.CreateTag(args, tagMessageFileName: null, module.GetPathForGitExecution).Arguments);
-        }
-
-        return number;
-    }
+    public static IEnumerable<ArgumentString> LostFoundTagCommands(GitModule module, IReadOnlyList<LostObject> selected)
+        => selected.Select((lostObject, index) => (ArgumentString)Commands.CreateTag(
+            new GitCreateTagArgs(LostFoundTagName(lostObject, index + 1), lostObject.ObjectId),
+            tagMessageFileName: null, module.GetPathForGitExecution).Arguments);
 
     /// <summary>
     ///  Upstream's <c>DeleteLostFoundTags</c>: every tag whose name starts with the LOST_FOUND_ prefix.

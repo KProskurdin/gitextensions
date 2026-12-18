@@ -106,11 +106,14 @@ internal sealed class DetailedSettingsTests
         Find<TabControl>(settings, "Tabs").SelectedItem = detailed;
         Dispatcher.UIThread.RunJobs();
         CheckBox fromServer = Find<CheckBox>(settings, "chkRemotesFromServer");
-        fromServer.IsChecked.Should().BeNull("nothing is configured");
+        fromServer.IsChecked.Should().BeFalse("nothing is configured, so the default is in effect");
+        Find<TextBox>(settings, "nbMessages").Text.Should().Be("20");
         fromServer.IsEffectivelyEnabled.Should().BeFalse("upstream shows the effective settings read-only");
 
         settings.SourceHeaderOf(detailed).Level = SettingLevel.Local;
         Dispatcher.UIThread.RunJobs();
+        fromServer.IsChecked.Should().BeNull("the level stores nothing");
+        Find<TextBox>(settings, "nbMessages").Text.Should().BeEmpty();
         fromServer.IsEffectivelyEnabled.Should().BeTrue();
         Find<HeaderedContentControl>(settings, "RevisionGraphGroup").IsEffectivelyEnabled.Should()
             .BeFalse("the revision graph settings are the user's");

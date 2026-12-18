@@ -5,6 +5,7 @@ using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Ui;
 using GitUI.ScriptsEngine;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 using TaskDialogButton = System.Windows.Forms.TaskDialogButton;
 using TaskDialogIcon = System.Windows.Forms.TaskDialogIcon;
 using TaskDialogPage = System.Windows.Forms.TaskDialogPage;
@@ -69,7 +70,7 @@ public partial class MainWindow
         {
             string message = string.Format(
                 UpstreamTranslation.ByText(DeleteBranchDialog.CannotDeleteBranchInMainWorktree), mainBranch, main.Path);
-            await new MessageBoxWindow(message, caption, MessageBoxButtons.OK).ShowDialog(owner);
+            await new MessageBoxWindow(message, caption, MessageBoxButtons.OK, MessageBoxIcon.Warning).ShowDialog(owner);
             excluded.Add(mainBranch);
         }
 
@@ -99,7 +100,7 @@ public partial class MainWindow
                         await new MessageBoxWindow(
                             string.Format(UpstreamTranslation.ByText(ManageWorktreeDialog.DeleteFailed), worktree.Path)
                             + "\n" + error,
-                            UpstreamTranslation.ByText(ManageWorktreeDialog.Error), MessageBoxButtons.OK)
+                            UpstreamTranslation.ByText(ManageWorktreeDialog.Error), MessageBoxButtons.OK, MessageBoxIcon.Error)
                             .ShowDialog(owner);
                         excluded.Add(branch);
                     }

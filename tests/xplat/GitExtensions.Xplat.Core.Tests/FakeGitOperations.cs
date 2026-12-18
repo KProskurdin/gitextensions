@@ -11,6 +11,17 @@ internal sealed class FakeGitOperations : IGitOperations
     private readonly List<(string Name, string Arguments, TaskCompletionSource Completion)> _calls = [];
     private readonly Dictionary<int, (IProgress<GitOutputLine>? Output, CancellationToken Token)> _remote = [];
 
+    public IGitOperations WithOutput(IProgress<GitOutputLine> output, CancellationToken cancellationToken)
+    {
+        BoundOutput = output;
+        return this;
+    }
+
+    /// <summary>
+    ///  The output the last local operation shown in the process window was bound to.
+    /// </summary>
+    public IProgress<GitOutputLine>? BoundOutput { get; private set; }
+
     public int Count => _calls.Count;
 
     public string NameAt(int index) => _calls[index].Name;

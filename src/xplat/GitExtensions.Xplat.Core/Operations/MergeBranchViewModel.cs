@@ -22,9 +22,10 @@ public sealed partial class MergeBranchViewModel : DialogViewModel
     private readonly IMergeSettingsStore _settings;
     private readonly string? _defaultBranch;
     private readonly Func<string, Func<Task<bool>>, Task<bool>> _withScripts;
-    private readonly Action _showConflicts;
-    private readonly Func<Task<bool>> _askResolveConflicts;
+    private readonly Func<bool, Task<bool>> _resolveConflicts;
     private readonly Action<string?> _startCommit;
+    private readonly Func<string, Task<bool>>? _updateSubmodules;
+    private readonly Func<IReadOnlyList<string>, IReadOnlyList<string>, Task<IReadOnlyList<string>>>? _selectMultiple;
     private readonly TaskCompletionSource _loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <param name="repositoryPath">The repository.</param>
@@ -34,16 +35,23 @@ public sealed partial class MergeBranchViewModel : DialogViewModel
     /// <param name="settings">Where the repository's merge settings are kept.</param>
     /// <param name="defaultBranch">The branch to merge; null for the branch the current one tracks.</param>
     /// <param name="withScripts">Runs the merge between the before and after merge scripts.</param>
-    /// <param name="showConflicts">Opens the conflicts window.</param>
-    /// <param name="askResolveConflicts">Asks upstream's "resolve the conflicts now?" (it can be turned off).</param>
+    /// <param name="resolveConflicts">Upstream's <c>MergeConflictHandler</c>: with conflicts, the question and the conflicts
+    /// window, which offers to commit when told to; false without conflicts.</param>
     /// <param name="startCommit">Opens the commit window with the given message (null keeps its own), as upstream's
     /// <c>StartCommitDialog</c>.</param>
+    /// <param name="updateSubmodules">Upstream's <c>UpdateSubmodules</c>, after a merge without conflicts.</param>
+    /// <param name="selectMultiple">Upstream's <c>FormSelectMultipleBranches</c> with the branches to choose from and those
+    /// checked at first; the branches checked when it closed.</param>
     public MergeBranchViewModel(IDialogHost host, string repositoryPath, GitModule module,
         RepositoryOperationsViewModel actions, IAppPreferences preferences, IMergeSettingsStore settings,
-        string? defaultBranch, Func<string, Func<Task<bool>>, Task<bool>> withScripts, Action showConflicts,
-        Func<Task<bool>> askResolveConflicts, Action<string?> startCommit)
+        string? defaultBranch, Func<string, Func<Task<bool>>, Task<bool>> withScripts,
+        Func<bool, Task<bool>> resolveConflicts, Action<string?> startCommit,
+        Func<string, Task<bool>>? updateSubmodules = null,
+        Func<IReadOnlyList<string>, IReadOnlyList<string>, Task<IReadOnlyList<string>>>? selectMultiple = null)
         : base(host)
     {
+        _selectMultiple = selectMultiple;
+        _updateSubmodules = updateSubmodules;
         _startCommit = startCommit;
         _repositoryPath = repositoryPath;
         _module = module;
@@ -52,8 +60,7 @@ public sealed partial class MergeBranchViewModel : DialogViewModel
         _settings = settings;
         _defaultBranch = defaultBranch;
         _withScripts = withScripts;
-        _showConflicts = showConflicts;
-        _askResolveConflicts = askResolveConflicts;
+        _resolveConflicts = resolveConflicts;
         Dialog = new MergeBranchDialog(new MergeRepositorySettings(false, false, 20), noCommit: false, advanced: false);
     }
 
@@ -109,8 +116,28 @@ public sealed partial class MergeBranchViewModel : DialogViewModel
         _loaded.TrySetResult();
     });
 
-    // Upstream's OkClick: the settings kept, the merge message written, the merge run; a merge that stops on conflicts
-    // offers the conflicts window and closes too.
+    // Upstream's BranchComboBox.selectMultipleBranchesButton_Click: the box names the branches checked in the window; git
+    // merges several at once (an octopus merge).
+    [RelayCommand]
+    private Task SelectMultipleBranchesAsync() => GuardAsync(async () =>
+    {
+        if (_selectMultiple is null)
+        {
+            return;
+        }
+
+        (IReadOnlyList<string> selected, IReadOnlyList<string> unknown) = DeleteBranchDialog.Selection(Dialog.Branch, Refs);
+        foreach (string name in unknown)
+        {
+            await Host.ShowMessageAsync(string.Format(Host.Translate(DeleteBranchDialog.BranchNotSelectable), name),
+                Host.Translate(ManageWorktreeDialog.Error));
+        }
+
+        Dialog.Branch = DeleteBranchDialog.SelectionText(await _selectMultiple(Refs, selected));
+    });
+
+    // Upstream's OkClick: the settings kept, the merge message written, the merge run. A merge that stops on conflicts
+    // offers the conflicts window, and then runs the scripts after a merge and closes as one that went through.
     [RelayCommand]
     private Task MergeAsync() => GuardAsync(async () =>
     {
@@ -123,31 +150,37 @@ public sealed partial class MergeBranchViewModel : DialogViewModel
         string? messagePath = dialog.AddMergeMessage
             ? await MergeBranchDialog.WriteMergeMessageAsync(_module, dialog.MergeMessage)
             : null;
-        bool merged = await _withScripts(_repositoryPath, () => _actions.MergeBranchAsync(_repositoryPath,
-            dialog.Branch.Trim(), dialog.Arguments(messagePath, _module.GetPathForGitExecution)));
-        if (merged)
+        bool merged = false;
+        bool done = await _withScripts(_repositoryPath, async () =>
         {
-            // git merge --squash stages the changes without a commit: unless "Do not commit" is checked, the commit
-            // window offers them, with the merge message if one was entered (shown only when there are changes).
-            if (dialog.Squash && dialog.CanSquash && !dialog.NoCommit
-                && await Task.Run(() => _module.GetAllChangedFiles().Count > 0))
+            merged = await _actions.MergeBranchAsync(_repositoryPath, dialog.Branch.Trim(),
+                dialog.Arguments(messagePath, _module.GetPathForGitExecution));
+            if (await _resolveConflicts(!dialog.NoCommit))
             {
-                _startCommit(dialog.AddMergeMessage ? dialog.MergeMessage : null);
+                return true;
             }
 
-            Host.Close(true);
+            if (merged && _updateSubmodules is not null)
+            {
+                await _updateSubmodules(_repositoryPath);
+            }
+
+            return merged;
+        });
+        if (!done)
+        {
             return;
         }
 
-        if (await Task.Run(() => _module.InTheMiddleOfConflictedMerge()))
+        // git merge --squash stages the changes without a commit: unless "Do not commit" is checked, the commit
+        // window offers them, with the merge message if one was entered (shown only when there are changes).
+        if (merged && dialog.Squash && dialog.CanSquash && !dialog.NoCommit
+            && await Task.Run(() => _module.GetAllChangedFiles().Count > 0))
         {
-            if (await _askResolveConflicts())
-            {
-                _showConflicts();
-            }
-
-            Host.Close(true);
+            _startCommit(dialog.AddMergeMessage ? dialog.MergeMessage : null);
         }
+
+        Host.Close(true);
     });
 
     [RelayCommand]

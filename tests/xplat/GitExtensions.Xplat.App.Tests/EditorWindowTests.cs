@@ -118,10 +118,23 @@ internal sealed class EditorWindowTests
         Find<TextEditor>(editor, "ContentBox").Text = "hello\n";
 
         Click(editor, "SaveButton");
-        WaitUntil(() => File.Exists(newFile));
+        WaitUntil(() => IsWritten(newFile));
         editor.Close();
 
         File.ReadAllText(newFile).Should().Be("hello\n");
+
+        // The file exists before the editor has written and closed it.
+        static bool IsWritten(string path)
+        {
+            try
+            {
+                return File.ReadAllText(path).Length > 0;
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+        }
     }
 
     [AvaloniaTest]

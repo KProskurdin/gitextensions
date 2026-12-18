@@ -8,6 +8,7 @@ using GitExtensions.Xplat.Core.Platform;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Settings;
 using GitExtUtils;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 using TaskDialogButton = System.Windows.Forms.TaskDialogButton;
 using TaskDialogCommandLinkButton = System.Windows.Forms.TaskDialogCommandLinkButton;
 using TaskDialogPage = System.Windows.Forms.TaskDialogPage;
@@ -264,7 +265,8 @@ public sealed partial class ConflictsViewModel : DialogViewModel
             _tool = await Task.Run(_services.ReadMergeTool ?? ReadMergeTool);
             if (_tool.Error is { } error)
             {
-                await Host.ShowMessageAsync(error, _tool.Name is null ? Error : Warning);
+                await Host.ShowMessageAsync(error, _tool.Name is null ? Error : Warning,
+                    _tool.Name is null ? MessageBoxIcon.Error : MessageBoxIcon.Warning);
             }
 
             await InitializeAsync();
@@ -599,7 +601,7 @@ public sealed partial class ConflictsViewModel : DialogViewModel
 
             if (await Task.Run(() => FileHelper.IsBinaryFileName(_module, item.Local.Filename))
                 && !await Host.ConfirmAsync(string.Format(Host.Translate(ConflictsDialog.FileIsBinary), _tool.Name),
-                    Warning, defaultIsNo: true))
+                    Warning, defaultIsNo: true, MessageBoxIcon.Warning))
             {
                 await BinaryFileChooseAsync(item);
                 return;

@@ -75,9 +75,11 @@ internal sealed class GridStashTests
         Find<MenuItem>(window, "PopStashMenuItem").IsVisible.Should().BeTrue();
         UiClicks.Raise(Find<MenuItem>(window, "PopStashMenuItem"), MenuItem.ClickEvent);
 
+        // git writes the file first and drops the stash after it.
         WaitUntil(() => window.OwnedWindows.OfType<ErrorWindow>().FirstOrDefault() is { } error
             ? throw new AssertionException("The pop failed: " + error.FindControl<TextBlock>("MessageText")?.Text)
-            : _repo.ReadFile("a.txt") == "older stash");
+            : !_repo.Run("stash", "list").Contains("older", StringComparison.Ordinal));
+        _repo.ReadFile("a.txt").Should().Be("older stash");
         _repo.Run("stash", "list").Trim().Split('\n').Should().ContainSingle().Which.Should().Contain("newer");
         window.Close();
     }

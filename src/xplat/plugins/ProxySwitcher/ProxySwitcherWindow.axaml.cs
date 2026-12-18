@@ -17,7 +17,6 @@ namespace GitExtensions.Plugins.ProxySwitcher;
 public partial class ProxySwitcherWindow : Window
 {
     private const string Category = "ProxySwitcherForm";
-    private const string PleaseSetProxy = "There is no proxy configured. Please set the proxy host in the plugin settings.";
     private const string ProxySetting = "http.proxy";
 
     private readonly ProxySwitcherPlugin _plugin;
@@ -45,26 +44,11 @@ public partial class ProxySwitcherWindow : Window
         Title = UpstreamTranslation.Text(Category, "_pluginDescription", "Proxy Switcher");
         SetProxy_Button.Click += (_, _) => SetProxy();
         UnsetProxy_Button.Click += (_, _) => UnsetProxy();
-        Opened += (_, _) => OnOpened();
+        Opened += (_, _) => RefreshProxy();
     }
 
     [GeneratedRegex(@":(.*)@", RegexOptions.ExplicitCapture)]
     private static partial Regex PasswordRegex { get; }
-
-    // Upstream's ProxySwitcherForm_Load: without a proxy host in the settings there is nothing to switch to.
-    private void OnOpened()
-    {
-        if (string.IsNullOrEmpty(_plugin.HttpProxy.ValueOrDefault(_settings)))
-        {
-            MessageBoxes.ShowError(new WindowOwner(this),
-                UpstreamTranslation.Text(Category, "_pleaseSetProxy", PleaseSetProxy),
-                Title);
-            Close();
-            return;
-        }
-
-        RefreshProxy();
-    }
 
     // Upstream reads the module's cached config here; SetGitSetting has invalidated it after a change.
     private void RefreshProxy()

@@ -13,7 +13,7 @@ public abstract class PluginDialog : IDisposable
 {
     public DialogResult DialogResult { get; private set; }
 
-    public DialogResult ShowDialog(IWin32Window? owner)
+    public virtual DialogResult ShowDialog(IWin32Window? owner)
     {
         Window window = ModalWindow.Show(CreateWindow, owner);
         DialogResult = (window as IDialogWindow)?.DialogResult ?? DialogResult.Cancel;

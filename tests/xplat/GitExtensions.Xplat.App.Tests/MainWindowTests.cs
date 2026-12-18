@@ -1136,7 +1136,7 @@ internal sealed class MainWindowTests
         tree.SelectedItem = Root(tree, RepoObjectKind.StashesRoot);
         Click(window, "TreeStashAllMenuItem");
         WaitUntil(() => window.Toolbar.OperationStatusText == "Stashed");
-        WaitUntil(() => commit.Text == "Commit");
+        WaitUntil(() => commit.Text == "Commit (0)");
         _repo.Run("stash", "list").Should().Contain("stash@{0}");
 
         WaitUntil(() => Root(tree, RepoObjectKind.StashesRoot)?.Children.Count == 1);
@@ -1476,11 +1476,15 @@ internal sealed class MainWindowTests
             window.Show();
             Open(window, _repo.Path);
 
-            Click(window, "PushButton");
+            PressQuickPush(window);
 
             // The remote has no branch yet, so upstream's "new branch for the remote" question comes first.
             WaitUntil(() => window.OwnedWindows.OfType<ConfirmWindow>().Any());
             Click(window.OwnedWindows.OfType<ConfirmWindow>().Single(), "ConfirmButton");
+
+            // Then whether the branch, which tracks none, should track the new one.
+            WaitUntil(() => window.OwnedWindows.OfType<MessageBoxWindow>().Any());
+            Click(window.OwnedWindows.OfType<MessageBoxWindow>().Single(), "YesButton");
             WaitUntil(() => window.OwnedWindows.OfType<ProcessWindow>().Any());
             ProcessWindow process = window.OwnedWindows.OfType<ProcessWindow>().Single();
             WaitUntil(() => Find<TextBlock>(process, "StateText").Text == "Done");
@@ -1488,7 +1492,7 @@ internal sealed class MainWindowTests
             Find<ListBox>(process, "OutputList").ItemCount.Should().BeGreaterThan(0);
             Find<Button>(process, "CloseButton").IsEffectivelyEnabled.Should().BeTrue();
             Find<Button>(process, "AbortButton").IsEffectivelyEnabled.Should().BeFalse();
-            process.Title.Should().StartWith("Push ");
+            process.Title.Should().StartWith("Process (", "upstream's title names the folder");
             process.Close();
         }
         finally
@@ -1522,7 +1526,7 @@ internal sealed class MainWindowTests
             window.Show();
             Open(window, _repo.Path);
 
-            Click(window, "PushButton");
+            PressQuickPush(window);
 
             WaitUntil(() => window.OwnedWindows.OfType<ProcessWindow>().Any());
             ProcessWindow process = window.OwnedWindows.OfType<ProcessWindow>().Single();
@@ -1775,7 +1779,7 @@ internal sealed class MainWindowTests
         window.Show();
         Open(window, _repo.Path);
         ToolButton commit = Find<ToolButton>(window, "CommitDialogButton");
-        commit.Text.Should().Be("Commit");
+        commit.Text.Should().Be("Commit (0)", "as upstream, the count shows once the changes are read");
         Thread.Sleep(TimeSpan.FromSeconds(2.1));
 
         Window other = new();
@@ -2563,6 +2567,8 @@ internal sealed class MainWindowTests
         List<int> indexes = [.. texts.Select(text => lines.FindIndex(line => line.Text == text))];
         diffList.SelectLines(indexes.Min(), indexes.Max());
     }
+
+    private static void PressQuickPush(MainWindow window) => UiClicks.Press(window, BrowseCommand.QuickPush);
 
     private static void Click(Window window, string name)
     {

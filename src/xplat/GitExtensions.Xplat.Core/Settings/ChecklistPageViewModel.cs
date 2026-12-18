@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GitCommands;
 using GitCommands.Git;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.Core.Settings;
 
@@ -84,7 +85,7 @@ public sealed record ChecklistPageServices
     /// <summary>
     ///  Shows upstream's message after a repair: its text and caption, already translated.
     /// </summary>
-    public Func<string, string, Task> ShowMessage { get; init; } = (_, _) => Task.CompletedTask;
+    public Func<string, string, MessageBoxIcon, Task> ShowMessage { get; init; } = (_, _, _) => Task.CompletedTask;
 
     /// <summary>
     ///  Upstream's translation of an English text.
@@ -194,7 +195,7 @@ public sealed partial class ChecklistPageViewModel(ChecklistPageServices service
                 if (services.Locate is { } findPutty && await findPutty(ChecklistItem.Ssh) is not null)
                 {
                     await services.ShowMessage(services.Translate(Platform.WindowsGit.PuttyFoundAuto),
-                        Platform.WindowsGit.PuttyCaption);
+                        Platform.WindowsGit.PuttyCaption, MessageBoxIcon.Information);
                 }
                 else
                 {
@@ -240,12 +241,14 @@ public sealed partial class ChecklistPageViewModel(ChecklistPageServices service
         if (await locate(item) is not { } result)
         {
             await services.ShowMessage(
-                string.Join(Environment.NewLine, notFound.Select(services.Translate)), translatedCaption);
+                string.Join(Environment.NewLine, notFound.Select(services.Translate)), translatedCaption,
+                MessageBoxIcon.Error);
             services.GoToPage(GitPage);
             return;
         }
 
-        await services.ShowMessage(string.Format(services.Translate(found), result), translatedCaption);
+        await services.ShowMessage(string.Format(services.Translate(found), result), translatedCaption,
+            MessageBoxIcon.Information);
         if (item == ChecklistItem.Git)
         {
             services.GoToPage(GitPage);

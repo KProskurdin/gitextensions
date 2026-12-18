@@ -24,7 +24,8 @@ public partial class FormatPatchWindow : Window
         ViewModel = new FormatPatchViewModel(new WindowDialogHost(this), GitModules.Open(repositoryPath), preferences,
             new GitCommitHistory(
                 () => new CommitDateStyle(preferences.RelativeDate, preferences.ShowAuthorDate),
-                () => preferences.RevisionSortOrder, gridView: () => preferences.GridViewOptions,
+                () => preferences.RevisionSortOrder, showStashes: () => preferences.ShowStashes,
+                gridView: () => preferences.GridViewOptions,
                 showSessionRefs: () => preferences.ShowSessionRefs))
         {
             PickFolder = PickFolderAsync,

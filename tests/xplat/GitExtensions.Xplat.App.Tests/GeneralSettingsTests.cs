@@ -104,7 +104,7 @@ internal sealed class GeneralSettingsTests
         languages.SelectedItem.Should().Be("English");
         languages.Items.Should().Contain(["English", "German", "Japanese"]);
         languages.SelectedItem = "German";
-        Find<TextBox>(settings, "DefaultCloneDestinationBox").Text = " /src ";
+        Find<ComboBox>(settings, "DefaultCloneDestinationBox").Text = " /src ";
         CheckBox console = Find<CheckBox>(settings, "chkShowGitCommandLine");
         console.IsVisible.Should().Be(OperatingSystem.IsWindows(), "only Windows gives git a console window");
         console.IsChecked = true;

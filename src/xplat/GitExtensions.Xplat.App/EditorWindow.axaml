@@ -6,7 +6,7 @@
         x:Class="GitExtensions.Xplat.App.EditorWindow"
         x:DataType="vm:EditorViewModel"
         Title="{Binding Title}"
-        Width="800" Height="560" WindowStartupLocation="CenterScreen">
+        Width="659" Height="543" WindowStartupLocation="CenterScreen">
   <!-- Mirrors upstream FormEditor: a toolbar with Save, its warning for files that are risky to edit (panelMessage), the
        file's text, and a question about unsaved changes on close. Bound to EditorViewModel (PLAN.md principle 6). -->
   <DockPanel LastChildFill="True">

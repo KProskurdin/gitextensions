@@ -14,7 +14,7 @@
               IsChecked="{Binding DeleteNewFiles}" IsEnabled="{Binding CanChooseDeleteNewFiles}" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button x:Name="ResetButton" Content="R_eset" Command="{Binding ResetCommand}" />
-      <Button x:Name="CancelButton" Content="_Cancel" IsCancel="True" Command="{Binding CancelCommand}" />
+      <Button x:Name="CancelButton" Content="_Cancel" IsDefault="True" IsCancel="True" Command="{Binding CancelCommand}" />
     </StackPanel>
   </StackPanel>
 </Window>

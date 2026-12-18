@@ -10,6 +10,7 @@ using GitExtensions.Xplat.Core.Settings;
 using GitExtensions.Xplat.Ui;
 using DialogResult = System.Windows.Forms.DialogResult;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -61,7 +62,7 @@ public partial class MainWindow
         if (selected.Count > 2)
         {
             _ = new MessageBoxWindow(UpstreamTranslation.ByText(ArchiveDialog.SelectOneOrTwo),
-                UpstreamTranslation.ByText(ArchiveDialog.ArchiveRevisionCaption), MessageBoxButtons.OK).ShowDialog(this);
+                UpstreamTranslation.ByText(ArchiveDialog.ArchiveRevisionCaption), MessageBoxButtons.OK, MessageBoxIcon.Error).ShowDialog(this);
             return;
         }
 
@@ -113,14 +114,16 @@ public partial class MainWindow
         return true;
     }
 
+    // git's option of a cherry-pick without "Automatically create a commit", after which no commit is offered either.
+    private const string NoCommitOption = "--no-commit";
+
     // Upstream's btnPick_Click: the command, then MergeConflictHandler.HandleMergeConflicts, which offers the
-    // conflicts window when the pick stopped on conflicts.
+    // conflicts window when the pick stopped on conflicts, else the submodule update.
     private async Task CherryPickAsync(Window owner, string path, string commit, ArgumentString arguments)
     {
-        if (!await _actions.CherryPickAsync(path, commit, arguments))
-        {
-            await OfferToResolveConflictsAsync(owner, path);
-        }
+        await _actions.CherryPickAsync(path, commit, arguments);
+        await HandleMergeConflictsAsync(owner, path,
+            offerCommit: !arguments.ToString().Contains(NoCommitOption, StringComparison.Ordinal));
     }
 
     // Upstream's StartRevertCommitDialog for the selected commit (the grid selects one).
@@ -136,24 +139,38 @@ public partial class MainWindow
 
     // Upstream's StartRevertCommitDialog for a commit.
     private Task RevertCommitAsync(Window owner, string path, string revision)
-        => new RevertCommitWindow(path, revision, async (window, arguments, _) =>
+        => new RevertCommitWindow(path, revision, async (window, arguments, autoCommit) =>
             {
                 // As upstream's Revert_Click: the result is not checked, a failure is most likely a conflict.
                 await RunGitWithOutputAsync(path, arguments.ToString());
-                await OfferToResolveConflictsAsync(window, path);
+                await HandleMergeConflictsAsync(window, path, autoCommit);
             })
             .ShowDialog(owner);
 
-    // Upstream's MergeConflictHandler.HandleMergeConflicts: when the command stopped on conflicts, the question, the
-    // conflicts window, and then the patch or rebase the repository is in the middle of.
-    private async Task OfferToResolveConflictsAsync(Window owner, string path, bool offerCommit = true)
+    // Upstream's MergeConflictHandler.HandleMergeConflicts: the conflicts the command stopped on are offered to be solved;
+    // without any, the submodules are updated.
+    private async Task HandleMergeConflictsAsync(Window owner, string path, bool offerCommit)
     {
-        if (!await Task.Run(() => GitModules.Open(path).InTheMiddleOfConflictedMerge())
-            || !await ConfirmWindow.AskAsync(owner, _preferences, Confirmation.ResolveConflicts,
+        if (!await OfferToResolveConflictsAsync(owner, path, offerCommit))
+        {
+            await UpdateSubmodulesAfterCheckoutAsync(path);
+        }
+    }
+
+    // The conflicts' part of it: when the command stopped on conflicts, the question, the conflicts window, and then the
+    // patch or rebase the repository is in the middle of; false without conflicts.
+    private async Task<bool> OfferToResolveConflictsAsync(Window owner, string path, bool offerCommit = true)
+    {
+        if (!await Task.Run(() => GitModules.Open(path).InTheMiddleOfConflictedMerge()))
+        {
+            return false;
+        }
+
+        if (!await ConfirmWindow.AskAsync(owner, _preferences, Confirmation.ResolveConflicts,
                 UpstreamTranslation.ByText(Confirmations.ResolveConflictsQuestion), "Yes",
                 UpstreamTranslation.ByText(Confirmations.ResolveConflictsCaption)))
         {
-            return;
+            return true;
         }
 
         await NewConflictsWindow(path, offerCommit).ShowDialog(owner);
@@ -179,7 +196,7 @@ public partial class MainWindow
                 () => Run(() => NewConflictsWindow(path).ShowDialog(TopDialog())), RefreshRepository).ShowDialog(owner);
         }
 
-        return;
+        return true;
 
         async Task<bool> AskAsync(string text, string caption)
         {

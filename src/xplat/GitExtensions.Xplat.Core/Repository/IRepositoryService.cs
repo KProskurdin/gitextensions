@@ -83,7 +83,14 @@ public sealed record BranchInfo(string Name, bool IsRemote, bool IsCurrent)
 /// </summary>
 public sealed record StashInfo(string Name, string Message)
 {
+    private const string RefPrefix = "stash";
+
     public string Display => $"{Name}: {Message}";
+
+    /// <summary>
+    ///  Upstream's left panel text of a stash (<c>StashNode.DisplayName</c>): "@{0}: message".
+    /// </summary>
+    public string TreeText => Name.StartsWith(RefPrefix, StringComparison.Ordinal) ? Display[RefPrefix.Length..] : Display;
 }
 
 public enum ChangeKind
@@ -142,9 +149,12 @@ public sealed record FileChange(string Path, ChangeKind Kind, bool Staged)
     public string Label => $"{Kind}: {Path}";
 
     /// <summary>
-    ///  The name of upstream's status image for the file (<see cref="FileStatusList.ImageFor"/>).
+    ///  The name of upstream's status image for the file (<see cref="FileStatusList.ImageFor"/>); a changed submodule has
+    ///  the image upstream shows until it knows how far the submodule moved.
     /// </summary>
-    public string Image => FileStatusList.ImageFor(Kind);
+    public string Image => IsSubmodule && Kind is ChangeKind.Modified or ChangeKind.Renamed
+        ? IsSubmoduleDirty ? "SubmoduleDirty" : "SubmodulesManage"
+        : FileStatusList.ImageFor(Kind);
 }
 
 /// <summary>

@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:GitExtensions.Xplat.App"
         xmlns:vm="using:GitExtensions.Xplat.Core.Operations"
-        x:Class="GitExtensions.Xplat.App.CreateBranchWindow"
+        x:Class="GitExtensions.Xplat.App.CreateBranchWindow" Classes="panel"
         x:DataType="vm:CreateBranchViewModel"
         Title="Create branch"
         Width="570" SizeToContent="Height" MinWidth="570" WindowStartupLocation="CenterOwner" CanResize="True">

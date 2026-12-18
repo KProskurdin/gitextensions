@@ -29,7 +29,20 @@ public sealed partial class FileListToolbarViewModel : ObservableObject
     /// </summary>
     public event EventHandler? CollapseGroupsRequested;
 
+    /// <summary>
+    ///  Upstream's <c>btnRefresh</c> ("Refresh artificial commit"): the window reads the list's files again.
+    /// </summary>
+    public event EventHandler? RefreshRequested;
+
     public FileListGroupingViewModel Grouping { get; }
+
+    /// <summary>
+    ///  Upstream's <c>UpdateToolbar</c>: the refresh button is enabled while the list shows the working directory or the
+    ///  commit index.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
+    public partial bool IsRefreshEnabled { get; set; }
 
     /// <summary>
     ///  Upstream shows the collapse button for a list with groups to collapse.
@@ -93,4 +106,7 @@ public sealed partial class FileListToolbarViewModel : ObservableObject
 
     [RelayCommand]
     private void CollapseGroups() => CollapseGroupsRequested?.Invoke(this, EventArgs.Empty);
+
+    [RelayCommand(CanExecute = nameof(IsRefreshEnabled))]
+    private void Refresh() => RefreshRequested?.Invoke(this, EventArgs.Empty);
 }

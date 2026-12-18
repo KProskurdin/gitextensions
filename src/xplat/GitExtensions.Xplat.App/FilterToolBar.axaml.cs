@@ -7,6 +7,7 @@ using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Settings;
 using GitExtensions.Xplat.Ui;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -47,7 +48,7 @@ public partial class FilterToolBar : UserControl
             NoResultsText = () => UpstreamTranslation.Text("TranslatedStrings", "_noResultsFound",
                 FilterToolBarServices.DefaultNoResultsText),
             ShowWarningAsync = (text, caption) => TopLevel.GetTopLevel(this) is Window owner
-                ? new MessageBoxWindow(text, caption, MessageBoxButtons.OK).ShowDialog(owner)
+                ? new MessageBoxWindow(text, caption, MessageBoxButtons.OK, MessageBoxIcon.Error).ShowDialog(owner)
                 : Task.CompletedTask,
             ShowError = message =>
             {
@@ -81,6 +82,14 @@ public partial class FilterToolBar : UserControl
             viewModel.BranchFilterRefs, viewModel.NoResultsText);
         BranchFilterBox.GotFocus += (_, _) => viewModel.LoadBranchFilterItemsCommand.Execute(null);
 
+        // Upstream's tscboBranchFilter_Click: a click opens the list.
+        BranchFilterBox.Tapped += (_, _) => BranchFilterBox.IsDropDownOpen = true;
+        BranchFilterDropDownButton.Click += (_, _) =>
+        {
+            BranchFilterBox.Focus();
+            BranchFilterBox.IsDropDownOpen = true;
+        };
+
         // Upstream's SetShortcutKeys, as the Settings may have changed them.
         ((MenuFlyout)AdvancedFilterButton.Flyout!).Opening += (_, _) =>
         {
@@ -111,6 +120,16 @@ public partial class FilterToolBar : UserControl
     ///  Upstream's <c>revisionGridFilter_FilterChanged</c>: the toolbar shows the filter the grid applies.
     /// </summary>
     public void ShowFilterState() => ViewModel.ShowFilterState();
+
+    /// <summary>
+    ///  Upstream's <c>SetShortcutKeys</c>: the grid's keys beside the branch choices.
+    /// </summary>
+    public void ShowHotkeys()
+    {
+        ShowBranchesAllMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.ShowAllBranches);
+        ShowBranchesCurrentMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.ShowCurrentBranchOnly);
+        ShowBranchesFilteredMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.ShowFilteredBranches);
+    }
 
     /// <summary>
     ///  Upstream's <c>ShowAllBranches</c>, <c>ShowCurrentBranchOnly</c> and <c>ShowFilteredBranches</c>.

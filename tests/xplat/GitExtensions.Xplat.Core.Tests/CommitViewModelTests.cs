@@ -25,6 +25,7 @@ internal sealed class CommitViewModelTests
     private InMemoryAppPreferences _preferences = null!;
     private bool _beforeCommitPasses;
     private bool _confirms;
+    private NothingStagedChoice _nothingStaged;
 
     [SetUp]
     public void SetUp()
@@ -37,6 +38,7 @@ internal sealed class CommitViewModelTests
         _preferences = new InMemoryAppPreferences();
         _beforeCommitPasses = true;
         _confirms = true;
+        _nothingStaged = NothingStagedChoice.MakeEmptyCommit;
     }
 
     [Test]
@@ -90,6 +92,46 @@ internal sealed class CommitViewModelTests
         await _messages.Received(1).ResetAsync(RepositoryPath);
         viewModel.Message.Should().BeEmpty();
         host.IsClosed.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Commit_should_stop_when_the_user_cancels_the_question_about_nothing_staged()
+    {
+        _nothingStaged = NothingStagedChoice.Cancel;
+        FakeDialogHost host = new();
+        CommitViewModel viewModel = New(host);
+        viewModel.Message = "subject";
+
+        await viewModel.CommitCommand.ExecuteAsync(null);
+
+        _operations.Count.Should().Be(0);
+        _scripts.Should().BeEmpty();
+        host.IsClosed.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Commit_should_make_an_empty_commit_when_the_user_chooses_it()
+    {
+        CommitViewModel viewModel = New(new FakeDialogHost());
+        viewModel.Message = "subject";
+
+        Task commit = viewModel.CommitCommand.ExecuteAsync(null);
+        _operations.Complete(0);
+        await commit;
+
+        _operations.ArgumentsAt(0).Should().Contain("AllowEmpty = True");
+    }
+
+    [Test]
+    public async Task Commit_should_ask_for_a_message()
+    {
+        FakeDialogHost host = new();
+        CommitViewModel viewModel = New(host);
+
+        await viewModel.CommitCommand.ExecuteAsync(null);
+
+        host.Messages.Should().ContainSingle().Which.Should().Contain(CommitViewModel.MessageMissingText);
+        _operations.Count.Should().Be(0);
     }
 
     [Test]
@@ -363,6 +405,7 @@ internal sealed class CommitViewModelTests
                 return Task.FromResult(_confirms);
             },
             AskValidation = (_, _) => Task.FromResult(true),
+            AskNothingStaged = (_, _) => Task.FromResult(_nothingStaged),
             RunScripts = scriptEvent =>
             {
                 _scripts.Add(scriptEvent);

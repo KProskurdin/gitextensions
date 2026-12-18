@@ -8,7 +8,7 @@
         x:Class="GitExtensions.Xplat.App.StashWindow"
         x:DataType="ops:StashViewModel"
         Title="Stash"
-        Width="900" Height="620" MinWidth="627" MinHeight="443" WindowStartupLocation="CenterOwner">
+        Width="708" Height="520" MinWidth="627" MinHeight="443" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormStash: on the left the stash choice, its files, the message and the buttons; on the right the selected
        file's diff. -->
   <Grid x:Name="SplitGrid" ColumnDefinitions="280,5,*">
@@ -32,6 +32,9 @@
           <local:ToolButton x:Name="FilesCollapseGroupsButton" Command="{Binding CollapseGroupsCommand}" IsVisible="{Binding IsCollapseGroupsVisible}" Image="CollapseAll"
                             ToolTip.Tip="Collapse all groups, otherwise expand the selected group" />
           <Rectangle Classes="toolSeparator" IsVisible="{Binding #FilesCollapseGroupsButton.IsVisible}" />
+          <local:ToolButton x:Name="FilesRefreshButton" Command="{Binding RefreshCommand}" Image="ReloadRevisions"
+                            ToolTip.Tip="Refresh artificial commit" />
+          <Rectangle Classes="toolSeparator" />
           <local:ToolSplitButton x:Name="FilesAsTreeButton" Image="{Binding Grouping.TreeImage}" Command="{Binding Grouping.ToggleTreeCommand}" ToolTip.Tip="Toggle flat list / tree">
             <local:ToolSplitButton.Flyout>
               <MenuFlyout>
@@ -79,6 +82,9 @@
           <local:ToolToggleButton x:Name="FilesByStatusButton" IsChecked="{Binding Grouping.IsByStatus, Mode=OneWay}"
                     Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileStatus}"
                     Image="FileStatusModified" ToolTip.Tip="Group by diff status" />
+          <Rectangle Classes="toolSeparator" />
+          <!-- Its menu is filled by FileListSettingsMenu. -->
+          <local:ToolDropDownButton x:Name="FilesSettingsButton" Image="Settings" ToolTip.Tip="Settings" />
         </StackPanel>
         <local:FileFilterBox x:Name="FilesFilterBox" DockPanel.Dock="Top" Margin="0,0,0,2" />
       <Panel>

@@ -40,11 +40,11 @@ public partial class MainWindow
                 _actions.RebasesMergeCommitAsync(submodulePath, remote, remoteBranch, currentBranch),
             async (remotesOwner, remote) =>
             {
-                await new RemotesWindow(submodulePath, _preferences,
-                    fetch => _actions.FetchAsync(submodulePath, fetch, prune: false), remote).ShowDialog(remotesOwner);
+                await ShowSubmoduleRemotesAsync(remotesOwner, submodulePath, remote);
                 return await Task.Run(() => new ConfigFileRemoteSettingsManager(() => GitModules.Open(submodulePath))
                     .LoadRemotes(false).Select(loaded => loaded.Name ?? "").ToList());
-            });
+            },
+            RemoteUrlOf: PullWindowGit.RemoteUrls(submodulePath));
         PullRequest? request = await new PullWindow(dialog, _preferences,
                 PathUtil.GetDisplayPath(submodulePath.EnsureTrailingPathSeparator()),
                 [.. snapshot.Branches.Where(branch => branch.IsRemote).Select(branch => branch.Name)],
@@ -57,4 +57,8 @@ public partial class MainWindow
                 await RunPullAsync(path, request, () => owner) == PullOutcome.Pulled);
         }
     }
+
+    private Task ShowSubmoduleRemotesAsync(Window owner, string submodulePath, string? remote)
+        => new RemotesWindow(submodulePath, _preferences,
+            fetch => _actions.FetchAsync(submodulePath, fetch, prune: false), remote).ShowDialog(owner);
 }

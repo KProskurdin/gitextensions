@@ -74,6 +74,40 @@ internal sealed class RepositoryOperationsViewModelTests
     }
 
     [Test]
+    public async Task StageAsync_should_show_why_it_failed_as_output_and_not_as_an_error()
+    {
+        int shown = 0;
+        _viewModel.RemoteOperationStarted += (_, _) => shown++;
+        _viewModel.ShowsStagingErrors = () => true;
+
+        Task<bool> stage = _viewModel.StageAsync(RepositoryPath, ["a.txt", "b.txt"]);
+        _git.Fail(0, new GitOperationException("fatal: Unable to create index.lock\nAnother git process"));
+
+        (await stage).Should().BeFalse();
+        shown.Should().Be(1);
+        _viewModel.ErrorMessage.Should().BeNull();
+        _viewModel.OutputTitle.Should().Be(RepositoryOperationsViewModel.StageDetailsTitle);
+        _viewModel.RemoteState.Should().Be(RemoteOperationState.Failed);
+        _viewModel.OutputLines.Should()
+            .Equal("Stage 2 files", "", "fatal: Unable to create index.lock", "Another git process");
+    }
+
+    [Test]
+    public async Task StageAsync_should_not_tell_of_a_failure_when_staging_errors_are_turned_off()
+    {
+        int shown = 0;
+        _viewModel.RemoteOperationStarted += (_, _) => shown++;
+        _viewModel.ShowsStagingErrors = () => false;
+
+        Task<bool> stage = _viewModel.StageAsync(RepositoryPath, ["a.txt"]);
+        _git.Fail(0, new GitOperationException("fatal"));
+
+        (await stage).Should().BeFalse();
+        shown.Should().Be(0);
+        _viewModel.ErrorMessage.Should().BeNull();
+    }
+
+    [Test]
     public async Task IsBusy_is_true_while_an_operation_is_pending()
     {
         Task<bool> stage = _viewModel.StageAsync(RepositoryPath, ["a.txt"]);

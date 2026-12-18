@@ -47,7 +47,7 @@ public static class MessageBoxHost
     {
         return _openBoxes.Show(
             [caption, text, buttons.ToString()],
-            () => ModalWindow.Show(() => new MessageBoxWindow(text, caption, buttons, defaultButton), owner).Result,
+            () => ModalWindow.Show(() => new MessageBoxWindow(text, caption, buttons, icon, defaultButton), owner).Result,
             MessageBoxViewModel.ClosedResult(buttons));
     }
 }

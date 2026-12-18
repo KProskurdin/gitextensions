@@ -63,6 +63,7 @@ public sealed partial class PullDialog
 
     // Upstream's TranslatedStrings for the detached HEAD question and FormPull's submodule question.
     public const string CheckoutBranchText = "Checkout branch";
+
     public const string NotOnBranchHeading = "You are not working on a branch";
     public const string SubmodulesCaption = "Submodules";
     public const string PruneBranchesCaption = "Pull was rejected";

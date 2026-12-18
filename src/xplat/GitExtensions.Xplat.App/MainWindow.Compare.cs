@@ -5,6 +5,7 @@ using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Diff;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Ui;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -184,5 +185,5 @@ public partial class MainWindow
 
     private Task ShowCompareErrorAsync(string text)
         => new MessageBoxWindow(UpstreamTranslation.ByText(text), UpstreamTranslation.ByText(Core.Operations.ManageWorktreeDialog.Error),
-            System.Windows.Forms.MessageBoxButtons.OK).ShowDialog(this);
+            System.Windows.Forms.MessageBoxButtons.OK, MessageBoxIcon.Error).ShowDialog(this);
 }

@@ -117,6 +117,7 @@ internal sealed class CommandLineVerbsTests
     [AvaloniaTest]
     [TestCase("stash", typeof(StashWindow))]
     [TestCase("viewdiff", typeof(LogWindow))]
+    [TestCase("cleanup", typeof(CleanupRepositoryWindow))]
     [TestCase("commit", typeof(CommitWindow))]
     [TestCase("pull", typeof(PullWindow))]
     public void A_window_verb_ends_with_its_window(string verb, Type type)
@@ -321,7 +322,6 @@ internal sealed class CommandLineVerbsTests
     }
 
     [AvaloniaTest]
-    [TestCase("cleanup", typeof(CleanupRepositoryWindow))]
     [TestCase("formatpatch", typeof(FormatPatchWindow))]
     [TestCase("gitignore", typeof(GitIgnoreWindow))]
     [TestCase("remotes", typeof(RemotesWindow))]

@@ -8,7 +8,7 @@ namespace GitExtensions.Xplat.App.Tests;
 /// </summary>
 internal static class GitProcess
 {
-    private const int _deleteAttempts = 20;
+    private const int _deleteAttempts = 100;
     private static readonly TimeSpan _deleteRetryDelay = TimeSpan.FromMilliseconds(50);
 
     public static string Run(string workingDir, params string[] arguments)
@@ -60,7 +60,7 @@ internal static class GitProcess
         }
 
         // A git process that just exited can still hold its working directory for a moment, and one a window started in the
-        // background can still add or remove its lock files (index.lock), so retry briefly, from the attributes on.
+        // background can still add or remove its lock files (index.lock), so retry from the attributes on, long enough for a busy machine.
         for (int attempt = 1; ; attempt++)
         {
             try

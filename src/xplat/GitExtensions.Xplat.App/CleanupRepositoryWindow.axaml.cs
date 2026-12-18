@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using GitExtensions.Extensibility;
 using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Ui;
@@ -15,15 +16,17 @@ namespace GitExtensions.Xplat.App;
 public partial class CleanupRepositoryWindow : Window
 {
     public CleanupRepositoryWindow()
-        : this("", null)
+        : this("", null, _ => Task.FromResult<string?>(null))
     {
     }
 
     /// <param name="repositoryPath">The repository to clean.</param>
     /// <param name="cleaned">Called after a cleanup ran, so the browse window reads the work tree again.</param>
-    public CleanupRepositoryWindow(string repositoryPath, Action? cleaned)
+    /// <param name="readGit">Runs a git command with its output shown and returns the output (upstream's ReadDialog).</param>
+    public CleanupRepositoryWindow(string repositoryPath, Action? cleaned, Func<ArgumentString, Task<string?>> readGit)
     {
-        ViewModel = new CleanupRepositoryViewModel(new WindowDialogHost(this), GitModules.Open(repositoryPath), cleaned)
+        ViewModel = new CleanupRepositoryViewModel(new WindowDialogHost(this), GitModules.Open(repositoryPath), cleaned,
+            readGit)
         {
             PickFolder = PickFolderAsync,
             PickFile = PickFileAsync,

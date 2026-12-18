@@ -105,7 +105,8 @@ internal sealed class FileTreeMenuTests
         Item(tree, "_expandAll").IsVisible.Should().BeTrue();
         Item(tree, "tsmiMove").IsVisible.Should().BeTrue("upstream renames a selected folder");
         Item(tree, "tsmiFileHistory").IsEnabled.Should().BeTrue("upstream shows a folder's history");
-        Item(tree, "tsmiBlame").IsEnabled.Should().BeFalse();
+        Item(tree, "tsmiBlame").IsEnabled.Should().BeTrue("as upstream, Blame toggles the tab's blame view");
+        Item(tree, "tsmiFileHistory").InputGesture.Should().Be(Hotkeys.BrowseDiff.GestureFor(BrowseDiffCommand.ShowHistory));
 
         Click(Item(tree, "_selectAll"));
 

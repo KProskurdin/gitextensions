@@ -4,6 +4,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Settings;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.Core.Operations;
 
@@ -127,7 +128,8 @@ public sealed partial class FormatPatchViewModel : DialogViewModel
             return;
         }
 
-        await Host.ShowMessageAsync(result, Host.Translate(FormatPatchDialog.PatchResultCaption));
+        await Host.ShowMessageAsync(result, Host.Translate(FormatPatchDialog.PatchResultCaption),
+            MessageBoxIcon.Information);
         Host.Close(null);
     });
 

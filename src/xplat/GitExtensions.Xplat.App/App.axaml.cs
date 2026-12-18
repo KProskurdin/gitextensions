@@ -41,6 +41,9 @@ public partial class App : Application
         FontApplier.Apply(AppServices.Preferences);
         FilePathTrimming.Apply(AppServices.Preferences);
         TextBoxSelection.Register();
+        CheckBoxEnterKey.Register();
+        ToolTipCloser.Register();
+        ControlNames.Register();
         UpstreamGestureText.Register();
 
         // Upstream's translations: every window's texts that are upstream's English texts, when the window is shown (the

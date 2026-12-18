@@ -6,7 +6,7 @@
         x:Class="GitExtensions.Xplat.App.CleanupRepositoryWindow"
         x:DataType="vm:CleanupRepositoryViewModel"
         Title="Clean working directory"
-        Width="542" SizeToContent="Height" CanResize="False" CanMinimize="False" CanMaximize="False"
+        Width="434" SizeToContent="Height" CanResize="False" CanMinimize="False" CanMaximize="False"
         WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormCleanupRepository: what to remove, the directories and submodules choices, the paths to clean and to
        keep, Preview, Cleanup and Close, and git's output in the log. Bound to CleanupRepositoryViewModel (PLAN.md

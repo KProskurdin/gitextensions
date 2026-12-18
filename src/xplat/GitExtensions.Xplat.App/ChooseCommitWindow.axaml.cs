@@ -38,6 +38,7 @@ public partial class ChooseCommitWindow : Window
                 () => new CommitDateStyle(preferences.RelativeDate, preferences.ShowAuthorDate),
                 () => preferences.RevisionSortOrder,
                 showArtificialCommits: () => showArtificial && preferences.RevisionGraphShowArtificialCommits,
+                showStashes: () => preferences.ShowStashes,
                 gridView: () => preferences.GridViewOptions, showSessionRefs: () => preferences.ShowSessionRefs),
             preselect, showCurrentBranchOnly, lastRevisionToDisplayHash)
         {

@@ -1,8 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GitCommands;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Presentation;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.Core.Repository;
 
@@ -29,6 +31,7 @@ public sealed partial class VerifyDatabaseViewModel : DialogViewModel
 
     private readonly GitModule _module;
     private readonly Func<string, Task<bool>> _runGitWithOutput;
+    private readonly Func<ArgumentString, Task<string?>> _readGit;
     private readonly Func<ObjectId, Task<bool>> _createTag;
     private readonly Func<ObjectId, Task<bool>> _createBranch;
     private IReadOnlyList<LostObjectRow> _allRows = [];
@@ -40,14 +43,17 @@ public sealed partial class VerifyDatabaseViewModel : DialogViewModel
     /// <param name="module">The repository whose objects are checked.</param>
     /// <param name="runGitWithOutput">Runs a git command with its output shown (upstream's FormProcess), for "Save
     ///  objects to .git/lost-found" and "Remove all dangling objects".</param>
+    /// <param name="readGit">Runs a git command with its output shown and returns the output once the window is closed, null
+    ///  when aborted (upstream's <c>FormProcess.ReadDialog</c>).</param>
     /// <param name="createTag">Opens the create tag window on an object, true when a tag was created.</param>
     /// <param name="createBranch">Opens the create branch window on a commit, true when a branch was created.</param>
     public VerifyDatabaseViewModel(IDialogHost host, GitModule module, Func<string, Task<bool>> runGitWithOutput,
-        Func<ObjectId, Task<bool>> createTag, Func<ObjectId, Task<bool>> createBranch)
+        Func<ArgumentString, Task<string?>> readGit, Func<ObjectId, Task<bool>> createTag, Func<ObjectId, Task<bool>> createBranch)
         : base(host)
     {
         _module = module;
         _runGitWithOutput = runGitWithOutput;
+        _readGit = readGit;
         _createTag = createTag;
         _createBranch = createBranch;
     }
@@ -168,7 +174,14 @@ public sealed partial class VerifyDatabaseViewModel : DialogViewModel
         IsLoading = true;
         try
         {
-            IReadOnlyList<LostObject> lostObjects = await Task.Run(() => VerifyDatabase.Load(_module, options));
+            // As upstream, aborting the check closes the window.
+            if (await _readGit(VerifyDatabase.CheckArguments(options)) is not { } output)
+            {
+                Host.Close(null);
+                return;
+            }
+
+            IReadOnlyList<LostObject> lostObjects = await Task.Run(() => VerifyDatabase.Load(_module, output));
             _allRows = [.. lostObjects.Select(lostObject => new LostObjectRow(lostObject))];
             _typeDetected = false;
             _previewed = null;
@@ -209,7 +222,11 @@ public sealed partial class VerifyDatabaseViewModel : DialogViewModel
             _allRows.Where(row => VerifyDatabase.IsShown(row.Object, commitsAndTags, others));
         Func<LostObjectRow, IComparable?> key = row => SortKey(row.Object, _sortColumn);
         rows = _descending ? rows.OrderByDescending(key) : rows.OrderBy(key);
+        LostObjectRow? selected = SelectedRow;
         Rows = [.. rows];
+
+        // As upstream's DataGridView, which always has a current row.
+        SelectedRow = selected is not null && Rows.Contains(selected) ? selected : Rows.FirstOrDefault();
     }
 
     private async Task DetectBlobTypesAsync()
@@ -374,14 +391,19 @@ public sealed partial class VerifyDatabaseViewModel : DialogViewModel
         if (selected.Length == 0)
         {
             await Host.ShowMessageAsync(Host.Translate(VerifyDatabase.SelectLostObjectsToRestoreMessage),
-                Host.Translate(VerifyDatabase.SelectLostObjectsToRestoreCaption));
+                Host.Translate(VerifyDatabase.SelectLostObjectsToRestoreCaption), MessageBoxIcon.Warning);
             return;
         }
 
-        int restored = await Task.Run(() => VerifyDatabase.CreateLostFoundTags(_module, selected));
-        await Host.ShowMessageAsync(string.Format(Host.Translate(VerifyDatabase.XTagsCreated), restored),
-            VerifyDatabase.TagsCreatedCaption);
-        if (restored == listed.Count)
+        // As upstream, each tag is created in a process window of its own, and counted whatever came of it.
+        foreach (ArgumentString command in VerifyDatabase.LostFoundTagCommands(_module, selected))
+        {
+            await _runGitWithOutput(command.ToString());
+        }
+
+        await Host.ShowMessageAsync(string.Format(Host.Translate(VerifyDatabase.XTagsCreated), selected.Length),
+            VerifyDatabase.TagsCreatedCaption, MessageBoxIcon.Information);
+        if (selected.Length == listed.Count)
         {
             Host.Close(true);
             return;

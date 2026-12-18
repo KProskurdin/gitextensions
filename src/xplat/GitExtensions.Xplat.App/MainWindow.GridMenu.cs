@@ -181,7 +181,9 @@ public partial class MainWindow
         MenuEntries.Fill(GridSelectInLeftPanelMenuItem.Items, entries.SelectInLeftPanel, this);
         FillFromMenu(GridNavigateMenuItem, NavigateMenu);
         GridViewMenu.Refresh();
-        FillFromMenu(GridViewMenuItem, ViewMenu);
+
+        // Upstream's grid has the View menu without the browse window's "Toolbars" at its end, after a separator.
+        FillFromMenu(GridViewMenuItem, ViewMenu, ViewMenu.Items.IndexOf(ToolbarsMenuItem) - 1);
 
         // Upstream's SetEnabled calls: an item that does not apply is hidden (the view model's state, bound in XAML), then
         // the separators left alone.
@@ -271,11 +273,11 @@ public partial class MainWindow
     }
 
     // Upstream's grid Navigate and View submenus have the main menus' commands (its FillMenuFromMenuCommands): copies of the
-    // main menus' items, showing their state and running their commands (the group headers have none).
-    private static void FillFromMenu(MenuItem target, MenuItem menu)
+    // main menus' items (the first <count>), showing their state and running their commands (the group headers have none).
+    private static void FillFromMenu(MenuItem target, MenuItem menu, int count = int.MaxValue)
     {
         target.Items.Clear();
-        foreach (object? entry in menu.Items)
+        foreach (object? entry in menu.Items.Take(count))
         {
             if (entry is not MenuItem source)
             {

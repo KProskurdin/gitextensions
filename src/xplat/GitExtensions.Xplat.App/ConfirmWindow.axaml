@@ -1,18 +1,26 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:GitExtensions.Xplat.Core.Presentation"
-        x:Class="GitExtensions.Xplat.App.ConfirmWindow"
+        xmlns:local="using:GitExtensions.Xplat.App"
+        x:Class="GitExtensions.Xplat.App.ConfirmWindow" Classes="panel"
         x:DataType="vm:ConfirmViewModel"
         Title="{Binding Caption}"
-        Width="480" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterOwner">
+        MinWidth="240" SizeToContent="WidthAndHeight" CanResize="False" CanMinimize="False" CanMaximize="False"
+        WindowStartupLocation="CenterOwner">
   <!-- A question before an action that cannot be undone, bound to ConfirmViewModel (PLAN.md principle 6). -->
-  <StackPanel Margin="16" Spacing="12">
-    <TextBlock x:Name="MessageText" TextWrapping="Wrap" Text="{Binding Message}" />
+  <StackPanel Margin="16" Spacing="12" MaxWidth="480">
+    <DockPanel>
+      <Image x:Name="MessageIcon" DockPanel.Dock="Left" Width="32" Height="32" Margin="0,0,12,0" VerticalAlignment="Top"
+             Source="{Binding Icon, Converter={x:Static local:MessageBoxIconConverter.Instance}}" />
+      <TextBlock x:Name="MessageText" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Message}" />
+    </DockPanel>
     <CheckBox x:Name="DontShowAgainCheck" Content="{Binding DontShowAgainText}" IsVisible="{Binding OfferDontShowAgain}"
               IsChecked="{Binding DontShowAgain}" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button x:Name="CancelButton" Content="{Binding CancelText}" Command="{Binding CancelCommand}" />
-      <Button x:Name="ConfirmButton" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" />
+      <Button x:Name="ConfirmButton" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}"
+              IsDefault="{Binding !DefaultIsCancel}" MinWidth="80" HorizontalContentAlignment="Center" />
+      <Button x:Name="CancelButton" Content="{Binding CancelText}" Command="{Binding CancelCommand}"
+              IsDefault="{Binding DefaultIsCancel}" IsCancel="True" MinWidth="80" HorizontalContentAlignment="Center" />
     </StackPanel>
   </StackPanel>
 </Window>

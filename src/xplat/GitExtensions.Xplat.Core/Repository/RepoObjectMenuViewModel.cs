@@ -259,7 +259,7 @@ public sealed partial class RepoObjectMenuViewModel : ObservableObject
         DeactivateRemote.Show(activeRemote);
         FetchRemote.Show(activeRemote);
         PruneRemote.Show(activeRemote);
-        OpenRemoteUrl.Show(remote, enabled: input.HasRemoteWebUrl);
+        OpenRemoteUrl.Show(remote && input.HasRemoteWebUrl);
 
         // Upstream's EnableSubmoduleContextMenu: Open for a project other than the shown one; Manage and Synchronize for the
         // shown one; Reset, Stash and Commit unless the shown repository is bare.

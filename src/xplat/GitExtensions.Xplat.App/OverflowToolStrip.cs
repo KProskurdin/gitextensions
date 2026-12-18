@@ -19,6 +19,10 @@ public sealed class OverflowToolStrip : Panel
     // Upstream's ToolStripOverflowButton shows a chevron; its drop-down closes after an item's click.
     private const string OverflowText = "»";
 
+    // A row with room for every item is offered the items' width less a rounding error (layout rounding of the strips
+    // around this one); a strip this much too narrow still shows them all.
+    private const double RoundingTolerance = 1;
+
     private readonly ToolButton _overflowButton;
     private readonly Popup _popup;
     private readonly StackPanel _overflowItems;
@@ -147,7 +151,7 @@ public sealed class OverflowToolStrip : Panel
             height = Math.Max(height, item.DesiredSize.Height);
         }
 
-        _overflowShown = _popup.IsOpen || total > availableSize.Width;
+        _overflowShown = _popup.IsOpen || total > availableSize.Width + RoundingTolerance;
         _overflowButton.Measure(Size.Infinity);
         if (!_overflowShown)
         {

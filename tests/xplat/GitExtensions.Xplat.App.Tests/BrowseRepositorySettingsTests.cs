@@ -59,6 +59,9 @@ internal sealed class BrowseRepositorySettingsTests
         // The window applies the setting after the settings window has closed.
         WaitUntil(() => !ToolTip.GetServiceEnabled(commits));
         TestAppBuilder.Preferences.ShowRevisionGridTooltips.Should().BeFalse();
+
+        // An open window reads the repository again in the background, which keeps its folder from being deleted.
+        window.Close();
     }
 
     [AvaloniaTest]

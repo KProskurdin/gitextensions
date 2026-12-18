@@ -23,32 +23,34 @@
       <CheckBox x:Name="IgnoreWhitespace" IsChecked="{Binding IgnoreWhitespace}" IsEnabled="{Binding Buttons.Apply}" Content="_Ignore Wh.spc." />
       <CheckBox x:Name="SignOff" IsChecked="{Binding SignOff}" IsEnabled="{Binding Buttons.Apply}" Content="Sign-_Off" />
     </StackPanel>
-    <DockPanel Grid.Row="1" Margin="0,6,0,0">
-      <Grid DockPanel.Dock="Top" ColumnDefinitions="70,120,*,140,110" Margin="4,0">
-        <TextBlock Text="Status" FontWeight="SemiBold" />
-        <TextBlock Grid.Column="1" Text="Name" FontWeight="SemiBold" />
-        <TextBlock Grid.Column="2" Text="Subject" FontWeight="SemiBold" />
-        <TextBlock Grid.Column="3" Text="Author" FontWeight="SemiBold" />
-        <TextBlock Grid.Column="4" Text="Date" FontWeight="SemiBold" />
-      </Grid>
-      <ListBox x:Name="PatchGrid">
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="local:RebasePatchRow">
-            <Grid ColumnDefinitions="70,120,*,140,110" Background="Transparent" ToolTip.Tip="{Binding Patch.Subject}">
-              <TextBlock Text="{Binding Patch.Status}" Foreground="{Binding Foreground}" TextTrimming="CharacterEllipsis" />
-              <TextBlock Grid.Column="1" Text="{Binding Patch.Name}" Foreground="{Binding Foreground}"
-                         TextTrimming="CharacterEllipsis" />
-              <TextBlock Grid.Column="2" Text="{Binding Subject}" Foreground="{Binding Foreground}"
-                         TextTrimming="CharacterEllipsis" />
-              <TextBlock Grid.Column="3" Text="{Binding Patch.Author}" Foreground="{Binding Foreground}"
-                         TextTrimming="CharacterEllipsis" />
-              <TextBlock Grid.Column="4" Text="{Binding Patch.Date}" Foreground="{Binding Foreground}"
-                         TextTrimming="CharacterEllipsis" />
-            </Grid>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
-    </DockPanel>
+    <Border Classes="table" Grid.Row="1" Margin="0,6,0,0">
+      <DockPanel>
+        <local:TableRow DockPanel.Dock="Top" ColumnDefinitions="70,120,*,140,110">
+          <TextBlock Text="Status" />
+          <TextBlock Grid.Column="1" Text="Name" />
+          <TextBlock Grid.Column="2" Text="Subject" />
+          <TextBlock Grid.Column="3" Text="Author" />
+          <TextBlock Grid.Column="4" Text="Date" />
+        </local:TableRow>
+        <ListBox x:Name="PatchGrid">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:RebasePatchRow">
+              <local:TableRow ColumnDefinitions="70,120,*,140,110" ToolTip.Tip="{Binding Patch.Subject}">
+                <TextBlock Text="{Binding Patch.Status}" Foreground="{Binding Foreground}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Text="{Binding Patch.Name}" Foreground="{Binding Foreground}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2" Text="{Binding Subject}" Foreground="{Binding Foreground}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="3" Text="{Binding Patch.Author}" Foreground="{Binding Foreground}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="4" Text="{Binding Patch.Date}" Foreground="{Binding Foreground}"
+                           TextTrimming="CharacterEllipsis" />
+              </local:TableRow>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
     <!-- Upstream's PanelBR is a top-down FlowLayoutPanel: its controls in the order the designer adds them (MergeToolPanel,
          a spacer, AddFiles, a spacer, ContinuePanel, Skip, Abort, SolveMergeConflicts). -->
     <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2" Margin="6,6,0,0">

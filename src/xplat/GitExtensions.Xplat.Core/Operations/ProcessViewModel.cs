@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GitCommands;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Settings;
 
@@ -90,9 +91,13 @@ public sealed partial class ProcessViewModel : DialogViewModel
     }
 
     /// <summary>
-    ///  What the operation does, e.g. "Push to origin": the window's title.
+    ///  Upstream's title, "Process" with the folder the command runs in; what the output is when it is of no command.
     /// </summary>
-    public string Title => _actions.OutputTitle;
+    public string Title => _actions.OutputDirectory is { } directory
+        ? PathUtil.GetDisplayPath(directory) is { Length: > 0 } path
+            ? $"{Host.Translate("Process")} ({path})"
+            : Host.Translate("Process")
+        : Host.Translate(_actions.OutputTitle);
 
     public IReadOnlyList<string> OutputLines => _actions.OutputLines;
 
@@ -188,6 +193,7 @@ public sealed partial class ProcessViewModel : DialogViewModel
                 OnPropertyChanged(nameof(OutputLines));
                 break;
             case nameof(RepositoryOperationsViewModel.OutputTitle):
+            case nameof(RepositoryOperationsViewModel.OutputDirectory):
                 OnPropertyChanged(nameof(Title));
                 break;
             case nameof(RepositoryOperationsViewModel.KeepOutputOpen):

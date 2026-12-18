@@ -30,6 +30,7 @@ internal sealed class FileTreeRows<T>
     private readonly Func<T, string> _image;
     private readonly Func<T, ChangeKind> _kind;
     private readonly Action _refresh;
+    private readonly Func<T, string?>? _oldPath;
 
     // The folder and group nodes the user collapsed.
     private readonly HashSet<string> _collapsed = new(StringComparer.Ordinal);
@@ -41,9 +42,11 @@ internal sealed class FileTreeRows<T>
     private HashSet<string> _selectedNodes = new(StringComparer.Ordinal);
 
     /// <param name="refresh">Fills the list again after a node was collapsed or expanded.</param>
+    /// <param name="oldPath">A renamed or copied file's old path, shown after its name.</param>
     public FileTreeRows(ListBox list, IAppPreferences preferences, Func<T, string> path, Func<T, string> image,
-        Func<T, ChangeKind> kind, Action refresh)
+        Func<T, ChangeKind> kind, Action refresh, Func<T, string?>? oldPath = null)
     {
+        _oldPath = oldPath;
         _list = list;
         _preferences = preferences;
         _path = path;
@@ -70,7 +73,9 @@ internal sealed class FileTreeRows<T>
         {
             if (e.Container.DataContext is { } item && _fileRows.TryGetValue(item, out (string Text, int Depth) row))
             {
-                FileRows.SetText(e.Container, row.Text);
+                FileRows.SetText(e.Container, item is T file && _oldPath?.Invoke(file) is { } oldPath
+                    ? FilePathDisplay.Text(row.Text, oldPath, _preferences.TruncatePathMethod)
+                    : row.Text);
                 FileRows.SetIndent(e.Container, FileRows.IndentOf(row.Depth));
             }
             else

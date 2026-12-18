@@ -49,12 +49,12 @@ public partial class MainWindow
         }
 
         // Upstream's SelectFirstVisibleItem: new files of a filtered or searched tree select the first file, its folders
-        // expanded; an unfiltered tree selects nothing, and a filter change keeps what it can.
+        // expanded; in an unfiltered tree WinForms' TreeView selects the first node, and a filter change keeps what it can.
         bool narrowed = FileTreeFilterBox.Filter is not null || _fileTreeGrep.Length > 0;
-        if (newFiles && narrowed && FileTreeView.SelectedItem is null && roots.FirstOrDefault() is { } first)
+        if (newFiles && FileTreeView.SelectedItem is null && roots.FirstOrDefault() is { } first)
         {
             FileTreeNode node = first;
-            while (node.IsFolder && node.Children.Count > 0)
+            while (narrowed && node.IsFolder && node.Children.Count > 0)
             {
                 node.IsExpanded = true;
                 node = node.Children[0];

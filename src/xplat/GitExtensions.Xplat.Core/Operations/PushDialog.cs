@@ -180,6 +180,16 @@ public sealed class PushDialog
         BindRemotes(remote);
     }
 
+    /// <summary>
+    ///  The checked out branch, or empty on a detached HEAD.
+    /// </summary>
+    public string CurrentBranch => _repository.CurrentBranch;
+
+    /// <summary>
+    ///  The remote the checked out branch tracks, if any.
+    /// </summary>
+    public string? CurrentBranchRemote => _repository.CurrentBranchRemote;
+
     public IReadOnlyList<string> Remotes => [.. _repository.Remotes.Select(remote => remote.Name ?? "")];
 
     /// <summary>

@@ -3,13 +3,13 @@
         xmlns:local="using:GitExtensions.Xplat.App"
         xmlns:repo="using:GitExtensions.Xplat.Core.Repository"
         xmlns:vm="using:GitExtensions.Xplat.Core.Operations"
-        x:Class="GitExtensions.Xplat.App.WorktreesWindow"
+        x:Class="GitExtensions.Xplat.App.WorktreesWindow" Classes="panel"
         x:DataType="vm:WorktreesViewModel"
         Title="Existing worktrees"
         Width="710" Height="400" MinWidth="710" MinHeight="200" CanMaximize="False" WindowStartupLocation="CenterOwner">
   <Window.Styles>
     <!-- Upstream strikes out the rows of worktrees whose folders are gone. -->
-    <Style Selector="Grid.deleted TextBlock">
+    <Style Selector="local|TableRow.deleted TextBlock">
       <Setter Property="TextDecorations" Value="Strikethrough" />
     </Style>
   </Window.Styles>
@@ -31,39 +31,41 @@
       </Grid>
     </Border>
     <Grid RowDefinitions="*,Auto" Margin="9">
-      <DockPanel Grid.IsSharedSizeScope="True" Margin="3">
-        <Grid DockPanel.Dock="Top" Margin="4,0">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" SharedSizeGroup="Path" />
-            <ColumnDefinition Width="Auto" SharedSizeGroup="Type" />
-            <ColumnDefinition Width="Auto" SharedSizeGroup="Branch" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <TextBlock Text="Path" FontWeight="SemiBold" Margin="0,0,12,0" />
-          <TextBlock Grid.Column="1" Text="Type" FontWeight="SemiBold" Margin="0,0,12,0" />
-          <TextBlock Grid.Column="2" Text="Branch" FontWeight="SemiBold" Margin="0,0,12,0" />
-          <TextBlock Grid.Column="3" Text="SHA-1" FontWeight="SemiBold" />
-        </Grid>
-        <ListBox x:Name="WorktreeList" ItemsSource="{Binding Worktrees}" SelectedIndex="{Binding SelectedIndex}">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="repo:WorktreeInfo">
-              <Grid Classes.deleted="{Binding IsDeleted}">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto" SharedSizeGroup="Path" />
-                  <ColumnDefinition Width="Auto" SharedSizeGroup="Type" />
-                  <ColumnDefinition Width="Auto" SharedSizeGroup="Branch" />
-                  <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Path}" Margin="0,0,12,0" />
-                <TextBlock Grid.Column="1" Text="{Binding HeadType}" Margin="0,0,12,0" />
-                <TextBlock Grid.Column="2" Text="{Binding Branch}" Margin="0,0,12,0" />
-                <TextBlock Grid.Column="3" Text="{Binding Sha1}" TextWrapping="Wrap"
-                           FontFamily="{DynamicResource MonospaceFontFamily}" />
-              </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </DockPanel>
+      <Border Classes="table" Margin="3">
+        <DockPanel Grid.IsSharedSizeScope="True">
+          <local:TableRow DockPanel.Dock="Top">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Path" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Type" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Branch" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Path" />
+            <TextBlock Grid.Column="1" Text="Type" />
+            <TextBlock Grid.Column="2" Text="Branch" />
+            <TextBlock Grid.Column="3" Text="SHA-1" />
+          </local:TableRow>
+          <ListBox x:Name="WorktreeList" ItemsSource="{Binding Worktrees}" SelectedIndex="{Binding SelectedIndex}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="repo:WorktreeInfo">
+                <local:TableRow Classes.deleted="{Binding IsDeleted}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Path" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Type" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Branch" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="{Binding Path}" />
+                  <TextBlock Grid.Column="1" Text="{Binding HeadType}" />
+                  <TextBlock Grid.Column="2" Text="{Binding Branch}" />
+                  <TextBlock Grid.Column="3" Text="{Binding Sha1}" TextTrimming="CharacterEllipsis"
+                             FontFamily="{DynamicResource MonospaceFontFamily}" />
+                </local:TableRow>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
       <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="3">
         <Button x:Name="DeleteButton" MinWidth="112" Command="{Binding DeleteCommand}">
           <StackPanel Orientation="Horizontal" Spacing="4">

@@ -3,8 +3,10 @@ using CommunityToolkit.Mvvm.Input;
 using DialogResult = System.Windows.Forms.DialogResult;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
 using MessageBoxDefaultButton = System.Windows.Forms.MessageBoxDefaultButton;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 using TaskDialogButton = System.Windows.Forms.TaskDialogButton;
 using TaskDialogCommandLinkButton = System.Windows.Forms.TaskDialogCommandLinkButton;
+using TaskDialogIcon = System.Windows.Forms.TaskDialogIcon;
 using TaskDialogPage = System.Windows.Forms.TaskDialogPage;
 
 namespace GitExtensions.Xplat.Core.Presentation;
@@ -36,12 +38,14 @@ public sealed partial class MessageBoxViewModel : DialogViewModel
     private readonly TaskDialogPage? _page;
 
     /// <summary>
-    ///  A WinForms message box: the text, the caption as title, and WinForms' buttons.
+    ///  A WinForms message box: the text, the caption as title, WinForms' buttons and its icon.
     /// </summary>
     public MessageBoxViewModel(IDialogHost host, string text, string caption, MessageBoxButtons buttons,
+        MessageBoxIcon icon = MessageBoxIcon.None,
         MessageBoxDefaultButton defaultButton = MessageBoxDefaultButton.Button1)
         : base(host)
     {
+        Icon = icon;
         Title = string.IsNullOrEmpty(caption) ? DefaultCaption : caption;
         Text = text;
         IReadOnlyList<DialogResult> results = ButtonsOf(buttons);
@@ -72,6 +76,13 @@ public sealed partial class MessageBoxViewModel : DialogViewModel
         Title = string.IsNullOrEmpty(page.Caption) ? DefaultCaption : page.Caption;
         Heading = string.IsNullOrEmpty(page.Heading) ? null : page.Heading;
         Text = page.Text ?? "";
+        Icon = page.Icon switch
+        {
+            TaskDialogIcon.Information => MessageBoxIcon.Information,
+            TaskDialogIcon.Warning or TaskDialogIcon.Shield => MessageBoxIcon.Warning,
+            TaskDialogIcon.Error => MessageBoxIcon.Error,
+            _ => MessageBoxIcon.None,
+        };
         VerificationText = page.Verification?.Text?.Replace('&', '_');
         VerificationChecked = page.Verification?.Checked == true;
         Choices =
@@ -89,6 +100,11 @@ public sealed partial class MessageBoxViewModel : DialogViewModel
     }
 
     public string Title { get; }
+
+    /// <summary>
+    ///  The picture beside the text.
+    /// </summary>
+    public MessageBoxIcon Icon { get; }
 
     /// <summary>
     ///  A task dialog's heading, shown larger above the text; null for none.

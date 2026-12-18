@@ -264,7 +264,7 @@ internal sealed class ChecklistPageViewModelTests
         {
             Installation = installation ?? new Platform.InMemoryWindowsInstallation(),
             Locate = locate,
-            ShowMessage = (text, caption) =>
+            ShowMessage = (text, caption, _) =>
             {
                 _messages.Add($"{caption}: {text}");
                 return Task.CompletedTask;

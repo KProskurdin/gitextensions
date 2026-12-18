@@ -77,7 +77,7 @@ internal sealed class RepoObjectsTreeTests
             (RepoObjectKind.Tag, "v1"), (RepoObjectKind.Folder, "release"));
         roots[3].Children[1].Children.Single().Item.Should().Be("release/2.0");
         roots[4].Children.Single().Text.Should().Be("repo (main)", "upstream's submodule tree starts at the top project");
-        roots[5].Children.Single().Text.Should().Be("stash@{0}: WIP on main");
+        roots[5].Children.Single().Text.Should().Be("@{0}: WIP on main");
     }
 
     [Test]

@@ -14,6 +14,7 @@ using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.Xplat.Core.CommitHistory;
+using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Plugins;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Core.Scripts;
@@ -32,6 +33,22 @@ namespace GitExtensions.Xplat.App;
 /// </summary>
 public partial class SettingsWindow : Window
 {
+    // Upstream's _avatarProviderTooltip and _noImageServiceTooltip (Appearance page).
+    private const string AvatarProviderTooltip = """
+        The avatar provider defines the source for user-defined avatar images.
+        The "Default" provider uses GitHub and Gravatar,
+        the "Custom" provider allows you to set custom provider URLs and
+        "None" disables user-defined avatars.
+
+        Click this info icon for more details.
+        """;
+
+    private const string AvatarFallbackTooltip = """
+        A default image, if the provider has no image for the email address.
+
+        Click this info icon for more details.
+        """;
+
     // Upstream's _outputHistoryTooltip.
     private const string OutputHistoryTooltip = """
         The output displayed in the process dialog and some trace output is retained and shown in the output history.
@@ -71,6 +88,11 @@ public partial class SettingsWindow : Window
         ViewModel = new SettingsViewModel(new WindowDialogHost(this), preferences, new SettingsViewModelServices
         {
             Themes = AppServices.Themes.GetThemeIds(),
+            LoadCloneDestinations = async () =>
+            {
+                IReadOnlyList<string> recent = await AppServices.RecentRepositories.LoadAsync();
+                return await Task.Run(() => CloneDialog.DestinationsFromRecent(recent));
+            },
             Dictionaries = CommitSpellChecker.Dictionaries(AppServices.DictionaryFolder),
             FontFamilies =
             [
@@ -150,6 +172,8 @@ public partial class SettingsWindow : Window
 
         // Upstream's DiffViewerSettingsPage sets its runtime tooltip.
         ToolTip.SetTip(ShowDiffForAllParentsCheck, UpstreamTranslation.ByText(ShowDiffForAllParentsTooltip));
+        ToolTip.SetTip(AvatarProviderBox, UpstreamTranslation.ByText(AvatarProviderTooltip));
+        ToolTip.SetTip(AvatarFallbackBox, UpstreamTranslation.ByText(AvatarFallbackTooltip));
 
         ShowBlameTooltips();
         ShowSortingPage();
@@ -216,33 +240,8 @@ public partial class SettingsWindow : Window
     // button drops down the templates; here they are buttons of their own.
     private void ShowRevisionLinks()
     {
-        foreach (ICloudProviderExternalLinkDefinitionExtractor template in RevisionLinkTemplates.All)
-        {
-            Button button = new()
-            {
-                Content = new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    Spacing = 6,
-                    Children =
-                    {
-                        new Image
-                        {
-                            Source = ScriptIcons.Named(TemplateIconName(template)),
-                            Width = 16,
-                            Height = 16
-                        },
-                        new TextBlock { Text = RevisionLinkTemplates.MenuText(template) },
-                    },
-                },
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-            };
-            button.Command = ViewModel.AddRevisionLinkTemplateCommand;
-            button.CommandParameter = template;
-            RevisionLinkTemplateButtons.Children.Add(button);
-        }
-
-        AddRevisionLinkFormatButton.Command = ViewModel.RevisionLinksPage.AddFormatCommand;
+        MenuEntries.Fill(((MenuFlyout)AddRevisionLinkButton.Flyout!).Items,
+            RevisionLinksPageViewModel.TemplateEntries(ViewModel.AddRevisionLinkTemplateCommand), this);
         ViewModel.RevisionLinksPage.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(RevisionLinksPageViewModel.Selected))
@@ -272,14 +271,6 @@ public partial class SettingsWindow : Window
 
         return source;
     }
-
-    // Upstream's template icons are WinForms images of its Images resources; the app has the same pictures by name.
-    private static string? TemplateIconName(ICloudProviderExternalLinkDefinitionExtractor template) => template switch
-    {
-        GitHubExternalLinkDefinitionExtractor => "GitHub",
-        AzureDevopsExternalLinkDefinitionExtractor => "VisualStudioTeamServices",
-        _ => null,
-    };
 
     // The selected definition's fields; the details declare their own data type, so their data context is set here.
     private void ShowSelectedRevisionLink()

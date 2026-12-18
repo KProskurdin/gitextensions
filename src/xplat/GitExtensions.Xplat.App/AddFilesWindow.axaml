@@ -4,7 +4,7 @@
         x:Class="GitExtensions.Xplat.App.AddFilesWindow"
         x:DataType="vm:AddFilesViewModel"
         Title="Add files"
-        Width="552" SizeToContent="Height" CanMinimize="False" CanMaximize="False" WindowStartupLocation="CenterOwner">
+        Width="442" SizeToContent="Height" CanMinimize="False" CanMaximize="False" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormAddFiles: the filter, Force, and Show files (a dry run) and Add files. Bound to AddFilesViewModel (PLAN.md
        principle 6). -->
   <Grid ColumnDefinitions="80,*,Auto,Auto" RowDefinitions="Auto,Auto" Margin="9,4" ColumnSpacing="8" RowSpacing="4">

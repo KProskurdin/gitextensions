@@ -24,6 +24,9 @@ public sealed class GitCommitHistory : ICommitHistory
 {
     private const string DateFormat = "yyyy-MM-dd HH:mm";
 
+    // As upstream: a longer search may take seconds in a big repository, and only the nearest ones matter.
+    private const int MaxAncestors = 50;
+
     private readonly Func<CommitDateStyle> _dateStyle;
     private readonly Func<RevisionSortOrder> _sortOrder;
     private readonly IRevisionLinkStore? _links;
@@ -31,6 +34,7 @@ public sealed class GitCommitHistory : ICommitHistory
     private readonly Func<bool> _showArtificialCommits;
     private readonly Func<bool> _showStashes;
     private readonly Func<bool> _showSessionRefs;
+    private readonly bool _showAheadBehind;
     private readonly Func<GridViewOptions> _gridView;
 
     /// <summary>
@@ -41,13 +45,15 @@ public sealed class GitCommitHistory : ICommitHistory
     ///  with <paramref name="showStashes"/> the stashes are rows of their own (upstream's <c>ShowStashes</c>). The rows get
     ///  their git notes while <paramref name="gridView"/> shows them, and "Show git notes" lists the notes refs' commits too.
     ///  With <paramref name="showSessionRefs"/> all branches include the refs coding agents keep (upstream's
-    ///  <c>ShowSessionRefs</c>).
+    ///  <c>ShowSessionRefs</c>). With <paramref name="showAheadBehind"/> the branch labels have the ahead and behind arrows,
+    ///  which upstream's grid gets only in the browse window (<c>SetAheadBehindDataProvider</c>).
     /// </summary>
     public GitCommitHistory(Func<CommitDateStyle>? dateStyle = null, Func<RevisionSortOrder>? sortOrder = null,
         IRevisionLinkStore? links = null, Func<FileHistoryOptions>? fileHistory = null,
         Func<bool>? showArtificialCommits = null, Func<bool>? showStashes = null, Func<GridViewOptions>? gridView = null,
-        Func<bool>? showSessionRefs = null)
+        Func<bool>? showSessionRefs = null, bool showAheadBehind = false)
     {
+        _showAheadBehind = showAheadBehind;
         _showSessionRefs = showSessionRefs ?? (() => false);
         _showArtificialCommits = showArtificialCommits ?? (() => false);
         _showStashes = showStashes ?? (() => false);
@@ -72,16 +78,16 @@ public sealed class GitCommitHistory : ICommitHistory
             revision = $"--skip={skip.ToString(System.Globalization.CultureInfo.InvariantCulture)} {revision}";
         }
 
-        // As upstream: the artificial commits come with the first page of an unfiltered list (a branch choice is no filter).
-        bool artificial = skip == 0 && _showArtificialCommits() && filter is not { IsNarrowed: true }
-                          && filter is not { PathFilter.Length: > 0 };
+        // As upstream: the artificial commits come with the first page, whatever the filter.
+        bool artificial = skip == 0 && _showArtificialCommits();
+        bool filtered = filter is { HasFilter: true };
         FileHistoryOptions options = _fileHistory();
         return Task.Run(() =>
         {
             (string pathFilter, IReadOnlyDictionary<string, string>? paths) =
                 PathFilter(repositoryPath, filter?.PathFilter ?? "", options);
             return ReadPage(repositoryPath, revision, pathFilter, limit, markHead: true, style, artificial, showStashes,
-                filter?.ShowReflog == true, gridView.ReadsNotes) with
+                filter?.ShowReflog == true, gridView.ReadsNotes, filtered) with
             {
                 FilePaths = paths
             };
@@ -404,8 +410,9 @@ public sealed class GitCommitHistory : ICommitHistory
     ///  that touched <paramref name="pathFilter"/>. Reading stops once one commit beyond the limit is seen, so a long
     ///  history is not loaded in full.
     /// </summary>
-    private static CommitPage ReadPage(string path, string revision, string pathFilter, int limit, bool markHead,
-        CommitDateStyle style, bool artificial = false, bool stashes = false, bool reflog = false, bool notes = false)
+    private CommitPage ReadPage(string path, string revision, string pathFilter, int limit, bool markHead,
+        CommitDateStyle style, bool artificial = false, bool stashes = false, bool reflog = false, bool notes = false,
+        bool filtered = false)
     {
         GitModule module = CreateModule(path);
         if (!module.IsValidGitWorkingDir())
@@ -436,7 +443,7 @@ public sealed class GitCommitHistory : ICommitHistory
             // Expected: the page is full and the rest of the history was not read.
         }
 
-        Dictionary<string, List<RefLabel>> labels = LoadRefLabels(module);
+        Dictionary<string, List<RefLabel>> labels = LoadRefLabels(module, _showAheadBehind);
         string? head = markHead ? HeadHash(module) : null;
         DateTime now = DateTime.Now;
         IReadOnlyList<CommitRow> rows = [.. revisions.Take(limit).Select(ToRow)];
@@ -470,7 +477,9 @@ public sealed class GitCommitHistory : ICommitHistory
 
         if (artificial && !module.IsBareRepository())
         {
-            rows = ArtificialCommits.Insert(rows, module.GetEffectiveSetting(SettingKeyString.UserName), head);
+            // While pages follow, an unfiltered list may still have HEAD on one of them.
+            rows = ArtificialCommits.Insert(rows, module.GetEffectiveSetting(SettingKeyString.UserName), head,
+                () => Ancestors(module, head), more: revisions.Count > limit && !filtered);
         }
 
         return new CommitPage(rows, HasMore: revisions.Count > limit);
@@ -497,6 +506,14 @@ public sealed class GitCommitHistory : ICommitHistory
         }
     }
 
+    // Upstream's TryGetParents: HEAD's nearest ancestors, among which the artificial commits look for a listed one.
+    private static IReadOnlyList<string> Ancestors(GitModule module, string? head)
+        => head is null
+            ? []
+            : module.GitExecutable.Execute(
+                    new GitArgumentBuilder("rev-list") { $"--max-count={MaxAncestors}", head }, throwOnErrorExit: false)
+                .StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
     // The commit HEAD points at, which gets the HEAD label wherever it is in the list; null before the first commit.
     private static string? HeadHash(GitModule module)
     {
@@ -508,7 +525,7 @@ public sealed class GitCommitHistory : ICommitHistory
     // (the stash, notes) are not labels.
     // A label also says what upstream's grid draws with it: the checked-out branch, the tracked remote branch, the remote of
     // a remote branch and the ahead and behind arrows (upstream's AheadBehindDataProvider, off with ShowAheadBehindData).
-    private static Dictionary<string, List<RefLabel>> LoadRefLabels(GitModule module)
+    private static Dictionary<string, List<RefLabel>> LoadRefLabels(GitModule module, bool showAheadBehind)
     {
         ExecutionResult result = module.GitExecutable.Execute(
             new GitArgumentBuilder("for-each-ref")
@@ -525,7 +542,7 @@ public sealed class GitCommitHistory : ICommitHistory
         string current = module.GetSelectedBranch(emptyIfDetached: true);
         IReadOnlyList<string> remotes = [.. module.GetRemoteNames().OrderByDescending(name => name.Length)];
         IReadOnlyDictionary<string, AheadBehindData> aheadBehind =
-            new AheadBehindDataProvider(() => module.GitExecutable).GetData() ??
+            (showAheadBehind ? new AheadBehindDataProvider(() => module.GitExecutable).GetData() : null) ??
             new Dictionary<string, AheadBehindData>();
         Dictionary<string, AheadBehindData> aheadBehindByRemote = aheadBehind.Values
             .DistinctBy(data => data.RemoteRef)

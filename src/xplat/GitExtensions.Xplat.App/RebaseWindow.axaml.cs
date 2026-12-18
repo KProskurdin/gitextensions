@@ -9,6 +9,7 @@ using GitExtensions.Xplat.Core.Settings;
 using GitExtensions.Xplat.Ui;
 using GitExtUtils.GitUI.Theming;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -193,7 +194,7 @@ public sealed record RebasePatchRow(RebasePatch Patch, IBrush? Foreground)
         else if (string.IsNullOrEmpty(patch.FullName))
         {
             await new MessageBoxWindow(UpstreamTranslation.ByText(UnableToShowPatchDetails),
-                UpstreamTranslation.ByText(ErrorCaption), MessageBoxButtons.OK).ShowDialog(owner);
+                UpstreamTranslation.ByText(ErrorCaption), MessageBoxButtons.OK, MessageBoxIcon.Error).ShowDialog(owner);
         }
         else
         {

@@ -11,6 +11,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Ui;
@@ -28,7 +29,7 @@ public partial class VerifyDatabaseWindow : Window
     private const double AuthorColumnWidth = 150;
 
     public VerifyDatabaseWindow()
-        : this("", _ => Task.FromResult(false), (_, _) => Task.FromResult(false), (_, _) => Task.FromResult(false))
+        : this("", _ => Task.FromResult(false), _ => Task.FromResult<string?>(null), (_, _) => Task.FromResult(false), (_, _) => Task.FromResult(false))
     {
     }
 
@@ -37,14 +38,16 @@ public partial class VerifyDatabaseWindow : Window
     ///  Runs a git command with its output shown (upstream's FormProcess), for "Save objects to .git/lost-found" and
     ///  "Remove all dangling objects".
     /// </param>
+    /// <param name="readGit">Runs a git command with its output shown and returns the output (upstream's ReadDialog).</param>
     /// <param name="createTag">Opens the create tag window on an object, true when a tag was created.</param>
     /// <param name="createBranch">Opens the create branch window on a commit, true when a branch was created.</param>
     public VerifyDatabaseWindow(string repositoryPath, Func<string, Task<bool>> runGitWithOutput,
+        Func<ArgumentString, Task<string?>> readGit,
         Func<Window, ObjectId, Task<bool>> createTag, Func<Window, ObjectId, Task<bool>> createBranch)
     {
         string workingDirectory = repositoryPath;
         ViewModel = new VerifyDatabaseViewModel(new WindowDialogHost(this), GitModules.Open(repositoryPath),
-            runGitWithOutput, id => createTag(this, id), id => createBranch(this, id))
+            runGitWithOutput, readGit, id => createTag(this, id), id => createBranch(this, id))
         {
             ViewText = (content, fileName) => new ViewTextWindow(content, fileName).ShowDialog(this),
             CopyText = text => Clipboard?.SetTextAsync(text) ?? Task.CompletedTask,
@@ -177,7 +180,7 @@ public partial class VerifyDatabaseWindow : Window
     private Control Row(LostObjectRow? row)
     {
         bool commitsAndTags = ViewModel.ShowCommitsAndTags;
-        Grid grid = new()
+        TableRow grid = new()
         {
             ColumnDefinitions =
             {
@@ -197,29 +200,30 @@ public partial class VerifyDatabaseWindow : Window
 
         CheckBox check = new()
         {
-            MinWidth = 0, Padding = new(0), VerticalAlignment = VerticalAlignment.Top, DataContext = row
+            MinWidth = 0, Padding = new(0), DataContext = row
         };
         check.Bind(CheckBox.IsCheckedProperty,
             CompiledBinding.Create<LostObjectRow, bool>(lost => lost.IsSelected, mode: BindingMode.TwoWay));
         grid.Children.Add(check);
         LostObject lostObject = row.Object;
-        AddCell(VerifyDatabaseViewModel.DateColumn, lostObject.Date?.ToString() ?? "", wrap: false);
-        AddCell(VerifyDatabaseViewModel.TypeColumn, lostObject.RawType, wrap: false);
-        AddCell(VerifyDatabaseViewModel.SubjectColumn, lostObject.Subject ?? "", wrap: false);
-        AddCell(VerifyDatabaseViewModel.AuthorColumn, lostObject.Author ?? "", wrap: false);
-        AddCell(VerifyDatabaseViewModel.HashColumn, lostObject.ObjectId.ToString(), wrap: true);
-        AddCell(VerifyDatabaseViewModel.ParentColumn, lostObject.Parent.IsZero ? "" : lostObject.Parent.ToString(),
-            wrap: true);
+        AddCell(VerifyDatabaseViewModel.DateColumn, lostObject.Date?.ToString() ?? "");
+        AddCell(VerifyDatabaseViewModel.TypeColumn, lostObject.RawType);
+        AddCell(VerifyDatabaseViewModel.SubjectColumn, lostObject.Subject ?? "");
+        AddCell(VerifyDatabaseViewModel.AuthorColumn, lostObject.Author ?? "");
+
+        // Upstream's WrapMode breaks between words only, so a hash stays on one line.
+        AddCell(VerifyDatabaseViewModel.HashColumn, lostObject.ObjectId.ToString());
+        AddCell(VerifyDatabaseViewModel.ParentColumn, lostObject.Parent.IsZero ? "" : lostObject.Parent.ToString());
         return grid;
 
-        void AddCell(int column, string text, bool wrap)
+        void AddCell(int column, string text)
         {
             TextBlock cell = new()
             {
                 Text = text,
-                Margin = new(0, 0, 6, 0),
-                TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
-                TextTrimming = wrap ? TextTrimming.None : TextTrimming.CharacterEllipsis,
+
+                TextWrapping = TextWrapping.NoWrap,
+                TextTrimming = TextTrimming.CharacterEllipsis,
             };
             Grid.SetColumn(cell, column);
             grid.Children.Add(cell);

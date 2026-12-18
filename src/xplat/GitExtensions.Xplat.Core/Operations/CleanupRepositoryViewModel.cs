@@ -21,14 +21,19 @@ public sealed partial class CleanupRepositoryViewModel : DialogViewModel
 
     private readonly IGitModule _module;
     private readonly Action? _cleaned;
+    private readonly Func<ArgumentString, Task<string?>> _readGit;
 
     /// <param name="module">The repository to clean.</param>
     /// <param name="cleaned">Called after a cleanup ran, so the browse window reads the work tree again.</param>
-    public CleanupRepositoryViewModel(IDialogHost host, IGitModule module, Action? cleaned)
+    /// <param name="readGit">Runs a git command with its output shown and returns the output once the window is closed, null
+    ///  when aborted (upstream's <c>FormProcess.ReadDialog</c>).</param>
+    public CleanupRepositoryViewModel(IDialogHost host, IGitModule module, Action? cleaned,
+        Func<ArgumentString, Task<string?>> readGit)
         : base(host)
     {
         _module = module;
         _cleaned = cleaned;
+        _readGit = readGit;
     }
 
     /// <summary>
@@ -138,8 +143,7 @@ public sealed partial class CleanupRepositoryViewModel : DialogViewModel
         Output = "";
         foreach (ArgumentString command in commands)
         {
-            ExecutionResult result = await Task.Run(() => _module.GitExecutable.Execute(command, throwOnErrorExit: false));
-            Output += result.StandardOutput + result.StandardError;
+            Output += await _readGit(command) is { Length: > 0 } output ? output + Environment.NewLine : "";
         }
     }
 }

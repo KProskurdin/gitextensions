@@ -237,7 +237,13 @@ internal sealed class SettingsViewModelTests
         (links.Items.Count, links.HasSelection, links.RemoveCommand.CanExecute(null)).Should().Be((0, false, false));
 
         links.AddCommand.Execute(null);
-        links.AddFormatCommand.Execute(null);
+        links.Selected!.Rows.Should().ContainSingle("upstream's grid has an empty row for a new link");
+        links.Selected.Formats.Should().BeEmpty();
+        links.Selected.Rows[0].Caption = "#{0}";
+        links.Selected.Formats.Should().Equal(links.Selected.Rows[0]);
+        links.Selected.Rows.Select(row => row.IsNewRow).Should().Equal(false, true);
+        links.Selected.Rows[0].Caption = "";
+        links.Selected.Rows.Should().HaveCount(2, "a row that became a link stays one");
         links.AddCommand.Execute(null);
         links.Items.Should().ContainSingle("a second new definition is the one listed");
         links.Selected!.Name = "First";
@@ -249,6 +255,7 @@ internal sealed class SettingsViewModelTests
         links.Selected = links.Items[0];
         links.RemoveFormat(links.Items[0].Formats[0]);
         links.Items[0].Formats.Should().BeEmpty();
+        links.Items[0].Rows.Should().ContainSingle().Which.IsNewRow.Should().BeTrue();
         links.RemoveCommand.Execute(null);
         links.Items.Should().ContainSingle();
         links.Selected.Should().BeSameAs(links.Items[0]);

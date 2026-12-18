@@ -22,16 +22,30 @@ public partial class MainWindow
 
     // Upstream's FileStatusList over the Diff tab's files.
     private void WireDiffFileList()
-        => _diffFiles = new RevisionFileList<CommitFile>(CommitFilesList, DiffFilesFilterBox, DiffFilesToolbar,
+    {
+        _diffFiles = new RevisionFileList<CommitFile>(CommitFilesList, DiffFilesFilterBox, DiffFilesToolbar,
             DiffFilesNoFilesText, _preferences, file => file.Path, file => file.Status, file => file.Group,
             file => file.DiffFile?.DiffStatus ?? DiffBranchStatus.Unknown, oldPath: file => file.DiffFile?.OldPath,
             groupByRevision: true);
+        _diffFiles.Toolbar.RefreshRequested += (_, _) => Run(RefreshArtificialAsync);
+    }
+
+    // Upstream's RefreshArtificial, without the rest of the repository.
+    private async Task RefreshArtificialAsync()
+    {
+        if (RepositoryPath is { } path)
+        {
+            await _repository.RefreshChangesAsync(path);
+            RefreshDiffFilesFromSettings();
+        }
+    }
 
     // Called on each selection change, after the selection is tracked.
     private void ShowSelectionDiff()
     {
         int version = ++_diffGroupsVersion;
         IReadOnlyList<CommitRow> selected = SelectedRevisions;
+        _diffFiles?.Toolbar.IsRefreshEnabled = selected.Any(row => ArtificialCommits.IsArtificial(row.Hash));
         string grep = _gitGrep;
         bool showSkipWorktree = DiffFilesSettings.ShowSkipWorktree;
         bool showUntracked = DiffFilesSettings.ShowUntracked;

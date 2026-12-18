@@ -447,6 +447,8 @@ public class TaskDialogButton(string? text = null)
     /// </summary>
     public bool AllowCloseDialog { get; set; } = true;
 
+    public bool Enabled { get; set; } = true;
+
     /// <summary>
     ///  Raised when the button is pressed, before the dialog closes.
     /// </summary>
@@ -487,9 +489,16 @@ public class TaskDialogButton(string? text = null)
 ///  A task dialog button shown as a command link: a row of its own above the dialog's other buttons, with the smaller
 ///  <see cref="DescriptionText"/> under its text, as WinForms shows it.
 /// </summary>
-public class TaskDialogCommandLinkButton(string? text = null, string? descriptionText = null) : TaskDialogButton(text)
+public class TaskDialogCommandLinkButton : TaskDialogButton
 {
-    public string? DescriptionText { get; set; } = descriptionText;
+    public TaskDialogCommandLinkButton(string? text = null, string? descriptionText = null, bool enabled = true)
+        : base(text)
+    {
+        DescriptionText = descriptionText;
+        Enabled = enabled;
+    }
+
+    public string? DescriptionText { get; set; }
 }
 
 /// <summary>

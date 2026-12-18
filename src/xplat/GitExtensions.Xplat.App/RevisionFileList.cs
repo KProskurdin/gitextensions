@@ -66,7 +66,7 @@ internal sealed class RevisionFileList<T>
         _path = path;
         _tree = new FileTreeRows<T>(list, preferences, path,
             file => FileStatusList.ImageForStatus(status(file), _diffStatus(file)),
-            file => FileStatusList.KindOf(status(file)), Show);
+            file => FileStatusList.KindOf(status(file)), Show, oldPath);
         Toolbar = new FileListToolbarViewModel(preferences);
         FileListToolbar.Bind(toolbar, Toolbar);
         Toolbar.Changed += (_, _) => Show();

@@ -135,30 +135,26 @@
     </TabItem>
     <TabItem x:Name="PullBehaviorTab" Header="Default pull behavior (fetch &amp; merge)">
       <Grid RowDefinitions="*,Auto" Margin="3">
-        <DockPanel>
-          <Grid DockPanel.Dock="Top" ColumnDefinitions="*,*,*" Margin="6,0">
-            <TextBlock Text="Local branch name" FontWeight="SemiBold" />
-            <TextBlock Grid.Column="1" Text="Remote repository" FontWeight="SemiBold" />
-            <TextBlock Grid.Column="2" Text="Default merge with" FontWeight="SemiBold" />
-          </Grid>
-          <ListBox x:Name="BranchesList" ItemsSource="{Binding BranchRows}" SelectedItem="{Binding SelectedBranchRow}">
-            <ListBox.Styles>
-              <Style Selector="ListBoxItem">
-                <Setter Property="Padding" Value="6,2" />
-                <Setter Property="MinHeight" Value="0" />
-              </Style>
-            </ListBox.Styles>
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="ops:PullBehaviorRow">
-                <Grid ColumnDefinitions="*,*,*">
-                  <TextBlock Text="{Binding LocalName}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="1" Text="{Binding TrackingRemote}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="2" Text="{Binding MergeWith}" TextTrimming="CharacterEllipsis" />
-                </Grid>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-        </DockPanel>
+        <Border Classes="table">
+          <DockPanel>
+            <local:TableRow DockPanel.Dock="Top" ColumnDefinitions="*,*,*">
+              <TextBlock Text="Local branch name" />
+              <TextBlock Grid.Column="1" Text="Remote repository" />
+              <TextBlock Grid.Column="2" Text="Default merge with" />
+            </local:TableRow>
+            <ListBox x:Name="BranchesList" ItemsSource="{Binding BranchRows}" SelectedItem="{Binding SelectedBranchRow}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="ops:PullBehaviorRow">
+                  <local:TableRow ColumnDefinitions="*,*,*">
+                    <TextBlock Text="{Binding LocalName}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding TrackingRemote}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="2" Text="{Binding MergeWith}" TextTrimming="CharacterEllipsis" />
+                  </local:TableRow>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
         <Grid Grid.Row="1" Margin="36,8,50,8" ColumnDefinitions="122,*" RowDefinitions="Auto,4,Auto,4,Auto,4,Auto">
           <AccessText Text="_Local branch name" VerticalAlignment="Center" />
           <TextBox x:Name="LocalBranchBox" Text="{Binding LocalBranch, Mode=OneWay}" Grid.Column="1" IsReadOnly="True" />

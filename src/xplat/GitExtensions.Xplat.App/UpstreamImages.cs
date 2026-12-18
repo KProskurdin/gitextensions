@@ -223,7 +223,7 @@ internal static class ToolStripContent
     }
 
     // Avalonia marks an access key with "_" and writes a real underscore as "__".
-    private static string? WithoutAccessKey(string? text)
+    public static string? WithoutAccessKey(string? text)
         => text is null ? null : Regex.Replace(text, "_(_?)", "$1");
 }
 

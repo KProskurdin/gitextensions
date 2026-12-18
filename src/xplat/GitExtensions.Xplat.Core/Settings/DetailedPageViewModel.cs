@@ -45,11 +45,14 @@ public sealed partial class DetailedPageViewModel(Func<SettingLevel, SettingsSou
     {
         _level = level;
         SettingsSource settings = settingsAt(level);
-        RemotesFromServer = DetailedSettings.GetRemoteBranchesDirectlyFromRemote[settings];
-        AddMergeLogMessages = DetailedSettings.AddMergeLogMessages[settings];
-        MergeLogMessagesCount = DetailedSettings.MergeLogMessagesCount[settings] is int count
-            ? count.ToString(CultureInfo.InvariantCulture)
-            : "";
+        RemotesFromServer = Checked(DetailedSettings.GetRemoteBranchesDirectlyFromRemote, settings, level);
+        AddMergeLogMessages = Checked(DetailedSettings.AddMergeLogMessages, settings, level);
+
+        // Upstream's NumberSettingTextBoxBinding.LoadSetting, as the boxes: the default shows at the effective level.
+        object? storedCount = level == SettingLevel.Effective
+            ? DetailedSettings.MergeLogMessagesCount.ValueOrDefault(settings)
+            : DetailedSettings.MergeLogMessagesCount[settings];
+        MergeLogMessagesCount = storedCount is int count ? count.ToString(CultureInfo.InvariantCulture) : "";
         AiDiffPromptPrefix = Text(DetailedSettings.AiDiffPromptPrefix, settings, level);
         AiDiffPromptSuffix = Text(DetailedSettings.AiDiffPromptSuffix, settings, level);
     }
@@ -61,6 +64,10 @@ public sealed partial class DetailedPageViewModel(Func<SettingLevel, SettingsSou
         AiDiffPromptPrefix = DetailedSettings.AiDiffPromptPrefix.DefaultValue;
         AiDiffPromptSuffix = DetailedSettings.AiDiffPromptSuffix.DefaultValue;
     }
+
+    // Upstream's BoolSettingControlBinding.LoadSetting: the value in effect, or the level's own, undecided when unset.
+    private static bool? Checked(BoolSetting setting, SettingsSource settings, SettingLevel level)
+        => level == SettingLevel.Effective ? setting.ValueOrDefault(settings) : setting[settings];
 
     // Upstream's StringSettingControlBinding.LoadSetting: the value in effect, or the level's own; an empty value shown as
     // "<empty string>".

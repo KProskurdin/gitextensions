@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="GitExtensions.Plugins.Gource.GourceStartWindow"
         Title="Gource"
-        Width="620" SizeToContent="Height" WindowStartupLocation="CenterOwner">
+        Width="620" SizeToContent="Height" WindowStartupLocation="CenterOwner" Classes="panel">
   <!-- Upstream GourceStart: the Gource program, the repository and the arguments, and Start. Texts are named as the form's fields, for
        its translations. -->
   <StackPanel Margin="12" Spacing="8">

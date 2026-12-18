@@ -4,6 +4,7 @@ using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Settings;
 using GitExtensions.Xplat.Ui;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 using TaskDialogButton = System.Windows.Forms.TaskDialogButton;
 using TaskDialogIcon = System.Windows.Forms.TaskDialogIcon;
 using TaskDialogPage = System.Windows.Forms.TaskDialogPage;
@@ -95,7 +96,7 @@ public sealed class WorktreeFlow(
         {
             await new MessageBoxWindow(
                 $"{string.Format(UpstreamTranslation.ByText(ManageWorktreeDialog.DeleteFailed), worktreePath)}\n{errorMessage}",
-                UpstreamTranslation.ByText(ManageWorktreeDialog.Error), MessageBoxButtons.OK).ShowDialog(owner);
+                UpstreamTranslation.ByText(ManageWorktreeDialog.Error), MessageBoxButtons.OK, MessageBoxIcon.Error).ShowDialog(owner);
             return false;
         }
 

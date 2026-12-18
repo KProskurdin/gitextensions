@@ -471,13 +471,7 @@ public partial class MainWindow
             return false;
         }
 
-        bool deleted = true;
-        foreach (string branch in branches)
-        {
-            deleted &= await _actions.DeleteBranchAsync(path, branch, force: true);
-        }
-
-        return deleted;
+        return await _actions.DeleteBranchesAsync(path, branches);
     }
 
     // Upstream's StartRenameDialog: FormRenameBranch on the branch.

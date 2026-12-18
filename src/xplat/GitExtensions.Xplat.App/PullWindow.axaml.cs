@@ -2,7 +2,9 @@ using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
+using GitCommands.Config;
 using GitExtensions.Xplat.Core.Operations;
+using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Core.Settings;
 using GitExtensions.Xplat.Ui;
 using TaskDialogButton = System.Windows.Forms.TaskDialogButton;
@@ -16,13 +18,21 @@ namespace GitExtensions.Xplat.App;
 ///  whether a rebase would rebase a merge commit (remote, remote branch, current branch). <see cref="ManageRemotes"/>
 ///  opens the remotes window over the pull window with a remote chosen (or none) and lists the remotes again.
 ///  <see cref="CheckoutBranch"/> is upstream's <c>StartCheckoutBranch</c> over the pull window: true when a branch was
-///  checked out.
+///  checked out. <see cref="RemoteUrlOf"/> gives a remote's address, or an empty text.
 /// </summary>
 public sealed record PullWindowGit(
     Func<string, Task<string?>> BranchRemoteOf,
     Func<string, string, string, Task<bool>> RebasesMergeCommit,
     Func<Window, string?, Task<IReadOnlyList<string>>>? ManageRemotes = null,
-    Func<Window, Task<bool>>? CheckoutBranch = null);
+    Func<Window, Task<bool>>? CheckoutBranch = null,
+    Func<string, string>? RemoteUrlOf = null)
+{
+    /// <summary>
+    ///  Upstream's <c>RemotesValidating</c>: the address from the git config of the repository at <paramref name="path"/>.
+    /// </summary>
+    public static Func<string, string> RemoteUrls(string path)
+        => remote => GitModules.Open(path).GetSetting(string.Format(SettingKeyString.RemoteUrl, remote));
+}
 
 /// <summary>
 ///  Upstream's <c>FormPull</c> in the new shell, bound to <see cref="PullViewModel"/> (rules in
@@ -39,6 +49,8 @@ public partial class PullWindow : Window
     public PullWindow() => InitializeComponent();
 #pragma warning restore CS8618
 
+    private readonly WindowDialogHost _host;
+
     /// <param name="remoteBranches">The remote-tracking branches ("origin/main") the remote branch box offers.</param>
     /// <param name="localBranches">The local branches it offers when pulling from a URL.</param>
     /// <param name="isShallow">True when the repository is a shallow clone, which offers the full history.</param>
@@ -48,7 +60,8 @@ public partial class PullWindow : Window
         IReadOnlyList<string> remoteBranches, IReadOnlyList<string> localBranches, bool isShallow, PullWindowGit git,
         Action? solveConflicts = null, Func<Window, Task>? manageStashes = null)
     {
-        ViewModel = new PullViewModel(new WindowDialogHost(this), dialog, preferences, AppServices.RemoteUrls,
+        _host = new WindowDialogHost(this);
+        ViewModel = new PullViewModel(_host, dialog, preferences, AppServices.RemoteUrls,
             displayPath, remoteBranches, localBranches, isShallow, new PullViewModelGit(
                 git.BranchRemoteOf,
                 git.RebasesMergeCommit,
@@ -57,7 +70,8 @@ public partial class PullWindow : Window
                 git.ManageRemotes is null ? null : remote => git.ManageRemotes(this, remote),
                 solveConflicts,
                 manageStashes is null ? null : () => manageStashes(this),
-                PickFolderAsync));
+                PickFolderAsync,
+                git.RemoteUrlOf));
         DataContext = ViewModel;
         InitializeComponent();
         InitialFocus.Attach(this, () => RemotesBox);
@@ -84,6 +98,19 @@ public partial class PullWindow : Window
     ///  The dialog state, for tests.
     /// </summary>
     public PullDialog Dialog => ViewModel.Dialog;
+
+    private Window QuestionOwner => IsVisible ? this : _host.HiddenOwner ?? this;
+
+    /// <summary>
+    ///  Upstream's <c>PullAndShowDialogWhenFailed</c>: the pull the dialog opens with, after its checks and questions; the
+    ///  dialog shows only when one of them stopped the pull. Null when the user cancelled.
+    /// </summary>
+    public async Task<PullRequest?> RequestAtOnceAsync(Window owner)
+    {
+        _host.HiddenOwner = owner;
+        await ViewModel.PullCommand.ExecuteAsync(null);
+        return _host.IsClosed ? _host.Result as PullRequest : await ShowDialog<PullRequest?>(owner);
+    }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -114,9 +141,10 @@ public partial class PullWindow : Window
             Buttons = { TaskDialogButton.Cancel, checkoutButton, continueButton },
             AllowCancel = true,
         });
-        await question.ShowDialog(this);
+        await question.ShowDialog(QuestionOwner);
         return question.ChosenButton == continueButton
-            || (question.ChosenButton == checkoutButton && checkoutBranch is not null && await checkoutBranch(this));
+            || (question.ChosenButton == checkoutButton && checkoutBranch is not null
+                && await checkoutBranch(QuestionOwner));
     }
 
     // Upstream's question for a missing remote branch, a task dialog.
@@ -130,7 +158,7 @@ public partial class PullWindow : Window
             Heading = UpstreamTranslation.ByText(PullDialog.NoRemoteBranch),
             Buttons = { TaskDialogButton.Cancel, useLocalBranch },
         });
-        await question.ShowDialog(this);
+        await question.ShowDialog(QuestionOwner);
         return question.ChosenButton == useLocalBranch;
     }
 

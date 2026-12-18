@@ -7,6 +7,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Repository;
 using NUnit.Framework;
 
@@ -47,7 +48,8 @@ internal sealed class VerifyDatabaseWindowTests
     {
         IReadOnlyList<LostObject> lostObjects = [];
         Task load = Task.Run(() => lostObjects =
-            VerifyDatabase.Load(GitModules.Open(_repo.Path), VerifyDatabase.Options(false, false, noReflogs: true)));
+            VerifyDatabase.Load(GitModules.Open(_repo.Path), GitModules.Open(_repo.Path).GitExecutable
+                .GetOutput(VerifyDatabase.CheckArguments(VerifyDatabase.Options(false, false, noReflogs: true)))));
         WaitUntil(() => load.IsCompleted);
         load.Exception.Should().BeNull();
 
@@ -119,7 +121,7 @@ internal sealed class VerifyDatabaseWindowTests
 
         list.SelectedItem = window.Rows.Single(row => row.Object.ObjectType == LostObjectType.Commit);
         WaitUntil(() => window.PreviewShown.IsCompleted);
-        Find<DiffView>(window, "fileViewer").FindControl<TextBlock>("TitleText")!.Text.Should().Be("commit.patch");
+        Find<DiffView>(window, "fileViewer").ViewModel.Title.Should().Be("commit.patch");
         OpenMenu(list);
         Find<MenuItem>(window, "mnuLostObjectsCreateBranch").IsEnabled.Should().BeTrue();
         Find<MenuItem>(window, "saveAsToolStripMenuItem").IsEnabled.Should().BeFalse();
@@ -227,7 +229,10 @@ internal sealed class VerifyDatabaseWindowTests
     {
         Window owner = new();
         owner.Show();
-        VerifyDatabaseWindow window = new(_repo.Path, runGit ?? (_ => Task.FromResult(true)),
+        RepositoryOperationsViewModel actions = new(new GitOperations());
+        VerifyDatabaseWindow window = new(_repo.Path,
+            runGit ?? (arguments => actions.RunProgramAsync("git", AppSettings.GitCommand, arguments, _repo.Path)),
+            command => actions.ReadGitAsync(_repo.Path, command),
             createTag ?? ((_, _) => Task.FromResult(false)), (_, _) => Task.FromResult(false));
         _ = window.ShowDialog(owner);
         WaitUntil(() => window.Rows.Count > 0 && window.ObjectsLoaded.IsCompleted);

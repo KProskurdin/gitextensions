@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Core.Settings;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.Core.Operations;
 
@@ -45,6 +46,7 @@ public sealed partial class PullViewModel : DialogViewModel
         _git = git;
         IsShallow = isShallow;
         dialog.AutoStash = preferences.AutoStash;
+        ShowRemoteUrl();
         Remotes = dialog.Remotes;
         ShowDialogState();
     }
@@ -176,7 +178,11 @@ public sealed partial class PullViewModel : DialogViewModel
         OnPropertyChanged(nameof(RemoteBranch));
     }
 
-    partial void OnRemoteChanged(string? value) => Edit(() => Dialog.Remote = value ?? "");
+    partial void OnRemoteChanged(string? value) => Edit(() =>
+    {
+        Dialog.Remote = value ?? "";
+        ShowRemoteUrl();
+    });
 
     partial void OnFromUrlChanged(bool value) => Edit(() => Dialog.FromUrl = value);
 
@@ -193,6 +199,15 @@ public sealed partial class PullViewModel : DialogViewModel
         KeepTypedValues();
         change();
         ShowDialogState();
+    }
+
+    // Upstream's RemotesValidating: the URL box shows the chosen remote's address.
+    private void ShowRemoteUrl()
+    {
+        if (_git.RemoteUrlOf is not null)
+        {
+            Dialog.Url = Dialog.IsPullAll ? "" : _git.RemoteUrlOf(Dialog.Remote);
+        }
     }
 
     // The boxes the user types in are read into the state before it changes.
@@ -249,6 +264,7 @@ public sealed partial class PullViewModel : DialogViewModel
         string chosen = Dialog.Remote;
         IReadOnlyList<string> remotes = await _git.ManageRemotes(Dialog.IsPullAll ? null : chosen);
         Dialog.UpdateRemotes(remotes, chosen, branchRemote: null);
+        ShowRemoteUrl();
         _showing = true;
         Remotes = Dialog.Remotes;
         _showing = false;
@@ -289,7 +305,7 @@ public sealed partial class PullViewModel : DialogViewModel
             await _git.RebasesMergeCommit(Dialog.Remote, Dialog.RemoteBranch, Dialog.CurrentBranch))
         {
             bool? rebase = await Host.AskAsync(Host.Translate(PullDialog.RebaseMergeQuestion),
-                Host.Translate(PullDialog.RebaseMergeQuestionCaption), defaultIsNo: true);
+                Host.Translate(PullDialog.RebaseMergeQuestionCaption), defaultIsNo: true, MessageBoxIcon.Warning);
             if (rebase is null)
             {
                 Host.Close(null);
@@ -351,6 +367,7 @@ public sealed partial class PullViewModel : DialogViewModel
 /// <param name="SolveConflicts">Opens the conflicts window (upstream's "Solve conflicts").</param>
 /// <param name="ManageStashes">Opens the stash window (upstream's "Stash changes").</param>
 /// <param name="PickFolder">Picks a folder to pull from.</param>
+/// <param name="RemoteUrlOf">A remote's address, or empty.</param>
 public sealed record PullViewModelGit(
     Func<string, Task<string?>> BranchRemoteOf,
     Func<string, string, string, Task<bool>> RebasesMergeCommit,
@@ -359,4 +376,5 @@ public sealed record PullViewModelGit(
     Func<string?, Task<IReadOnlyList<string>>>? ManageRemotes = null,
     Action? SolveConflicts = null,
     Func<Task>? ManageStashes = null,
-    Func<Task<string?>>? PickFolder = null);
+    Func<Task<string?>>? PickFolder = null,
+    Func<string, string>? RemoteUrlOf = null);

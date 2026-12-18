@@ -85,7 +85,7 @@ internal sealed class RepoObjectMenuViewModelTests
 
         menu.Refresh(Input(_remote, hasRemoteWebUrl: false));
         (menu.OpenRemoteUrl.IsVisible, menu.OpenRemoteUrl.IsEnabled, menu.FetchRemote.IsOffered, menu.ActivateRemote.IsVisible)
-            .Should().Be((true, false, true, false));
+            .Should().Be((false, false, true, false));
 
         menu.Refresh(Input(_branches));
         (menu.MoveUp.IsVisible, menu.MoveUp.IsEnabled, menu.MoveDown.IsEnabled).Should().Be((true, false, true));

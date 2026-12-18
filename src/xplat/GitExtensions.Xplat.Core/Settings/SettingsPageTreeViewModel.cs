@@ -173,16 +173,14 @@ public sealed partial class SettingsPageTreeViewModel : ObservableObject
     public void GoToPage(string page) => GoToPage(_allNodes.First(node => node.Page == page && node.Plugin is null));
 
     /// <summary>
-    ///  Shows the first page: a plugin's page when <paramref name="pluginsPage"/> (<paramref name="plugin"/>'s, or the
-    ///  first), otherwise the page shown last in this session, or the first group's.
+    ///  Shows the first page: <paramref name="plugin"/>'s page, or the "Plugins Settings" one when only
+    ///  <paramref name="pluginsPage"/> is set, otherwise the page shown last in this session, or the first group's.
     /// </summary>
     public void GoToInitialPage(bool pluginsPage, IGitPlugin? plugin)
     {
         IEnumerable<SettingsPageNode> pluginNodes = _allNodes.Where(node => node.Plugin is not null);
         SettingsPageNode? initial = pluginsPage
-            ? (plugin is null
-                  ? pluginNodes.FirstOrDefault()
-                  : pluginNodes.FirstOrDefault(node => node.Plugin is PluginOption option && option.Plugin == plugin))
+            ? pluginNodes.FirstOrDefault(node => node.Plugin is PluginOption option && option.Plugin == plugin)
               ?? _allNodes.First(node => node.Page == PluginRootPage)
             : _allNodes.FirstOrDefault(node => node.Key == _lastPage);
         GoToPage(initial ?? Roots[0]);

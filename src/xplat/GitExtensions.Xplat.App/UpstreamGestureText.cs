@@ -78,7 +78,8 @@ public static class UpstreamGestureText
             keys |= WinFormsKeys.Alt;
         }
 
-        return keys.ToText();
+        // Two names of one key: .NET's WinForms prints the first, the shim's keys the second.
+        return keys.ToText().Replace(nameof(WinFormsKeys.Oem102), nameof(WinFormsKeys.OemBackslash), StringComparison.Ordinal);
     }
 
     private static void Show(MenuItem item, TextBlock text)

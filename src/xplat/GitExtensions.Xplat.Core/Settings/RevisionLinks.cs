@@ -207,6 +207,8 @@ public sealed class RevisionLinkItem : ObservableObject
     {
         Definition = definition;
         Formats = [.. definition.LinkFormats.Select(format => new RevisionLinkFormatItem(format.Caption, format.Format))];
+        Rows = [.. Formats];
+        AddNewRow();
     }
 
     public ExternalLinkDefinition Definition { get; }
@@ -215,6 +217,12 @@ public sealed class RevisionLinkItem : ObservableObject
     ///  The link rows: a caption and a URI each, with upstream's placeholders ({0}, %COMMIT_HASH%).
     /// </summary>
     public ObservableCollection<RevisionLinkFormatItem> Formats { get; }
+
+    /// <summary>
+    ///  The rows of upstream's grid: <see cref="Formats"/>, then an empty one that becomes a link when something is typed
+    ///  into it (DataGridView's row for a new record).
+    /// </summary>
+    public ObservableCollection<RevisionLinkFormatItem> Rows { get; }
 
     public string Name
     {
@@ -293,7 +301,16 @@ public sealed class RevisionLinkItem : ObservableObject
     {
         RevisionLinkFormatItem format = new("", "");
         Formats.Add(format);
+        Rows.Insert(Rows.Count - 1, format);
         return format;
+    }
+
+    public void RemoveFormat(RevisionLinkFormatItem format)
+    {
+        if (Formats.Remove(format))
+        {
+            Rows.Remove(format);
+        }
     }
 
     public override string ToString() => Name;
@@ -308,6 +325,22 @@ public sealed class RevisionLinkItem : ObservableObject
         {
             Definition.LinkFormats.Add(new ExternalLinkFormat { Caption = format.Caption, Format = format.Format });
         }
+    }
+
+    private void AddNewRow()
+    {
+        RevisionLinkFormatItem row = new("", "") { IsNewRow = true };
+        row.PropertyChanged += (_, e) =>
+        {
+            if (row.IsNewRow && e.PropertyName is nameof(RevisionLinkFormatItem.Caption) or nameof(RevisionLinkFormatItem.Format)
+                && Rows[^1] == row)
+            {
+                row.IsNewRow = false;
+                Formats.Add(row);
+                AddNewRow();
+            }
+        };
+        Rows.Add(row);
     }
 
     private static void Toggle<T>(HashSet<T> parts, T part, bool on)
@@ -336,6 +369,16 @@ public sealed class RevisionLinkFormatItem(string? caption, string? format) : Ob
 {
     private string _caption = caption ?? "";
     private string _format = format ?? "";
+    private bool _isNewRow;
+
+    /// <summary>
+    ///  The grid's empty last row, which is no link yet.
+    /// </summary>
+    public bool IsNewRow
+    {
+        get => _isNewRow;
+        internal set => SetProperty(ref _isNewRow, value);
+    }
 
     public string Caption
     {

@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:GitExtensions.Xplat.App"
         xmlns:ops="using:GitExtensions.Xplat.Core.Operations"
-        x:Class="GitExtensions.Xplat.App.RebaseWindow"
+        x:Class="GitExtensions.Xplat.App.RebaseWindow" Classes="panel"
         x:DataType="ops:RebaseViewModel"
         Title="Rebase"
         Width="1034" Height="461" MinWidth="1050" MinHeight="500" WindowStartupLocation="CenterOwner">
@@ -75,34 +75,35 @@
         </StackPanel>
         <TextBlock Grid.Row="6" Text="Commits to re-apply:" Margin="3,0" />
         <!-- Upstream's PatchGrid while it manages a rebase: Status, Action, Subject, Author, Date and Commit hash. -->
-        <DockPanel Grid.Row="7" Margin="3,2" MinHeight="100">
-          <Grid DockPanel.Dock="Top" ColumnDefinitions="70,60,*,140,110,55" Margin="4,0">
-            <TextBlock Text="Status" FontWeight="SemiBold" />
-            <TextBlock Grid.Column="1" Text="Action" FontWeight="SemiBold" />
-            <TextBlock Grid.Column="2" Text="Subject" FontWeight="SemiBold" />
-            <TextBlock Grid.Column="3" Text="Author" FontWeight="SemiBold" />
-            <TextBlock Grid.Column="4" Text="Date" FontWeight="SemiBold" />
-            <TextBlock Grid.Column="5" Text="Commit hash" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-          </Grid>
-          <ListBox x:Name="PatchesList">
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="local:RebasePatchRow">
-                <Grid ColumnDefinitions="70,60,*,140,110,55" Background="Transparent"
-                      ToolTip.Tip="{Binding Patch.Subject}">
-                  <TextBlock Text="{Binding Patch.Status}" Foreground="{Binding Foreground}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="1" Text="{Binding Patch.Action}" Foreground="{Binding Foreground}" />
-                  <TextBlock Grid.Column="2" Text="{Binding Subject}" Foreground="{Binding Foreground}"
-                             TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="3" Text="{Binding Patch.Author}" Foreground="{Binding Foreground}"
-                             TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="4" Text="{Binding Patch.Date}" Foreground="{Binding Foreground}"
-                             TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="5" Text="{Binding Patch.ShortHash}" Foreground="{Binding Foreground}" />
-                </Grid>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-        </DockPanel>
+        <Border Classes="table" Grid.Row="7" Margin="3,2" MinHeight="100">
+          <DockPanel>
+            <local:TableRow DockPanel.Dock="Top" ColumnDefinitions="70,60,*,140,110,90">
+              <TextBlock Text="Status" />
+              <TextBlock Grid.Column="1" Text="Action" />
+              <TextBlock Grid.Column="2" Text="Subject" />
+              <TextBlock Grid.Column="3" Text="Author" />
+              <TextBlock Grid.Column="4" Text="Date" />
+              <TextBlock Grid.Column="5" Text="Commit hash" TextTrimming="CharacterEllipsis" />
+            </local:TableRow>
+            <ListBox x:Name="PatchesList">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="local:RebasePatchRow">
+                  <local:TableRow ColumnDefinitions="70,60,*,140,110,90" ToolTip.Tip="{Binding Patch.Subject}">
+                    <TextBlock Text="{Binding Patch.Status}" Foreground="{Binding Foreground}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding Patch.Action}" Foreground="{Binding Foreground}" />
+                    <TextBlock Grid.Column="2" Text="{Binding Subject}" Foreground="{Binding Foreground}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="3" Text="{Binding Patch.Author}" Foreground="{Binding Foreground}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="4" Text="{Binding Patch.Date}" Foreground="{Binding Foreground}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="5" Text="{Binding Patch.ShortHash}" Foreground="{Binding Foreground}" />
+                  </local:TableRow>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
         <Grid Grid.Row="8" ColumnDefinitions="*,*" Margin="0,3">
           <StackPanel Orientation="Horizontal" Spacing="6" Margin="3">
             <Button x:Name="btnAddFiles" Command="{Binding AddFilesCommand}" IsVisible="{Binding Buttons.Steps}" MinWidth="79">

@@ -204,7 +204,7 @@ public static class DiffFileMenu
             CopyPaths: rules.ShouldShowMenuCopyFileName(info),
             ShowInFolder: rules.ShouldShowMenuShowInFolder(info),
             ShowInFolderEnabled: items.Any(item => resolver.Resolve(item.Item.Name) is { } path
-                                                   && (File.Exists(path) || Directory.Exists(Path.GetDirectoryName(path)))),
+                                                   && (File.Exists(path) || Directory.Exists(path))),
             ShowInFileTree: rules.ShouldShowMenuShowInFileTree(info),
             FilterFileInGrid: rules.ShouldShowMenuFileHistory(info),
             FileHistory: rules.ShouldShowMenuFileHistory(info),

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Presentation;
 using GitUIPluginInterfaces;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.Core.Operations;
 
@@ -184,7 +185,7 @@ public sealed partial class ArchiveViewModel : DialogViewModel
         if (RevisionFilter && _diffSelectedRevision is null)
         {
             await Host.ShowMessageAsync(Host.Translate(ArchiveDialog.NoRevisionSelected),
-                Host.Translate(ManageWorktreeDialog.Error));
+                Host.Translate(ManageWorktreeDialog.Error), MessageBoxIcon.Warning);
             return;
         }
 

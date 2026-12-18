@@ -21,7 +21,7 @@ public static class TestAppBuilder
     /// <summary>
     ///  The preferences the windows see during the tests; a test may change them and reset them afterwards.
     /// </summary>
-    public static InMemoryAppPreferences Preferences { get; } = new();
+    public static InMemoryAppPreferences Preferences { get; } = new() { CloseProcessDialog = true };
 
     public static InMemoryRemoteUrlHistory RemoteUrls { get; } = new();
 

@@ -4,6 +4,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Repository;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -72,7 +73,7 @@ public partial class MainWindow : IPluginFlows
 
     async Task<bool> IPluginFlows.CleanupAsync(Window owner, string path)
     {
-        await new CleanupRepositoryWindow(path, RefreshRepository).ShowDialog(owner);
+        await NewCleanupWindow(path).ShowDialog(owner);
         return true;
     }
 
@@ -135,13 +136,13 @@ public partial class MainWindow : IPluginFlows
     Task<bool> IPluginFlows.PullAsync(Window owner, string? remoteBranch, string? remote, GitPullAction action,
         bool pullAtOnce)
         => pullAtOnce
-            ? PullAtOnceAsync(action is GitPullAction.None ? _preferences.DefaultPullAction : action)
+            ? PullAtOnceAsync(action is GitPullAction.None ? _preferences.DefaultPullAction : action, remote, remoteBranch)
             : ShowPullDialogAsync(owner, remoteBranch, remote, action);
 
     // Upstream's StartPushDialog: with pushOnShow, the current branch to its tracked remote at once; forceWithLease checks
     // the dialog's "Force with lease".
     Task<bool> IPluginFlows.PushAsync(bool pushAtOnce, string? branch, bool forceWithLease)
-        => pushAtOnce ? PushAtOnceAsync() : ShowPushDialogAsync(branch, forceWithLease);
+        => pushAtOnce ? PushAtOnceAsync(branch, forceWithLease) : ShowPushDialogAsync(branch, forceWithLease);
 
     Task<bool> IPluginFlows.RebaseAsync(string path, string from, string? to, string? onto, bool interactive,
         bool immediately)
@@ -190,7 +191,7 @@ public partial class MainWindow : IPluginFlows
         string currentDirectory = RepositoryPath ?? Environment.CurrentDirectory;
         if (CommandLine.MissingFile(request) is { } missing)
         {
-            await new MessageBoxWindow(missing.Text, missing.Caption, MessageBoxButtons.OK).ShowDialog(this);
+            await new MessageBoxWindow(missing.Text, missing.Caption, MessageBoxButtons.OK, MessageBoxIcon.Error).ShowDialog(this);
             return false;
         }
 

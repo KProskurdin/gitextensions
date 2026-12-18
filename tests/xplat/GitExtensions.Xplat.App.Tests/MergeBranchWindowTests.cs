@@ -53,6 +53,23 @@ internal sealed class MergeBranchWindowTests
     }
 
     [AvaloniaTest]
+    public void The_button_beside_the_branch_chooses_several_to_merge()
+    {
+        _repo.Run("branch", "other");
+        MergeBranchWindow merge = Open("feature");
+
+        Click(merge, "selectMultipleBranchesButton");
+        WaitUntil(() => merge.OwnedWindows.OfType<SelectMultipleBranchesWindow>().Any());
+        SelectMultipleBranchesWindow choose = merge.OwnedWindows.OfType<SelectMultipleBranchesWindow>().Single();
+        choose.ViewModel.SelectedBranches.Should().Equal("feature");
+        choose.ViewModel.Branches.Single(branch => branch.Name == "other").IsSelected = true;
+        choose.Close();
+
+        WaitUntil(() => Find<ComboBox>(merge, "BranchesBox").Text == "feature other");
+        merge.Close();
+    }
+
+    [AvaloniaTest]
     public void A_merge_commit_with_a_specified_message_is_made_and_the_choice_kept()
     {
         MergeBranchWindow merge = Open("feature");
@@ -90,20 +107,31 @@ internal sealed class MergeBranchWindowTests
     }
 
     [AvaloniaTest]
-    public void A_merge_that_stops_on_conflicts_offers_the_conflicts_window()
+    public void A_merge_that_stops_on_conflicts_offers_the_conflicts_window_and_runs_the_scripts_after_it(
+        [Values] bool noCommit)
     {
         File.WriteAllText(Path.Combine(_repo.Path, "f.txt"), "base");
         _repo.Run("add", "f.txt");
         _repo.Run("commit", "-q", "-m", "base work");
-        MergeBranchWindow merge = Open("feature");
+        List<string> steps = [];
+        MergeBranchWindow merge = Open("feature",
+            withScripts: async (_, run) =>
+            {
+                bool done = await run();
+                steps.Add($"after scripts: {done}");
+                return done;
+            },
+            resolveConflicts: (_, offerCommit) =>
+            {
+                steps.Add($"offer to commit: {offerCommit}");
+                return Task.FromResult(true);
+            });
+        merge.Dialog.NoCommit = noCommit;
 
         Click(merge, "MergeButton");
 
-        WaitUntil(() => merge.OwnedWindows.OfType<ConfirmWindow>().Any());
-        ConfirmWindow question = merge.OwnedWindows.OfType<ConfirmWindow>().Single();
-        question.Title.Should().Be("Merge conflicts");
-        Click(question, "CancelButton");
         WaitUntil(() => !merge.IsVisible);
+        steps.Should().Equal($"offer to commit: {!noCommit}", "after scripts: True");
         File.Exists(Path.Combine(_repo.Path, ".git", "MERGE_HEAD")).Should().BeTrue();
     }
 
@@ -115,12 +143,15 @@ internal sealed class MergeBranchWindowTests
         TestAppBuilder.Preferences.ResetConfirmations();
     }
 
-    private MergeBranchWindow Open(string? branch, Action<string?>? startCommit = null)
+    private MergeBranchWindow Open(string? branch, Action<string?>? startCommit = null,
+        Func<string, Func<Task<bool>>, Task<bool>>? withScripts = null,
+        Func<Window, bool, Task<bool>>? resolveConflicts = null)
     {
         Window owner = new();
         owner.Show();
         MergeBranchWindow merge = new(_repo.Path, new RepositoryOperationsViewModel(new GitOperations()),
-            TestAppBuilder.Preferences, branch, (_, run) => run(), () => { }, startCommit);
+            TestAppBuilder.Preferences, branch, withScripts ?? ((_, run) => run()),
+            resolveConflicts ?? ((_, _) => Task.FromResult(false)), startCommit);
         _ = merge.ShowDialog<bool>(owner);
         WaitUntil(() => merge.MergeLoaded.IsCompleted);
         return merge;

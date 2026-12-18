@@ -45,8 +45,8 @@ internal sealed class CommitTemplateFileTests
         // As upstream: the template left as it is counts as no message.
         Click(commit, "CommitButton");
 
-        WaitUntil(() => commit.OwnedWindows.OfType<ErrorWindow>().Any());
-        commit.OwnedWindows.OfType<ErrorWindow>().Single().Close();
+        WaitUntil(() => commit.OwnedWindows.OfType<MessageBoxWindow>().Any());
+        commit.OwnedWindows.OfType<MessageBoxWindow>().Single().Close();
         _repo.Run("log", "-1", "--format=%s").Trim().Should().Be("second");
 
         message.Text = "Fix the thing\n\n# Explain why.\nBecause.\n";

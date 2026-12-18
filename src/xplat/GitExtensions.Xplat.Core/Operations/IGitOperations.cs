@@ -12,6 +12,12 @@ namespace GitExtensions.Xplat.Core.Operations;
 /// </summary>
 public interface IGitOperations
 {
+    /// <summary>
+    ///  The same operations with git's output reported to <paramref name="output"/> while it runs, for a command upstream
+    ///  runs in its process dialog (<c>FormProcess</c>).
+    /// </summary>
+    IGitOperations WithOutput(IProgress<GitOutputLine> output, CancellationToken cancellationToken);
+
     /// <param name="processed">Told, off the UI thread, how many more paths are done after each batch.</param>
     Task StageAsync(string repositoryPath, IReadOnlyList<string> paths, Action<int>? processed = null);
 
@@ -370,10 +376,11 @@ public sealed class GitOperationException(string message) : Exception(message)
 /// <summary>
 ///  Upstream FormCommit's Options for a commit: <c>--no-verify</c>, the GPG choice (null for git's default, false for
 ///  <c>--no-gpg-sign</c>, true to sign with <paramref name="GpgKeyId"/> or the default key) and <c>--reset-author</c> for an
-///  amend.
+///  amend, and <c>--allow-empty</c>, which upstream passes while nothing is staged.
 /// </summary>
 public sealed record CommitExtras(
     bool NoVerify = false,
     bool? GpgSign = null,
     string GpgKeyId = "",
-    bool ResetAuthor = false);
+    bool ResetAuthor = false,
+    bool AllowEmpty = false);

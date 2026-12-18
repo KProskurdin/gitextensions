@@ -93,6 +93,7 @@ public partial class RevisionDiffWindow : Window
         DiffFilesMenu.Bind(new FileStatusListMenuBinding
         {
             Owner = this,
+            Grouping = _files.Toolbar.Grouping,
             RepositoryPath = () => _repositoryPath,
             Selection = MenuSelection,
             DescribeRevision = FileStatusListMenu.DescribeByHash,
@@ -213,7 +214,8 @@ public partial class RevisionDiffWindow : Window
         }
         else
         {
-            DiffFiles.SelectedIndex = DiffFiles.ItemCount > 0 ? 0 : -1;
+            // As upstream, the first file, not the folder row above it.
+            DiffFiles.SelectedItem = DiffFiles.Items.OfType<RevisionDiffFile>().FirstOrDefault();
         }
     }
 

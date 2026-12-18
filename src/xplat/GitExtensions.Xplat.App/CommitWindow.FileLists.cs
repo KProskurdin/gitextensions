@@ -73,7 +73,7 @@ public partial class CommitWindow
         {
             // Upstream's tree (FileTreeRows).
             parts.Tree = new FileTreeRows<FileChange>(parts.List, _preferences, change => change.Path,
-                change => change.Image, change => change.Kind, ShowChanges);
+                change => change.Image, change => change.Kind, ShowChanges, change => change.OldPath);
             parts.Filter.WorkingDirectory = () => _repositoryPath;
             parts.Filter.FilterChanged += (_, _) => ShowChanges();
 
@@ -91,6 +91,7 @@ public partial class CommitWindow
         parts.Menu.Bind(new FileStatusListMenuBinding
         {
             Owner = this,
+            Grouping = ViewModel.Grouping,
             RepositoryPath = () => _repositoryPath,
             Selection = () => MenuSelection(parts),
             DescribeRevision = FileStatusListMenu.DescribeByHash,
@@ -128,7 +129,7 @@ public partial class CommitWindow
         return new DiffMenuSelection(first, second, parents,
         [
             .. selected.Select(change => new DiffMenuFile(FileStatusList.StatusLetter(change.Kind), change.Path,
-                OldPath: null, IsTracked: change.Kind != ChangeKind.Untracked)
+                change.OldPath, IsTracked: change.Kind != ChangeKind.Untracked)
             {
                 IsSubmodule = change.IsSubmodule,
                 IsSkipWorktree = change.IsSkipWorktree,

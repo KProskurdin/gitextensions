@@ -9,14 +9,28 @@ namespace GitExtensions.Xplat.App;
 /// </summary>
 public partial class MainWindow : IConflictPrompts
 {
-    Task IConflictPrompts.ContinueRebaseAsync(string repositoryPath)
-        => NewRebaseWindow(repositoryPath, onto: null, interactive: false, immediately: false)
-            .ShowDialog<bool>(TopDialog());
+    async Task IConflictPrompts.ContinueRebaseAsync(string repositoryPath)
+    {
+        await ProcessWindowClosedAsync();
+        if (IsVisible)
+        {
+            await NewRebaseWindow(repositoryPath, onto: null, interactive: false, immediately: false)
+                .ShowDialog<bool>(TopDialog());
+        }
+    }
 
-    Task IConflictPrompts.OfferToResolveConflictsAsync(string repositoryPath, bool offerCommit)
-        => OfferToResolveConflictsAsync(TopDialog(), repositoryPath, offerCommit);
+    async Task IConflictPrompts.OfferToResolveConflictsAsync(string repositoryPath, bool offerCommit)
+    {
+        await ProcessWindowClosedAsync();
 
-    // The innermost open dialog, as a window over one further out could not be reached; the process window is no dialog.
+        // The process window closes with this one, too.
+        if (IsVisible)
+        {
+            await OfferToResolveConflictsAsync(TopDialog(), repositoryPath, offerCommit);
+        }
+    }
+
+    // The innermost open dialog, as a window over one further out could not be reached.
     private Window TopDialog()
     {
         Window top = this;

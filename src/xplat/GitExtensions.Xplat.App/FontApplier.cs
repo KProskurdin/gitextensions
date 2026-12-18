@@ -59,12 +59,12 @@ internal static class FontApplier
     }
 
     /// <summary>
-    ///  The family each font is while none is set, as the Fonts page names it: the platform's UI font for the application and
-    ///  commit fonts, the first installed of <see cref="CodeFamilies"/> for the code and monospace ones.
+    ///  The family each font is while none is set, as the Fonts page names it: the app's own font (Inter) for the application
+    ///  and commit fonts, the first installed of <see cref="CodeFamilies"/> for the code and monospace ones.
     /// </summary>
     public static IReadOnlyDictionary<AppFont, string> DefaultFamilyNames()
     {
-        string application = FontManager.Current.DefaultFontFamily.Name;
+        string application = (_themeFont?.Family ?? FontManager.Current.DefaultFontFamily).Name;
         HashSet<string> installed = [.. FontManager.Current.SystemFonts.Select(font => font.Name)];
         string code = CodeFamilies.Split(',', StringSplitOptions.TrimEntries).FirstOrDefault(installed.Contains)
             ?? CodeFamilies.Split(',', StringSplitOptions.TrimEntries)[^1];

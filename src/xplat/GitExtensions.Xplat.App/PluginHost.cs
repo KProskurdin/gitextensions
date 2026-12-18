@@ -286,8 +286,7 @@ internal sealed class PluginHost : IGitUICommands
         return true;
     }
 
-    // Upstream waits for the process dialog to close; the new shell's process window runs on, and the result is not known
-    // here, so the call reports that the command was started.
+    // As upstream, the call returns once the process window is closed: whether the command succeeded.
     public bool StartCommandLineProcessDialog(IWin32Window? owner, string? command, ArgumentString arguments)
     {
         if (string.IsNullOrEmpty(command))
@@ -296,9 +295,7 @@ internal sealed class PluginHost : IGitUICommands
         }
 
         string workingDir = Module.WorkingDir.Length > 0 ? Module.WorkingDir : Environment.CurrentDirectory;
-        UiActions.Run(() => _actions.RunProgramAsync(command, command, arguments.ToString(), workingDir),
-            ex => ShowError(ex.Message));
-        return true;
+        return ModalWindow.Wait(() => _actions.RunProgramAsync(command, command, arguments.ToString(), workingDir));
     }
 
     public bool StartCommandLineProcessDialog(IWin32Window? owner, IGitCommand command)
@@ -389,8 +386,7 @@ internal sealed class PluginHost : IGitUICommands
     /// <summary>
     ///  As upstream: writes <paramref name="batchFile"/> to a temporary file, runs it in the process window and deletes it.
     ///  Upstream runs a cmd.exe batch file; there is no cmd.exe off Windows, so there the text is a POSIX shell script, run
-    ///  by sh, which the plugins built for the new shell write (e.g. FindLargeFiles). Upstream waits for the dialog; the
-    ///  process window runs on.
+    ///  by sh, which the plugins built for the new shell write (e.g. FindLargeFiles). Returns once the window is closed.
     /// </summary>
     public void StartBatchFileProcessDialog(string batchFile)
     {
@@ -401,19 +397,14 @@ internal sealed class PluginHost : IGitUICommands
         string program = windows ? "cmd.exe" : "/bin/sh";
         string arguments = windows ? $"/C \"{tempFile}\"" : $"\"{tempFile}\"";
         string workingDir = Module.WorkingDir.Length > 0 ? Module.WorkingDir : Environment.CurrentDirectory;
-        UiActions.Run(
-            async () =>
-            {
-                try
-                {
-                    await _actions.RunProgramAsync($"{program} {arguments}", program, arguments, workingDir);
-                }
-                finally
-                {
-                    File.Delete(tempFile);
-                }
-            },
-            ex => ShowError(ex.Message));
+        try
+        {
+            ModalWindow.Wait(() => _actions.RunProgramAsync($"{program} {arguments}", program, arguments, workingDir));
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
     }
 
     public bool StartBrowseDialog(IWin32Window? owner, BrowseArguments? args = null)

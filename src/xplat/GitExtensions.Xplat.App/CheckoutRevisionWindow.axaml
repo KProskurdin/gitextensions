@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:GitExtensions.Xplat.App"
         xmlns:vm="using:GitExtensions.Xplat.Core.Operations"
-        x:Class="GitExtensions.Xplat.App.CheckoutRevisionWindow"
+        x:Class="GitExtensions.Xplat.App.CheckoutRevisionWindow" Classes="panel"
         x:DataType="vm:CheckoutRevisionViewModel"
         Title="Checkout revision"
         Width="481" SizeToContent="Height" MinWidth="460" WindowStartupLocation="CenterOwner">

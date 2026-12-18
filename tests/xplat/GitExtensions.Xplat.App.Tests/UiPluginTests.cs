@@ -267,12 +267,7 @@ internal sealed class UiPluginTests
             });
 
             _messages.Should().Equal("Are you sure to delete the selected files?");
-            ProcessWindow process = window.OwnedWindows.OfType<ProcessWindow>().Single();
-            WaitUntil(() =>
-                Find<TextBlock>(process, "StateText").Text is { } text
-                && (text == "Done" || text.StartsWith("Failed", StringComparison.Ordinal)));
-            Find<TextBlock>(process, "StateText").Text.Should().Be("Done");
-            process.Close();
+            window.OwnedWindows.OfType<ProcessWindow>().Should().BeEmpty("the plugin waited for the process window");
         }
         finally
         {

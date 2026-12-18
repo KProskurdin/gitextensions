@@ -29,6 +29,20 @@ public sealed class PluginSettingRowTemplate : IDataTemplate
                 ComboBox choice = new() { ItemsSource = row.Choices, SelectedItem = row.Text, MinWidth = 200 };
                 choice.SelectionChanged += (_, _) => row.Text = choice.SelectedItem as string;
                 return Labeled(row.Caption, choice);
+            case PluginSettingKind.Number when row.IsWholeNumber:
+                // Upstream's limits (NumberSettingNumericUpDownBinding.CreateControl).
+                NumericUpDown number = new()
+                {
+                    Minimum = 0,
+                    Maximum = int.MaxValue,
+                    FormatString = "0",
+                    MinWidth = 120,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    PlaceholderText = row.Placeholder,
+                    Value = int.TryParse(row.Text, out int stored) ? stored : null,
+                };
+                number.ValueChanged += (_, _) => row.Text = number.Value is { } value ? ((int)value).ToString() : "";
+                return Labeled(row.Caption, number);
             case PluginSettingKind.Text or PluginSettingKind.Password or PluginSettingKind.Number:
                 TextBox text = new() { Text = row.Text, PlaceholderText = row.Placeholder };
                 if (row.Kind == PluginSettingKind.Password)

@@ -4,64 +4,80 @@
         x:Class="GitExtensions.Plugins.DeleteUnusedBranches.DeleteUnusedBranchesWindow"
         x:DataType="local:DeleteUnusedBranchesViewModel"
         Title="Delete obsolete branches"
-        Width="900" Height="560" WindowStartupLocation="CenterOwner">
-  <!-- Upstream DeleteUnusedBranchesForm: the search options, the branches found with a check box each, and the status. Texts are named as
-       the form's fields and columns, for its translations. Bound to DeleteUnusedBranchesViewModel (PLAN.md principle 6). -->
-  <DockPanel Margin="8">
-    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+        Width="760" Height="500" MinWidth="600" MinHeight="400" WindowStartupLocation="CenterOwner" Classes="panel">
+  <Window.Styles>
+    <Style Selector="Border.cell > TextBlock">
+      <Setter Property="Margin" Value="4,3" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="Border.cell > CheckBox">
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.dialog">
+      <Setter Property="MinWidth" Value="75" />
+    </Style>
+  </Window.Styles>
+  <!-- Upstream DeleteUnusedBranchesForm: what will be listed, the search options, the branches found with a check box each, the
+       buttons and the status. Texts are named as the form's fields and columns, for its translations. Bound to
+       DeleteUnusedBranchesViewModel (PLAN.md principle 6). -->
+  <DockPanel>
+    <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" MinHeight="22" Margin="6,3,6,0" Text="{Binding StatusText}" />
+    <TextBlock x:Name="InstructionText" DockPanel.Dock="Top" Margin="6,5" TextWrapping="Wrap" Text="{Binding InstructionText}" />
+    <Grid DockPanel.Dock="Top" Margin="6,0" ColumnDefinitions="*,*" RowDefinitions="30,30,30,30,30,30,30,30">
       <TextBlock x:Name="label1" Grid.Row="0" Text="Delete branches older than x days" VerticalAlignment="Center" />
-      <NumericUpDown x:Name="OlderThanDaysBox" Grid.Row="0" Grid.Column="1" Width="140" HorizontalAlignment="Left"
+      <NumericUpDown x:Name="OlderThanDaysBox" Grid.Row="0" Grid.Column="1" Width="120" HorizontalAlignment="Left" VerticalAlignment="Center"
                      Minimum="0" Maximum="100000" Increment="1" FormatString="0" Value="{Binding DaysOlderThan}" />
       <TextBlock x:Name="label2" Grid.Row="1" Text="Delete branches fully merged into branch" VerticalAlignment="Center" />
-      <TextBox x:Name="MergedIntoBranchBox" Grid.Row="1" Grid.Column="1" Width="240" HorizontalAlignment="Left" Text="{Binding MergedInBranch}" />
-      <CheckBox x:Name="includeUnmergedBranches" Grid.Row="1" Grid.Column="2" Content="Include unmerged branches" IsChecked="{Binding IncludeUnmergedBranches}" />
+      <TextBox x:Name="MergedIntoBranchBox" Grid.Row="1" Grid.Column="1" Width="218" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding MergedInBranch}" />
       <CheckBox x:Name="IncludeRemoteBranches" Grid.Row="2" Content="Delete remote branches from" IsChecked="{Binding IncludeRemoteBranches}" />
-      <TextBox x:Name="RemoteBox" Grid.Row="2" Grid.Column="1" Width="240" HorizontalAlignment="Left" Text="{Binding RemoteName}" />
+      <TextBox x:Name="RemoteBox" Grid.Row="2" Grid.Column="1" Width="218" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding RemoteName}" />
       <CheckBox x:Name="useRegexFilter" Grid.Row="3" Content="Use regex to filter branches" IsChecked="{Binding UseRegexFilter}" />
-      <TextBox x:Name="RegexBox" Grid.Row="3" Grid.Column="1" Width="240" HorizontalAlignment="Left" Text="{Binding RegexFilter}" />
-      <StackPanel Grid.Row="3" Grid.Column="2" Orientation="Horizontal" Spacing="12">
-        <CheckBox x:Name="useRegexCaseInsensitive" Content="Case insensitive" IsChecked="{Binding RegexCaseInsensitive}" />
-        <CheckBox x:Name="regexDoesNotMatch" Content="Does not match" IsChecked="{Binding RegexDoesNotMatch}" />
-      </StackPanel>
+      <TextBox x:Name="RegexBox" Grid.Row="3" Grid.Column="1" Width="218" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding RegexFilter}" />
+      <CheckBox x:Name="useRegexCaseInsensitive" Grid.Row="4" Grid.Column="1" Content="Case insensitive" IsChecked="{Binding RegexCaseInsensitive}" />
+      <CheckBox x:Name="regexDoesNotMatch" Grid.Row="5" Grid.Column="1" Content="Does not match" IsChecked="{Binding RegexDoesNotMatch}" />
+      <CheckBox x:Name="includeUnmergedBranches" Grid.Row="6" Content="Include unmerged branches" IsChecked="{Binding IncludeUnmergedBranches}" />
       <!-- Upstream f00065009: the refs agentic sessions leave, listed with the branches. -->
-      <CheckBox x:Name="includeSessionRefs" Grid.Row="4" Grid.ColumnSpan="2" Content="Include agentic session refs" IsChecked="{Binding IncludeSessionRefs}" />
-      <DockPanel Grid.Row="5" Grid.ColumnSpan="3">
-        <Button x:Name="RefreshBtn" DockPanel.Dock="Right" Content="{Binding RefreshText}" Command="{Binding RefreshCommand}" IsEnabled="{Binding IsIdle}" />
-        <TextBlock x:Name="InstructionText" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding InstructionText}" />
-      </DockPanel>
+      <CheckBox x:Name="includeSessionRefs" Grid.Row="7" Content="Include agentic session refs" IsChecked="{Binding IncludeSessionRefs}" />
+      <Button x:Name="RefreshBtn" Grid.Row="7" Grid.Column="1" MinWidth="124" HorizontalAlignment="Left" VerticalAlignment="Center" Content="{Binding RefreshText}" Command="{Binding RefreshCommand}" IsEnabled="{Binding IsIdle}" />
     </Grid>
-    <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
-      <Button x:Name="buttonSettings" DockPanel.Dock="Left" Content="Settings" Command="{Binding OpenSettingsCommand}" IsEnabled="{Binding IsIdle}" />
-      <Button x:Name="Delete" DockPanel.Dock="Right" Content="Delete" Margin="6,0,0,0" Command="{Binding DeleteCommand}" IsEnabled="{Binding IsIdle}" />
-      <Button x:Name="Cancel" DockPanel.Dock="Right" Content="Close" Command="{Binding CloseCommand}" />
-      <TextBlock x:Name="StatusText" VerticalAlignment="Center" Margin="12,0" Text="{Binding StatusText}" />
+    <DockPanel DockPanel.Dock="Bottom" Margin="6,6,6,0" LastChildFill="False">
+      <Button x:Name="buttonSettings" DockPanel.Dock="Left" Classes="dialog" Content="Settings" Command="{Binding OpenSettingsCommand}" IsEnabled="{Binding IsIdle}" />
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+        <Button x:Name="Delete" Classes="dialog" Content="Delete" Command="{Binding DeleteCommand}" IsEnabled="{Binding IsIdle}" />
+        <Button x:Name="Cancel" Classes="dialog" Content="Close" Command="{Binding CloseCommand}" />
+      </StackPanel>
     </DockPanel>
-    <Grid DockPanel.Dock="Top" ColumnDefinitions="50,*,175,120,*" Margin="4,8,4,2">
-      <!-- Upstream's header check box: ticks or clears every row. -->
-      <CheckBox x:Name="SelectAllCheck" Grid.Column="0" IsChecked="{Binding SelectAll}" IsEnabled="{Binding IsIdle}" />
-      <TextBlock x:Name="nameDataGridViewTextBoxColumn" Grid.Column="1" Text="Name" VerticalAlignment="Center" />
-      <TextBlock x:Name="dateDataGridViewTextBoxColumn" Grid.Column="2" Text="Last activity" VerticalAlignment="Center" />
-      <TextBlock x:Name="Author" Grid.Column="3" Text="Last author" VerticalAlignment="Center" />
-      <TextBlock x:Name="Message" Grid.Column="4" Text="Last message" VerticalAlignment="Center" />
-    </Grid>
-    <ListBox x:Name="BranchList" ItemsSource="{Binding Rows}" IsEnabled="{Binding IsIdle}">
-      <ListBox.Styles>
-        <Style Selector="ListBoxItem">
-          <Setter Property="Padding" Value="4,0" />
-          <Setter Property="MinHeight" Value="24" />
-        </Style>
-      </ListBox.Styles>
-      <ListBox.ItemTemplate>
-        <DataTemplate x:DataType="local:BranchRow">
-          <Grid ColumnDefinitions="50,*,175,120,*">
-            <CheckBox Grid.Column="0" IsChecked="{Binding Delete}" />
-            <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="2" Text="{Binding Date}" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="3" Text="{Binding Author}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="4" Text="{Binding Message}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-          </Grid>
-        </DataTemplate>
-      </ListBox.ItemTemplate>
-    </ListBox>
+    <Border Classes="grid" BorderThickness="1" Margin="3,6,3,0">
+      <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="50,*,130,120,*">
+          <!-- Upstream's header check box: ticks or clears every row. -->
+          <Border Grid.Column="0" Classes="cell"><CheckBox x:Name="SelectAllCheck" IsChecked="{Binding SelectAll}" IsEnabled="{Binding IsIdle}" /></Border>
+          <Border Grid.Column="1" Classes="cell"><TextBlock x:Name="nameDataGridViewTextBoxColumn" Text="Name" /></Border>
+          <Border Grid.Column="2" Classes="cell"><TextBlock x:Name="dateDataGridViewTextBoxColumn" Text="Last activity" /></Border>
+          <Border Grid.Column="3" Classes="cell"><TextBlock x:Name="Author" Text="Last author" /></Border>
+          <Border Grid.Column="4" Classes="cell" BorderThickness="0,0,0,1"><TextBlock x:Name="Message" Text="Last message" /></Border>
+        </Grid>
+        <ListBox x:Name="BranchList" ItemsSource="{Binding Rows}" IsEnabled="{Binding IsIdle}">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem">
+              <Setter Property="Padding" Value="0" />
+              <Setter Property="MinHeight" Value="24" />
+            </Style>
+          </ListBox.Styles>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:BranchRow">
+              <Grid ColumnDefinitions="50,*,130,120,*" MinHeight="24">
+                <Border Grid.Column="0" Classes="cell"><CheckBox IsChecked="{Binding Delete}" /></Border>
+                <Border Grid.Column="1" Classes="cell"><TextBlock Text="{Binding Name}" /></Border>
+                <Border Grid.Column="2" Classes="cell"><TextBlock Text="{Binding Date}" /></Border>
+                <Border Grid.Column="3" Classes="cell"><TextBlock Text="{Binding Author}" /></Border>
+                <Border Grid.Column="4" Classes="cell" BorderThickness="0,0,0,1"><TextBlock Text="{Binding Message}" /></Border>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
   </DockPanel>
 </Window>

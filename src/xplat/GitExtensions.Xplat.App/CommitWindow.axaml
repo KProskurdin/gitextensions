@@ -375,7 +375,8 @@
                 </MenuFlyout>
               </local:ToolDropDownButton.Flyout>
             </local:ToolDropDownButton>
-            <StackPanel Classes="toolStrip">
+            <!-- The items that do not fit go into the "»" drop-down, as upstream's. -->
+            <local:OverflowToolStrip x:Name="MessageToolStrip" Classes="toolStrip">
               <!-- Upstream's "Commit message" menu: earlier messages, the submodule change list and "Show only my messages". -->
               <local:ToolDropDownButton x:Name="CommitMessageMenuButton" IsEnabled="{Binding CanChangeMessage}" Image="WorkingDirChanges" Text="Commit _message">
                 <local:ToolDropDownButton.Flyout>
@@ -389,7 +390,7 @@
                 </local:ToolDropDownButton.Flyout>
               </local:ToolDropDownButton>
               <local:ToolButton x:Name="CreateBranchButton" Image="BranchCreate" Text="Create _branch" Command="{Binding CreateBranchCommand}" />
-            </StackPanel>
+            </local:OverflowToolStrip>
           </DockPanel>
           <Panel Grid.Column="1" Grid.Row="1">
             <TextBox x:Name="CommitMessageBox" AcceptsReturn="True" TextWrapping="Wrap"

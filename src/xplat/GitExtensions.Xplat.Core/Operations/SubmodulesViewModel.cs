@@ -5,6 +5,7 @@ using GitCommands.Config;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Presentation;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.Core.Operations;
 
@@ -102,7 +103,7 @@ public sealed partial class SubmodulesViewModel : DialogViewModel
     {
         if (Selected is not { } info
             || !await Host.ConfirmAsync(Host.Translate(SubmodulesDialog.RemoveSelectedSubmodule),
-                Host.Translate(SubmodulesDialog.RemoveSelectedSubmoduleCaption)))
+                Host.Translate(SubmodulesDialog.RemoveSelectedSubmoduleCaption), icon: MessageBoxIcon.Warning))
         {
             return;
         }

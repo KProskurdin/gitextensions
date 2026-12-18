@@ -100,6 +100,10 @@ public sealed class SplitterTracker
         else
         {
             splitter.IsRestorePending = keepPending && stored is { Size: > 0, Distance: > 0 };
+            if (splitter.FixedPanel == SplitterFixedPanel.None && Distance(splitter) > 0)
+            {
+                SetDistance(splitter, Distance(splitter));
+            }
         }
 
         if (splitter.Panel1Collapsed is { } collapsed && stored.Panel1Collapsed is { } wasCollapsed
@@ -131,11 +135,13 @@ public sealed class SplitterTracker
             ? splitter.Grid.RowDefinitions[1].ActualHeight
             : splitter.Grid.ColumnDefinitions[1].ActualWidth;
         double rest = Math.Max(0, Length(splitter) - distance - between);
-        (GridLength first, GridLength second) = Definition(splitter, 0).IsAbsolute
-            ? (new GridLength(distance), Definition(splitter, 2))
-            : Definition(splitter, 2).IsAbsolute
-                ? (Definition(splitter, 0), new GridLength(rest))
-                : (new GridLength(distance, GridUnitType.Star), new GridLength(rest, GridUnitType.Star));
+        (GridLength first, GridLength second) = splitter.FixedPanel == SplitterFixedPanel.None
+            ? (new GridLength(distance, GridUnitType.Star), new GridLength(rest, GridUnitType.Star))
+            : Definition(splitter, 0).IsAbsolute
+                ? (new GridLength(distance), Definition(splitter, 2))
+                : Definition(splitter, 2).IsAbsolute
+                    ? (Definition(splitter, 0), new GridLength(rest))
+                    : (new GridLength(distance, GridUnitType.Star), new GridLength(rest, GridUnitType.Star));
         if (splitter.Rows)
         {
             splitter.Grid.RowDefinitions[0].Height = first;

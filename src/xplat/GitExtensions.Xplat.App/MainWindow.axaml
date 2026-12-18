@@ -11,10 +11,10 @@
         xmlns:ext="using:GitExtensions.Extensibility.Git"
         xmlns:diff="using:GitExtensions.Xplat.Core.Diff"
         xmlns:ops="using:GitExtensions.Xplat.Core.Operations"
-        x:Class="GitExtensions.Xplat.App.MainWindow"
+        x:Class="GitExtensions.Xplat.App.MainWindow" Classes="panel"
         x:DataType="repo:BrowseToolbarViewModel"
         Title="{Binding Title, FallbackValue=Git Extensions}"
-        Width="1360" Height="820">
+        Width="923" Height="573">
   <!-- Layout follows upstream FormBrowse: menu and toolbar on top, repository objects on the left, the revision grid,
        and the selected commit's tabs below it. The commands' state, the toolstrip's texts and the title are bound to
        BrowseToolbarViewModel (PLAN.md section 12.6 step 4). -->
@@ -155,8 +155,8 @@
       <MenuItem x:Name="CommandsMenu" IsVisible="{Binding IsRepositoryShown}" Header="_Commands">
         <MenuItem x:Name="CommitMenuItem" Command="{Binding CommitCommand}" Header="_Commit..." Icon="{local:UpstreamIcon RepoStateClean}" IsEnabled="{Binding CanUseWorkTree}" />
         <MenuItem x:Name="UndoLastCommitMenuItem" Command="{Binding UndoLastCommitCommand}" Header="_Undo last commit..." Icon="{local:UpstreamIcon ResetFileTo}" IsEnabled="{Binding CanUseWorkTree}" />
-        <MenuItem x:Name="PullDialogMenuItem" Command="{Binding PullDialogCommand}" Header="Pull_/Fetch..." Icon="{local:UpstreamIcon Pull}" IsEnabled="{Binding CanOpenPullDialog}" />
-        <MenuItem x:Name="PushDialogMenuItem" Command="{Binding PushDialogCommand}" Header="_Push..." Icon="{local:UpstreamIcon Push}" IsEnabled="{Binding CanOpenPushDialog}" />
+        <MenuItem x:Name="PullDialogMenuItem" Command="{Binding PullDialogCommand}" Header="Pull_/Fetch..." Icon="{local:UpstreamIcon Pull}" IsEnabled="{Binding CanPullOrPush}" />
+        <MenuItem x:Name="PushDialogMenuItem" Command="{Binding PushDialogCommand}" Header="_Push..." Icon="{local:UpstreamIcon Push}" IsEnabled="{Binding CanPullOrPush}" />
         <Separator />
         <MenuItem x:Name="ManageStashesCommandMenuItem" Command="{Binding ManageStashesCommand}" Header="Ma_nage stashes..." Icon="{local:UpstreamIcon Stash}" IsEnabled="{Binding CanUseWorkTree}" />
         <MenuItem x:Name="ResetChangesMenuItem" Command="{Binding ResetChangesCommand}" Header="_Reset changes..." Icon="{local:UpstreamIcon ResetWorkingDirChanges}" IsEnabled="{Binding CanUseWorkTree}" />
@@ -225,8 +225,8 @@
 
     <!-- Upstream's toolstrips (FormBrowse.Designer: ToolStripMain, then the filter toolstrip and the scripts' toolstrip),
          in its order, with its images and tooltips, on one row as upstream's ToolStripPanel; the strips at its end overflow
-         first. -->
-    <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,0,1" Padding="2,1">
+         first. Without a repository they are hidden (upstream's ShowDashboard). -->
+    <Border x:Name="ToolStripPanel" DockPanel.Dock="Top" IsVisible="{Binding IsRepositoryShown}" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,0,1" Padding="2,1">
       <local:ToolStripRow>
         <!-- Upstream's ToolStripMain overflows: the items that do not fit go into the "»" drop-down. -->
         <local:OverflowToolStrip x:Name="MainToolStrip" Classes="toolStrip">
@@ -258,7 +258,7 @@
             </local:ToolDropDownButton.Flyout>
           </local:ToolDropDownButton>
           <!-- Upstream's WorkingDirectoryToolStripSplitButton: the repository's caption; the drop-down is built on opening. -->
-          <local:ToolDropDownButton x:Name="WorkingDirButton" IsEnabled="{Binding CanStartRepository}" Text="{Binding WorkingDirText}" MinWidth="{Binding WorkingDirMinWidth}">
+          <local:ToolDropDownButton x:Name="WorkingDirButton" Image="RepoOpen" IsEnabled="{Binding CanStartRepository}" Text="{Binding WorkingDirText}" MinWidth="{Binding WorkingDirMinWidth}">
             <local:ToolDropDownButton.Flyout>
               <local:PopulatingMenuFlyout />
             </local:ToolDropDownButton.Flyout>
@@ -273,10 +273,11 @@
           <local:ToolSplitButton x:Name="PullButton" Command="{Binding PullCommand}" Image="{Binding PullButtonImage}" ToolTip.Tip="{Binding PullButtonTip}" IsEnabled="{Binding CanPullOrPush}">
             <local:ToolSplitButton.Flyout>
               <MenuFlyout>
+                <MenuItem x:Name="PullOpenDialogMenuItem" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.None}" Header="Open _pull dialog..." Icon="{local:UpstreamIcon Pull}" IsEnabled="{Binding CanOpenPullDialogInWorkTree}" />
+                <Separator />
                 <MenuItem x:Name="PullMergeMenuItem" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.Merge}" Header="Pull - _merge" Icon="{local:UpstreamIcon PullMerge}" IsEnabled="{Binding CanPullIntoWorkTree}" />
                 <MenuItem x:Name="PullRebaseMenuItem" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.Rebase}" Header="Pull - _rebase" Icon="{local:UpstreamIcon PullRebase}" IsEnabled="{Binding CanPullIntoWorkTree}" />
                 <MenuItem x:Name="PullFetchMenuItem" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.Fetch}" Header="_Fetch" Icon="{local:UpstreamIcon PullFetch}" ToolTip.Tip="Fetch branches and tags" IsEnabled="{Binding IsOpen}" />
-                <MenuItem x:Name="PullOpenDialogMenuItem" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.None}" Header="Open _pull dialog..." Icon="{local:UpstreamIcon Pull}" IsEnabled="{Binding CanOpenPullDialogInWorkTree}" />
                 <MenuItem x:Name="PullFetchAllMenuItem" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.FetchAll}" Header="Fetch _all" Icon="{local:UpstreamIcon PullFetchAll}" ToolTip.Tip="Fetch branches and tags from all remote repositories" IsEnabled="{Binding IsOpen}" IsVisible="{Binding IsFetchAllVisible}" />
                 <MenuItem x:Name="PullFetchPruneAllMenuItem" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.FetchPruneAll}" Header="F_etch and prune all" Icon="{local:UpstreamIcon PullFetchPruneAll}" ToolTip.Tip="Fetch branches and tags from all remote repositories also prune deleted branches" IsEnabled="{Binding IsOpen}" />
                 <Separator />
@@ -320,40 +321,6 @@
          button, and the grid reads its next commits when it is scrolled to the end. -->
 
     <TextBlock x:Name="GitProblemText" DockPanel.Dock="Top" Classes="errorText" Margin="8,4" IsVisible="False" TextWrapping="Wrap" />
-
-    <!-- Upstream's two notification bars above the grid (InteractiveGitActionControl): a bisect in progress, and a stopped
-         rebase, merge or patch or unresolved conflicts. Texts, buttons and their order come from the core's GitActionBanner.
-         The picture and text bind to the bar's banner as their data context: a path through a null banner (no bar) is a
-         binding error Avalonia logs on every change, despite FallbackValue, and a null data context is not. -->
-    <Border x:Name="BisectBanner" DockPanel.Dock="Top" IsVisible="{Binding BisectBanner, Converter={x:Static ObjectConverters.IsNotNull}}"
-            Background="{Binding BisectBanner, Converter={x:Static local:BannerBrushConverter.Background}}" Padding="8,4" Margin="6,4,6,0" CornerRadius="3">
-      <DockPanel>
-        <Button x:Name="BisectMoreButton" Command="{Binding BisectCommand}" DockPanel.Dock="Right" Content="M_ore..." IsEnabled="{Binding IsOpen}" />
-        <DockPanel DataContext="{Binding BisectBanner}" x:DataType="repo:GitActionBanner">
-          <!-- Upstream's IconBox: 28 pixels wide, the picture centered. -->
-          <Image x:Name="BisectBannerIcon" Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,12,0" VerticalAlignment="Center" />
-          <TextBlock x:Name="BisectBannerText" Text="{Binding Text}"
-                     Foreground="{Binding Converter={x:Static local:BannerBrushConverter.Text}}" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap" />
-        </DockPanel>
-      </DockPanel>
-    </Border>
-    <Border x:Name="StateBanner" DockPanel.Dock="Top" IsVisible="{Binding ActionBanner, Converter={x:Static ObjectConverters.IsNotNull}}"
-            Background="{Binding ActionBanner, Converter={x:Static local:BannerBrushConverter.Background}}" Padding="8,4" Margin="6,4,6,0" CornerRadius="3">
-      <DockPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-          <Button x:Name="ResolveConflictsButton" Command="{Binding ResolveConflictsCommand}" IsVisible="{Binding ShowsResolveButton}" Content="Resolve..." IsEnabled="{Binding IsOpen}" />
-          <Button x:Name="ContinueActionButton" Command="{Binding ContinueActionCommand}" IsVisible="{Binding ShowsContinueButton}" Content="Continue" IsEnabled="{Binding IsOpen}" />
-          <Button x:Name="AbortActionButton" Command="{Binding AbortActionCommand}" IsVisible="{Binding ShowsAbortButton}" Content="Abort" IsEnabled="{Binding IsOpen}" />
-          <!-- Upstream's More... opens FormRebase (the rebase window here) or FormApplyPatch, whose extra step the new shell offers here. -->
-          <Button x:Name="MoreActionButton" Command="{Binding MoreActionCommand}" IsVisible="{Binding ShowsMoreButton}" Content="M_ore..." IsEnabled="{Binding IsOpen}" />
-        </StackPanel>
-        <DockPanel DataContext="{Binding ActionBanner}" x:DataType="repo:GitActionBanner">
-          <Image x:Name="StateBannerIcon" Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,12,0" VerticalAlignment="Center" />
-          <TextBlock x:Name="StateBannerText" Text="{Binding Text}"
-                     Foreground="{Binding Converter={x:Static local:BannerBrushConverter.Text}}" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap" />
-        </DockPanel>
-      </DockPanel>
-    </Border>
 
     <Grid x:Name="MainSplitGrid" ColumnDefinitions="280,5,*" Margin="6">
       <!-- Upstream's left panel (RepoObjectsTree.Designer): the toolstrip that collapses the tree and shows or hides each of
@@ -526,268 +493,306 @@
 
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
 
-      <Grid Grid.Column="2">
-        <!-- Dashboard: recent repositories, shown while no repository is open (upstream's Dashboard). -->
-        <!-- Upstream's Dashboard: on the window color with its background picture, a fixed left column (the logo, the Start
-             links, the Contribute links at the bottom) and the repository list (UserRepositoriesList: a header with the
-             title, the search box, the recent repositories and the favourites grouped by category, as tiles), with 7%
-             margins on both sides. Colors as upstream's DashboardTheme, light or dark (ThemeApplier). -->
-        <Grid x:Name="DashboardPanel" IsVisible="{Binding !IsRepositoryShown}" Background="{DynamicResource CommitInfoBackgroundBrush}">
-          <Grid.Styles>
-            <Style Selector="TextBlock.dashboardHeading">
-              <Setter Property="FontSize" Value="19" />
-              <Setter Property="Foreground" Value="{DynamicResource DashboardHeadingBrush}" />
-            </Style>
-            <!-- Upstream's dashboard links (LinkLabel): the image, then the text in the primary text color, the accented color
-                 under the pointer, never underlined. -->
-            <Style Selector="Button.dashboardLink">
-              <Setter Property="Background" Value="Transparent" />
-              <Setter Property="BorderThickness" Value="0" />
-              <Setter Property="Padding" Value="3" />
-              <Setter Property="Margin" Value="3,0,3,8" />
-              <Setter Property="Cursor" Value="Hand" />
-              <Setter Property="Foreground" Value="{DynamicResource DashboardPrimaryTextBrush}" />
-            </Style>
-            <Style Selector="Button.dashboardLink:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-              <Setter Property="Background" Value="Transparent" />
-              <Setter Property="Foreground" Value="{DynamicResource DashboardAccentBrush}" />
-            </Style>
-            <Style Selector="Button.dashboardLink:pressed /template/ ContentPresenter#PART_ContentPresenter">
-              <Setter Property="Background" Value="Transparent" />
-            </Style>
-            <!-- Upstream's repository tiles: the folder image (with a star for a repository in a category), the path, and the
-                 branch below in a smaller font and the branch color; the hover color under the pointer. -->
-            <Style Selector="Button.dashboardTile">
-              <Setter Property="Background" Value="Transparent" />
-              <Setter Property="BorderThickness" Value="0" />
-              <Setter Property="CornerRadius" Value="0" />
-              <Setter Property="Padding" Value="4,6" />
-              <Setter Property="Margin" Value="0,0,2,2" />
-              <Setter Property="HorizontalContentAlignment" Value="Left" />
-              <Setter Property="VerticalContentAlignment" Value="Top" />
-              <Setter Property="Foreground" Value="{DynamicResource DashboardPrimaryTextBrush}" />
-            </Style>
-            <Style Selector="Button.dashboardTile:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.dashboardTile:focus /template/ ContentPresenter#PART_ContentPresenter">
-              <Setter Property="Background" Value="{DynamicResource DashboardStartBrush}" />
-              <Setter Property="Foreground" Value="{DynamicResource DashboardPrimaryTextBrush}" />
-            </Style>
-            <Style Selector="Button.dashboardTile TextBlock.branch">
-              <Setter Property="Foreground" Value="{DynamicResource DashboardBranchBrush}" />
-            </Style>
-            <Style Selector="TextBlock.dashboardGroup">
-              <Setter Property="Foreground" Value="{DynamicResource SystemControlHyperlinkTextBrush}" />
-            </Style>
-          </Grid.Styles>
-          <Border Background="{DynamicResource DashboardBackgroundBrush}" />
-          <!-- Upstream's left column is 213 pixels for its 9-point font; here it grows with a larger font so the links fit. -->
-          <Grid ColumnDefinitions="7*,Auto,86*,7*">
-            <DockPanel Grid.Column="1" MinWidth="213">
-              <Border DockPanel.Dock="Top" Height="68" Background="{DynamicResource DashboardLogoBrush}" Padding="14,15,14,9">
-                <Image Source="{local:UpstreamImage GitExtensionsLogoWide}" Width="185" Height="44" Stretch="Uniform"
-                       HorizontalAlignment="Left" />
-              </Border>
-              <Border DockPanel.Dock="Bottom" Background="{DynamicResource DashboardContributeBrush}" Margin="2"
-                      Padding="20,20,20,30">
-                <StackPanel x:Name="DashboardContribute">
-                  <TextBlock Classes="dashboardHeading" Text="Contribute" Margin="2,0,2,8" />
-                  <Button x:Name="DashboardDevelopLink" Command="{Binding OpenUrlCommand}" CommandParameter="{x:Static repo:BrowseToolbarViewModel.DevelopUrl}" Classes="dashboardLink" Tag="Develop" Content="Develop" />
-                  <Button x:Name="DashboardDonateLink" Command="{Binding OpenUrlCommand}" CommandParameter="{x:Static repo:BrowseToolbarViewModel.DonationUrl}" Classes="dashboardLink" Tag="DollarSign" Content="Donate" />
-                  <Button x:Name="DashboardTranslateLink" Command="{Binding OpenUrlCommand}" CommandParameter="{x:Static repo:BrowseToolbarViewModel.TranslateUrl}" Classes="dashboardLink" Tag="Translate" Content="Translate" />
-                  <Button x:Name="DashboardIssuesLink" Command="{Binding ReportIssueCommand}" Classes="dashboardLink" Tag="Bug" Content="Issues" />
-                </StackPanel>
-              </Border>
-              <Border Background="{DynamicResource DashboardStartBrush}" Margin="2" Padding="20">
-                <StackPanel x:Name="DashboardStart">
-                  <Button x:Name="DashboardCreateLink" Command="{Binding InitRepositoryCommand}" Classes="dashboardLink" Tag="RepoCreate" Content="Create new repository" />
-                  <Button x:Name="DashboardOpenLink" Command="{Binding OpenRepositoryCommand}" Classes="dashboardLink" Tag="RepoOpen" Content="Open repository" />
-                  <Button x:Name="DashboardCloneLink" Command="{Binding CloneCommand}" Classes="dashboardLink" Tag="CloneRepoGit" Content="Clone repository" />
-                </StackPanel>
-              </Border>
-            </DockPanel>
-            <!-- Upstream's UserRepositoriesList, bound to DashboardViewModel (MVVM.md): a group per category and the recent
-                 repositories, a tile per repository; the tiles' and the groups' menus are the view model's entries. -->
-            <DockPanel x:Name="DashboardRepositories" DataContext="{x:Null}" Grid.Column="2" MinWidth="450" x:DataType="repo:DashboardViewModel">
-              <Border DockPanel.Dock="Top" Height="68" Background="{DynamicResource DashboardHeaderBrush}" Padding="20,0,20,11">
-                <TextBlock Classes="dashboardHeading" Text="Recent repositories" VerticalAlignment="Bottom" />
-              </Border>
-              <DockPanel Margin="20,18,20,3">
-                <TextBox x:Name="DashboardSearchBox" DockPanel.Dock="Top" PlaceholderText="Search repositories..." Margin="0,0,0,12"
-                         Background="{DynamicResource DashboardSearchBrush}" Text="{Binding SearchText}" />
-                <ScrollViewer>
-                  <!-- Enabled as the working directory button, which is CanStartRepository: a path through the window's data
-                       context, null until the window sets it, is a binding error Avalonia logs at start-up. -->
-                  <ItemsControl x:Name="DashboardGroups" ItemsSource="{Binding Groups}"
-                                IsEnabled="{Binding #WorkingDirButton.IsEnabled}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <StackPanel Spacing="8" />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="repo:DashboardGroup">
-                        <StackPanel>
-                          <DockPanel Margin="0,4,0,2">
-                            <Button DockPanel.Dock="Right" Classes="dashboardLink" Margin="0"
-                                    Content="{DynamicResource DashboardActionsText}" Click="DashboardGroupActions_Click" />
-                            <TextBlock Classes="dashboardGroup" Text="{Binding Header}" VerticalAlignment="Center" />
-                          </DockPanel>
-                          <ItemsControl ItemsSource="{Binding Repositories}">
-                            <ItemsControl.ItemsPanel>
-                              <ItemsPanelTemplate>
-                                <WrapPanel />
-                              </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate x:DataType="repo:DashboardRepository">
-                                <Button Classes="dashboardTile" Width="{DynamicResource DashboardTileWidth}" MinHeight="50"
-                                        Tag="{Binding}" ToolTip.Tip="{Binding Path}"
-                                        Command="{Binding $parent[ItemsControl;1].((repo:DashboardViewModel)DataContext).OpenTileCommand}"
-                                        CommandParameter="{Binding}"
-                                        DataContextChanged="DashboardTile_DataContextChanged"
-                                        AttachedToLogicalTree="DashboardTile_AttachedToLogicalTree">
-                                  <Grid ColumnDefinitions="Auto,*">
-                                    <Panel VerticalAlignment="Top" Margin="0,2,6,0">
-                                      <Image Source="{Binding FolderImage, Converter={x:Static local:UpstreamImageConverter.Instance}}"
-                                             Stretch="None" />
-                                      <!-- Upstream draws a star on the tile of a repository in a category. -->
-                                      <Image Source="{local:UpstreamImage Star}" Width="16" Height="16" HorizontalAlignment="Right"
-                                             VerticalAlignment="Top" Margin="0,-6,-6,0" IsVisible="{Binding HasCategory}" />
-                                    </Panel>
-                                    <StackPanel Grid.Column="1" Spacing="1">
-                                      <TextBlock Text="{Binding Caption}" TextTrimming="CharacterEllipsis" />
-                                      <TextBlock Classes="branch" Text="{Binding Branch}" IsVisible="{Binding HasBranch}"
-                                                 FontSize="{DynamicResource DashboardBranchFontSize}" TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                  </Grid>
-                                </Button>
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                        </StackPanel>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </ScrollViewer>
-              </DockPanel>
-            </DockPanel>
-          </Grid>
-        </Grid>
-
-        <Grid x:Name="BrowsePanel" RowDefinitions="*,5,300" IsVisible="{Binding IsRepositoryShown}">
-          <!-- Upstream's RevisionsSplitContainer: the grid, and the commit info beside it when CommitInfoPosition puts it
-               left or right of the grid (LayoutRevisionInfo sets the columns). -->
-          <Grid x:Name="RevisionsSplitGrid" Grid.Row="0" ColumnDefinitions="*,0,0">
-            <Grid x:Name="RevisionGridContainer" Grid.Column="0" RowDefinitions="Auto,*">
-              <!-- Upstream's EmptyRepoControl, in place of the grid while the repository has no commit; its buttons are
-                   hidden in a bare repository. -->
-              <StackPanel x:Name="EmptyRepoPanel" Grid.Row="1" IsVisible="{Binding IsEmptyRepository}"
-                          HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="20">
-                <TextBlock x:Name="lblEmptyRepository" Text="This repository does not yet contain any commits."
-                           HorizontalAlignment="Center" />
-                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center"
-                            IsVisible="{Binding CanStartEmptyRepository}">
-                  <Button x:Name="btnEditGitIgnore" Command="{Binding EditGitIgnoreCommand}" Content="Edit .gitignore"
-                          MinWidth="134" HorizontalContentAlignment="Center" />
-                  <Button x:Name="btnOpenCommitForm" Command="{Binding CommitCommand}" Content="Commit" MinWidth="134"
-                          HorizontalContentAlignment="Center" />
-                </StackPanel>
+      <!-- Dashboard: recent repositories, shown while no repository is open (upstream's Dashboard), in place of the whole
+           repository view, up to the window's edges (the split grid's margin taken back). -->
+      <!-- Upstream's Dashboard: on the window color with its background picture, a fixed left column (the logo, the Start
+           links, the Contribute links at the bottom) and the repository list (UserRepositoriesList: a header with the
+           title, the search box, the recent repositories and the favourites grouped by category, as tiles), with 7%
+           margins on both sides. Colors as upstream's DashboardTheme, light or dark (ThemeApplier). -->
+      <Grid x:Name="DashboardPanel" Grid.ColumnSpan="3" Margin="-6" IsVisible="{Binding !IsRepositoryShown}" Background="{DynamicResource CommitInfoBackgroundBrush}">
+        <Grid.Styles>
+          <Style Selector="TextBlock.dashboardHeading">
+            <Setter Property="FontSize" Value="19" />
+            <Setter Property="Foreground" Value="{DynamicResource DashboardHeadingBrush}" />
+          </Style>
+          <!-- Upstream's dashboard links (LinkLabel): the image, then the text in the primary text color, the accented color
+               under the pointer, never underlined. -->
+          <Style Selector="Button.dashboardLink">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="3" />
+            <Setter Property="Margin" Value="3,0,3,8" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource DashboardPrimaryTextBrush}" />
+          </Style>
+          <Style Selector="Button.dashboardLink:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource DashboardAccentBrush}" />
+          </Style>
+          <Style Selector="Button.dashboardLink:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+          </Style>
+          <!-- Upstream's repository tiles: the folder image (with a star for a repository in a category), the path, and the
+               branch below in a smaller font and the branch color; the hover color under the pointer. -->
+          <Style Selector="Button.dashboardTile">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="4,6" />
+            <Setter Property="Margin" Value="0,0,2,2" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+            <Setter Property="Foreground" Value="{DynamicResource DashboardPrimaryTextBrush}" />
+          </Style>
+          <Style Selector="Button.dashboardTile:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.dashboardTile:focus /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DashboardStartBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource DashboardPrimaryTextBrush}" />
+          </Style>
+          <Style Selector="Button.dashboardTile TextBlock.branch">
+            <Setter Property="Foreground" Value="{DynamicResource DashboardBranchBrush}" />
+          </Style>
+          <Style Selector="TextBlock.dashboardGroup">
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlHyperlinkTextBrush}" />
+          </Style>
+        </Grid.Styles>
+        <Border Background="{DynamicResource DashboardBackgroundBrush}" />
+        <!-- Upstream's left column is 213 pixels for its 9-point font; here it grows with a larger font so the links fit. -->
+        <Grid ColumnDefinitions="7*,Auto,86*,7*">
+          <DockPanel Grid.Column="1" MinWidth="213">
+            <Border DockPanel.Dock="Top" Height="68" Background="{DynamicResource DashboardLogoBrush}" Padding="14,15,14,9">
+              <Image Source="{local:UpstreamImage GitExtensionsLogoWide}" Width="185" Height="44" Stretch="Uniform"
+                     HorizontalAlignment="Left" />
+            </Border>
+            <Border DockPanel.Dock="Bottom" Background="{DynamicResource DashboardContributeBrush}" Margin="2"
+                    Padding="20,20,20,30">
+              <StackPanel x:Name="DashboardContribute">
+                <TextBlock Classes="dashboardHeading" Text="Contribute" Margin="2,0,2,8" />
+                <Button x:Name="DashboardDevelopLink" Command="{Binding OpenUrlCommand}" CommandParameter="{x:Static repo:BrowseToolbarViewModel.DevelopUrl}" Classes="dashboardLink" Tag="Develop" Content="Develop" />
+                <Button x:Name="DashboardDonateLink" Command="{Binding OpenUrlCommand}" CommandParameter="{x:Static repo:BrowseToolbarViewModel.DonationUrl}" Classes="dashboardLink" Tag="DollarSign" Content="Donate" />
+                <Button x:Name="DashboardTranslateLink" Command="{Binding OpenUrlCommand}" CommandParameter="{x:Static repo:BrowseToolbarViewModel.TranslateUrl}" Classes="dashboardLink" Tag="Translate" Content="Translate" />
+                <Button x:Name="DashboardIssuesLink" Command="{Binding ReportIssueCommand}" Classes="dashboardLink" Tag="Bug" Content="Issues" />
               </StackPanel>
-              <ListBox x:Name="CommitList" Grid.Row="1" Classes="revisionGrid" SelectionMode="Multiple" ItemTemplate="{StaticResource RevisionRowTemplate}"
-                       IsVisible="{Binding !IsEmptyRepository}">
-                <ListBox.ContextMenu>
-                  <ContextMenu x:Name="CommitContextMenu">
-                    <!-- Upstream's grid menu in the order RevisionGridControl's _contextMenuItems puts it in at run time
-                         (not its designer's); the branch and tag submenus are filled when it opens
-                         (MainWindow.GridMenu.cs), and items that do not apply are hidden, as upstream's. For a
-                         right-clicked label, the "advanced" items move under "Other actions". "Browse files at this
-                         commit..." is the new shell's own. -->
-                    <MenuItem x:Name="GridResetChangesMenuItem" Command="{Binding ResetChangesCommand}" Header="_Reset changes" Icon="{local:UpstreamIcon ResetWorkingDirChanges}" IsVisible="{Binding GridMenu.IsArtificialItemVisible}" IsEnabled="{Binding GridMenu.IsArtificialItemVisible}" />
-                    <MenuItem x:Name="GridCommitMenuItem" Command="{Binding CommitCommand}" Header="_Commit" Icon="{local:UpstreamIcon RepoStateDirty}" IsVisible="{Binding GridMenu.IsArtificialItemVisible}" IsEnabled="{Binding GridMenu.IsArtificialItemVisible}" />
-                    <MenuItem x:Name="MarkBadMenuItem" Command="{Binding MarkBisectCommand}" CommandParameter="{x:Static git:GitBisectOption.Bad}" Header="Mark revision as bad" Icon="{local:UpstreamIcon BisectBad}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsCommitSelected}" />
-                    <MenuItem x:Name="MarkGoodMenuItem" Command="{Binding MarkBisectCommand}" CommandParameter="{x:Static git:GitBisectOption.Good}" Header="Mark revision as good" Icon="{local:UpstreamIcon BisectGood}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsCommitSelected}" />
-                    <MenuItem x:Name="BisectSkipMenuItem" Command="{Binding MarkBisectCommand}" CommandParameter="{x:Static git:GitBisectOption.Skip}" Header="Skip revision" Icon="{local:UpstreamIcon BisectSkip}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsCommitSelected}" />
-                    <MenuItem x:Name="StopBisectMenuItem" Command="{Binding StopBisectCommand}" Header="Stop bisect" Icon="{local:UpstreamIcon BisectStop}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsOpen}" />
-                    <Separator x:Name="BisectSeparator" IsVisible="{Binding IsBisecting}" />
-                    <MenuItem x:Name="CopyToClipboardMenuItem" Header="_Copy to clipboard" Icon="{local:UpstreamIcon CopyToClipboard}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" IsEnabled="{Binding GridMenu.IsCommitItemVisible}">
-                      <MenuItem Header="-" />
-                    </MenuItem>
-                    <Separator x:Name="CopySeparator" />
-                    <MenuItem x:Name="ApplyStashMenuItem" Command="{Binding ApplySelectedStashCommand}" Header="Appl_y stash" Icon="{local:UpstreamIcon Stash}" IsVisible="{Binding GridMenu.IsStashItemVisible}" IsEnabled="{Binding GridMenu.IsStashItemVisible}" />
-                    <MenuItem x:Name="PopStashMenuItem" Command="{Binding PopSelectedStashCommand}" Header="Pop _stash" Icon="{local:UpstreamIcon Stash}" IsVisible="{Binding GridMenu.IsStashItemVisible}" IsEnabled="{Binding GridMenu.IsStashItemVisible}" />
-                    <MenuItem x:Name="GridDropStashMenuItem" Command="{Binding DropSelectedStashCommand}" Header="_Drop stash..." Icon="{local:UpstreamIcon Stash}" IsVisible="{Binding GridMenu.IsStashItemVisible}" IsEnabled="{Binding GridMenu.IsStashItemVisible}" />
-                    <Separator x:Name="StashSeparator" />
-                    <MenuItem x:Name="GridCheckoutBranchMenuItem" Header="Chec_kout branch..." Icon="{local:UpstreamIcon BranchCheckout}" IsVisible="{Binding GridMenu.IsCheckoutBranchVisible}" IsEnabled="{Binding GridMenu.IsCheckoutBranchVisible}" />
-                    <MenuItem x:Name="GridPushBranchMenuItem" Header="Pus_h branch..." Icon="{local:UpstreamIcon Push}" IsVisible="{Binding GridMenu.IsPushBranchVisible}" IsEnabled="{Binding GridMenu.IsPushBranchVisible}" />
-                    <MenuItem x:Name="GridMergeBranchMenuItem" Header="_Merge into current branch..." Icon="{local:UpstreamIcon Merge}" IsVisible="{Binding GridMenu.IsMergeBranchVisible}" IsEnabled="{Binding GridMenu.IsMergeBranchVisible}" />
-                    <MenuItem x:Name="GridRebaseOnMenuItem" Header="_Rebase current branch on" Icon="{local:UpstreamIcon Rebase}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" IsEnabled="{Binding GridMenu.IsWorkTreeCommitItemVisible}">
-                      <MenuItem x:Name="RebaseOnCommitMenuItem" Command="{Binding RebaseOnCommitCommand}" Header="_Selected commit" IsEnabled="{Binding GridMenu.CanRebaseOn}" />
-                      <MenuItem x:Name="RebaseInteractiveMenuItem" Command="{Binding RebaseInteractiveCommand}" Header="Selected commit _interactively..." IsEnabled="{Binding GridMenu.CanRebaseInteractive}" />
-                      <MenuItem x:Name="RebaseAdvancedMenuItem" Command="{Binding RebaseAdvancedCommand}" Header="Selected commit with _advanced options..." IsEnabled="{Binding GridMenu.CanRebaseOn}" />
-                    </MenuItem>
-                    <MenuItem x:Name="ResetCurrentBranchMenuItem" Command="{Binding ResetCurrentBranchCommand}" Header="Reset c_urrent branch to here..."
-                              Icon="{local:UpstreamIcon ResetCurrentBranchToHere}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
-                    <Separator x:Name="BranchSeparator" />
-                    <MenuItem x:Name="GridSelectInLeftPanelMenuItem" Command="{Binding SelectInLeftPanelCommand}" CommandParameter="{Binding GridMenu.SingleSelectInLeftPanel}" Header="Se_lect in left panel" Icon="{local:UpstreamIcon FileTree}" IsVisible="{Binding GridMenu.IsSelectInLeftPanelVisible}" IsEnabled="{Binding GridMenu.IsSelectInLeftPanelVisible}" />
-                    <MenuItem x:Name="CreateBranchHereMenuItem" Command="{Binding CreateBranchCommand}" Header="Create new branch here (_x)..." Icon="{local:UpstreamIcon BranchCreate}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
-                    <MenuItem x:Name="ResetAnotherBranchMenuItem" Command="{Binding ResetAnotherBranchCommand}" Header="Reset an_other branch to here..."
-                              Icon="{local:UpstreamIcon ResetAnotherBranchToHere}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" IsEnabled="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
-                    <MenuItem x:Name="GridRenameBranchMenuItem" Header="R_ename branch..." Icon="{local:UpstreamIcon Renamed}" IsVisible="{Binding GridMenu.IsRenameBranchVisible}" IsEnabled="{Binding GridMenu.IsRenameBranchVisible}" />
-                    <MenuItem x:Name="GridDeleteBranchMenuItem" Header="_Delete branch..." Icon="{local:UpstreamIcon BranchDelete}" IsVisible="{Binding GridMenu.IsDeleteBranchVisible}" IsEnabled="{Binding GridMenu.CanDeleteBranch}" />
-                    <Separator x:Name="BranchModificationSeparator" />
-                    <MenuItem x:Name="CreateTagHereMenuItem" Command="{Binding CreateTagCommand}" Header="Create new ta_g here..." Icon="{local:UpstreamIcon TagCreate}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" />
-                    <MenuItem x:Name="GridDeleteTagMenuItem" Header="_Delete tag..." Icon="{local:UpstreamIcon TagDelete}" IsVisible="{Binding GridMenu.IsDeleteTagVisible}" IsEnabled="{Binding GridMenu.IsDeleteTagVisible}" />
-                    <Separator x:Name="CommitSeparator" />
-                    <MenuItem x:Name="CheckoutCommitMenuItem" Command="{Binding CheckoutCommitCommand}" Header="Checkout _this commit..." Icon="{local:UpstreamIcon Checkout}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
-                    <MenuItem x:Name="RevertMenuItem" Command="{Binding RevertCommand}" Header="Re_vert this commit..." Icon="{local:UpstreamIcon RevertCommit}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
-                    <MenuItem x:Name="CherryPickMenuItem" Command="{Binding CherryPickCommand}" Header="Cherr_y pick this commit..."
-                              Icon="{local:UpstreamIcon CherryPick}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
-                    <MenuItem x:Name="ArchiveCommitMenuItem" Command="{Binding ArchiveCommand}" Header="Arch_ive this commit..."
-                              Icon="{local:UpstreamIcon ArchiveRevision}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" />
-                    <MenuItem x:Name="GridAdvancedMenuItem" Header="_Advanced" Icon="{local:UpstreamIcon Advanced}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" IsEnabled="{Binding GridMenu.IsWorkTreeCommitItemVisible}">
-                      <MenuItem x:Name="EditCommitMenuItem" Command="{Binding RewriteSelectedCommitCommand}" CommandParameter="{x:Static ops:RewriteCommit.Edit}" Header="_Edit commit" />
-                      <MenuItem x:Name="EditCommitWithFixupMenuItem" Command="{Binding EditSelectedCommitWithFixupCommand}" Header="E_dit commit by creating a fixup commit and squash-rebase..." />
-                      <MenuItem x:Name="RewordCommitMenuItem" Command="{Binding RewriteSelectedCommitCommand}" CommandParameter="{x:Static ops:RewriteCommit.Reword}" Header="_Reword commit" />
-                      <MenuItem x:Name="FixupCommitMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CreateFixupCommit}" Header="Create a _fixup commit..." />
-                      <MenuItem x:Name="SquashCommitMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CreateSquashCommit}" Header="Create a _squash commit..." />
-                      <MenuItem x:Name="AmendCommitMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CreateAmendCommit}" Header="Create an _amend commit..." IsVisible="{Binding GridMenu.IsAmendVisible}" IsEnabled="{Binding GridMenu.IsAmendVisible}" />
-                      <MenuItem x:Name="AdvancedHelpMenuItem" Command="{Binding RewriteCommitHelpCommand}" Header="Get _help on how to use these features" />
-                    </MenuItem>
-                    <Separator x:Name="CompareSeparator" />
-                    <MenuItem x:Name="GridCompareMenuItem" Header="Com_pare" Icon="{local:UpstreamIcon Diff}">
-                      <MenuItem x:Name="OpenCommitsWithDiffToolMenuItem" Header="Open selected commits with _difftool" IsEnabled="{Binding GridMenu.CanCompareSelectedCommits}"
-                                Command="{Binding GridDiffToolsMenu.OpenCommand}" ItemsSource="{Binding GridDiffToolsMenu.Entries, Converter={x:Static local:MenuEntriesConverter.Instance}}" />
-                      <Separator />
-                      <MenuItem x:Name="CompareToBranchMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareToBranch}" Header="Compare _to branch..." />
-                      <MenuItem x:Name="CompareWithCurrentBranchMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareToCurrentBranch}" Header="Compare with _current branch" IsEnabled="{Binding GridMenu.CanCompareWithCurrentBranch}" />
-                      <MenuItem x:Name="SelectAsBaseMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.SelectAsBaseToCompare}" Header="Select _as BASE to compare" />
-                      <MenuItem x:Name="CompareToBaseMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareToBase}" Header="Compare to _BASE" IsEnabled="{Binding GridMenu.CanCompareToBase}" />
-                      <MenuItem x:Name="CompareToWorkingDirectoryMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareToWorkingDirectory}" Header="Compare to _working directory" IsEnabled="{Binding GridMenu.CanCompareToWorkingDirectory}" />
-                      <MenuItem x:Name="CompareSelectedCommitsMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareSelectedCommits}" Header="Compare _selected commits" IsEnabled="{Binding GridMenu.CanCompareSelectedCommits}" />
-                    </MenuItem>
-                    <Separator x:Name="NavigateSeparator" />
-                    <MenuItem x:Name="GridNavigateMenuItem" Header="_Navigate" Icon="{local:UpstreamIcon GotoCommit}">
-                      <MenuItem Header="-" />
-                    </MenuItem>
-                    <MenuItem x:Name="GridViewMenuItem" Header="View" Icon="{local:UpstreamIcon AdvancedSettings}">
-                      <MenuItem Header="-" />
-                    </MenuItem>
-                    <MenuItem x:Name="RunScriptMenuItem" Header="Run _script" Icon="{local:UpstreamIcon Console}" />
-                    <MenuItem x:Name="OpenBuildReportMenuItem" Command="{Binding OpenBuildReportCommand}" Header="View _build report in a browser" Icon="{local:UpstreamIcon Integration}" IsVisible="{Binding GridMenu.IsBuildReportVisible}" IsEnabled="{Binding GridMenu.IsBuildReportVisible}" />
-                    <MenuItem x:Name="OpenPullRequestPageMenuItem" Command="{Binding OpenPullRequestPageCommand}" Header="Vie_w pull request in a browser" Icon="{local:UpstreamIcon PullRequest}" IsVisible="{Binding GridMenu.IsPullRequestVisible}" IsEnabled="{Binding GridMenu.IsPullRequestVisible}" />
-                    <MenuItem x:Name="BrowseFilesHereMenuItem" Command="{Binding BrowseFilesCommand}" Header="Browse files at this commit..." IsEnabled="{Binding IsCommitSelected}" />
-                    <MenuItem x:Name="OtherActionsMenuItem" Header="_Other actions" IsVisible="False" />
-                  </ContextMenu>
-                </ListBox.ContextMenu>
-              </ListBox>
-              <!-- Upstream's quick search label: what was typed into the grid, red when nothing matches. -->
-              <Border x:Name="QuickSearchPanel" Grid.Row="1" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="False"
-                      Background="{DynamicResource SystemControlBackgroundBaseLowBrush}" Padding="7,5,5,5" IsHitTestVisible="False">
-                <TextBlock x:Name="QuickSearchText" FontWeight="Bold" FontSize="14" />
-              </Border>
+            </Border>
+            <Border Background="{DynamicResource DashboardStartBrush}" Margin="2" Padding="20">
+              <StackPanel x:Name="DashboardStart">
+                <Button x:Name="DashboardCreateLink" Command="{Binding InitRepositoryCommand}" Classes="dashboardLink" Tag="RepoCreate" Content="Create new repository" />
+                <Button x:Name="DashboardOpenLink" Command="{Binding OpenRepositoryCommand}" Classes="dashboardLink" Tag="RepoOpen" Content="Open repository" />
+                <Button x:Name="DashboardCloneLink" Command="{Binding CloneCommand}" Classes="dashboardLink" Tag="CloneRepoGit" Content="Clone repository" />
+              </StackPanel>
+            </Border>
+          </DockPanel>
+          <!-- Upstream's UserRepositoriesList, bound to DashboardViewModel (MVVM.md): a group per category and the recent
+               repositories, a tile per repository; the tiles' and the groups' menus are the view model's entries. -->
+          <DockPanel x:Name="DashboardRepositories" DataContext="{x:Null}" Background="{DynamicResource CommitInfoBackgroundBrush}" Grid.Column="2" MinWidth="450" x:DataType="repo:DashboardViewModel">
+            <Border DockPanel.Dock="Top" Height="68" Background="{DynamicResource DashboardHeaderBrush}" Padding="20,0,20,11">
+              <TextBlock Classes="dashboardHeading" Text="Recent repositories" VerticalAlignment="Bottom" />
+            </Border>
+            <DockPanel Margin="20,18,20,3">
+              <TextBox x:Name="DashboardSearchBox" DockPanel.Dock="Top" PlaceholderText="Search repositories..." Margin="0,0,0,12"
+                       Background="{DynamicResource DashboardSearchBrush}" Text="{Binding SearchText}" />
+              <ScrollViewer>
+                <!-- Enabled as the working directory button, which is CanStartRepository: a path through the window's data
+                     context, null until the window sets it, is a binding error Avalonia logs at start-up. -->
+                <ItemsControl x:Name="DashboardGroups" ItemsSource="{Binding Groups}"
+                              IsEnabled="{Binding #WorkingDirButton.IsEnabled}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Spacing="8" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="repo:DashboardGroup">
+                      <StackPanel>
+                        <DockPanel Margin="0,4,0,2">
+                          <Button DockPanel.Dock="Right" Classes="dashboardLink" Margin="0"
+                                  Content="{DynamicResource DashboardActionsText}" Click="DashboardGroupActions_Click" />
+                          <TextBlock Classes="dashboardGroup" Text="{Binding Header}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding Repositories}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <WrapPanel />
+                            </ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="repo:DashboardRepository">
+                              <Button Classes="dashboardTile" Width="{DynamicResource DashboardTileWidth}" MinHeight="50"
+                                      Tag="{Binding}" ToolTip.Tip="{Binding Path}"
+                                      Command="{Binding $parent[ItemsControl;1].((repo:DashboardViewModel)DataContext).OpenTileCommand}"
+                                      CommandParameter="{Binding}"
+                                      DataContextChanged="DashboardTile_DataContextChanged"
+                                      AttachedToLogicalTree="DashboardTile_AttachedToLogicalTree">
+                                <Grid ColumnDefinitions="Auto,*">
+                                  <Panel VerticalAlignment="Top" Margin="0,2,6,0">
+                                    <Image Source="{Binding FolderImage, Converter={x:Static local:UpstreamImageConverter.Instance}}"
+                                           Stretch="None" />
+                                    <!-- Upstream draws a star on the tile of a repository in a category. -->
+                                    <Image Source="{local:UpstreamImage Star}" Width="16" Height="16" HorizontalAlignment="Right"
+                                           VerticalAlignment="Top" Margin="0,-6,-6,0" IsVisible="{Binding HasCategory}" />
+                                  </Panel>
+                                  <StackPanel Grid.Column="1" Spacing="1">
+                                    <TextBlock Text="{Binding Caption}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="branch" Text="{Binding Branch}" IsVisible="{Binding HasBranch}"
+                                               FontSize="{DynamicResource DashboardBranchFontSize}" TextTrimming="CharacterEllipsis" />
+                                  </StackPanel>
+                                </Grid>
+                              </Button>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </DockPanel>
+          </DockPanel>
+        </Grid>
+      </Grid>
+
+      <Grid Grid.Column="2">
+        <Grid x:Name="BrowsePanel" RowDefinitions="*,5,300" IsVisible="{Binding IsRepositoryShown}">
+          <DockPanel Grid.Row="0">
+            <!-- Upstream's two notification bars above the grid (InteractiveGitActionControl): a bisect in progress, and a stopped
+                 rebase, merge or patch or unresolved conflicts. Texts, buttons and their order come from the core's GitActionBanner.
+                 The picture and text bind to the bar's banner as their data context: a path through a null banner (no bar) is a
+                 binding error Avalonia logs on every change, despite FallbackValue, and a null data context is not. -->
+            <Border x:Name="BisectBanner" DockPanel.Dock="Top" IsVisible="{Binding BisectBanner, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Background="{Binding BisectBanner, Converter={x:Static local:BannerBrushConverter.Background}}" Padding="8,4" Margin="6,4,6,0" CornerRadius="3">
+              <DockPanel>
+                <Button x:Name="BisectMoreButton" Command="{Binding BisectCommand}" DockPanel.Dock="Right" Content="M_ore..." IsEnabled="{Binding IsOpen}" />
+                <DockPanel DataContext="{Binding BisectBanner}" x:DataType="repo:GitActionBanner">
+                  <!-- Upstream's IconBox: 28 pixels wide, the picture centered. -->
+                  <Image x:Name="BisectBannerIcon" Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,12,0" VerticalAlignment="Center" />
+                  <TextBlock x:Name="BisectBannerText" Text="{Binding Text}"
+                             Foreground="{Binding Converter={x:Static local:BannerBrushConverter.Text}}" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap" />
+                </DockPanel>
+              </DockPanel>
+            </Border>
+            <Border x:Name="StateBanner" DockPanel.Dock="Top" IsVisible="{Binding ActionBanner, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Background="{Binding ActionBanner, Converter={x:Static local:BannerBrushConverter.Background}}" Padding="8,4" Margin="6,4,6,0" CornerRadius="3">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                  <Button x:Name="ResolveConflictsButton" Command="{Binding ResolveConflictsCommand}" IsVisible="{Binding ShowsResolveButton}" Content="Resolve..." IsEnabled="{Binding IsOpen}" />
+                  <Button x:Name="ContinueActionButton" Command="{Binding ContinueActionCommand}" IsVisible="{Binding ShowsContinueButton}" Content="Continue" IsEnabled="{Binding IsOpen}" />
+                  <Button x:Name="AbortActionButton" Command="{Binding AbortActionCommand}" IsVisible="{Binding ShowsAbortButton}" Content="Abort" IsEnabled="{Binding IsOpen}" />
+                  <!-- Upstream's More... opens FormRebase (the rebase window here) or FormApplyPatch, whose extra step the new shell offers here. -->
+                  <Button x:Name="MoreActionButton" Command="{Binding MoreActionCommand}" IsVisible="{Binding ShowsMoreButton}" Content="M_ore..." IsEnabled="{Binding IsOpen}" />
+                </StackPanel>
+                <DockPanel DataContext="{Binding ActionBanner}" x:DataType="repo:GitActionBanner">
+                  <Image x:Name="StateBannerIcon" Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,12,0" VerticalAlignment="Center" />
+                  <TextBlock x:Name="StateBannerText" Text="{Binding Text}"
+                             Foreground="{Binding Converter={x:Static local:BannerBrushConverter.Text}}" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap" />
+                </DockPanel>
+              </DockPanel>
+            </Border>
+
+            <!-- Upstream's RevisionsSplitContainer: the grid, and the commit info beside it when CommitInfoPosition puts it
+                 left or right of the grid (LayoutRevisionInfo sets the columns). -->
+            <Grid x:Name="RevisionsSplitGrid" ColumnDefinitions="*,0,0">
+              <Grid x:Name="RevisionGridContainer" Grid.Column="0" RowDefinitions="Auto,*">
+                <!-- Upstream's EmptyRepoControl, in place of the grid while the repository has no commit; its buttons are
+                     hidden in a bare repository. -->
+                <StackPanel x:Name="EmptyRepoPanel" Grid.Row="1" IsVisible="{Binding IsEmptyRepository}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="20">
+                  <TextBlock x:Name="lblEmptyRepository" Text="This repository does not yet contain any commits."
+                             HorizontalAlignment="Center" />
+                  <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center"
+                              IsVisible="{Binding CanStartEmptyRepository}">
+                    <Button x:Name="btnEditGitIgnore" Command="{Binding EditGitIgnoreCommand}" Content="Edit .gitignore"
+                            MinWidth="134" HorizontalContentAlignment="Center" />
+                    <Button x:Name="btnOpenCommitForm" Command="{Binding CommitCommand}" Content="Commit" MinWidth="134"
+                            HorizontalContentAlignment="Center" />
+                  </StackPanel>
+                </StackPanel>
+                <ListBox x:Name="CommitList" Grid.Row="1" Classes="revisionGrid" SelectionMode="Multiple" ItemTemplate="{StaticResource RevisionRowTemplate}"
+                         IsVisible="{Binding !IsEmptyRepository}">
+                  <ListBox.ContextMenu>
+                    <ContextMenu x:Name="CommitContextMenu">
+                      <!-- Upstream's grid menu in the order RevisionGridControl's _contextMenuItems puts it in at run time
+                           (not its designer's); the branch and tag submenus are filled when it opens
+                           (MainWindow.GridMenu.cs), and items that do not apply are hidden, as upstream's. For a
+                           right-clicked label, the "advanced" items move under "Other actions". "Browse files at this
+                           commit..." is the new shell's own. -->
+                      <MenuItem x:Name="GridResetChangesMenuItem" Command="{Binding ResetChangesCommand}" Header="_Reset changes" Icon="{local:UpstreamIcon ResetWorkingDirChanges}" IsVisible="{Binding GridMenu.IsArtificialItemVisible}" IsEnabled="{Binding GridMenu.IsArtificialItemVisible}" />
+                      <MenuItem x:Name="GridCommitMenuItem" Command="{Binding CommitCommand}" Header="_Commit" Icon="{local:UpstreamIcon RepoStateDirty}" IsVisible="{Binding GridMenu.IsArtificialItemVisible}" IsEnabled="{Binding GridMenu.IsArtificialItemVisible}" />
+                      <MenuItem x:Name="MarkBadMenuItem" Command="{Binding MarkBisectCommand}" CommandParameter="{x:Static git:GitBisectOption.Bad}" Header="Mark revision as bad" Icon="{local:UpstreamIcon BisectBad}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsCommitSelected}" />
+                      <MenuItem x:Name="MarkGoodMenuItem" Command="{Binding MarkBisectCommand}" CommandParameter="{x:Static git:GitBisectOption.Good}" Header="Mark revision as good" Icon="{local:UpstreamIcon BisectGood}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsCommitSelected}" />
+                      <MenuItem x:Name="BisectSkipMenuItem" Command="{Binding MarkBisectCommand}" CommandParameter="{x:Static git:GitBisectOption.Skip}" Header="Skip revision" Icon="{local:UpstreamIcon BisectSkip}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsCommitSelected}" />
+                      <MenuItem x:Name="StopBisectMenuItem" Command="{Binding StopBisectCommand}" Header="Stop bisect" Icon="{local:UpstreamIcon BisectStop}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsOpen}" />
+                      <Separator x:Name="BisectSeparator" IsVisible="{Binding IsBisecting}" />
+                      <MenuItem x:Name="CopyToClipboardMenuItem" Header="_Copy to clipboard" Icon="{local:UpstreamIcon CopyToClipboard}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" IsEnabled="{Binding GridMenu.IsCommitItemVisible}">
+                        <MenuItem Header="-" />
+                      </MenuItem>
+                      <Separator x:Name="CopySeparator" />
+                      <MenuItem x:Name="ApplyStashMenuItem" Command="{Binding ApplySelectedStashCommand}" Header="Appl_y stash" Icon="{local:UpstreamIcon Stash}" IsVisible="{Binding GridMenu.IsStashItemVisible}" IsEnabled="{Binding GridMenu.IsStashItemVisible}" />
+                      <MenuItem x:Name="PopStashMenuItem" Command="{Binding PopSelectedStashCommand}" Header="Pop _stash" Icon="{local:UpstreamIcon Stash}" IsVisible="{Binding GridMenu.IsStashItemVisible}" IsEnabled="{Binding GridMenu.IsStashItemVisible}" />
+                      <MenuItem x:Name="GridDropStashMenuItem" Command="{Binding DropSelectedStashCommand}" Header="_Drop stash..." Icon="{local:UpstreamIcon Stash}" IsVisible="{Binding GridMenu.IsStashItemVisible}" IsEnabled="{Binding GridMenu.IsStashItemVisible}" />
+                      <Separator x:Name="StashSeparator" />
+                      <MenuItem x:Name="GridCheckoutBranchMenuItem" Header="Chec_kout branch..." Icon="{local:UpstreamIcon BranchCheckout}" IsVisible="{Binding GridMenu.IsCheckoutBranchVisible}" IsEnabled="{Binding GridMenu.IsCheckoutBranchVisible}" />
+                      <MenuItem x:Name="GridPushBranchMenuItem" Header="Pus_h branch..." Icon="{local:UpstreamIcon Push}" IsVisible="{Binding GridMenu.IsPushBranchVisible}" IsEnabled="{Binding GridMenu.IsPushBranchVisible}" />
+                      <MenuItem x:Name="GridMergeBranchMenuItem" Header="_Merge into current branch..." Icon="{local:UpstreamIcon Merge}" IsVisible="{Binding GridMenu.IsMergeBranchVisible}" IsEnabled="{Binding GridMenu.IsMergeBranchVisible}" />
+                      <MenuItem x:Name="GridRebaseOnMenuItem" Header="_Rebase current branch on" Icon="{local:UpstreamIcon Rebase}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" IsEnabled="{Binding GridMenu.IsWorkTreeCommitItemVisible}">
+                        <MenuItem x:Name="RebaseOnCommitMenuItem" Command="{Binding RebaseOnCommitCommand}" Header="_Selected commit" IsEnabled="{Binding GridMenu.CanRebaseOn}" />
+                        <MenuItem x:Name="RebaseInteractiveMenuItem" Command="{Binding RebaseInteractiveCommand}" Header="Selected commit _interactively..." IsEnabled="{Binding GridMenu.CanRebaseInteractive}" />
+                        <Separator />
+                        <MenuItem x:Name="RebaseAdvancedMenuItem" Command="{Binding RebaseAdvancedCommand}" Header="Selected commit with _advanced options..." IsEnabled="{Binding GridMenu.CanRebaseOn}" />
+                      </MenuItem>
+                      <MenuItem x:Name="ResetCurrentBranchMenuItem" Command="{Binding ResetCurrentBranchCommand}" Header="Reset c_urrent branch to here..."
+                                Icon="{local:UpstreamIcon ResetCurrentBranchToHere}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
+                      <Separator x:Name="BranchSeparator" />
+                      <MenuItem x:Name="GridSelectInLeftPanelMenuItem" Command="{Binding SelectInLeftPanelCommand}" CommandParameter="{Binding GridMenu.SingleSelectInLeftPanel}" Header="Se_lect in left panel" Icon="{local:UpstreamIcon FileTree}" IsVisible="{Binding GridMenu.IsSelectInLeftPanelVisible}" IsEnabled="{Binding GridMenu.IsSelectInLeftPanelVisible}" />
+                      <MenuItem x:Name="CreateBranchHereMenuItem" Command="{Binding CreateBranchCommand}" Header="Create new branch here (_x)..." Icon="{local:UpstreamIcon BranchCreate}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
+                      <MenuItem x:Name="ResetAnotherBranchMenuItem" Command="{Binding ResetAnotherBranchCommand}" Header="Reset an_other branch to here..."
+                                Icon="{local:UpstreamIcon ResetAnotherBranchToHere}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" IsEnabled="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
+                      <MenuItem x:Name="GridRenameBranchMenuItem" Header="R_ename branch..." Icon="{local:UpstreamIcon Renamed}" IsVisible="{Binding GridMenu.IsRenameBranchVisible}" IsEnabled="{Binding GridMenu.IsRenameBranchVisible}" />
+                      <MenuItem x:Name="GridDeleteBranchMenuItem" Header="_Delete branch..." Icon="{local:UpstreamIcon BranchDelete}" IsVisible="{Binding GridMenu.IsDeleteBranchVisible}" IsEnabled="{Binding GridMenu.CanDeleteBranch}" />
+                      <Separator x:Name="BranchModificationSeparator" />
+                      <MenuItem x:Name="CreateTagHereMenuItem" Command="{Binding CreateTagCommand}" Header="Create new ta_g here..." Icon="{local:UpstreamIcon TagCreate}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" />
+                      <MenuItem x:Name="GridDeleteTagMenuItem" Header="_Delete tag..." Icon="{local:UpstreamIcon TagDelete}" IsVisible="{Binding GridMenu.IsDeleteTagVisible}" IsEnabled="{Binding GridMenu.IsDeleteTagVisible}" />
+                      <Separator x:Name="CommitSeparator" />
+                      <MenuItem x:Name="CheckoutCommitMenuItem" Command="{Binding CheckoutCommitCommand}" Header="Checkout _this commit..." Icon="{local:UpstreamIcon Checkout}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
+                      <MenuItem x:Name="RevertMenuItem" Command="{Binding RevertCommand}" Header="Re_vert this commit..." Icon="{local:UpstreamIcon RevertCommit}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
+                      <MenuItem x:Name="CherryPickMenuItem" Command="{Binding CherryPickCommand}" Header="Cherr_y pick this commit..."
+                                Icon="{local:UpstreamIcon CherryPick}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
+                      <MenuItem x:Name="ArchiveCommitMenuItem" Command="{Binding ArchiveCommand}" Header="Arch_ive this commit..."
+                                Icon="{local:UpstreamIcon ArchiveRevision}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" />
+                      <MenuItem x:Name="GridAdvancedMenuItem" Header="_Advanced" Icon="{local:UpstreamIcon Advanced}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" IsEnabled="{Binding GridMenu.IsWorkTreeCommitItemVisible}">
+                        <MenuItem x:Name="EditCommitMenuItem" Command="{Binding RewriteSelectedCommitCommand}" CommandParameter="{x:Static ops:RewriteCommit.Edit}" Header="_Edit commit" />
+                        <MenuItem x:Name="EditCommitWithFixupMenuItem" Command="{Binding EditSelectedCommitWithFixupCommand}" Header="E_dit commit by creating a fixup commit and squash-rebase..." />
+                        <MenuItem x:Name="RewordCommitMenuItem" Command="{Binding RewriteSelectedCommitCommand}" CommandParameter="{x:Static ops:RewriteCommit.Reword}" Header="_Reword commit" />
+                        <MenuItem x:Name="FixupCommitMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CreateFixupCommit}" Header="Create a _fixup commit..." />
+                        <MenuItem x:Name="SquashCommitMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CreateSquashCommit}" Header="Create a _squash commit..." />
+                        <MenuItem x:Name="AmendCommitMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CreateAmendCommit}" Header="Create an _amend commit..." IsVisible="{Binding GridMenu.IsAmendVisible}" IsEnabled="{Binding GridMenu.IsAmendVisible}" />
+                        <MenuItem x:Name="AdvancedHelpMenuItem" Command="{Binding RewriteCommitHelpCommand}" Header="Get _help on how to use these features" />
+                      </MenuItem>
+                      <Separator x:Name="CompareSeparator" />
+                      <MenuItem x:Name="GridCompareMenuItem" Header="Com_pare" Icon="{local:UpstreamIcon Diff}">
+                        <MenuItem x:Name="OpenCommitsWithDiffToolMenuItem" Header="Open selected commits with _difftool" IsEnabled="{Binding GridMenu.CanCompareSelectedCommits}"
+                                  Command="{Binding GridDiffToolsMenu.OpenCommand}" ItemsSource="{Binding GridDiffToolsMenu.Entries, Converter={x:Static local:MenuEntriesConverter.Instance}}" />
+                        <Separator />
+                        <MenuItem x:Name="CompareToBranchMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareToBranch}" Header="Compare _to branch..." />
+                        <MenuItem x:Name="CompareWithCurrentBranchMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareToCurrentBranch}" Header="Compare with _current branch" IsEnabled="{Binding GridMenu.CanCompareWithCurrentBranch}" />
+                        <MenuItem x:Name="SelectAsBaseMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.SelectAsBaseToCompare}" Header="Select _as BASE to compare" />
+                        <MenuItem x:Name="CompareToBaseMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareToBase}" Header="Compare to _BASE" IsEnabled="{Binding GridMenu.CanCompareToBase}" />
+                        <MenuItem x:Name="CompareToWorkingDirectoryMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareToWorkingDirectory}" Header="Compare to _working directory" IsEnabled="{Binding GridMenu.CanCompareToWorkingDirectory}" />
+                        <MenuItem x:Name="CompareSelectedCommitsMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareSelectedCommits}" Header="Compare _selected commits" IsEnabled="{Binding GridMenu.CanCompareSelectedCommits}" />
+                      </MenuItem>
+                      <Separator x:Name="NavigateSeparator" />
+                      <MenuItem x:Name="GridNavigateMenuItem" Header="_Navigate" Icon="{local:UpstreamIcon GotoCommit}">
+                        <MenuItem Header="-" />
+                      </MenuItem>
+                      <MenuItem x:Name="GridViewMenuItem" Header="View" Icon="{local:UpstreamIcon AdvancedSettings}">
+                        <MenuItem Header="-" />
+                      </MenuItem>
+                      <MenuItem x:Name="RunScriptMenuItem" Header="Run _script" Icon="{local:UpstreamIcon Console}" />
+                      <MenuItem x:Name="OpenBuildReportMenuItem" Command="{Binding OpenBuildReportCommand}" Header="View _build report in a browser" Icon="{local:UpstreamIcon Integration}" IsVisible="{Binding GridMenu.IsBuildReportVisible}" IsEnabled="{Binding GridMenu.IsBuildReportVisible}" />
+                      <MenuItem x:Name="OpenPullRequestPageMenuItem" Command="{Binding OpenPullRequestPageCommand}" Header="Vie_w pull request in a browser" Icon="{local:UpstreamIcon PullRequest}" IsVisible="{Binding GridMenu.IsPullRequestVisible}" IsEnabled="{Binding GridMenu.IsPullRequestVisible}" />
+                      <MenuItem x:Name="BrowseFilesHereMenuItem" Command="{Binding BrowseFilesCommand}" Header="Browse files at this commit..." IsEnabled="{Binding IsCommitSelected}" />
+                      <MenuItem x:Name="OtherActionsMenuItem" Header="_Other actions" IsVisible="False" />
+                    </ContextMenu>
+                  </ListBox.ContextMenu>
+                </ListBox>
+                <!-- Upstream's quick search label: what was typed into the grid, red when nothing matches. -->
+                <Border x:Name="QuickSearchPanel" Grid.Row="1" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="False"
+                        Background="{DynamicResource SystemControlBackgroundBaseLowBrush}" Padding="7,5,5,5" IsHitTestVisible="False">
+                  <TextBlock x:Name="QuickSearchText" FontWeight="Bold" FontSize="14" />
+                </Border>
+              </Grid>
+              <GridSplitter x:Name="RevisionInfoSplitter" Grid.Column="1" ResizeDirection="Columns" IsVisible="False" />
+              <Border x:Name="RevisionInfoHost" Grid.Column="2" IsVisible="False" Padding="0,4,0,0" />
             </Grid>
-            <GridSplitter x:Name="RevisionInfoSplitter" Grid.Column="1" ResizeDirection="Columns" IsVisible="False" />
-            <Border x:Name="RevisionInfoHost" Grid.Column="2" IsVisible="False" Padding="0,4,0,0" />
-          </Grid>
+          </DockPanel>
 
           <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
 
@@ -818,6 +823,9 @@
                     <local:ToolButton x:Name="DiffFilesCollapseGroupsButton" Command="{Binding CollapseGroupsCommand}" IsVisible="{Binding IsCollapseGroupsVisible}" Image="CollapseAll"
                                       ToolTip.Tip="Collapse all groups, otherwise expand the selected group" />
                     <Rectangle Classes="toolSeparator" IsVisible="{Binding #DiffFilesCollapseGroupsButton.IsVisible}" />
+                    <local:ToolButton x:Name="DiffFilesRefreshButton" Command="{Binding RefreshCommand}" Image="ReloadRevisions"
+                                      ToolTip.Tip="Refresh artificial commit" />
+                    <Rectangle Classes="toolSeparator" />
                     <local:ToolSplitButton x:Name="DiffFilesAsTreeButton" Image="{Binding Grouping.TreeImage}" Command="{Binding Grouping.ToggleTreeCommand}" ToolTip.Tip="Toggle flat list / tree">
                       <local:ToolSplitButton.Flyout>
                         <MenuFlyout>

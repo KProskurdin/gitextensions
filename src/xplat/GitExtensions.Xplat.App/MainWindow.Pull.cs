@@ -25,8 +25,8 @@ public partial class MainWindow
     private async Task<PullOutcome> RunPullAsync(string path, PullRequest request, Func<Window> owner)
     {
         bool fetchOnly = request.Action == PullAction.FetchOnly;
-        if ((!fetchOnly && !await RunScriptsAsync(ScriptEvent.BeforePull))
-            || !await RunScriptsAsync(ScriptEvent.BeforeFetch))
+        if ((!fetchOnly && !await RunEventScriptsAsync(path, ScriptEvent.BeforePull))
+            || !await RunEventScriptsAsync(path, ScriptEvent.BeforeFetch))
         {
             return PullOutcome.Failed;
         }
@@ -43,28 +43,18 @@ public partial class MainWindow
 
         if (outcome != PullOutcome.Failed)
         {
-            await RunScriptsAsync(ScriptEvent.AfterFetch);
+            await RunEventScriptsAsync(path, ScriptEvent.AfterFetch);
             if (!fetchOnly)
             {
-                await RunScriptsAsync(ScriptEvent.AfterPull);
+                await RunEventScriptsAsync(path, ScriptEvent.AfterPull);
             }
         }
 
         return outcome;
-
-        // The selected commits are the shown repository's, not a submodule's.
-        Task<bool> RunScriptsAsync(ScriptEvent scriptEvent)
-        {
-            Window top = TopDialog();
-            ScriptHost scripts = top == this
-                ? Scripts
-                : new ScriptHost(top, _actions, SelectRefAsync, _plugins.ExecuteByName);
-            return scripts.RunEventAsync(scriptEvent, path, IsShown(path) ? SelectedHashes : []);
-        }
     }
 
-    // Upstream's quick pulls (StartPullDialogAndPullImmediately) run FormPull's pull with the stored "Auto stash"; true
-    // when the pull went through (upstream's pullCompleted).
+    // The left panel's fetch and merge or rebase of a remote branch, with the stored "Auto stash"; true when the pull went
+    // through.
     private async Task<bool> QuickPullAsync(string path, string remote, string branch, bool rebase)
         => await RunPullAsync(path,
             new PullRequest(remote, branch, rebase ? PullAction.Rebase : PullAction.Merge, Prune: false,
@@ -135,7 +125,7 @@ public partial class MainWindow
             return true;
         }
 
-        await new ErrorWindow(error).ShowDialog(this);
+        await new ErrorWindow(error).ShowDialog(TopDialog());
         return false;
     }
 

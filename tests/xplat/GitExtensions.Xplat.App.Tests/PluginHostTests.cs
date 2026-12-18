@@ -174,6 +174,7 @@ internal sealed class PluginHostTests
         WaitUntil(() => window.OwnedWindows.OfType<SettingsWindow>().Any());
         SettingsWindow settings = window.OwnedWindows.OfType<SettingsWindow>().Single();
         WaitUntil(() => settings.IsGitConfigLoaded);
+        settings.GoToPage(settings.PageTree[2].Children[0]);
         Find<TabControl>(settings, "Tabs").SelectedItem.Should().Be(Find<TabItem>(settings, "PluginsTab"));
         settings.SelectedPluginEditor!.Title.Should().Be(RecordingPlugin.PluginName);
         // The settings' editors are the page's items, made by its layout.
@@ -206,6 +207,8 @@ internal sealed class PluginHostTests
         Click(window, "PluginSettingsMenuItem");
         WaitUntil(() => window.OwnedWindows.OfType<SettingsWindow>().Any());
         SettingsWindow settings = window.OwnedWindows.OfType<SettingsWindow>().Single();
+        settings.GoToPage(settings.PageTree[2].Children[0]);
+        settings.UpdateLayout();
         SettingsSourceHeader levels = settings.SourceHeaderOf(Find<TabItem>(settings, "PluginsTab"));
         levels.Levels.Should().Equal(
             SettingLevel.Effective, SettingLevel.Local, SettingLevel.Distributed, SettingLevel.Global);

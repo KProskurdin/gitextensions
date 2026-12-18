@@ -6,6 +6,7 @@ using GitExtensions.Xplat.Core.Diff;
 using GitExtensions.Xplat.Ui;
 using GitExtUtils.GitUI.Theming;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -420,7 +421,7 @@ public partial class DiffView
         Window? owner = window.IsVisible ? window : TopLevel.GetTopLevel(this) as Window;
         if (owner is not null)
         {
-            await new MessageBoxWindow(text, caption, MessageBoxButtons.OK).ShowDialog(owner);
+            await new MessageBoxWindow(text, caption, MessageBoxButtons.OK, MessageBoxIcon.Information).ShowDialog(owner);
         }
     }
 }

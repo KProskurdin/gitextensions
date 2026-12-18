@@ -64,7 +64,7 @@ internal sealed class ConflictPromptsTests
 
         Click(window, "PullMergeMenuItem");
 
-        ConfirmWindow question = WaitForOwned<ConfirmWindow>(window);
+        ConfirmWindow question = WaitForPrompt<ConfirmWindow>(window);
         question.Title.Should().Be(Confirmations.ResolveConflictsCaption);
         Find<TextBlock>(question, "MessageText").Text.Should().Be(Confirmations.ResolveConflictsQuestion);
         ErrorsOver(window).Should().BeEmpty();
@@ -72,7 +72,7 @@ internal sealed class ConflictPromptsTests
         _repo.Run("tag", "--list").Should().BeEmpty("the scripts wait for the conflicts windows, as upstream's");
 
         Click(question, "ConfirmButton");
-        ConflictsWindow conflicts = WaitForOwned<ConflictsWindow>(window);
+        ConflictsWindow conflicts = WaitForPrompt<ConflictsWindow>(window);
         WaitUntil(() => conflicts.ConflictsLoaded.IsCompleted);
         conflicts.Conflicts.Select(conflict => conflict.Filename).Should().Equal("a.txt");
         conflicts.Close();
@@ -89,7 +89,7 @@ internal sealed class ConflictPromptsTests
         MainWindow window = OpenWindow();
 
         Click(window, "PullMergeMenuItem");
-        Click(WaitForOwned<ConfirmWindow>(window), "CancelButton");
+        Click(WaitForPrompt<ConfirmWindow>(window), "CancelButton");
 
         WaitUntil(() => Find<ListBox>(window, "CommitList").Items.OfType<CommitListItem>()
             .Any(item => item.Row.Subject == "theirs"));
@@ -108,7 +108,7 @@ internal sealed class ConflictPromptsTests
 
         Click(window, "PullMergeMenuItem");
 
-        WaitForOwned<ConflictsWindow>(window).Close();
+        WaitForPrompt<ConflictsWindow>(window).Close();
         window.OwnedWindows.OfType<ConfirmWindow>().Should().BeEmpty();
         window.Close();
     }
@@ -121,7 +121,7 @@ internal sealed class ConflictPromptsTests
 
         Click(window, "PullRebaseMenuItem");
 
-        RebaseWindow rebase = WaitForOwned<RebaseWindow>(window);
+        RebaseWindow rebase = WaitForPrompt<RebaseWindow>(window);
         WaitUntil(() => rebase.RebaseLoaded.IsCompleted);
         Find<Button>(rebase, "SolveConflictsButton").IsVisible.Should().BeTrue();
         ErrorsOver(window).Should().BeEmpty();
@@ -131,7 +131,7 @@ internal sealed class ConflictPromptsTests
     }
 
     [AvaloniaTest]
-    public void A_pull_that_fails_without_conflicts_still_shows_the_error()
+    public void A_pull_that_fails_without_conflicts_should_leave_the_process_window_with_gits_error()
     {
         MakeConflictingRemote(_repo);
         MainWindow window = OpenWindow();
@@ -139,8 +139,10 @@ internal sealed class ConflictPromptsTests
 
         Click(window, "PullMergeMenuItem");
 
-        WaitUntil(() => ErrorsOver(window).Any());
-        ErrorsOver(window).Single().Close();
+        ProcessWindow process = WaitForOwned<ProcessWindow>(window);
+        WaitUntil(() => process.ViewModel.IsFailed && !window.IsBusy);
+        Output(process).Should().Contain(line => line.StartsWith("fatal:", StringComparison.Ordinal));
+        ErrorsOver(window).Should().BeEmpty("upstream's process dialog is all that tells of the failure");
         window.OwnedWindows.OfType<ConfirmWindow>().Should().BeEmpty();
         window.Close();
     }
@@ -153,9 +155,11 @@ internal sealed class ConflictPromptsTests
         RecordPullEvents();
         MainWindow window = OpenWindow();
 
-        Click(window, "PushButton");
-        Click(WaitForOwned<ConfirmWindow>(window), "CancelButton");
+        PressQuickPush(window);
+        Click(WaitForPrompt<ConfirmWindow>(window), "CancelButton");
 
+        // As upstream's PushAndShowDialogWhenFailed, the push that did not go through leaves its dialog.
+        WaitForOwned<PushWindow>(window).Close();
         WaitUntil(() => !window.IsBusy);
         ErrorsOver(window).Should().BeEmpty("the rejected push and the pull's conflicts are asked about instead");
         Events(_repo.Path).Should().Equal(_pullEvents, "the pull runs its scripts as any other");
@@ -169,14 +173,19 @@ internal sealed class ConflictPromptsTests
         MakeConflictingRemote(_repo);
         MainWindow window = OpenWindow();
 
-        Click(window, "PushButton");
+        PressQuickPush(window);
         ProcessWindow process = WaitForOwned<ProcessWindow>(window);
         WaitForOwned<MessageBoxWindow>(process).Close();
+        WaitUntil(() => process.OwnedWindows.Count == 0);
 
-        WaitUntil(() => !window.IsBusy);
         ErrorsOver(window).Should().BeEmpty();
         process.IsVisible.Should().BeTrue();
         Output(process).Should().Contain(line => line.Contains("[rejected]", StringComparison.Ordinal));
+        window.OwnedWindows.OfType<PushWindow>().Should().BeEmpty("the process window is closed first, as upstream's");
+
+        process.Close();
+        WaitForOwned<PushWindow>(window).Close();
+        WaitUntil(() => !window.IsBusy);
         window.Close();
     }
 
@@ -216,8 +225,8 @@ internal sealed class ConflictPromptsTests
         MainWindow window = OpenWindow();
 
         Click(window, "StashPopToolMenuItem");
-        Click(WaitForOwned<ConfirmWindow>(window), "ConfirmButton");
-        ConflictsWindow conflicts = WaitForOwned<ConflictsWindow>(window);
+        Click(WaitForPrompt<ConfirmWindow>(window), "ConfirmButton");
+        ConflictsWindow conflicts = WaitForPrompt<ConflictsWindow>(window);
         WaitUntil(() => conflicts.ConflictsLoaded.IsCompleted);
         conflicts.Close();
 
@@ -225,7 +234,7 @@ internal sealed class ConflictPromptsTests
         question.Title.Should().Be(Confirmations.MiddleOfRebaseCaption);
         question.GetLogicalDescendants().OfType<Button>().Single(button => button.Name == "YesButton")
             .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        RebaseWindow rebase = WaitForOwned<RebaseWindow>(window);
+        RebaseWindow rebase = WaitForPrompt<RebaseWindow>(window);
         WaitUntil(() => rebase.RebaseLoaded.IsCompleted);
         rebase.Close();
         window.Close();
@@ -243,8 +252,8 @@ internal sealed class ConflictPromptsTests
         MainWindow window = OpenWindow();
 
         Click(window, "StashPopToolMenuItem");
-        Click(WaitForOwned<ConfirmWindow>(window), "ConfirmButton");
-        ConflictsWindow conflicts = WaitForOwned<ConflictsWindow>(window);
+        Click(WaitForPrompt<ConfirmWindow>(window), "ConfirmButton");
+        ConflictsWindow conflicts = WaitForPrompt<ConflictsWindow>(window);
         WaitUntil(() => conflicts.ConflictsLoaded.IsCompleted);
         conflicts.Close();
 
@@ -263,11 +272,14 @@ internal sealed class ConflictPromptsTests
         MainWindow window = OpenWindow();
 
         Click(window, "StashPopToolMenuItem");
-        ConfirmWindow question = WaitForOwned<ConfirmWindow>(window);
-        Output(window.OwnedWindows.OfType<ProcessWindow>().Single()).Should()
+        ProcessWindow process = WaitForOwned<ProcessWindow>(window);
+        WaitUntil(() => process.ViewModel.IsFailed);
+        Output(process).Should()
             .Contain(line => line.StartsWith("CONFLICT", StringComparison.Ordinal), "git's output is shown as upstream's");
+        window.OwnedWindows.OfType<ConfirmWindow>().Should().BeEmpty("the output is read first, as upstream's dialog is modal");
+        ConfirmWindow question = WaitForPrompt<ConfirmWindow>(window);
         Click(question, "ConfirmButton");
-        ConflictsWindow conflicts = WaitForOwned<ConflictsWindow>(window);
+        ConflictsWindow conflicts = WaitForPrompt<ConflictsWindow>(window);
         WaitUntil(() => conflicts.ConflictsLoaded.IsCompleted);
         conflicts.Conflicts.Select(conflict => conflict.Filename).Should().Equal("a.txt");
         conflicts.Close();
@@ -288,7 +300,7 @@ internal sealed class ConflictPromptsTests
 
         Click(window, "PullMergeMenuItem");
 
-        Click(WaitForOwned<ConfirmWindow>(window), "CancelButton");
+        Click(WaitForPrompt<ConfirmWindow>(window), "CancelButton");
         ErrorsOver(window).Should().BeEmpty();
         _repo.Run("log", "-1", "--format=%s").Trim().Should().Be("theirs", "the pull itself went through");
         _repo.Run("stash", "list").Should().NotBeEmpty();
@@ -320,8 +332,8 @@ internal sealed class ConflictPromptsTests
         Find<RadioButton>(pull, "MergeRadio").IsChecked = true;
         Click(pull, "PullButton");
 
-        Click(WaitForOwned<ConfirmWindow>(submodules), "ConfirmButton");
-        ConflictsWindow conflicts = WaitForOwned<ConflictsWindow>(submodules);
+        Click(WaitForPrompt<ConfirmWindow>(submodules), "ConfirmButton");
+        ConflictsWindow conflicts = WaitForPrompt<ConflictsWindow>(submodules);
         WaitUntil(() => conflicts.ConflictsLoaded.IsCompleted);
         conflicts.Conflicts.Select(conflict => conflict.Filename).Should().Equal("a.txt");
         conflicts.Close();
@@ -424,6 +436,21 @@ internal sealed class ConflictPromptsTests
     private static IEnumerable<ErrorWindow> ErrorsOver(Window window)
         => window.OwnedWindows.SelectMany(owned => owned is ErrorWindow error ? [error] : ErrorsOver(owned));
 
+    // What follows a failed run waits until the window with its output is closed, over whichever window ran it.
+    private static T WaitForPrompt<T>(Window owner) where T : Window
+    {
+        WaitUntil(() =>
+        {
+            Window browse = owner as MainWindow ?? (Window)owner.Owner!;
+            ProcessWindowsOver(browse).FirstOrDefault(process => process.ViewModel.IsFailed)?.Close();
+            return owner.OwnedWindows.OfType<T>().Any();
+        });
+        return owner.OwnedWindows.OfType<T>().Single();
+    }
+
+    private static IEnumerable<ProcessWindow> ProcessWindowsOver(Window window)
+        => [.. window.OwnedWindows.SelectMany(owned => owned is ProcessWindow process ? [process] : ProcessWindowsOver(owned))];
+
     private static T WaitForOwned<T>(Window owner) where T : Window
     {
         WaitUntil(() => owner.OwnedWindows.OfType<T>().Any());
@@ -431,6 +458,8 @@ internal sealed class ConflictPromptsTests
     }
 
     private static void Click(Window window, string name) => UiClicks.Click(Find<Control>(window, name));
+
+    private static void PressQuickPush(MainWindow window) => UiClicks.Press(window, BrowseCommand.QuickPush);
 
     private static T Find<T>(Window window, string name) where T : Control
         => window.FindControl<T>(name) ?? throw new InvalidOperationException($"Control {name} not found");

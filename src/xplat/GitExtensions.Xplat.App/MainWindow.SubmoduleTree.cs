@@ -6,6 +6,7 @@ using GitExtensions.Xplat.Core.Platform;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Ui;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -83,7 +84,7 @@ public partial class MainWindow
         if (!Directory.Exists(project.Path))
         {
             await new MessageBoxWindow(string.Format(UpstreamTranslation.ByText(DirectoryDoesNotExistText), project.Path),
-                UpstreamTranslation.ByText(CannotOpenSubmoduleCaption), MessageBoxButtons.OK).ShowDialog(this);
+                UpstreamTranslation.ByText(CannotOpenSubmoduleCaption), MessageBoxButtons.OK, MessageBoxIcon.Error).ShowDialog(this);
             return;
         }
 
@@ -147,7 +148,7 @@ public partial class MainWindow
 
         await new MessageBoxWindow(
             string.Format(UpstreamTranslation.ByText(SubmoduleDirectoryDoesNotExistText), project.Path, project.Text),
-            UpstreamTranslation.ByText(CannotOpenSubmoduleCaption), MessageBoxButtons.OK).ShowDialog(this);
+            UpstreamTranslation.ByText(CannotOpenSubmoduleCaption), MessageBoxButtons.OK, MessageBoxIcon.Error).ShowDialog(this);
         return false;
     }
 
@@ -185,7 +186,7 @@ public partial class MainWindow
             () => repository.RefreshAsync(path), _commitMessages, _plugins.ExecuteByName,
             (owner, page) => ShowSettingsAsync(owner: owner, page: page))
         {
-            Pull = RunPullAsync,
+            Push = PushAtOnceAsync,
         };
         _submoduleActionRepositories.Add(path);
         window.Closed += (_, _) =>

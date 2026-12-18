@@ -128,6 +128,9 @@ public sealed partial class WorktreesViewModel : DialogViewModel
     private async Task ReloadAsync()
     {
         Worktrees = await _repositoryService.GetWorktreesAsync(_repositoryPath);
+
+        // As upstream's DataGridView, which has its first row selected.
+        SelectedIndex = Worktrees.Count > 0 ? 0 : -1;
         _loaded.TrySetResult();
     }
 }

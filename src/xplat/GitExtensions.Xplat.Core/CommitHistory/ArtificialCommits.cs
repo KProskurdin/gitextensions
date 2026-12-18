@@ -36,17 +36,36 @@ public static class ArtificialCommits
         ];
 
     /// <summary>
-    ///  <paramref name="rows"/> with the artificial rows just before HEAD's row, as upstream inserts them; at the top of an
-    ///  empty history. When HEAD is not among the rows (a filter hides it), the rows are returned as they are.
+    ///  <paramref name="rows"/> with the artificial rows just before HEAD's row, as upstream inserts them. When HEAD is not
+    ///  among the rows (a filter hides it), they go before the nearest listed one of its <paramref name="ancestors"/>, else
+    ///  to the top; with <paramref name="more"/> commits to load that may have HEAD, they are left out instead.
     /// </summary>
-    public static IReadOnlyList<CommitRow> Insert(IReadOnlyList<CommitRow> rows, string author, string? head)
+    /// <param name="ancestors">HEAD's history, nearest first; read only when HEAD is not among the rows.</param>
+    public static IReadOnlyList<CommitRow> Insert(IReadOnlyList<CommitRow> rows, string author, string? head,
+        Func<IReadOnlyList<string>> ancestors, bool more = false)
     {
         if (head is null)
         {
             return rows.Count == 0 ? Rows(author, null) : rows;
         }
 
-        int index = rows.ToList().FindIndex(row => row.Hash == head);
-        return index < 0 ? rows : [.. rows.Take(index), .. Rows(author, head), .. rows.Skip(index)];
+        Dictionary<string, int> places = new(rows.Count);
+        for (int place = 0; place < rows.Count; place++)
+        {
+            places.TryAdd(rows[place].Hash, place);
+        }
+
+        if (!places.TryGetValue(head, out int index))
+        {
+            string? nearest = ancestors().FirstOrDefault(places.ContainsKey);
+            if (nearest is null && more)
+            {
+                return rows;
+            }
+
+            index = nearest is null ? 0 : places[nearest];
+        }
+
+        return [.. rows.Take(index), .. Rows(author, head), .. rows.Skip(index)];
     }
 }

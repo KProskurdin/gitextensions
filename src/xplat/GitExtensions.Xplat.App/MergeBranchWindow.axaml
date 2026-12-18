@@ -16,8 +16,14 @@
     <HeaderedContentControl Grid.Column="1" Classes="groupBox" Header="Merge" Margin="3" MinWidth="460">
       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
         <AccessText Text="Merge branch" VerticalAlignment="Center" Margin="3,3,12,3" />
-        <ComboBox x:Name="BranchesBox" Grid.Column="1" IsEditable="True" HorizontalAlignment="Stretch" Margin="3"
-                  ItemsSource="{Binding Refs}" Text="{Binding Dialog.Branch, Mode=TwoWay}" />
+        <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="3">
+          <ComboBox x:Name="BranchesBox" IsEditable="True" HorizontalAlignment="Stretch"
+                    ItemsSource="{Binding Refs}" Text="{Binding Dialog.Branch, Mode=TwoWay}" />
+          <Button x:Name="selectMultipleBranchesButton" Grid.Column="1" Padding="3" VerticalAlignment="Center"
+                  Command="{Binding SelectMultipleBranchesCommand}">
+            <Image Source="{local:UpstreamImage SelectBranch}" Width="16" Height="16" />
+          </Button>
+        </Grid>
         <TextBlock Grid.Row="1" Text="Into current branch" VerticalAlignment="Center" Margin="3,3,12,3" />
         <TextBlock x:Name="CurrentBranchText" Grid.Row="1" Grid.Column="1" Text="{Binding CurrentBranch}" FontWeight="Bold" VerticalAlignment="Center"
                    Margin="3" />

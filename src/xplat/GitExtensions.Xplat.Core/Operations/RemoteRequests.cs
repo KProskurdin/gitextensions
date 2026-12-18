@@ -54,6 +54,6 @@ public sealed record PullRequest(
     bool Prune,
     bool AutoStash,
     string LocalBranch = "",
-    bool? FetchTags = false,
+    bool? FetchTags = null,
     bool Unshallow = false,
     bool PruneTags = false);

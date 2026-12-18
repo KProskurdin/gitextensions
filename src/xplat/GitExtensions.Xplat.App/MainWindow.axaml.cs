@@ -28,6 +28,7 @@ using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using DialogResult = System.Windows.Forms.DialogResult;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -68,6 +69,9 @@ public partial class MainWindow : Window, ISettingsWindowHost
     private readonly IProcessLauncher _launcher = new SystemProcessLauncher();
     private readonly IFileManager _fileManager;
     private CommitWindow? _commitWindow;
+
+    // The keys held when the toolbar's Push was clicked, as a command is not told of them.
+    private KeyModifiers _pushModifiers;
     private ProcessWindow? _processWindow;
 
     private ScriptHost? _scriptHost;
@@ -142,7 +146,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
             () => _preferences.RevisionSortOrder, AppServices.RevisionLinks,
             showArtificialCommits: () => _preferences.RevisionGraphShowArtificialCommits,
             showStashes: () => _preferences.ShowStashes, gridView: () => _preferences.GridViewOptions,
-            showSessionRefs: () => _preferences.ShowSessionRefs);
+            showSessionRefs: () => _preferences.ShowSessionRefs, showAheadBehind: true);
         _repositoryService = new GitRepositoryService(RefSorting);
         _commits = new CommitListViewModel(_history);
         _repository = new RepositoryViewModel(_repositoryService);
@@ -217,8 +221,11 @@ public partial class MainWindow : Window, ISettingsWindowHost
         // Upstream FormRemoteProcess's questions after a plink failure, over the output window while it is open.
         _actions.PuttyPrompts = new PuttyPrompts(() => _processWindow ?? (Window)this);
         _actions.ConflictPrompts = this;
+        _actions.OutputClosed = ProcessWindowClosedAsync;
+        _actions.ShowsStagingErrors = () => _preferences.ShowErrorsWhenStagingFiles;
         _recent.PropertyChanged += (_, e) => OnRecentChanged(e.PropertyName);
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
+        PushButton.AddHandler(PointerReleasedEvent, (_, e) => _pushModifiers = e.KeyModifiers, RoutingStrategies.Tunnel);
         Opened += (_, _) => Run(OnOpenedAsync);
         Activated += (_, _) => RefreshStatusOnActivation();
         Closing += (_, _) => _preferences.Save();
@@ -417,13 +424,25 @@ public partial class MainWindow : Window, ISettingsWindowHost
         TerminalMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.Terminal);
         CommitMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.Commit);
         PullDialogMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.Pull);
+        PullOpenDialogMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.Pull);
+        StashStagedMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.StashStaged);
+        WorktreesMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.ManageWorkTrees);
+        GridCommitMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.Commit);
+        RebaseAdvancedMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.Rebase);
         PushDialogMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.Push);
         StashChangesMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.Stash);
         StashPopToolMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.StashPop);
         CreateBranchMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.CreateBranch);
 
-        // Upstream's designer gives the grid's createNewBranchToolStripMenuItem its own ShortcutKeys, Ctrl+B.
+        // Upstream's designers give these items fixed ShortcutKeys.
+        ExitMenuItem.InputGesture = _exitGesture;
+        CommandLogMenuItem.InputGesture = _commandLogGesture;
+        FileExplorerMenuItem.InputGesture = _fileExplorerGesture;
+
+        // Upstream's designer gives the grid's createNewBranchToolStripMenuItem and createTagToolStripMenuItem their own
+        // ShortcutKeys, Ctrl+B and Ctrl+T.
         CreateBranchHereMenuItem.InputGesture = new KeyGesture(Key.B, Hotkeys.CommandModifier);
+        CreateTagHereMenuItem.InputGesture = new KeyGesture(Key.T, Hotkeys.CommandModifier);
         CheckoutBranchMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.CheckoutBranch);
         MergeMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.Merge);
         RebaseMenuItem.InputGesture = Hotkeys.GestureFor(BrowseCommand.Rebase);
@@ -446,6 +465,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
         AdvancedFilterViewMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.RevisionFilter);
         ShowRemoteBranchesMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.ShowRemoteBranches);
         ShowTagsMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.ToggleShowTags);
+        FilterToolStrip.ShowHotkeys();
         FixupCommitMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.CreateFixupCommit);
         SquashCommitMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.CreateSquashCommit);
         AmendCommitMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.CreateAmendCommit);
@@ -662,6 +682,26 @@ public partial class MainWindow : Window, ISettingsWindowHost
         Close();
     }
 
+    // The fixed keys of upstream's menu items that are no configurable hotkeys.
+    private static readonly KeyGesture _exitGesture = new(Key.Q, Hotkeys.CommandModifier);
+    private static readonly KeyGesture _commandLogGesture = new(Key.F12);
+    private static readonly KeyGesture _fileExplorerGesture = new(Key.O, Hotkeys.CommandModifier | KeyModifiers.Shift);
+
+    private bool RunMenuShortcut(KeyEventArgs e)
+    {
+        System.Windows.Input.ICommand? command = _exitGesture.Matches(e) ? Toolbar.ExitCommand
+            : _commandLogGesture.Matches(e) ? Toolbar.ShowCommandLogCommand
+            : _fileExplorerGesture.Matches(e) ? Toolbar.OpenFolderCommand
+            : null;
+        if (command?.CanExecute(null) != true)
+        {
+            return false;
+        }
+
+        command.Execute(null);
+        return true;
+    }
+
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
         // Upstream's FileViewer handles its hotkeys before the controls around it.
@@ -699,7 +739,11 @@ public partial class MainWindow : Window, ISettingsWindowHost
         if (Hotkeys.Match(e) is not { } command)
         {
             // As upstream's GitModuleForm, the scripts' hotkeys come after the window's own.
-            if (ScriptHost.MatchHotkey(e) is { } script)
+            if (RunMenuShortcut(e))
+            {
+                e.Handled = true;
+            }
+            else if (ScriptHost.MatchHotkey(e) is { } script)
             {
                 e.Handled = true;
                 RunOnRepository(path => Scripts.RunAsync(script, path, SelectedHashes, FileScriptOptions()));
@@ -739,10 +783,10 @@ public partial class MainWindow : Window, ISettingsWindowHost
                 Pull();
                 break;
             case BrowseCommand.QuickPush:
-                Push();
+                Run(() => PushAtOnceAsync());
                 break;
             case BrowseCommand.QuickFetch:
-                Fetch();
+                Run(() => PullAtOnceAsync(GitPullAction.Fetch));
                 break;
             case BrowseCommand.Terminal:
                 OpenTerminal(TerminalButton.Tag as TerminalChoice);
@@ -1193,7 +1237,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
 
     // The toolbar's Pull for an action (upstream's StartPullDialogAndPullImmediately): none or the default opens the pull
     // dialog, a fetch or pull runs at once; true when it ran.
-    private async Task<bool> PullAtOnceAsync(GitPullAction action)
+    private async Task<bool> PullAtOnceAsync(GitPullAction action, string? remote = null, string? remoteBranch = null)
     {
         if (RepositoryPath is not { } path)
         {
@@ -1202,48 +1246,56 @@ public partial class MainWindow : Window, ISettingsWindowHost
 
         if (action is GitPullAction.None or GitPullAction.Default)
         {
-            return await ShowPullDialogAsync(this);
+            return await ShowPullDialogAsync(this, remoteBranch, remote);
         }
 
-        if (action is GitPullAction.Fetch or GitPullAction.FetchAll or GitPullAction.FetchPruneAll)
-        {
-            string remote = action == GitPullAction.Fetch ? TrackingRemote() : "--all";
-            return await LoadPuttyKeysAsync(path, remote)
-                   && await WithScriptsAsync(path, ScriptEvent.BeforeFetch, ScriptEvent.AfterFetch,
-                       () => _actions.FetchAsync(path, remote, prune: action == GitPullAction.FetchPruneAll));
-        }
-
-        return _repository.CurrentBranch is { Length: > 0 } branch
-               && await LoadPuttyKeysAsync(path, TrackingRemote())
-               && await QuickPullAsync(path, TrackingRemote(), branch, action == GitPullAction.Rebase);
+        // Upstream's PullAndShowDialogWhenFailed asks before the fetch that prunes.
+        return (action != GitPullAction.FetchPruneAll || await ConfirmPruneAsync(remote ?? PullDialog.AllRemotes))
+               && await PullWithDialogAsync(path, this, atOnce: true, remoteBranch, remote, action);
     }
 
-    private void Push() => Run(PushAtOnceAsync);
+    // The toolbar's Push, as upstream's: the push dialog, or with Shift the push at once.
+    private void Push()
+    {
+        bool atOnce = _pushModifiers.HasFlag(KeyModifiers.Shift);
+        _pushModifiers = KeyModifiers.None;
+        Run(() => atOnce ? PushAtOnceAsync() : ShowPushDialogAsync());
+    }
 
-    // The toolbar's Push (upstream's StartPushDialog with pushOnShow): the current branch to its tracked remote, after the
-    // question; true when it was pushed.
-    private async Task<bool> PushAtOnceAsync()
-        => RepositoryPath is { } path && _repository.CurrentBranch is { Length: > 0 } branch
-           && await ConfirmPushAsync(TrackingRemote(), branch)
-           && await LoadPuttyKeysAsync(path, TrackingRemote())
-           && await WithScriptsAsync(path, ScriptEvent.BeforePush, ScriptEvent.AfterPush,
-               () => PushFlow.PushAsync(ProcessOwner, path,
-                   new PushRequest(TrackingRemote(), branch, "", ForcePushOptions.DoNotForce, Track: true),
-                   new PushOrigin(branch, branch, _repository.TrackingRemote)));
+    // Upstream's StartPushDialog with pushOnShow on the open repository; true when it was pushed.
+    private async Task<bool> PushAtOnceAsync(string? branch = null, bool forceWithLease = false)
+        => RepositoryPath is { } path && await PushAtOnceAsync(this, path, branch, forceWithLease);
 
-    // Upstream's quick fetch (Fetch in the pull menu), and its fetch-all and prune variants; a prune asks first.
-    private void Fetch(string remote = RemoteName, bool prune = false) =>
+    private async Task<bool> PushAtOnceAsync(Window owner, string path, string? branch, bool forceWithLease)
+        => await (await NewPushWindowAsync(path, branch, forceWithLease)).PushAtOnceAsync(owner);
+
+    // What upstream's FormPush does once its checks passed: the remote's PuTTY key, the scripts, the push with the handling
+    // of a rejected one, and the pull request; true when it was pushed.
+    private async Task<bool> RunPushAsync(string path, PushDialog dialog, PushRequest request)
+    {
+        if ((!dialog.ToUrl && !await LoadPuttyKeysAsync(path, request.Remote))
+            || !await WithScriptsAsync(path, ScriptEvent.BeforePush, ScriptEvent.AfterPush,
+                () => PushFlow.PushAsync(ProcessOwner, path, request,
+                    new PushOrigin(dialog.Branch, dialog.CurrentBranch, dialog.CurrentBranchRemote, dialog.ToUrl))))
+        {
+            return false;
+        }
+
+        if (dialog.CreatePullRequest)
+        {
+            CreatePullRequestAfterPush(dialog);
+        }
+
+        return true;
+    }
+
+    // The left panel's fetch of a remote, and with prune, which asks first.
+    private void Fetch(string remote, bool prune = false) =>
         RunOnRepository(async path =>
             (!prune || await ConfirmPruneAsync(remote))
             && await LoadPuttyKeysAsync(path, remote)
             && await WithScriptsAsync(path, ScriptEvent.BeforeFetch, ScriptEvent.AfterFetch,
                 () => _actions.FetchAsync(path, remote, prune)));
-
-    // As upstream's FormPush: a branch the remote does not have yet (as far as the fetched remote branches show) is pushed
-    // after a question.
-    private async Task<bool> ConfirmPushAsync(string remote, string remoteBranch)
-        => _repository.Branches.Any(known => known.IsRemote && known.Name == $"{remote}/{remoteBranch}")
-           || await ConfirmAsync(Confirmation.PushNewBranch, Confirmations.PushNewBranchQuestion, "Push", "Push");
 
     // As upstream's pull dialog: a fetch that prunes remote-tracking branches asks first.
     private Task<bool> ConfirmPruneAsync(string remote)
@@ -1255,6 +1307,17 @@ public partial class MainWindow : Window, ISettingsWindowHost
 
     // The commit selected in the grid, for the scripts' {s...} options.
     private IReadOnlyList<string> SelectedHashes => _commits.Selected is { } row ? [row.Hash] : [];
+
+    // A script's questions show over the innermost open dialog. The selected commits are the shown repository's, not a
+    // submodule's.
+    private Task<bool> RunEventScriptsAsync(string path, ScriptEvent scriptEvent)
+    {
+        Window top = TopDialog();
+        ScriptHost scripts = top == this
+            ? Scripts
+            : new ScriptHost(top, _actions, SelectRefAsync, _plugins.ExecuteByName);
+        return scripts.RunEventAsync(scriptEvent, path, IsShown(path) ? SelectedHashes : []);
+    }
 
     // As upstream's forms: the "before" scripts run first and can stop the operation; the "after" scripts run once it
     // succeeded. Around them, as upstream's DoActionOnRepo, a plugin can cancel the action, and hears how it ended.
@@ -1269,7 +1332,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
         bool done = false;
         try
         {
-            if (!await Scripts.RunEventAsync(before, path, SelectedHashes))
+            if (!await RunEventScriptsAsync(path, before))
             {
                 return false;
             }
@@ -1277,7 +1340,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
             done = await operation();
             if (done)
             {
-                await Scripts.RunEventAsync(after, path, SelectedHashes);
+                await RunEventScriptsAsync(path, after);
             }
 
             return done;
@@ -1392,7 +1455,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
         SelectGridRow(index < 0 ? null : index);
     }
 
-    // Upstream's Ctrl+Up opens the push dialog; the toolbar's Push and Ctrl+Shift+Up push at once.
+    // Upstream's Ctrl+Up and the toolbar's Push open the push dialog; Ctrl+Shift+Up pushes at once.
     // The grid's "Push branch..." opens it on that local branch (upstream's StartPushDialog with a branch).
     private async Task<bool> ShowPushDialogAsync(string? branch = null, bool forceWithLease = false)
     {
@@ -1401,21 +1464,9 @@ public partial class MainWindow : Window, ISettingsWindowHost
             return false;
         }
 
+        // The window runs the push and closes once it succeeded.
         PushWindow window = await NewPushWindowAsync(path, branch, forceWithLease);
-        PushRequest? request = await window.ShowDialog<PushRequest?>(this);
-        bool pushed = false;
-        if (request is not null
-            && (window.Dialog.ToUrl || await LoadPuttyKeysAsync(path, request.Remote))
-            && await WithScriptsAsync(path, ScriptEvent.BeforePush, ScriptEvent.AfterPush,
-                () => PushFlow.PushAsync(ProcessOwner, path, request,
-                    new PushOrigin(window.Dialog.Branch, _repository.CurrentBranch, _repository.TrackingRemote,
-                        window.Dialog.ToUrl)))
-            && (pushed = true) && window.CreatePullRequestAfterPush)
-        {
-            CreatePullRequestAfterPush(window.Dialog);
-        }
-
-        return pushed;
+        return await window.ShowDialog<PushRequest?>(this) is not null;
     }
 
     // As upstream: the repository host's pull request window after the push, else the page of an Azure DevOps remote.
@@ -1435,17 +1486,19 @@ public partial class MainWindow : Window, ISettingsWindowHost
     private async Task<PushWindow> NewPushWindowAsync(string path, string? branch = null, bool forceWithLease = false)
         => new(new PushDialog(await PushRepository.LoadAsync(path), branch) { ForceWithLease = forceWithLease }, _preferences,
             path.EnsureTrailingPathSeparator(),
-            _plugins.HasRepositoryHost, owner => ShowPullDialogAsync(owner),
+            _plugins.HasRepositoryHost,
+            owner => IsShown(path) ? ShowPullDialogAsync(owner) : PullSubmoduleAsync(owner, path),
             async (owner, remote) =>
             {
-                await ShowRemotesAsync(owner, remote);
+                await (IsShown(path) ? ShowRemotesAsync(owner, remote) : ShowSubmoduleRemotesAsync(owner, path, remote));
                 return await PushRepository.LoadAsync(path);
             },
             remote => LoadPuttyKeysAsync(path, remote),
             await Task.Run(() => DetailedSettings.GetRemoteBranchesDirectlyFromRemote.ValueOrDefault(
                 GitModules.Open(path).GetEffectiveSettings()))
                 ? remote => ReadRemoteHeadsAsync(path, remote)
-                : null);
+                : null,
+            (dialog, request) => RunPushAsync(path, dialog, request));
 
     // Upstream's LoadMultiBranchViewData with "Get remote branches directly from the remote": Pageant for the remote's
     // key, git's ls-remote in the process window, and its refs; null after an error.
@@ -1468,13 +1521,19 @@ public partial class MainWindow : Window, ISettingsWindowHost
     private async Task<bool> ShowPullDialogAsync(Window owner, string? remoteBranch = null, string? remote = null,
         GitPullAction action = GitPullAction.None)
     {
-        if (RepositoryPath is not { } path || !RefreshMenuItem.IsEnabled)
-        {
-            return false;
-        }
+        return RepositoryPath is { } path && RefreshMenuItem.IsEnabled
+               && await PullWithDialogAsync(path, owner, atOnce: false, remoteBranch, remote, action);
+    }
 
-        PullRequest? request =
-            await (await NewPullWindowAsync(path, action, remote, remoteBranch)).ShowDialog<PullRequest?>(owner);
+    // The pull dialog's pull, after it was shown or, at once, with the choices it opens with (upstream's
+    // StartPullDialogAndPullImmediately); true when it pulled.
+    private async Task<bool> PullWithDialogAsync(string path, Window owner, bool atOnce, string? remoteBranch,
+        string? remote, GitPullAction action)
+    {
+        PullWindow window = await NewPullWindowAsync(path, action, remote, remoteBranch);
+        PullRequest? request = atOnce
+            ? await window.RequestAtOnceAsync(owner)
+            : await window.ShowDialog<PullRequest?>(owner);
 
         // As upstream's dialog, a fetch with prune chosen there runs without the question the quick fetch and prune asks.
         if (request is null || !await LoadPuttyKeysAsync(path, request.Remote))
@@ -1529,7 +1588,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
             (Screenshot.CherryPickWindow, { } path) => new CherryPickWindow(path, "HEAD", _preferences, null),
             (Screenshot.ChooseCommitWindow, { } path) => new ChooseCommitWindow(path, "HEAD~1", _preferences),
             (Screenshot.SearchWindow, { } path) => await NewScreenshotSearchWindowAsync(path),
-            (Screenshot.CleanupRepositoryWindow, { } path) => new CleanupRepositoryWindow(path, null),
+            (Screenshot.CleanupRepositoryWindow, { } path) => NewCleanupWindow(path),
             (Screenshot.MailMapWindow, { } path) => new RepositoryTextFileWindow(path, RepositoryTextFiles.MailMap),
             (Screenshot.VerifyDatabaseWindow, { } path) => NewVerifyDatabaseWindow(path),
             (Screenshot.SubmodulesWindow, { } path) => NewSubmodulesWindow(path),
@@ -1581,7 +1640,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
                 return await Task.Run(() => new ConfigFileRemoteSettingsManager(() => GitModules.Open(path))
                     .LoadRemotes(false).Select(loaded => loaded.Name ?? "").ToList());
             },
-            owner => CheckoutFlow().StartAsync(owner, path));
+            owner => CheckoutFlow().StartAsync(owner, path),
+            PullWindowGit.RemoteUrls(path));
         return new PullWindow(dialog, _preferences, PathUtil.GetDisplayPath(path.EnsureTrailingPathSeparator()),
             [.. _repository.Branches.Where(branch => branch.IsRemote).Select(branch => branch.Name)],
             [.. _repository.Branches.Where(branch => !branch.IsRemote).Select(branch => branch.Name)],
@@ -1618,7 +1678,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
             (owner, page) => ShowSettingsAsync(owner: owner, page: page))
         {
             Submodules = DiffFileSubmodules(() => _commitWindow ?? (Window)this),
-            Pull = RunPullAsync,
+            Push = PushAtOnceAsync,
         };
         _commitWindow = window;
         window.Closed += (_, _) =>
@@ -1647,7 +1707,21 @@ public partial class MainWindow : Window, ISettingsWindowHost
 
     private Window ProcessOwner() => _processWindow ?? (Window)this;
 
-    // One output window, reused for the next remote operation, like upstream's process dialog.
+    // Upstream's process dialog is modal, so what follows a run waits until it is closed.
+    private Task ProcessWindowClosedAsync()
+    {
+        if (_processWindow is not { } process)
+        {
+            return Task.CompletedTask;
+        }
+
+        TaskCompletionSource closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        process.Closed += (_, _) => closed.TrySetResult();
+        return closed.Task;
+    }
+
+    // Upstream's process dialog, modal over the window that started the command; a run that follows while it is still open
+    // (a rejected push tried again) goes on in it, as upstream's Retry does.
     private void ShowProcessWindow()
     {
         if (_processWindow is not null)
@@ -1658,8 +1732,14 @@ public partial class MainWindow : Window, ISettingsWindowHost
 
         _processWindow = new ProcessWindow(_actions, _preferences);
         _processWindow.Closed += (_, _) => _processWindow = null;
-        _processWindow.Show(this);
+        _ = _processWindow.ShowDialog(ActiveOwnedWindow(this) ?? TopDialog());
     }
+
+    // The active window among those <window> owns, at any depth.
+    private static Window? ActiveOwnedWindow(Window window)
+        => window.OwnedWindows.Where(owned => owned.IsVisible)
+            .Select(owned => ActiveOwnedWindow(owned) ?? (owned.IsActive ? owned : null))
+            .FirstOrDefault(active => active is not null);
 
     // Upstream's StartResolveConflictsDialog: the conflicts window, modal as upstream's.
     private void ShowConflicts()
@@ -1935,7 +2015,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
     private MergeBranchWindow NewMergeWindow(string path, string? branch)
         => new(path, _actions, _preferences, branch,
             (repository, merge) => WithScriptsAsync(repository, ScriptEvent.BeforeMerge, ScriptEvent.AfterMerge, merge),
-            ShowConflicts, StartCommitWithMessage);
+            (owner, offerCommit) => OfferToResolveConflictsAsync(owner, path, offerCommit),
+            StartCommitWithMessage, UpdateSubmodulesAfterCheckoutAsync);
 
     // Upstream's StartCommitDialog(owner, commitMessage): the commit window, with the message when one is given.
     private void StartCommitWithMessage(string? message)
@@ -2024,7 +2105,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
     {
         string remote = TrackingRemote();
         string message = $"Delete the tag {tag} on {remote}? Everyone who fetches will lose it. The local tag is kept.";
-        return await new ConfirmWindow(message, "Delete on remote").ShowDialog<bool>(this) &&
+        return await new ConfirmWindow(message, "Delete on remote", icon: MessageBoxIcon.Warning, defaultIsCancel: true)
+                   .ShowDialog<bool>(this) &&
                await _actions.DeleteRemoteTagAsync(path, remote, tag);
     }
 
@@ -2071,14 +2153,6 @@ public partial class MainWindow : Window, ISettingsWindowHost
         }
     }
 
-    private void RunOnCurrentBranch(Func<string, string, Task<bool>> action)
-    {
-        if (RepositoryPath is { } path && _repository.CurrentBranch is { Length: > 0 } branch)
-        {
-            Run(() => action(path, branch));
-        }
-    }
-
     // Checkout and delete never act on the checked-out branch; delete never acts on a remote branch.
     private void RunOnSelectedBranch(Func<string, BranchInfo, Task<bool>> action)
     {
@@ -2117,7 +2191,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
                 UpdateBusyState();
                 break;
             case nameof(RepositoryOperationsViewModel.ErrorMessage):
-                if (_actions.ErrorMessage is { } message)
+                // Upstream's process dialog stays open with what went wrong, so nothing else says it.
+                if (_actions.ErrorMessage is { } message && !(_actions.IsErrorInOutput && _processWindow is not null))
                 {
                     string details = ErrorReporter.Details(_actions.Error);
                     _actions.ClearError();
@@ -2262,9 +2337,9 @@ public partial class MainWindow : Window, ISettingsWindowHost
                 await question.ShowDialog(window);
                 if (question.Result == DialogResult.Yes)
                 {
-                    if (await _actions.MarkBisectAsync(path, GitBisectOption.Good, revisions[0].Hash))
+                    if (await _actions.MarkBisectAsync(path, GitBisectOption.Good, revisions[0].Hash, keepOutputOpen: false))
                     {
-                        await _actions.MarkBisectAsync(path, GitBisectOption.Bad, revisions[^1].Hash);
+                        await _actions.MarkBisectAsync(path, GitBisectOption.Bad, revisions[^1].Hash, keepOutputOpen: false);
                     }
 
                     window.Close(null);

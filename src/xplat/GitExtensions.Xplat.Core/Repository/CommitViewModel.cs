@@ -9,8 +9,19 @@ using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Scripts;
 using GitExtensions.Xplat.Core.Settings;
 using GitUI.ScriptsEngine;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.Core.Repository;
+
+/// <summary>
+///  The answers to upstream's question when a commit has nothing staged.
+/// </summary>
+public enum NothingStagedChoice
+{
+    Cancel,
+    StageAllAndCommit,
+    MakeEmptyCommit,
+}
 
 /// <summary>
 ///  What <see cref="CommitViewModel"/> asks of its window and the app besides <see cref="IDialogHost"/>: the questions and
@@ -30,14 +41,21 @@ public sealed record CommitViewModelServices
     public required Func<string, string, Task<bool>> AskValidation { get; init; }
 
     /// <summary>
+    ///  Upstream's <c>ConfirmAndStageAllUnstaged</c> question when nothing is staged: whether the unstaged list is
+    ///  filtered, and whether it has files to stage.
+    /// </summary>
+    public required Func<bool, bool, Task<NothingStagedChoice>> AskNothingStaged { get; init; }
+
+    /// <summary>
     ///  Runs the "before commit" or "after commit" scripts; false when one stopped the commit.
     /// </summary>
     public required Func<ScriptEvent, Task<bool>> RunScripts { get; init; }
 
     /// <summary>
-    ///  Pushes, offering a pull or a force push when the push is rejected; true once pushed.
+    ///  Upstream's <c>StartPushDialog</c> with <c>pushOnShow</c>: pushes as the push dialog would, with force-with-lease or
+    ///  not, and shows the dialog when that failed; true once pushed.
     /// </summary>
-    public required Func<PushRequest, Task<bool>> Push { get; init; }
+    public required Func<bool, Task<bool>> Push { get; init; }
 
     /// <summary>
     ///  Upstream's reset changes dialog: whether the files are existing ones and new ones; the choice.
@@ -136,6 +154,20 @@ public sealed partial class CommitViewModel : DialogViewModel
     // Upstream FormCommit and GitUI TranslatedStrings texts.
     public const string CommitMessageDisabledText = "Commit Message is requested during commit";
     public const string EnterMessageText = "Enter commit message";
+    public const string MessageMissingText = "Please enter commit message";
+    public const string MessageMissingCaption = "Commit message";
+    public const string MergeConflictsText =
+        "There are unresolved merge conflicts, solve merge conflicts before committing.";
+    public const string MergeConflictsCaption = "Merge conflicts";
+    public const string EmptyMergeCommitQuestion =
+        "There are no files staged for this commit.\nAre you sure you want to commit?";
+    public const string NoStagedChangesCaption = "There are no staged changes";
+    public const string NothingStagedCaption = "Confirm commit";
+    public const string NothingStagedHeading =
+        "There aren't any changes in the staging area.\nHow do you want to proceed?";
+    public const string StageAllAndCommitText = "Stage and commit all unstaged files";
+    public const string StageFilteredAndCommitText = "Stage and commit the unstaged files that match your filter";
+    public const string MakeEmptyCommitText = "Make an empty commit";
     public const string CommitText = "_Commit";
     public const string CommitAndPushText = "Commit & _push";
     public const string CommitAndForcePushText = "Commit & force _push";
@@ -153,8 +185,10 @@ public sealed partial class CommitViewModel : DialogViewModel
     public const int GpgNoSign = 1;
     public const int GpgSpecificKey = 3;
 
-    private const string DefaultRemote = "origin";
     private const string ResetSoftRevision = "HEAD~1";
+
+    // Whether the commit being made leaves unstaged changes.
+    private bool _unstagedLeft;
 
     // Upstream refreshes on activation; here at most every 2 seconds, as the browse window does.
     private static readonly TimeSpan _activationRefreshInterval = TimeSpan.FromSeconds(2);
@@ -200,7 +234,8 @@ public sealed partial class CommitViewModel : DialogViewModel
         ShowCommitAndPush = preferences.ShowCommitAndPush;
         ShowResetAll = preferences.ShowResetAllChanges;
         ShowResetUnstaged = preferences.ShowResetWorkTreeChanges;
-        Title = CommitStatusBar.Title(repository.CurrentBranch, repositoryPath);
+        Title = repository.CurrentBranch.Length == 0 ? CommitStatusBar.TitleWithoutBranch
+            : CommitStatusBar.Title(repository.CurrentBranch, repositoryPath);
         Grouping = new FileListGroupingViewModel(preferences);
         SelectionFilter = new SelectionFilterViewModel(preferences.CommitDialogSelectionFilter, () => _unstagedListed,
             host.Translate);
@@ -576,7 +611,9 @@ public sealed partial class CommitViewModel : DialogViewModel
         CommitBranchStatus status = await CommitStatusBar.BranchAsync(_repositoryPath);
         BranchText = status.BranchText;
         PushToText = status.PushTo ?? "";
-        Title = CommitStatusBar.Title(status.Branch, _repositoryPath);
+
+        // Upstream keeps the form's own title when HEAD is on no branch, or on one without a commit yet.
+        Title = status.PushTo is null ? CommitStatusBar.TitleWithoutBranch : CommitStatusBar.Title(status.Branch, _repositoryPath);
     });
 
     /// <summary>
@@ -626,21 +663,19 @@ public sealed partial class CommitViewModel : DialogViewModel
     [RelayCommand]
     private Task CommitAsync() => GuardAsync(async () =>
     {
-        bool unstagedLeft = _repository.Changes.Any(change => !change.Staged);
         if (await CommitChangesAsync())
         {
             await StageInSuperprojectAsync();
-            CloseAfterCommit(unstagedLeft);
+            CloseAfterCommit();
         }
     });
 
-    // Pushes the current branch only when the commit succeeded, to the remote the branch tracks. As upstream, with nothing
+    // Pushes the current branch only when the commit succeeded, as the push dialog would. As upstream, with nothing
     // to commit the button is "Push" and only pushes.
     [RelayCommand]
     private Task CommitAndPushAsync() => GuardAsync(async () =>
     {
         string branch = _repository.CurrentBranch;
-        bool unstagedLeft = _repository.Changes.Any(change => !change.Staged);
         bool pushOnly = PushOnly;
 
         // Read before the commit, which clears Amend. As upstream's FormCommit: an amended commit replaces the pushed one,
@@ -651,19 +686,24 @@ public sealed partial class CommitViewModel : DialogViewModel
             return;
         }
 
-        string remote = _repository.TrackingRemote ?? DefaultRemote;
-        bool pushed = await _services.Push(forced
-            ? new PushRequest(remote, branch, branch, ForcePushOptions.ForceWithLease, Track: false)
-            : new PushRequest(remote, branch, "", ForcePushOptions.DoNotForce, Track: true));
-        if (pushed && pushOnly && _preferences.CloseCommitDialogAfterCommit)
+        bool pushed = await _services.Push(forced);
+        if (pushOnly)
         {
-            Host.Close(null);
+            if (pushed && _preferences.CloseCommitDialogAfterCommit)
+            {
+                Host.Close(null);
+            }
+
+            return;
         }
-        else if (pushed && !pushOnly)
+
+        // As upstream: the superproject gets the new commit only once it is pushed, but the commit is done either way.
+        if (pushed)
         {
             await StageInSuperprojectAsync();
-            CloseAfterCommit(unstagedLeft);
         }
+
+        CloseAfterCommit();
     });
 
     [RelayCommand]
@@ -809,9 +849,44 @@ public sealed partial class CommitViewModel : DialogViewModel
     {
         // Upstream's FormCommit questions: amend rewrites history, and a commit with no branch checked out (and no rebase
         // under way) can be lost.
-        if (Amend && !await _services.ConfirmSuppressible(Confirmation.Amend, Confirmations.AmendQuestion, "Amend",
-                "Amend commit"))
+        _unstagedLeft = _repository.Changes.Any(change => !change.Staged);
+        bool allowEmpty = !_repository.Changes.Any(change => change.Staged);
+        if (Amend)
         {
+            if (!await _services.ConfirmSuppressible(Confirmation.Amend, Confirmations.AmendQuestion, "Amend",
+                    "Amend commit"))
+            {
+                return false;
+            }
+        }
+        else if (allowEmpty)
+        {
+            // Upstream's ConfirmOrStageCommit: a merge may be committed without changes, after a question; otherwise the
+            // user stages all files, makes an empty commit or cancels.
+            NothingStagedChoice choice = _repository.IsMerging
+                ? await Host.ConfirmAsync(Host.Translate(EmptyMergeCommitQuestion), Host.Translate(NoStagedChangesCaption))
+                    ? NothingStagedChoice.MakeEmptyCommit
+                    : NothingStagedChoice.Cancel
+                : await _services.AskNothingStaged(_unstagedShown is not null, UnstagedToStage().Count > 0);
+            if (choice == NothingStagedChoice.Cancel
+                || (choice == NothingStagedChoice.StageAllAndCommit && !await StageAllForCommitAsync()))
+            {
+                return false;
+            }
+
+            allowEmpty = choice == NothingStagedChoice.MakeEmptyCommit;
+        }
+
+        if (_repository.Changes.Any(change => change.Kind == ChangeKind.Conflict))
+        {
+            await Host.ShowMessageAsync(Host.Translate(MergeConflictsText), Host.Translate(MergeConflictsCaption));
+            return false;
+        }
+
+        if (UseFormCommitMessage && (Message.Length == 0 || Message == _commitTemplate))
+        {
+            await Host.ShowMessageAsync(Host.Translate(MessageMissingText), Host.Translate(MessageMissingCaption),
+                MessageBoxIcon.Information);
             return false;
         }
 
@@ -847,7 +922,8 @@ public sealed partial class CommitViewModel : DialogViewModel
                 _ => true,
             },
             GpgKeyId: GpgSignIndex == GpgSpecificKey ? GpgKey : "",
-            ResetAuthor: Amend && ResetAuthor);
+            ResetAuthor: Amend && ResetAuthor,
+            AllowEmpty: allowEmpty);
         bool committed;
         if (UseFormCommitMessage)
         {
@@ -882,12 +958,34 @@ public sealed partial class CommitViewModel : DialogViewModel
         return committed;
     }
 
+    // The files upstream's StageAllAccordingToFilter takes: those a filtered unstaged list shows, or all.
+    private IReadOnlyList<FileChange> UnstagedToStage()
+        =>
+        [
+            .. (_unstagedShown ?? _repository.Changes.Where(change => !change.Staged))
+                .Where(change => change.Kind != ChangeKind.Conflict)
+        ];
+
+    // Upstream's StageAllAccordingToFilter before a commit with nothing staged; false when nothing was staged.
+    private async Task<bool> StageAllForCommitAsync()
+    {
+        IReadOnlyList<FileChange> files = UnstagedToStage();
+        _unstagedLeft = files.Count < _repository.Changes.Count(change => !change.Staged);
+        if (_unstagedShown is not null)
+        {
+            FilterClearRequested?.Invoke(this, false);
+        }
+
+        List<string> paths = [.. files.SelectMany(change => change.IndexPaths)];
+        return paths.Count > 0 && await StageFilesAsync(staged: false, paths);
+    }
+
     // Upstream's DoCommit: the window closes after each commit (CloseCommitDialogAfterCommit), or after the commit that
     // leaves no unstaged changes (CloseCommitDialogAfterLastCommit).
-    private void CloseAfterCommit(bool unstagedLeft)
+    private void CloseAfterCommit()
     {
         if (_preferences.CloseCommitDialogAfterCommit
-            || (!unstagedLeft && _preferences.CloseCommitDialogAfterLastCommit))
+            || (!_unstagedLeft && _preferences.CloseCommitDialogAfterLastCommit))
         {
             Host.Close(null);
         }
@@ -914,7 +1012,7 @@ public sealed partial class CommitViewModel : DialogViewModel
     }
 
     // Upstream's toolStripProgressBar1: shown while git runs, and full only at the end, since refreshing the lists follows.
-    private async Task StageFilesAsync(bool staged, IReadOnlyList<string> paths)
+    private async Task<bool> StageFilesAsync(bool staged, IReadOnlyList<string> paths)
     {
         StageProgressMaximum = paths.Count;
         StageProgressValue = 0;
@@ -932,6 +1030,8 @@ public sealed partial class CommitViewModel : DialogViewModel
             IsStageProgressVisible = false;
             FilesMoved?.Invoke(this, moved);
         }
+
+        return moved;
 
         // Called on git's thread; the window posts it to its own.
         void Processed(int count) => ProgressReported?.Invoke(this, count);
@@ -989,9 +1089,11 @@ public sealed partial class CommitViewModel : DialogViewModel
         bool idle = !_actions.IsBusy && !_repository.IsLoading;
         IReadOnlyList<FileChange> changes = _repository.Changes;
         IsIdle = idle;
-        CanStage = idle && SelectedUnstaged.Any(change => change.Kind != ChangeKind.Conflict);
+
+        // As upstream's EnableStageButtons, both also without a selection, when they do nothing.
+        CanStage = idle && SelectedUnstaged.All(change => change.Kind != ChangeKind.Conflict);
         CanStageAll = idle && changes.Any(change => !change.Staged && change.Kind != ChangeKind.Conflict);
-        CanUnstage = idle && SelectedStaged.Count > 0;
+        CanUnstage = idle;
         CanUnstageAll = idle && changes.Any(change => change.Staged);
         HasConflicts = changes.Any(change => change.Kind == ChangeKind.Conflict);
         HasChanges = changes.Count > 0;

@@ -6,6 +6,7 @@ using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Core.Settings;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -125,7 +126,7 @@ public static class CommandLineVerbs
 
         return request.Verb switch
         {
-            "cleanup" => Closing(new CleanupRepositoryWindow(repository, cleaned: null), exit),
+
             "formatpatch" => Closing(new FormatPatchWindow(repository, AppServices.Preferences), exit),
             "gitignore" => Closing(new GitIgnoreWindow(repository), exit),
             "remotes" => Closing(new RemotesWindow(repository, AppServices.Preferences), exit),
@@ -178,7 +179,7 @@ public static class CommandLineVerbs
     ///  True for the verbs this version runs.
     /// </summary>
     public static bool IsPorted(string verb)
-        => verb is "about" or "settings" or "viewpatch" or "cleanup" or "formatpatch" or "gitignore" or "remotes"
+        => verb is "about" or "settings" or "viewpatch" or "formatpatch" or "gitignore" or "remotes"
             or "searchfile" or "difftool" or "uninstall" or BrowseVerb or OpenRepoVerb
            || MainWindow.RunsCommandLineVerb(verb);
 
@@ -197,7 +198,7 @@ public static class CommandLineVerbs
     }
 
     private static Window Message(string text, string caption, int exitCode, Action<int> exit)
-        => Closing(new MessageBoxWindow(text, caption, MessageBoxButtons.OK), exit, () => exitCode);
+        => Closing(new MessageBoxWindow(text, caption, MessageBoxButtons.OK, MessageBoxIcon.Error), exit, () => exitCode);
 
     // Upstream's RunSearchFileCommand: HEAD's files, read once by the first search (off the UI thread); the file taken is
     // printed with the repository's path, which the Visual Studio extension reads, and no file taken is a failure.

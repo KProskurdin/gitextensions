@@ -3,6 +3,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Media;
 using GitExtensions.Xplat.Core.Diff;
@@ -226,6 +227,7 @@ public partial class DiffView : UserControl
 
         // A context menu gets its data context only when it opens (MVVM.md).
         DiffContextMenu.DataContext = viewModel;
+        DiffContextMenu.Opening += (_, _) => ShowHotkeys();
         viewModel.AddedMenuEntries.CollectionChanged += OnAddedMenuEntriesChanged;
         ShowAddedMenuEntries(viewModel);
     }
@@ -240,6 +242,30 @@ public partial class DiffView : UserControl
 
     private void OnAddedMenuEntriesChanged(object? sender, NotifyCollectionChangedEventArgs e)
         => ShowAddedMenuEntries(ViewModel);
+
+    // Upstream's ReloadHotkeys: the viewer's keys beside the items.
+    private void ShowHotkeys()
+    {
+        Show(StageLinesMenuItem, DiffCommand.StageLines);
+        Show(UnstageLinesMenuItem, DiffCommand.UnstageLines);
+        Show(ResetLinesMenuItem, DiffCommand.ResetLines);
+        Show(IgnoreAllWhitespaceMenuItem, DiffCommand.IgnoreAllWhitespace);
+        Show(IncreaseContextMenuItem, DiffCommand.IncreaseContext);
+        Show(DecreaseContextMenuItem, DiffCommand.DecreaseContext);
+        Show(EntireFileMenuItem, DiffCommand.ShowEntireFile);
+        Show(SyntaxHighlightingMenuItem, DiffCommand.ShowSyntaxHighlighting);
+        Show(ShowGitWordColoringMenuItem, DiffCommand.ShowGitWordColoring);
+        Show(ShowDifftasticMenuItem, DiffCommand.ShowDifftastic);
+        Show(TreatAllFilesAsTextMenuItem, DiffCommand.TreatFileAsText);
+        Show(FindMenuItem, DiffCommand.Find);
+        Show(GoToLineMenuItem, DiffCommand.GoToLine);
+
+        // Upstream's designer gives Copy a fixed key.
+        CopyMenuItem.InputGesture = new KeyGesture(Key.C, Hotkeys.CommandModifier);
+        return;
+
+        static void Show(MenuItem item, DiffCommand command) => item.InputGesture = Hotkeys.Diff.GestureFor(command);
+    }
 
     // Upstream's AddContextMenuEntry: the window's items at the end of the menu, as the view model lists them.
     private void ShowAddedMenuEntries(DiffViewModel viewModel)
@@ -565,7 +591,7 @@ public partial class DiffView : UserControl
 
         FormattedText digit = new("0", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
             new Typeface(DiffList.FontFamily, DiffList.FontStyle, DiffList.FontWeight), DiffList.FontSize, null);
-        double x = DiffTextView.NumbersWidth + (column * digit.WidthIncludingTrailingWhitespace)
+        double x = DiffList.NumbersWidth + (column * digit.WidthIncludingTrailingWhitespace)
                    - DiffList.HorizontalOffset;
         VerticalRuler.StartPoint = new Point(x, 0);
         VerticalRuler.EndPoint = new Point(x, DiffList.Bounds.Height);
@@ -592,11 +618,14 @@ public partial class DiffView : UserControl
         List<DiffTextRun> runs = prefix > 0 ? [new DiffTextRun(line.Text[..prefix], null, false, false)] : [];
         string code = line.Text[prefix..];
         bool marks = ViewModel.Options.ShowNonPrintingChars;
+
+        // Upstream's marker of an added or removed line has its own text color; git's colors are laid over the syntax's.
+        bool isMarked = line.ColorRuns is null && line.Kind is (DiffLineKind.Added or DiffLineKind.Removed);
         foreach (SyntaxRun run in highlighter.HighlightLine(code))
         {
             string text = code.Substring(run.Start, run.Length);
             runs.Add(new DiffTextRun(marks ? NonPrintingCharacters.Mark(text) : text,
-                run.Style?.Color is { } color ? ThemeBrushes.Syntax(color) : null,
+                !isMarked && run.Style?.Color is { } color ? ThemeBrushes.Syntax(color) : null,
                 run.Style?.Bold == true, run.Style?.Italic == true));
         }
 

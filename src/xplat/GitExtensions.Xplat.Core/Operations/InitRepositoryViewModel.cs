@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GitExtensions.Xplat.Core.Presentation;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.Core.Operations;
 
@@ -140,7 +141,7 @@ public sealed partial class InitRepositoryViewModel : DialogViewModel
         }
 
         string answer = await _init(directory, Central);
-        await Host.ShowMessageAsync(answer, Host.Translate(Caption));
+        await Host.ShowMessageAsync(answer, Host.Translate(Caption), MessageBoxIcon.Information);
         CreatedRepository = directory;
         Host.Close(true);
     });

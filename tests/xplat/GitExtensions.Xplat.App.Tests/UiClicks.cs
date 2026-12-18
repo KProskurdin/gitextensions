@@ -20,6 +20,18 @@ internal static class UiClicks
     public static void Click(Control control)
         => Raise(control, control is MenuItem ? MenuItem.ClickEvent : Button.ClickEvent);
 
+    /// <summary>
+    ///  Presses the keys of a browse command in <paramref name="window"/>.
+    /// </summary>
+    public static void Press(Window window, BrowseCommand command)
+    {
+        KeyGesture gesture = Hotkeys.GestureFor(command)!;
+        window.RaiseEvent(new KeyEventArgs
+        {
+            RoutedEvent = InputElement.KeyDownEvent, Key = gesture.Key, KeyModifiers = gesture.KeyModifiers,
+        });
+    }
+
     public static void Raise(Control control, RoutedEvent routedEvent)
     {
         if (routedEvent == Button.ClickEvent && control is Button { Command: not null } button)

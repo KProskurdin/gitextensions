@@ -16,45 +16,46 @@
       <Button x:Name="BrowsePatch" Grid.Column="2" Content="Browse" MinWidth="100" HorizontalContentAlignment="Center"
               Command="{Binding BrowseCommand}" />
     </Grid>
-    <DockPanel Grid.Row="1">
-      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,110,50">
-        <Button x:Name="FileNameA" Content="Filename" Classes="tool" HorizontalAlignment="Stretch"
-                Command="{Binding SortByCommand}">
-          <Button.CommandParameter>
-            <x:Int32>0</x:Int32>
-          </Button.CommandParameter>
-        </Button>
-        <Button x:Name="typeDataGridViewTextBoxColumn" Grid.Column="1" Content="Change" Classes="tool"
-                HorizontalAlignment="Stretch" Command="{Binding SortByCommand}">
-          <Button.CommandParameter>
-            <x:Int32>1</x:Int32>
-          </Button.CommandParameter>
-        </Button>
-        <Button x:Name="File" Grid.Column="2" Content="Type" Classes="tool" HorizontalAlignment="Stretch"
-                Command="{Binding SortByCommand}">
-          <Button.CommandParameter>
-            <x:Int32>2</x:Int32>
-          </Button.CommandParameter>
-        </Button>
-      </Grid>
-      <ListBox x:Name="GridChangedFiles" ItemsSource="{Binding Patches}" SelectedItem="{Binding SelectedPatch}">
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="git:Patch">
-            <Grid ColumnDefinitions="*,110,50">
-              <Grid.Styles>
-                <Style Selector="TextBlock">
-                  <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                  <Setter Property="VerticalAlignment" Value="Center" />
-                </Style>
-              </Grid.Styles>
-              <TextBlock Text="{Binding FileNameA}" />
-              <TextBlock Grid.Column="1" Text="{Binding ChangeType}" />
-              <TextBlock Grid.Column="2" Text="{Binding FileType}" />
-            </Grid>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
-    </DockPanel>
+    <Border Classes="table" Grid.Row="1">
+      <DockPanel>
+        <local:TableRow DockPanel.Dock="Top" ColumnDefinitions="*,110,50">
+          <Button x:Name="FileNameA" Content="Filename" Classes="columnHeader"
+                  Command="{Binding SortByCommand}">
+            <Button.CommandParameter>
+              <x:Int32>0</x:Int32>
+            </Button.CommandParameter>
+          </Button>
+          <Button x:Name="typeDataGridViewTextBoxColumn" Grid.Column="1" Content="Change" Classes="columnHeader" Command="{Binding SortByCommand}">
+            <Button.CommandParameter>
+              <x:Int32>1</x:Int32>
+            </Button.CommandParameter>
+          </Button>
+          <Button x:Name="File" Grid.Column="2" Content="Type" Classes="columnHeader"
+                  Command="{Binding SortByCommand}">
+            <Button.CommandParameter>
+              <x:Int32>2</x:Int32>
+            </Button.CommandParameter>
+          </Button>
+        </local:TableRow>
+        <ListBox x:Name="GridChangedFiles" ItemsSource="{Binding Patches}" SelectedItem="{Binding SelectedPatch}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="git:Patch">
+              <local:TableRow ColumnDefinitions="*,110,50">
+                <Grid.Styles>
+                  <Style Selector="TextBlock">
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                    <Setter Property="VerticalAlignment" Value="Center" />
+                  </Style>
+                </Grid.Styles>
+                <TextBlock Text="{Binding FileNameA}" />
+                <TextBlock Grid.Column="1" Text="{Binding ChangeType}" />
+                <TextBlock Grid.Column="2" Text="{Binding FileType}" />
+              </local:TableRow>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
     <GridSplitter Grid.Row="2" ResizeDirection="Rows" />
     <local:DiffView x:Name="ChangesList" Grid.Row="3" />
   </Grid>

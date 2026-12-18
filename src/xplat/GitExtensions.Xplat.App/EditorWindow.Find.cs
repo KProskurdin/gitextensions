@@ -8,6 +8,7 @@ using GitExtensions.Xplat.Core.Diff;
 using GitExtensions.Xplat.Ui;
 using GitExtUtils.GitUI.Theming;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -245,7 +246,7 @@ public partial class EditorWindow
     }
 
     private static async Task ShowMessageAsync(Window owner, string text, string caption)
-        => await new MessageBoxWindow(text, caption, MessageBoxButtons.OK).ShowDialog(owner);
+        => await new MessageBoxWindow(text, caption, MessageBoxButtons.OK, MessageBoxIcon.Information).ShowDialog(owner);
 
     // Upstream's highlight markers, in its color (Color.Yellow.AdaptBackColor()), under the text.
     private sealed class HighlightMarks(EditorWindow owner) : IBackgroundRenderer

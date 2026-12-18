@@ -12,57 +12,68 @@
   <Grid Margin="4" ColumnDefinitions="*,Auto" RowDefinitions="*,Auto,30">
     <Grid RowDefinitions="Auto,*,Auto,20">
       <TextBlock Text="Unresolved merge conflicts" Margin="3" />
-      <DockPanel Grid.Row="1" Margin="3">
-        <TextBlock DockPanel.Dock="Top" Text="Filename" FontWeight="SemiBold" Margin="4,0" />
-        <ListBox x:Name="ConflictList" SelectionMode="Multiple" ItemsSource="{Binding Rows}"
-                 SelectedIndex="{Binding SelectedIndex}">
-          <ListBox.ContextMenu>
-            <ContextMenu x:Name="ConflictMenu">
-              <MenuItem x:Name="OpenMergeToolMenuItem" Header="{Binding OpenInText}" Command="{Binding MergeCommand}"
-                        IsEnabled="{Binding CanOpenMergeTool}" />
-              <!-- Its tools run their own command, which keeps their clicks from reaching it (MVVM.md, Parent items with
-                   commands); a click on the item itself runs the configured tool. -->
-              <MenuItem x:Name="CustomMergeToolMenuItem" Header="Open in _mergetool" IsEnabled="{Binding HasOneFile}"
-                        Command="{Binding RunGitMergeToolCommand}"
-                        ItemsSource="{Binding MergeToolEntries, Converter={x:Static local:MenuEntriesConverter.Instance}}" />
-              <MenuItem x:Name="MarkAsSolvedMenuItem" Header="Mark conflict as solved" Command="{Binding MarkAsSolvedCommand}" />
-              <Separator />
-              <MenuItem x:Name="ChooseLocalMenuItem" Header="{Binding ChooseLocalText}" ToolTip.Tip="{Binding ChooseLocalTooltip}"
-                        InputGesture="{local:CommandGesture D1}" Command="{Binding ChooseCommand}"
-                        CommandParameter="{x:Static vm:ConflictsDialog.Local}" />
-              <MenuItem x:Name="ChooseRemoteMenuItem" Header="{Binding ChooseRemoteText}" ToolTip.Tip="{Binding ChooseRemoteTooltip}"
-                        InputGesture="{local:CommandGesture D2}" Command="{Binding ChooseCommand}"
-                        CommandParameter="{x:Static vm:ConflictsDialog.Remote}" />
-              <MenuItem x:Name="ChooseBaseMenuItem" Header="Choose base" ToolTip.Tip="{Binding ChooseBaseTooltip}"
-                        InputGesture="{local:CommandGesture D3}" Command="{Binding ChooseCommand}"
-                        CommandParameter="{x:Static vm:ConflictsDialog.Base}" />
-              <Separator />
-              <MenuItem x:Name="OpenLocalWithMenuItem" Header="Open local with" IsEnabled="{Binding CanUseLocal}"
-                        Command="{Binding OpenSideWithCommand}" CommandParameter="{x:Static vm:ConflictsDialog.Local}" />
-              <MenuItem x:Name="OpenRemoteWithMenuItem" Header="Open remote with" IsEnabled="{Binding CanUseRemote}"
-                        Command="{Binding OpenSideWithCommand}" CommandParameter="{x:Static vm:ConflictsDialog.Remote}" />
-              <MenuItem x:Name="OpenBaseWithMenuItem" Header="Open base with" IsEnabled="{Binding CanUseBase}"
-                        Command="{Binding OpenSideWithCommand}" CommandParameter="{x:Static vm:ConflictsDialog.Base}" />
-              <Separator />
-              <MenuItem x:Name="SaveLocalAsMenuItem" Header="Save local as" IsEnabled="{Binding CanUseLocal}"
-                        Command="{Binding SaveSideCommand}" CommandParameter="{x:Static vm:ConflictsDialog.Local}" />
-              <MenuItem x:Name="SaveRemoteAsMenuItem" Header="Save remote as" IsEnabled="{Binding CanUseRemote}"
-                        Command="{Binding SaveSideCommand}" CommandParameter="{x:Static vm:ConflictsDialog.Remote}" />
-              <MenuItem x:Name="SaveBaseAsMenuItem" Header="Save base as" IsEnabled="{Binding CanUseBase}"
-                        Command="{Binding SaveSideCommand}" CommandParameter="{x:Static vm:ConflictsDialog.Base}" />
-              <Separator />
-              <MenuItem x:Name="OpenMenuItem" Header="Open" IsEnabled="{Binding HasOneFile}" Command="{Binding OpenFileCommand}" />
-              <MenuItem x:Name="OpenWithMenuItem" Header="Open With" IsEnabled="{Binding HasOneFile}"
-                        Command="{Binding OpenFileCommand}" />
-              <MenuItem x:Name="ShowInFolderMenuItem" Header="Show in folder" Icon="{local:UpstreamIcon BrowseFileExplorer}"
-                        IsEnabled="{Binding HasOneFile}" Command="{Binding ShowInFolderCommand}" />
-              <Separator />
-              <MenuItem x:Name="FileHistoryMenuItem" Header="File history" IsEnabled="{Binding HasOneFile}"
-                        Command="{Binding ShowFileHistoryCommand}" />
-            </ContextMenu>
-          </ListBox.ContextMenu>
-        </ListBox>
-      </DockPanel>
+      <Border Grid.Row="1" Classes="table" Margin="3">
+        <DockPanel>
+          <local:TableRow DockPanel.Dock="Top">
+            <TextBlock Text="Filename" />
+          </local:TableRow>
+          <ListBox x:Name="ConflictList" SelectionMode="Multiple" ItemsSource="{Binding Rows}"
+                   SelectedIndex="{Binding SelectedIndex}">
+            <ListBox.ContextMenu>
+              <ContextMenu x:Name="ConflictMenu">
+                <MenuItem x:Name="OpenMergeToolMenuItem" Header="{Binding OpenInText}" Command="{Binding MergeCommand}"
+                          IsEnabled="{Binding CanOpenMergeTool}" />
+                <!-- Its tools run their own command, which keeps their clicks from reaching it (MVVM.md, Parent items with
+                     commands); a click on the item itself runs the configured tool. -->
+                <MenuItem x:Name="CustomMergeToolMenuItem" Header="Open in _mergetool" IsEnabled="{Binding HasOneFile}"
+                          Command="{Binding RunGitMergeToolCommand}"
+                          ItemsSource="{Binding MergeToolEntries, Converter={x:Static local:MenuEntriesConverter.Instance}}" />
+                <MenuItem x:Name="MarkAsSolvedMenuItem" Header="Mark conflict as solved" Command="{Binding MarkAsSolvedCommand}" />
+                <Separator />
+                <MenuItem x:Name="ChooseLocalMenuItem" Header="{Binding ChooseLocalText}" ToolTip.Tip="{Binding ChooseLocalTooltip}"
+                          InputGesture="{local:CommandGesture D1}" Command="{Binding ChooseCommand}"
+                          CommandParameter="{x:Static vm:ConflictsDialog.Local}" />
+                <MenuItem x:Name="ChooseRemoteMenuItem" Header="{Binding ChooseRemoteText}" ToolTip.Tip="{Binding ChooseRemoteTooltip}"
+                          InputGesture="{local:CommandGesture D2}" Command="{Binding ChooseCommand}"
+                          CommandParameter="{x:Static vm:ConflictsDialog.Remote}" />
+                <MenuItem x:Name="ChooseBaseMenuItem" Header="Choose base" ToolTip.Tip="{Binding ChooseBaseTooltip}"
+                          InputGesture="{local:CommandGesture D3}" Command="{Binding ChooseCommand}"
+                          CommandParameter="{x:Static vm:ConflictsDialog.Base}" />
+                <Separator />
+                <MenuItem x:Name="OpenLocalWithMenuItem" Header="Open local with" IsEnabled="{Binding CanUseLocal}"
+                          Command="{Binding OpenSideWithCommand}" CommandParameter="{x:Static vm:ConflictsDialog.Local}" />
+                <MenuItem x:Name="OpenRemoteWithMenuItem" Header="Open remote with" IsEnabled="{Binding CanUseRemote}"
+                          Command="{Binding OpenSideWithCommand}" CommandParameter="{x:Static vm:ConflictsDialog.Remote}" />
+                <MenuItem x:Name="OpenBaseWithMenuItem" Header="Open base with" IsEnabled="{Binding CanUseBase}"
+                          Command="{Binding OpenSideWithCommand}" CommandParameter="{x:Static vm:ConflictsDialog.Base}" />
+                <Separator />
+                <MenuItem x:Name="SaveLocalAsMenuItem" Header="Save local as" IsEnabled="{Binding CanUseLocal}"
+                          Command="{Binding SaveSideCommand}" CommandParameter="{x:Static vm:ConflictsDialog.Local}" />
+                <MenuItem x:Name="SaveRemoteAsMenuItem" Header="Save remote as" IsEnabled="{Binding CanUseRemote}"
+                          Command="{Binding SaveSideCommand}" CommandParameter="{x:Static vm:ConflictsDialog.Remote}" />
+                <MenuItem x:Name="SaveBaseAsMenuItem" Header="Save base as" IsEnabled="{Binding CanUseBase}"
+                          Command="{Binding SaveSideCommand}" CommandParameter="{x:Static vm:ConflictsDialog.Base}" />
+                <Separator />
+                <MenuItem x:Name="OpenMenuItem" Header="Open" IsEnabled="{Binding HasOneFile}" Command="{Binding OpenFileCommand}" />
+                <MenuItem x:Name="OpenWithMenuItem" Header="Open With" IsEnabled="{Binding HasOneFile}"
+                          Command="{Binding OpenFileCommand}" />
+                <MenuItem x:Name="ShowInFolderMenuItem" Header="Show in folder" Icon="{local:UpstreamIcon BrowseFileExplorer}"
+                          IsEnabled="{Binding HasOneFile}" Command="{Binding ShowInFolderCommand}" />
+                <Separator />
+                <MenuItem x:Name="FileHistoryMenuItem" Header="File history" IsEnabled="{Binding HasOneFile}"
+                          Command="{Binding ShowFileHistoryCommand}" />
+              </ContextMenu>
+            </ListBox.ContextMenu>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ConflictRow">
+                <local:TableRow>
+                  <TextBlock Text="{Binding Data.Filename}" />
+                </local:TableRow>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
       <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="3">
         <Image Source="{local:UpstreamImage Information}" Width="16" Height="16" VerticalAlignment="Center" />
         <TextBlock x:Name="ConflictDescriptionText" Grid.Column="1" Text="{Binding Description}" TextWrapping="Wrap"
@@ -98,7 +109,7 @@
                  Margin="0,2,12,2" />
       <SelectableTextBlock x:Name="RemoteNameText" Grid.Row="2" Grid.Column="1" Text="{Binding RemoteName}" Margin="0,2" />
     </Grid>
-    <HyperlinkButton x:Name="HelpLink" Grid.Row="2" Content="Help" Padding="3,0" VerticalAlignment="Bottom"
-                     Command="{Binding OpenUrlCommand}" />
+    <local:HelpLink x:Name="HelpLink" Grid.Row="2" VerticalAlignment="Bottom"
+                    Command="{Binding OpenUrlCommand}" />
   </Grid>
 </Window>

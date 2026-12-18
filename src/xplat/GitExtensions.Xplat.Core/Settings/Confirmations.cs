@@ -1,3 +1,5 @@
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
+
 namespace GitExtensions.Xplat.Core.Settings;
 
 /// <summary>
@@ -77,6 +79,18 @@ public static class Confirmations
     ///  Upstream's "Don't show me this message again" check box.
     /// </summary>
     public const string DontShowAgain = "Don't show me this message again";
+
+    /// <summary>
+    ///  The icon upstream's question of <paramref name="confirmation"/> has.
+    /// </summary>
+    public static MessageBoxIcon IconOf(Confirmation confirmation) => confirmation switch
+    {
+        Confirmation.BranchCheckout => MessageBoxIcon.Question,
+        Confirmation.CommitWithoutBranch => MessageBoxIcon.Error,
+        Confirmation.Amend or Confirmation.DeleteUnmergedBranch or Confirmation.SecondAbortConfirmation
+            or Confirmation.UndoLastCommit => MessageBoxIcon.Warning,
+        _ => MessageBoxIcon.Information,
+    };
 
     /// <summary>
     ///  The page's check boxes, grouped and labeled as upstream's.

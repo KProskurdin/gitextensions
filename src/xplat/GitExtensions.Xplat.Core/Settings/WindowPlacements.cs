@@ -41,10 +41,15 @@ public sealed class WindowPositionsFileStore : IWindowPlacementStore
     }
 
     /// <summary>
-    ///  The store at upstream's location.
+    ///  The store at upstream's location, or in the folder that replaces the user's data
+    ///  (<c>GITEXTENSIONS_XPLAT_USER_DATA</c>), so a trial run leaves the user's window sizes alone.
     /// </summary>
     public static WindowPositionsFileStore Default()
-        => new(Path.Join(AppSettings.LocalApplicationDataPath.Value!, FileName));
+        => new(Path.Join(
+            Environment.GetEnvironmentVariable(System.Windows.Forms.Application.UserDataFolderVariable) is { Length: > 0 } folder
+                ? folder
+                : AppSettings.LocalApplicationDataPath.Value!,
+            FileName));
 
     public WindowPlacement? Load(string name)
     {

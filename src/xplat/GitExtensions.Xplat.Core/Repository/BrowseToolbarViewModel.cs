@@ -247,17 +247,11 @@ public sealed partial class BrowseToolbarViewModel : ObservableObject
 
     public bool CanRebaseInteractive => IsCommitSelected && _actions.EditorCommand is not null;
 
-    public bool HasBranch => _repository.CurrentBranch.Length > 0;
-
     /// <summary>
-    ///  Pull, push and the pull button's merge and rebase: on a branch.
+    ///  Pull and push, and their dialogs: as upstream's, for any repository. On a detached HEAD and without a remote they
+    ///  ask or explain.
     /// </summary>
-    public bool CanPullOrPush => IsOpen && HasBranch;
-
-    public bool CanOpenPullDialog => IsOpen && _repository.Remotes.Count > 0;
-
-    public bool CanOpenPushDialog
-        => CanOpenPullDialog && _repository.Branches.Any(branch => !branch.IsRemote);
+    public bool CanPullOrPush => IsOpen;
 
     /// <summary>
     ///  Upstream's <c>UpdateFetchAllVisibility</c>: "Fetch all" only with more than one remote.
@@ -290,7 +284,7 @@ public sealed partial class BrowseToolbarViewModel : ObservableObject
     ///  Upstream's FormBrowse title (<c>AppTitleGenerator</c>), refreshed with the revision grid.
     /// </summary>
     public string Title
-        => BrowseWindowTitle.Of(_repositoryPath, _repositoryPath is null ? null : CurrentBranchName,
+        => BrowseWindowTitle.Of(_repositoryPath, _repositoryPath is null ? null : _repository.CurrentBranch,
             _translate(NoBranchText), _commits.Filter.PathFilter);
 
     /// <summary>
@@ -333,15 +327,17 @@ public sealed partial class BrowseToolbarViewModel : ObservableObject
     }
 
     /// <summary>
-    ///  Upstream's Commit button: its text with the count of changed files while the toolbar shows the status.
+    ///  Upstream's Commit button: its text with the count of changes while the toolbar shows the status and it was read. A
+    ///  file with staged and unstaged changes counts twice, as in upstream's status.
     /// </summary>
     public string CommitButtonText
     {
         get
         {
-            int count = _repository.Changes.Select(change => change.Path).Distinct(StringComparer.Ordinal).Count();
             string commit = _translate(CommitText);
-            return count == 0 || !_preferences.ShowGitStatusInBrowseToolbar ? commit : $"{commit} ({count})";
+            return !_repository.ChangesRead || _repository.IsBareRepository || !_preferences.ShowGitStatusInBrowseToolbar
+                ? commit
+                : $"{commit} ({_repository.Changes.Count})";
         }
     }
 
@@ -417,7 +413,7 @@ public sealed partial class BrowseToolbarViewModel : ObservableObject
     /// <summary>
     ///  Upstream's pull drop-down "Open pull dialog...", off in a bare repository.
     /// </summary>
-    public bool CanOpenPullDialogInWorkTree => CanOpenPullDialog && !IsBareRepository;
+    public bool CanOpenPullDialogInWorkTree => CanPullIntoWorkTree;
 
     /// <summary>
     ///  Upstream's <c>EmptyRepoControl</c> shows in place of the grid: the repository has no commit yet.

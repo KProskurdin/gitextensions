@@ -28,7 +28,7 @@ what keeps a reimplementation traceable to the upstream code it copies.
 | `src/app/GitUI/UserControls/RevisionGrid/RevisionGridControl.cs` | `src/xplat/GitExtensions.Xplat.App/MainWindow.axaml` (`CommitList`), `MainWindow.GridSelection.cs`; `src/xplat/GitExtensions.Xplat.Core/CommitHistory/GitCommitHistory.cs` (reads); `CommitListViewModel.cs`, `GridSelection.cs`, `StashRows.cs`, `RevisionFilter.cs` (`ShowStashes`) | `bd69886b7` | ported |
 | `src/app/GitUI/UserControls/RevisionGrid/RevisionGridControl.Designer.cs` (mainContextMenu), `RevisionGridControl.cs` (`_contextMenuItems`, `ContextMenuOpening`, `GetRefUnambiguousName`, the compare items), `RevisionGridMenuCommands.cs` (View), `GitRefListsForRevision.cs`, `CopyContextMenuItem.cs`; `CommandsDialogs/FormBrowse.InitRevisionGrid.cs` (`SelectInLeftPanel`) | `src/xplat/GitExtensions.Xplat.App/MainWindow.axaml` (`CommitContextMenu`), `MainWindow.GridMenu.cs`, `MainWindow.Compare.cs`, `RefLabelView.cs` (`LabelAt`), `Hotkeys.cs`; `src/xplat/GitExtensions.Xplat.Core/CommitHistory/GridMenus.cs`, `GridMenuViewModel.cs` (the items' state, MVVM, `MVVM.md`), `GridCommand.cs`, `ICommitHistory.cs` (`CommitRow` dates), `Repository/BrowseToolbarViewModel.GridMenu.cs` (the ref and copy submenus' entries and the items' commands), `Repository/IBrowseWindow.cs` | `bd69886b7` | ported |
 | `src/app/GitUI/CommandsDialogs/FormCommit.cs` | `src/xplat/GitExtensions.Xplat.App/CommitWindow.axaml(.cs)`; `src/xplat/GitExtensions.Xplat.Core/Repository/CommitViewModel.cs`, `CommitViewModel.FileLists.cs`, `CommitViewModel.Menus.cs` (MVVM, `MVVM.md`), `src/xplat/GitExtensions.Xplat.Core/Operations/GitOperations.cs` (commit), `RepositoryOperationsViewModel.cs` | `bd69886b7` | ported |
-| `src/app/GitUI/UserControls/FileStatusList*.cs` (toolbar, filter, NoFiles, item menu, `GetItemImageKey`); `src/app/GitUI/CommandsDialogs/RevisionDiffController.cs` (menu rules); `CommandsDialogs/Menus/CopyPathsToolStripMenuItem.cs`; `FormCommit.Designer.cs` (`toolbarStaged`, `SolveMergeconflicts`); `GitIgnoreDialog/GitLocalExcludeModel.cs` | `src/xplat/GitExtensions.Xplat.Core/Repository/FileFilterViewModel.cs` (the filter box, MVVM, `MVVM.md`), `Diff/FileListGroupingViewModel.cs` (the group-by and tree buttons, MVVM), `Diff/FileListToolbarViewModel.cs` (the collapse button and the diff status filter, MVVM), `Diff/FileListToolbarChoicesViewModel.cs` (the Toolbar submenu, MVVM), `Diff/CopyPathsMenuViewModel.cs` (Copy path(s), MVVM), `Diff/FileListMenuViewModel.cs` (the item menu's state, MVVM), `src/xplat/GitExtensions.Xplat.Core/Repository/FileStatusList.cs` (`FileStatusList`, `FileMenuState`), `GitIgnoreFile.cs`, `Operations/GitOperations.cs` (reset files to, stop tracking); `src/xplat/GitExtensions.Xplat.App/CommitWindow.FileLists.cs`, `CommitWindow.axaml`, `GitIgnoreWindow.axaml.cs`, `FileStatusListMenu.axaml(.cs)` (the item menu of a list of the files between two revisions), `Diff/AiDiffPrompt.cs` (Copy AI prompt) | `bd69886b7` | ported |
+| `src/app/GitUI/UserControls/FileStatusList*.cs` (toolbar, filter, NoFiles, item menu, `GetItemImageKey`), `SortDiffListContextMenuItem.cs`; `src/app/GitUI/CommandsDialogs/RevisionDiffController.cs` (menu rules); `CommandsDialogs/Menus/CopyPathsToolStripMenuItem.cs`; `FormCommit.Designer.cs` (`toolbarStaged`, `SolveMergeconflicts`); `GitIgnoreDialog/GitLocalExcludeModel.cs` | `src/xplat/GitExtensions.Xplat.Core/Repository/FileFilterViewModel.cs` (the filter box, MVVM, `MVVM.md`), `Diff/FileListGroupingViewModel.cs` (the group-by and tree buttons, MVVM), `Diff/FileListToolbarViewModel.cs` (the collapse button and the diff status filter, MVVM), `Diff/FileListToolbarChoicesViewModel.cs` (the Toolbar submenu, MVVM), `Diff/CopyPathsMenuViewModel.cs` (Copy path(s), MVVM), `Diff/FileListMenuViewModel.cs` (the item menu's state, MVVM), `src/xplat/GitExtensions.Xplat.Core/Repository/FileStatusList.cs` (`FileStatusList`, `FileMenuState`), `GitIgnoreFile.cs`, `Operations/GitOperations.cs` (reset files to, stop tracking); `src/xplat/GitExtensions.Xplat.App/CommitWindow.FileLists.cs`, `CommitWindow.axaml`, `GitIgnoreWindow.axaml.cs`, `FileStatusListMenu.axaml(.cs)` (the item menu of a list of the files between two revisions), `Diff/AiDiffPrompt.cs` (Copy AI prompt) | `bd69886b7` | ported |
 | `src/app/GitUI/CommandsDialogs/FormPush.cs` | `src/xplat/GitExtensions.Xplat.Core/Operations/PushDialog.cs`, `PushViewModel.cs` (MVVM, `MVVM.md`), `PushRejection.cs`, `GitOperations.cs` (push), `RepositoryOperationsViewModel.cs`, `RemoteRequests.cs`; `src/xplat/GitExtensions.Xplat.App/PushWindow.axaml(.cs)`, `PushRejectedFlow.cs`, `MainWindow.axaml(.cs)` (Push), `CommitWindow.axaml.cs` (Commit & push) | `52d08e996` | ported |
 | `src/app/GitUI/CommandsDialogs/FormPull.cs` | `src/xplat/GitExtensions.Xplat.Core/Operations/PullDialog.cs`, `PullViewModel.cs` (MVVM, `MVVM.md`), `GitOperations.cs` (pull, `RebasesMergeCommitAsync`), `RepositoryOperationsViewModel.cs`, `RemoteRequests.cs`; `src/xplat/GitExtensions.Xplat.App/PullWindow.axaml(.cs)`, `HelpImageView.cs`, `MainWindow.axaml(.cs)` (Pull), `MainWindow.Pull.cs`, `PullAutoStashFlow.cs`, `MainWindow.ConflictPrompts.cs`; `src/xplat/GitExtensions.Xplat.Core/Operations/PullAutoStash.cs` (auto stash), `ConflictStop.cs` (conflicts) | `bd69886b7` | ported |
 | `src/app/GitUI/UserControls/HelpImageDisplayUserControl.cs`; `src/app/GitUI/GitExtensionsDialog.cs` (button strip colors and line); WinForms `GroupBox` | `src/xplat/GitExtensions.Xplat.App/HelpImageView.cs`; `App.axaml` (`Border.dialogFooter`, `HeaderedContentControl.groupBox`), `ThemeApplier.cs` (`DialogFooterBrush`, `DialogFooterLineBrush`) | `52d08e996` | ported |
@@ -190,12 +190,15 @@ check on activation), as the shell watches no files; a newer read of the commits
 counter, as upstream's grid now cancels a running refresh. "Show untracked files" follows git's
 `status.showuntrackedfiles` again after the settings close, saved or not (upstream 130f9ba7d).
 Decided with the user 2026-12-03: no status bar (upstream has none); the stash count shows on the Stash button as
-upstream's "(n)", and more commits load when the grid scrolls near its end. Repository > "Browse files..." and Plugins >
+upstream's "(n)", and more commits load when the grid scrolls near its end. Exit, Git command log and File Explorer have
+the fixed keys of upstream's designers (Ctrl+Q, F12, Ctrl+Shift+O; `MainWindow.RunMenuShortcut`), after the configurable
+hotkeys and the scripts' place in the order. Repository > "Browse files..." and Plugins >
 "Plugin Manager" (fork extras) are hidden. Menu shortcuts read as upstream's `KeysExtensions.ToText` ("Ctrl+Down",
 "Ctrl+OemPeriod"; `UpstreamGestureText`), except gestures with the macOS command key, which keep the platform's text.
 View has upstream's "Settings persistence" group and "Toolbars" (one check per toolbar, for the session; upstream's
 per-button lists below each toolbar are not ported). A one-line text box focused other than by the pointer selects its
-text, as a WinForms TextBox (`TextBoxSelection`), and dialog buttons centre their text. Tabs are WinForms' classic
+text, as a WinForms TextBox (`TextBoxSelection`), Enter on a check box or radio button presses the dialog's default button
+(`CheckBoxEnterKey`), and dialog buttons centre their text. Tabs are WinForms' classic
 tabs (the TabItem template in `App.axaml`). The main, filter and scripts toolstrips share one row as upstream's
 `ToolStripPanel`: the last strip gives up its room first, down to its "»" overflow button (`ToolStripRow`).
 A bare repository (2026-12-07): as upstream's `UpdateStashCount` and `GitStatusMonitor`, its stashes and status are not
@@ -247,8 +250,8 @@ its TagCreate image.
 (`push <remote> :refs/tags/<tag>`), or both (see the "Delete branch and Delete tag windows" note).
 
 **FormCherryPick** (`ported`). `CherryPickWindow` (core `CherryPickDialog`), with upstream's FormChooseCommit, a merge's
-parents, `-x` and `--no-commit`; conflicts ask upstream's MergeConflictHandler question, and once they are solved its
-question to continue the rebase or patch the repository is in the middle of. Difference: the shell asks about the rebase
+parents, `-x` and `--no-commit`; without conflicts upstream's MergeConflictHandler updates the submodules
+(`HandleMergeConflictsAsync`), conflicts ask its question, and once they are solved its question to continue the rebase or patch the repository is in the middle of. Difference: the shell asks about the rebase
 first, as `InTheMiddleOfPatch` is also true for a rebase with git's merge backend, which upstream therefore calls a patch.
 Several selected commits get one
 window each from the bottom of the grid until one is aborted (upstream's `StartCherryPickDialog(revisions)`), the options
@@ -283,12 +286,29 @@ The title is the file as given (`Text = fileName`), and Save is image-only.
 **FormRevertCommit** (`ported`). `RevertCommitWindow` (core `RevertCommitDialog`), from the grid and the file history (as
 upstream's `StartRevertCommitDialog`): the commit's summary and a merge's parents, "Automatically create a commit" (off,
 as upstream's), upstream's `Commands.Revert`, a prepared commit message kept above git's revert message
-(`CommitMessageManager`), and upstream's resolve conflicts question (`OfferToResolveConflictsAsync`, shared with cherry
-pick, with `offerCommit`).
+(`CommitMessageManager`), and upstream's resolve conflicts question or submodule update (`HandleMergeConflictsAsync`,
+shared with cherry pick, with `offerCommit`).
 
 **FormResetAnotherBranch** (`ported`). `ResetAnotherBranchWindow` (core `ResetAnotherBranchDialog`): upstream's branch
 list and proposal, "Checkout branch after reset" (`CheckoutOtherBranchAfterReset`) and Force; OK only for a forced move or
 a fast-forward (`git merge-base --is-ancestor`), then upstream's `Commands.UpdateRef`.
+
+**WinForms look** (`App.axaml`, `ThemeApplier`). Dialogs are on the control color (`Classes="panel"`), lists, trees and text
+boxes on the window color; check boxes and radio buttons have WinForms' size; a list's selection follows upstream's active and
+inactive colors. WinForms' `DataGridView` is a `ListBox` with `TableRow` rows and header in a `Border.table`, which draw its
+cell lines; the plugins, which do not see `TableRow`, use `Border.grid` and `Border.cell`. `ControlNames` names buttons, boxes
+and menu items for screen readers. Difference: Avalonia's menu items cannot be opened or run through UI Automation, only with
+the keyboard.
+
+**Process window.** The commands upstream runs in `FormProcess` run in it, local ones too (commit, checkout, create,
+rename and delete branch, tag, merge, rebase steps, cherry pick, revert, reset current branch, stash, worktrees, submodules,
+cleanup, fsck): `RepositoryOperationsViewModel.RunInWindowAsync` over `IGitOperations.WithOutput`, and `ReadGitAsync` for
+upstream's `ReadDialog`. What upstream runs through `Module` stays without a window (staging, resetting files, remotes,
+deleting a tag, undoing a commit, init). The window is modal over the window that ran the command, and what follows the run
+waits until it is closed (`OutputClosed`), the conflict questions too (`IConflictPrompts` in `MainWindow`). A failed run is
+told only by it. Files that cannot be staged show git's output there ("Stage
+Details"), or nothing without `ShowErrorsWhenStagingFiles`. The settings menu over the files of `LogWindow` and `StashWindow`
+is `FileListSettingsMenu`. Only the browse window's grid has ahead and behind arrows; the other grids list the stashes, too.
 
 **FormLog** (`ported`). `LogWindow`, opened by a double-click on the grid with nothing selected (upstream's
 `StartCompareRevisionsDialog`), with upstream's layout: the grid from the stored filter, the selected commits' files in
@@ -329,8 +349,7 @@ after upstream's question), sorting by a column as upstream's `SortableRefLineLi
 **FormResetCurrentBranch** (`ported`). `ResetCurrentBranchWindow` (core `ResetCurrentBranchDialog`): the five reset types
 in upstream's colors (dimmed in dark mode), the question before a hard reset, the submodule update after a hard reset
 that moved HEAD or when `UpdateSubmodulesOnCheckout` is on, and F1 and "?" for git's documentation of the chosen type.
-Differences: the reset runs quietly without the process window, and the submodules are updated once where upstream may
-run its update twice.
+Difference: the submodules are updated once where upstream may run its update twice.
 
 **BugReportInvoker, UIReporter** (`ported`). `ErrorReporter.Install` (from `Program.Main`, after Avalonia's setup, so
 headless tests still fail on an exception) adds upstream's two handlers: the UI thread's (marked handled) and the
@@ -354,15 +373,25 @@ upstream's tree puts every deeper inner exception under the root's first child (
 Upstream removes its "Report Contents" tab at run time, so it is not here.
 
 **Dialog keys and minimum sizes**. `DialogKeysParityTests` reads each row that names an upstream form and a window, and
-checks the form's `AcceptButton`, `CancelButton` and `MinimumSize` against the window.
+checks the form's `AcceptButton`, `CancelButton` and `MinimumSize` against the window. A window's size is the form's
+`ClientSize` at 96 dpi: a designer file with `AutoScaleDimensions` of 120 or 192 has it 1.25 or 2 times bigger.
 
 **Accessible names**. WinForms announces a toolstrip item by its text even when it shows only its image; the shell's
 tool buttons name themselves by their text, else their tooltip, below a name set in markup, and upstream's five
 `AccessibleName`s are set on the settings window. Every `ListBoxItem` and `TreeViewItem` is named by what it shows
-(`AccessibleNames`, a style in `App.axaml`), as WinForms reads a row by its text. Left unnamed, as upstream: the image
-buttons that clear the file filter and the git-grep box, and the lists themselves. Not named: controls drawn without
-items (the graph cell, the diff's lines, the blame gutter). Tests: `ToolButtonNamesTests`, `AccessibleNamesTests`. Not
-checked with a real screen reader (`MACOS.md` section 10, `PLAN.md` section 12.2).
+(`AccessibleNames`, a style in `App.axaml`), as WinForms reads a row by its text. Other buttons and boxes without a name
+get one when they are shown (`ControlNames`): a button its text, else its tooltip, and a box the label beside it, as
+Windows reads a WinForms box by the label before it. Left unnamed, as upstream: the lists themselves. Not named: controls
+drawn without items (the graph cell, the diff's lines, the blame gutter). Tests: `ToolButtonNamesTests`,
+`AccessibleNamesTests`, `ControlNamesTests`. Not checked with a real screen reader (`MACOS.md` section 10, `PLAN.md`
+section 12.2).
+
+**Message boxes**. `MessageBoxWindow` and `ConfirmWindow` show upstream's icon for each message (`MessageBoxIcon`, drawn by
+`MessageBoxIconConverter`), are as wide as their text needs and have upstream's default button: Yes, or No or Cancel where
+upstream passes `MessageBoxDefaultButton`. Tests: `MessageBoxIconTests`, `MessageBoxViewModelTests`.
+
+**File names in the lists**. Every list of changed files shows a renamed file as upstream's "new name (old name)"
+(`FilePathDisplay.Text`), and a changed submodule with upstream's submodule images (`FileChange.Image`).
 
 **FormCommit** (`ported`). `CommitWindow` (core `CommitViewModel`), not modal: upstream's layout, both lists as upstream's
 FileStatusList with the file tree, toolbar, filter and the shared item menu as FormCommit binds it
@@ -370,7 +399,10 @@ FileStatusList with the file tree, toolbar, filter and the shared item menu as F
 options, the status strip, the commit kinds (core `Repository/CommitKinds.cs`), "Stage in Superproject", the progress bar,
 the selection filter (core `SelectionFilterViewModel`), "Add selection to commit message", and the next file selected
 after a stage or unstage as upstream's `StoreNextItemToSelect` (core `FileStatusList.NextToSelect`). The draft is upstream's
-`CommitMessageManager` as is (`.git/COMMITMESSAGE`, or `.git/MERGE_MSG` during a merge), so both apps share it.
+`CommitMessageManager` as is (`.git/COMMITMESSAGE`, or `.git/MERGE_MSG` during a merge), so both apps share it. With nothing
+staged, upstream's question offers to stage all (or the filtered) files, an empty commit or Cancel; a merge asks once more;
+conflicts and a missing message stop the commit with upstream's messages. "Commit & push" pushes as upstream's push dialog
+with `pushOnShow`: its rules and scripts, and the dialog when the push did not go through.
 The window opens at upstream's size with the first file of the lists selected and its diff shown.
 Differences:
 - An assumed-unchanged or skip-worktree file without a change shows the modified image, where upstream has its unknown
@@ -394,7 +426,10 @@ cherry pick changes, the git-grep items.
 three tabs (branches with upstream's options, tags, multiple branches with the remote's heads from `ls-remote` as
 upstream's `GetRemoteBranchesDirectlyFromRemote`), Pull over it, upstream's checks before pushing, the Azure DevOps pull
 request link, and Pageant given the remote's PuTTY key before every pull, fetch and push (upstream's `LoadPuttyKey` and
-`StartPageant`; core `Putty.LoadKeys`). The toolbar's Push stays upstream's quick push. A rejected push is handled as
+`StartPageant`; core `Putty.LoadKeys`). The dialog stays open until the push went through, so it can be changed and tried
+again. The toolbar's Push opens it, and with Shift pushes at once; the quick push hotkey, Commit & push, `push --quiet` and a
+submodule push run the dialog's view model without its window (`PushWindow.PushAtOnceAsync`, upstream's
+`PushAndShowDialogWhenFailed`) and show it when the push stopped. A rejected push is handled as
 upstream's `HandlePushOnExit` (`PushRejection`, `PushRejectedFlow`), with upstream's task dialog, for the dialog, the quick
 push, Commit & push and a multi-branch push (`--force-with-lease` inserted for the retry).
 
@@ -403,7 +438,9 @@ push, Commit & push and a multi-branch push (`--force-with-lease` inserted for t
 conflicts, Stash changes, Auto stash; upstream's rules and checks (the detached HEAD task dialog with "Checkout branch",
 the rebase of a merge commit, a missing remote branch), `FetchCmd` and `PullCmd`, the submodule initialization and update
 after a pull, and the prune offer when a pull is rejected for a removed branch. Auto stash is upstream's own (`PullChanges`,
-`CalculateStashedValue`, `PopStash`; core `PullAutoStash`, App `PullAutoStashFlow`) for the dialog and the quick pulls.
+`CalculateStashedValue`, `PopStash`; core `PullAutoStash`, App `PullAutoStashFlow`) for the dialog and the quick pulls. The
+quick pulls and fetches run the dialog's view model without its window (`PullWindow.RequestAtOnceAsync`, upstream's
+`PullAndShowDialogWhenFailed`), so the tracked branch, git's own tag rule and the questions are the dialog's.
 A pull that stopped on conflicts is handled as upstream's `CheckMergeConflictsOnError` (core `IConflictPrompts`,
 `PullOutcome`; App `MainWindow.ConflictPrompts.cs`): the rebase window for a stopped rebase, else the resolve conflicts
 question, for every pull, with the scripts after it run and the repository read again. Every pull (the dialog, the quick
@@ -444,7 +481,9 @@ upstream's `StartCheckoutRevisionDialog`.
 
 **FileViewer** (`ported`). `DiffView` over AvaloniaEdit (`DiffTextView`), read only, in every window with a viewer:
 upstream's toolbar (`fileviewerToolbar`, shown while the pointer is over the viewer) and menu; old and new line numbers,
-on the line's color for added, removed and hunk lines, also with git's colors (`DiffViewerLineNumberControl`); the
+on the line's color for added, removed and hunk lines, also with git's colors, in columns as wide as the longest number
+(`DiffViewerLineNumberControl`); the background of added and removed lines behind their text only, whose one color hides the
+syntax colors there (`DiffHighlightService`); the
 selection drawn over the lines' backgrounds and git's, as upstream's editor draws it; the box on the bracket before the
 caret and on its match (ICSharpCode.TextEditor's bracket highlighting with its defaults, core `Diff/MatchingBracket.cs`;
 the editor is in upstream's `externals`, which `port-drift.sh` cannot follow);
@@ -535,9 +574,10 @@ show between the gutter and the text, as the editor's margin. The window's title
 upstream's.
 
 **FormMergeBranch** (`ported`). `MergeBranchWindow` (core `MergeBranchDialog`): upstream's form with its help pictures,
-options and merge message (MERGE_MSG through `CommitMessageManager`), upstream's `Commands.MergeBranch` between the merge
+options, the button that chooses several branches and merge message (MERGE_MSG through `CommitMessageManager`), upstream's `Commands.MergeBranch` between the merge
 scripts, the repository's merge settings (`IMergeSettingsStore`), and upstream's resolve conflicts question
-(`DontConfirmResolveConflicts`, on the Confirmations page), and after a squash merge without "Do not commit" the commit
+(`DontConfirmResolveConflicts`, on the Confirmations page) and conflicts window (no offer to commit after "Do not commit"),
+followed by the scripts after a merge, or its submodule update, and after a squash merge without "Do not commit" the commit
 window with the merge message. Difference: the log message settings are kept when merging,
 not on each change as upstream.
 
@@ -560,11 +600,13 @@ shortcuts use the platform's command key.
 
 **FormRemoteProcess / FormProcess** (`ported`). `ProcessWindow` over `GitOutputRunner`, which starts git itself because
 upstream's `IExecutable` returns standard error only after git exits; like upstream's `Executable` it sets the
-environment first and records the call in `CommandLog`. Lines git ends with a carriage return are redrawn in place;
+environment first and records the call in `CommandLog`. The output starts with the command line, as upstream's
+`PlainTextConsoleCommandRunner` writes it. Lines git ends with a carriage return are redrawn in place;
 Abort stops git and its children; "Keep dialog open" (`CloseProcessDialog`); upstream's answers to plink's failures
-(core `PuttyFailure`, the retry in `RepositoryOperationsViewModel`, `PuttyPrompts` in the app). Differences: git's input
-is not redirected, so plink cannot wait to trust a host and fails, and upstream's question comes once git has stopped,
-where upstream stops git as soon as plink asks; upstream reads the remote's key setting with an unformatted name
+(core `PuttyFailure`, the retry in `RepositoryOperationsViewModel`, `PuttyPrompts` in the app); upstream's title, "Process"
+with the folder; git of a WSL distro for a repository in one (`WslGitEnabled`). Which commands run in it: see "Process
+window" above. Differences: git's input stays open (`IGitInputTarget`), and upstream's question whether to trust a host
+comes once git has stopped, where upstream stops git as soon as plink asks; upstream reads the remote's key setting with an unformatted name
 (`remote.{0}.puttykeyfile`) and so always overwrote the key, while here a key the remote has is kept, as upstream's
 comment says. Not tried against a real PuTTY server (`PLAN.md` section 12.2).
 
@@ -577,15 +619,17 @@ GitConfigSettingsPage). On a Mac the page also offers DiffMerge when only its ap
 (`Settings/AppBundleDiffMergeTools.cs`): its path is the program inside the bundle, and off Windows its merge command
 takes git's `--merge --result=` in place of upstream's Windows `-merge -result=`. `credential.helper` offers git's and the OS's helpers (git's own helpers on Linux and macOS,
 `PLAN.md` question 6; a value set more than once is left alone). Not ported, as not applicable: the Appearance page's
-"Show current branch in Visual Studio" off Windows and "Auto scale user interface when high DPI is used" (WinForms'
-scaling; Avalonia scales by itself).
+"Show current branch in Visual Studio" off Windows, "Auto scale user interface when high DPI is used" (WinForms'
+scaling; Avalonia scales by itself) and the Colors page's "Use system-defined visual style" (how Windows draws WinForms
+controls).
 The page tree is 230 pixels wide (Fluent indents more than WinForms) and does not scroll sideways; as upstream's, it opens
 only the path to the page shown. The boxes upstream gives `ThousandsSeparator` (the grid's commit limit and quick search
 timeout) group their digits. The pages group their options in upstream's group boxes, General, Commit dialog and Diff
 viewer in upstream's order (the General page's settings that upstream keeps elsewhere end its "Behaviour" group). An
 option with a tooltip has upstream's information or warning sign beside it, which opens the option's section of the
 manual (`SettingsToolTipIcon`, upstream's `SettingsCheckBox`). Number boxes are WinForms' NumericUpDown: the number on the
-right and two small arrows (`App.axaml`). The redesigned pages (Fonts, Hotkeys, Scripts, Git > Paths) keep their layout.
+right and two small arrows (`App.axaml`), also for a plugin's `NumberSetting<int>`. A page that shows read-only settings is
+greyed with its labels. The redesigned pages (Fonts, Hotkeys, Scripts, Git > Paths) keep their layout.
 
 **FormSettings page tree** (`ported`). Upstream's window and page tree (`SettingsPageTree.Entries`, compared with
 `FormSettings.cs` by a test), the "Type to find" box, the title, the page shown last in the session, and OK, Cancel and
@@ -658,7 +702,7 @@ elsewhere) and the startup check (core `StartupSettingsCheck`). On Windows the i
 out upstream's list of Windows desktop runtimes (`GetDotnetVersionInfo`); the DPI line is the window's scaling times 96.
 
 **Dashboard** (`ported`). Upstream's dashboard (core `Dashboard.cs`, `DashboardViewModel`): the background picture, the
-Start and Contribute links, the search box, the recent and favourite repositories in groups with upstream's
+Start and Contribute links, in the whole window without the toolstrips (upstream's `ShowDashboard`), the search box, the recent and favourite repositories in groups with upstream's
 `RecentRepoSplitter` captions and branches, the tile and group menus with upstream's questions, dropping a folder, and
 the colors of `DashboardTheme`. Difference: the left column grows past upstream's 213 pixels when the font needs it.
 
@@ -743,8 +787,7 @@ and unmerged question; `DeleteTagWindow` with the remotes. The app sets upstream
 
 **Clean working directory, Archive and FormChooseCommit** (`ported`). `CleanupRepositoryWindow` (core `CleanupDialog`),
 `ArchiveWindow` (core `ArchiveDialog`, two selected commits give the second revision) and `ChooseCommitWindow`, with
-upstream's arguments. Difference: the cleanup's git output goes to the window's log; upstream also shows each run in its
-process window.
+upstream's arguments.
 
 **FormDeleteRemoteBranch** (`ported`). `DeleteRemoteBranchWindow` (core `DeleteRemoteBranchDialog`): upstream's form,
 question (default No) and `Commands.DeleteRemoteBranches` per remote between the push scripts. Differences: the delete
@@ -759,9 +802,8 @@ is activated again, where upstream refreshes after its modal conflicts dialog.
 **Git maintenance menu and FormVerify** (`ported`). Upstream's four items: `git gc` with its output, upstream's
 `UnlockIndex(includeSubmodules: true)`, Edit .git/config in the editor window with upstream's warning panel, and
 `VerifyDatabaseWindow` (core `LostObjects.cs`: upstream's fsck line parser, options, type guess and LOST_FOUND_ tags) with
-upstream's list, menu and actions. Differences: fsck runs with the window disabled, where upstream shows its process
-dialog; the tags are created quietly, where upstream shows a process dialog per tag; a zero parent shows empty instead of
-zeros; the check marks survive a filter change (upstream's are lost).
+upstream's list, menu and actions. Differences: a zero parent shows empty instead of zeros; the check marks survive a
+filter change (upstream's are lost).
 
 **FormSubmodules and FormAddSubmodule** (`ported`). `SubmodulesWindow` (core `SubmodulesDialog`) and `AddSubmoduleWindow`:
 upstream's forms, `Commands.SubmoduleSync`, `SubmoduleUpdate` and `AddSubmodule`, Remove as upstream's (the folder left),
@@ -832,7 +874,8 @@ The HOME choices are on the page instead of behind "Change HOME"; the user kept 
 "Sort by" and "Sort order", and the help links as "?" buttons. Difference: an invalid expression matches nothing instead
 of failing the tree.
 
-**RevisionLinksSettingsPage / CommitInfo related links** (`ported`). Upstream's `RevisionLinkDefs` through its
+**RevisionLinksSettingsPage / CommitInfo related links** (`ported`). Upstream's sections in its order with its Help link
+(`HelpLink`, upstream's `GotoUserManualControl`), and upstream's `RevisionLinkDefs` through its
 `ExternalLinksManager` at the header's level, the GitHub and Azure DevOps templates (upstream's extractors, linked),
 and the commit details' "Related links:" by upstream's `GitRevisionExternalLinksParser`. Differences: the templates are
 buttons instead of the Add drop-down, and their icons are upstream's images by name, as the templates' own `Icon` is a
@@ -858,7 +901,7 @@ line.
 **GraphRenderer / SegmentRenderer / DetailedSettingsPage** (`ported`). Upstream's graph model linked unchanged and its
 renderer ported line by line from WinForms' Graphics to shapes (`GraphPainter`), with its draw styles, lane colors
 (`GetBrushForLaneInfo`) and tooltips; the Detailed page with upstream's `DetailedSettings` at the header's level, the
-revision graph group at the global level only, as upstream's. Differences: upstream's 1/8-pixel anti-aliasing shift for
+revision graph group at the global level only and the defaults shown at the effective level, as upstream's. Differences: upstream's 1/8-pixel anti-aliasing shift for
 GDI+ is left out; the two lane states upstream throws on are skipped instead; colors come from the theme's lane colors
 by index (stand-in `RevisionGraphLaneColor`); the graph column is only as wide as the visible rows need. Not needed:
 upstream's row bitmap cache (`GraphCache`). The "AI prompt for diff" group (upstream b862ae895): the prompt prefix and
@@ -867,7 +910,7 @@ suffix as upstream's text settings show and store them ("<empty string>", trimme
 
 **GeneralSettingsPage / AppearanceSettingsPage / DateColumnProvider** (`ported`). Every setting of upstream's two pages
 whose feature the shell has, under upstream's keys: dates, the last working directory on startup (upstream's `Program`
-rule), the counts, the clone destination, the pull, stash and submodule settings, histogram diff, limits, the submodule
+rule), the counts, the clone destination (with the recent repositories' folders and Browse), the pull, stash and submodule settings, histogram diff, limits, the submodule
 status (enabled as upstream's `SetSubmoduleStatus`), the spelling dictionary, and on Windows "Show console window when
 executing git process" (`GitOutputRunner.StartInfo`) and "Show current branch in Visual Studio". Not ported: telemetry
 (on purpose) and "Auto scale user interface" (Avalonia scales by itself). Difference: the dictionary list is filled at once,
@@ -907,8 +950,7 @@ reimplemented, as that class is internal to upstream's exe), `BrowseRepo` (`Main
 and every `Start...Dialog` method through the browse window's own flows (`IPluginFlows`, `MainWindow.PluginFlows.cs`),
 waiting in a nested dispatcher frame (`ModalWindow.Wait`) as a WinForms `ShowDialog`. Not portable: `ShowModelessForm`,
 whose WinForms form cannot show in the shell (the shim's `Form` is no window), throws `NotSupportedException`; the plugins
-built for the shell show their windows themselves (`PluginDialog`). Differences: `StartCommandLineProcessDialog` returns
-once the command started, not when it ended; `AddUpstreamRemote` fetches the added remote where upstream opens its pull
+built for the shell show their windows themselves (`PluginDialog`). Differences: `AddUpstreamRemote` fetches the added remote where upstream opens its pull
 dialog to fetch it; the flows that exist only for the open repository act on it whatever the host's module.
 
 **Command line** (`ported`). Upstream's `RunCommand` without the plugin side: core `CommandLine` (the 40 verbs, their
@@ -967,8 +1009,7 @@ which has no page; "Show agentic sessions (Q)" lists them.
 worktree.useRelativePaths=true` when git's config does not set it); `WorktreeFlow` ports upstream's `WorktreeSwitch`,
 `WorktreeCreate` and `WorktreeDelete`; the toolbar's worktree drop-down is upstream's. Differences:
 `ManageWorktreeDialog.IsCurrent` follows links (`RealPath`) off Windows, where upstream compares the text: git prints
-the real folder, so a repository opened through a link did not count as open and could be deleted; the commands run
-without the process window. Deleting a worktree goes through upstream's `TryRemoveWorktree` (645715232: `git worktree
+the real folder, so a repository opened through a link did not count as open and could be deleted. Deleting a worktree goes through upstream's `TryRemoveWorktree` (645715232: `git worktree
 remove --force`, else deleting the folder and pruning), also for a linked worktree's branch in Delete branch. A folder
 that holds a `.git` folder is refused before the question, with upstream's text, and again in
 `GitOperations.RemoveWorktreeAsync` (065da3680), as the fallback would delete the repository.
@@ -1025,7 +1066,7 @@ GitHub3 has no form of its own (see the repository host rows).
 **CreateLocalBranchesForm** (`ported`). As upstream, a branch git cannot create is passed over, and the count in the
 message is that of every branch git listed.
 
-**ProxySwitcherForm** (`ported`). Sets and unsets through upstream's `SetGitSetting`, which reads the config again and
+**ProxySwitcherForm** (`ported`). Without a proxy host the stand-in shows upstream's message and opens no window. Sets and unsets through upstream's `SetGitSetting`, which reads the config again and
 lets unsetting a proxy that is not set pass.
 
 **FindLargeFilesForm** (`ported`). The scan runs upstream's `LargeFileFinder` commands off the UI thread. Delete runs
@@ -1056,8 +1097,9 @@ line that ends a commit's numstat, so every commit that follows another in git's
 one commit per author per turn, half the authors vanish). Candidate for an upstream fix.
 
 **FormGitStatistics** (`ported`). The four tabs with upstream's `GetCommitsByContributor` and `LineCounter`. Off Windows the
-ignored directories are turned back into the platform's separators (the plugin class writes them with `\`). Difference:
-upstream's 3D pie chart (`PieChart/`, System.Drawing) is a flat pie in upstream's colors with the slice's text as tooltip.
+ignored directories are turned back into the platform's separators (the plugin class writes them with `\`). `PieChart` draws
+upstream's pie with depth (`PieChart/`, System.Drawing) in the one style the form sets, with its shading, its highlight
+under the pointer and the slice's text as tooltip.
 
 **Translations** (`ported`). The app ships upstream's Transifex files (`Translation/*.xlf`, linked from
 `src/app/GitUI/Translation`) and its language choice (`translation`, shared with the WinForms app).
@@ -1176,7 +1218,9 @@ takes the theme's warning color when nothing matches, where upstream's is red.
 
 **ArtificialCommitChangeCount / artificial rows** (`ported`). The working directory and index rows, their counts and icons
 grouped as upstream's `Update` (core `ArtificialChanges`, with the submodule states), the unknown state until the status is
-read (upstream's `DataValid`), and `GetSummary` as the tooltip of the row and of the left panel's shown project.
+read (upstream's `DataValid`), and `GetSummary` as the tooltip of the row and of the left panel's shown project. They show
+under every filter, as upstream's: above HEAD, else above its nearest listed ancestor, else first. Difference: the grid loads
+in pages, so an unfiltered page without HEAD or an ancestor has no such rows.
 
 **BuildReportTabPageExtension** (`ported`, adapted). The "Build Report" tab while `ShowBuildResultPage` is on and the
 selected build has a report. Difference: the report is a link that opens in the browser, as Avalonia has no embedded
@@ -1262,9 +1306,8 @@ point nowhere.
 **OutputHistory** (`ported`). One output history for the app (`OutputHistory`, reimplementing GitUI's internal
 `OutputHistoryModel`): `OutputHistoryDepth`, upstream's entry format and what it records (each process window run, the
 trace output through upstream's `ISubscribableTraceListener`), shown as upstream's `OutputHistoryControl`, as a tab or a
-panel, with its hotkey and settings. Differences: a run is recorded with the process window's title (e.g. "Fetch origin")
-instead of git's command line, as an operation here may run several git commands; the panel has a fixed height (upstream's
-follows its splitters); the shell runs fewer commands in a process window (a commit has none), so fewer runs are recorded.
+panel, with its hotkey and settings. Differences: an operation that runs several git commands in one window is recorded once,
+with the first command line as its title; the panel has a fixed height (upstream's follows its splitters).
 
 ## Not in this map
 

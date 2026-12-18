@@ -41,7 +41,7 @@ public sealed partial class DiffViewModel : ObservableObject
     // The properties that follow the menu's state and the options.
     private static readonly string[] _menuProperties =
     [
-        nameof(HasSelectedLines), nameof(IsStageLinesVisible), nameof(IsUnstageLinesVisible), nameof(IsResetLinesVisible),
+        nameof(HasSelectedLines), nameof(HasSelectedText), nameof(IsStageLinesVisible), nameof(IsUnstageLinesVisible), nameof(IsResetLinesVisible),
         nameof(IsCopyPatchVisible), nameof(AreCopyVersionsVisible), nameof(IsDiffAppearanceVisible), nameof(IsPatchAppearance),
         nameof(IsGitWordDiffAppearance), nameof(IsDifftasticAppearance), nameof(IsPartialTextView),
         nameof(IsContinuousScrollVisible), nameof(AutomaticContinuousScroll),
@@ -329,14 +329,17 @@ public sealed partial class DiffViewModel : ObservableObject
     // Upstream's contextMenu_Opening: the line items only where the window can stage, the options only for a diff.
     public bool HasSelectedLines => _selectedIndexes.Count > 0 && IsShowingDiff;
 
+    // Upstream's contextMenu_Opening: Copy needs a selection; Ctrl+C without one copies everything.
+    public bool HasSelectedText => SelectedText.Length > 0;
+
     public bool IsStageLinesVisible => CanPatchLines && LineAction is DiffLineAction.Stage or DiffLineAction.Apply;
 
     public bool IsUnstageLinesVisible => CanPatchLines && LineAction == DiffLineAction.Unstage;
 
     public bool IsResetLinesVisible => CanPatchLines && LineAction != DiffLineAction.None;
 
-    // Upstream's isCopyPatch: a word diff has no + and - to patch with.
-    public bool IsCopyPatchVisible => !IsShowingOtherThanPatch;
+    // Upstream's isCopyPatch: a file's text is no patch, and a word diff has no + and - to patch with.
+    public bool IsCopyPatchVisible => (IsShowingDiff || _textIsDiff) && !IsShowingOtherThanPatch;
 
     public bool AreCopyVersionsVisible => _textIsDiff && !IsShowingOtherThanPatch;
 

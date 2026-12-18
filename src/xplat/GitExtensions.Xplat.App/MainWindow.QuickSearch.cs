@@ -4,6 +4,7 @@ using Avalonia.Threading;
 using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Ui;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -21,7 +22,7 @@ public partial class MainWindow
 
     // Upstream's quick search help, from the Navigate menu.
     private Task ShowQuickSearchHelpAsync()
-        => new MessageBoxWindow(UpstreamTranslation.ByText(QuickSearchHelpText), "Information", MessageBoxButtons.OK)
+        => new MessageBoxWindow(UpstreamTranslation.ByText(QuickSearchHelpText), "Information", MessageBoxButtons.OK, MessageBoxIcon.Information)
             .ShowDialog(this);
 
     private void WireQuickSearch()

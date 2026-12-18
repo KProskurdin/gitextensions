@@ -387,7 +387,8 @@ internal sealed class GitOperationsTests
         Wait(() => _operations.PushAsync(_repo.Path, "origin", current, new CollectingProgress(output)));
 
         GitProcess.Run(remote, "rev-parse", current).Trim().Should().Be(_repo.Run("rev-parse", "HEAD").Trim());
-        output.Should().Contain(line => line.Text.Contains(current, StringComparison.Ordinal) && !line.IsProgress);
+        output[0].Text.Should().StartWith("\"").And.Contain(" push ", "the output starts with the command line, as upstream's");
+        output.Skip(1).Should().Contain(line => line.Text.Contains(current, StringComparison.Ordinal) && !line.IsProgress);
         CommandLog.Commands.Should().Contain(entry => entry.Arguments.Contains("push", StringComparison.Ordinal)
                                                       && entry.Arguments.Contains("--progress",
                                                           StringComparison.Ordinal));
@@ -403,7 +404,7 @@ internal sealed class GitOperationsTests
             Wait(() => _operations.FetchAsync(_repo.Path, "origin", prune: false, new CollectingProgress(output)));
 
         act.Should().Throw<GitOperationException>().Which.Message.Should().NotBeEmpty();
-        output.Should().NotBeEmpty();
+        output.Skip(1).Should().NotBeEmpty("git's messages follow the command line");
     }
 
     [AvaloniaTest]

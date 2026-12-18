@@ -4,10 +4,10 @@
         xmlns:vm="using:GitExtensions.Xplat.Core.Operations"
         xmlns:git="using:GitCommands"
         xmlns:gitgit="using:GitCommands.Git"
-        x:Class="GitExtensions.Xplat.App.CheckoutBranchWindow"
+        x:Class="GitExtensions.Xplat.App.CheckoutBranchWindow" Classes="panel"
         x:DataType="vm:CheckoutBranchViewModel"
         Title="Checkout branch"
-        Width="626" SizeToContent="Height" MinWidth="560" WindowStartupLocation="CenterOwner">
+        Width="739" SizeToContent="Height" MinWidth="560" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormCheckoutBranch (a GitExtensionsDialog): the branch kind and branch, for a remote branch what happens to
        the local branch, and for a dirty working directory what happens to the local changes; Checkout at the bottom. Bound
        to CheckoutBranchViewModel and its CheckoutBranchDialog (PLAN.md principle 6). -->

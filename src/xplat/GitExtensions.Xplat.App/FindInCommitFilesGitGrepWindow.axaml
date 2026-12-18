@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:GitExtensions.Xplat.Core.Diff"
-        x:Class="GitExtensions.Xplat.App.FindInCommitFilesGitGrepWindow"
+        x:Class="GitExtensions.Xplat.App.FindInCommitFilesGitGrepWindow" Classes="panel"
         x:DataType="vm:FindInCommitFilesGitGrepViewModel"
         Title="Find in commit files using git-grep"
         Width="460" SizeToContent="Height" CanResize="False" CanMinimize="False" CanMaximize="False"

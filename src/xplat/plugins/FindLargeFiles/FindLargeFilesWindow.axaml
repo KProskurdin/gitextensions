@@ -3,53 +3,70 @@
         xmlns:local="using:GitExtensions.Plugins.FindLargeFiles"
         x:Class="GitExtensions.Plugins.FindLargeFiles.FindLargeFilesWindow"
         Title="Find large files"
-        Width="980" Height="520" WindowStartupLocation="CenterOwner">
+        Width="760" Height="421" WindowStartupLocation="CenterOwner" Classes="panel">
   <Window.Styles>
+    <!-- The header cells sort, and look as the other cells until the pointer is over them. -->
     <Style Selector="Button.header">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Padding" Value="4,2" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Padding" Value="4,5" />
+    </Style>
+    <Style Selector="Border.cell > TextBlock">
+      <Setter Property="Margin" Value="4,3" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
   </Window.Styles>
-  <!-- Upstream FindLargeFilesForm: the files found, a progress bar while the history is read, Close and Delete. Texts are named as the form's fields and columns, for its translations. -->
-  <DockPanel Margin="8">
-    <TextBlock x:Name="label1" DockPanel.Dock="Top" Margin="0,0,0,6" TextWrapping="Wrap"
+  <!-- Upstream FindLargeFilesForm: the files found, a progress bar while the history is read, Delete and Close. Texts are named as the form's fields and columns, for its translations. -->
+  <DockPanel Margin="3">
+    <TextBlock x:Name="label1" DockPanel.Dock="Top" Margin="3,3,3,6" TextWrapping="Wrap"
                Text="Reset local changes before deleting files. Choose files to delete. Force push for replacing data on remote repository." />
-    <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
-      <Button x:Name="Cancel" DockPanel.Dock="Left" Content="Close" />
-      <Button x:Name="Delete" DockPanel.Dock="Right" Content="Delete" />
-      <ProgressBar x:Name="ScanProgress" Margin="8,0" VerticalAlignment="Center" />
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,6,3,3">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+        <Button x:Name="Delete" Content="Delete" MinWidth="75" />
+        <Button x:Name="Cancel" Content="Close" MinWidth="75" />
+      </StackPanel>
+      <ProgressBar x:Name="ScanProgress" Margin="0,0,8,0" VerticalAlignment="Center" />
     </DockPanel>
-    <!-- Upstream's grid columns; a header click sorts by the column, a second click reverses it. -->
-    <Grid DockPanel.Dock="Top" ColumnDefinitions="90,*,80,130,110,160,60" Margin="4,0,4,2">
-      <Button x:Name="sHADataGridViewTextBoxColumn" Grid.Column="0" Content="SHA" Classes="header" />
-      <Button x:Name="pathDataGridViewTextBoxColumn" Grid.Column="1" Content="Path" Classes="header" />
-      <Button x:Name="sizeDataGridViewTextBoxColumn" Grid.Column="2" Content="Size" Classes="header" />
-      <Button x:Name="CompressedSize" Grid.Column="3" Content="Compressed size" Classes="header" />
-      <Button x:Name="commitCountDataGridViewTextBoxColumn" Grid.Column="4" Content="Commit count" Classes="header" />
-      <Button x:Name="lastCommitDateDataGridViewTextBoxColumn" Grid.Column="5" Content="Last commit date" Classes="header" />
-      <TextBlock x:Name="dataGridViewCheckBoxColumn1" Grid.Column="6" Text="Delete" VerticalAlignment="Center" Margin="4,0" />
-    </Grid>
-    <ListBox x:Name="FileList">
-      <ListBox.Styles>
-        <Style Selector="ListBoxItem">
-          <Setter Property="Padding" Value="4,0" />
-          <Setter Property="MinHeight" Value="24" />
-        </Style>
-      </ListBox.Styles>
-      <ListBox.ItemTemplate>
-        <DataTemplate x:DataType="local:LargeFileRow">
-          <Grid ColumnDefinitions="90,*,80,130,110,160,60">
-            <TextBlock Grid.Column="0" Text="{Binding Sha}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1" Text="{Binding Path}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="2" Text="{Binding Size}" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="3" Text="{Binding CompressedSize}" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="4" Text="{Binding CommitCount}" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="5" Text="{Binding LastCommitDate}" VerticalAlignment="Center" />
-            <CheckBox Grid.Column="6" IsChecked="{Binding Delete}" IsEnabled="{Binding IsEditable}" />
-          </Grid>
-        </DataTemplate>
-      </ListBox.ItemTemplate>
-    </ListBox>
+    <Border Classes="grid" BorderThickness="1">
+      <DockPanel>
+        <!-- Upstream's grid columns; a header click sorts by the column, a second click reverses it. -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="75,*,65,120,100,140,60">
+          <Border Grid.Column="0" Classes="cell"><Button x:Name="sHADataGridViewTextBoxColumn" Content="SHA" Classes="header" /></Border>
+          <Border Grid.Column="1" Classes="cell"><Button x:Name="pathDataGridViewTextBoxColumn" Content="Path" Classes="header" /></Border>
+          <Border Grid.Column="2" Classes="cell"><Button x:Name="sizeDataGridViewTextBoxColumn" Content="Size" Classes="header" /></Border>
+          <Border Grid.Column="3" Classes="cell"><Button x:Name="CompressedSize" Content="Compressed size" Classes="header" /></Border>
+          <Border Grid.Column="4" Classes="cell"><Button x:Name="commitCountDataGridViewTextBoxColumn" Content="Commit count" Classes="header" /></Border>
+          <Border Grid.Column="5" Classes="cell"><Button x:Name="lastCommitDateDataGridViewTextBoxColumn" Content="Last commit date" Classes="header" /></Border>
+          <Border Grid.Column="6" Classes="cell" BorderThickness="0,0,0,1"><TextBlock x:Name="dataGridViewCheckBoxColumn1" Text="Delete" /></Border>
+        </Grid>
+        <ListBox x:Name="FileList">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem">
+              <Setter Property="Padding" Value="0" />
+              <Setter Property="MinHeight" Value="24" />
+            </Style>
+          </ListBox.Styles>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:LargeFileRow">
+              <Grid ColumnDefinitions="75,*,65,120,100,140,60" MinHeight="24">
+                <Border Grid.Column="0" Classes="cell"><TextBlock Text="{Binding Sha}" /></Border>
+                <Border Grid.Column="1" Classes="cell"><TextBlock Text="{Binding Path}" /></Border>
+                <Border Grid.Column="2" Classes="cell"><TextBlock Text="{Binding Size}" /></Border>
+                <Border Grid.Column="3" Classes="cell"><TextBlock Text="{Binding CompressedSize}" /></Border>
+                <Border Grid.Column="4" Classes="cell"><TextBlock Text="{Binding CommitCount}" /></Border>
+                <Border Grid.Column="5" Classes="cell"><TextBlock Text="{Binding LastCommitDate}" /></Border>
+                <Border Grid.Column="6" Classes="cell" BorderThickness="0,0,0,1"><CheckBox HorizontalAlignment="Center" IsChecked="{Binding Delete}" IsEnabled="{Binding IsEditable}" /></Border>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
   </DockPanel>
 </Window>

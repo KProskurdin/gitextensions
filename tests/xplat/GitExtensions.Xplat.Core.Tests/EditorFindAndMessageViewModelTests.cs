@@ -31,7 +31,7 @@ internal sealed class EditorFindAndMessageViewModelTests
     {
         FakeDialogHost host = new();
         MessageBoxViewModel viewModel = new(host, "Sure?", "", MessageBoxButtons.YesNoCancel,
-            MessageBoxDefaultButton.Button2);
+            defaultButton: MessageBoxDefaultButton.Button2);
 
         viewModel.Title.Should().Be("Git Extensions", "an empty caption shows the app's name");
         viewModel.Choices.Select(choice => choice.Name).Should().Equal("YesButton", "NoButton", "CancelButton");

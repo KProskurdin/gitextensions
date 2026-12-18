@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
+using GitExtensions.Xplat.Core.Presentation;
 using GitUI.CommandsDialogs.SettingsDialog.RevisionLinks;
 
 namespace GitExtensions.Xplat.Core.Settings;
@@ -38,13 +40,26 @@ public sealed partial class RevisionLinksPageViewModel : ObservableObject
     public ObservableCollection<RevisionLinkItem> Items => Editor.Items;
 
     /// <summary>
-    ///  Upstream's templates (GitHub, Azure DevOps), each a button of its own here.
+    ///  The menu of upstream's Add button: its templates (GitHub, Azure DevOps) with their service's picture.
     /// </summary>
-    public IReadOnlyList<ICloudProviderExternalLinkDefinitionExtractor> Templates => RevisionLinkTemplates.All;
+    /// <param name="command">Adds the template given as its parameter.</param>
+    public static IReadOnlyList<MenuEntry> TemplateEntries(ICommand command) =>
+    [
+        .. RevisionLinkTemplates.All.Select(template =>
+            new MenuEntry(RevisionLinkTemplates.MenuText(template), command, template)
+            {
+                Image = template switch
+                {
+                    GitHubExternalLinkDefinitionExtractor => "GitHub",
+                    AzureDevopsExternalLinkDefinitionExtractor => "VisualStudioTeamServices",
+                    _ => null,
+                },
+            }),
+    ];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelection))]
-    [NotifyCanExecuteChangedFor(nameof(RemoveCommand), nameof(AddFormatCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
     public partial RevisionLinkItem? Selected { get; set; }
 
     public bool HasSelection => Selected is not null;
@@ -63,7 +78,7 @@ public sealed partial class RevisionLinksPageViewModel : ObservableObject
     ///  Removes one of the selected definition's links.
     /// </summary>
     [RelayCommand]
-    public void RemoveFormat(RevisionLinkFormatItem format) => Selected?.Formats.Remove(format);
+    public void RemoveFormat(RevisionLinkFormatItem format) => Selected?.RemoveFormat(format);
 
     [RelayCommand]
     private void Add() => Selected = Editor.Add();
@@ -91,7 +106,4 @@ public sealed partial class RevisionLinksPageViewModel : ObservableObject
         Editor.Remove(item);
         Selected = Items.Count > 0 ? Items[Math.Min(index, Items.Count - 1)] : null;
     }
-
-    [RelayCommand(CanExecute = nameof(HasSelection))]
-    private void AddFormat() => Selected?.AddFormat();
 }

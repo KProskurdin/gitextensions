@@ -239,6 +239,12 @@ public sealed class PluginSettingRow : ObservableObject
     }
 
     /// <summary>
+    ///  True for a <see cref="PluginSettingKind.Number"/> that upstream edits in a number box with arrows
+    ///  (<c>NumberSettingNumericUpDownBinding</c>) and not in a text box.
+    /// </summary>
+    public bool IsWholeNumber { get; private init; }
+
+    /// <summary>
     ///  What clicking a <see cref="PluginSettingKind.Link"/> does.
     /// </summary>
     public Action? Click { get; private init; }
@@ -297,7 +303,10 @@ public sealed class PluginSettingRow : ObservableObject
                     setting[settings] = value;
                 }
             },
-            text => string.IsNullOrEmpty(text) || TryParse<T>(text) is not null) { Placeholder = NumberPlaceholder, };
+            text => string.IsNullOrEmpty(text) || TryParse<T>(text) is not null)
+        {
+            Placeholder = NumberPlaceholder, IsWholeNumber = typeof(T) == typeof(int),
+        };
 
     // The types upstream's NumberSetting<T>.TryConvertFromString accepts (it is internal).
     private static object? TryParse<T>(string text)

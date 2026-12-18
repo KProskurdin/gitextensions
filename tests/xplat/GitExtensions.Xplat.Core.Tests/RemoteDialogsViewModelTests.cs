@@ -45,6 +45,32 @@ internal sealed class RemoteDialogsViewModelTests
     }
 
     [Test]
+    public async Task PushViewModel_should_stay_open_until_the_push_succeeded()
+    {
+        FakeDialogHost host = new();
+        bool succeeds = false;
+        List<PushRequest> pushed = [];
+        PushViewModel viewModel = NewPush(host, request =>
+        {
+            pushed.Add(request);
+            return Task.FromResult(succeeds);
+        });
+        viewModel.SelectedTab = 1;
+        viewModel.Tag = "v1";
+
+        await viewModel.PushCommand.ExecuteAsync(null);
+
+        host.IsClosed.Should().BeFalse("upstream's dialog lets a failed push be changed and tried again");
+
+        succeeds = true;
+        await viewModel.PushCommand.ExecuteAsync(null);
+
+        host.IsClosed.Should().BeTrue();
+        pushed.Should().HaveCount(2);
+        host.Result.Should().Be(pushed[1]);
+    }
+
+    [Test]
     public async Task PullViewModel_should_switch_to_fetch_and_close_with_upstreams_request()
     {
         FakeDialogHost host = new();
@@ -108,13 +134,13 @@ internal sealed class RemoteDialogsViewModelTests
         }
     }
 
-    private static PushViewModel NewPush(FakeDialogHost host)
+    private static PushViewModel NewPush(FakeDialogHost host, Func<PushRequest, Task<bool>>? push = null)
         => new(host,
             new PushDialog(new PushRepository("main", [new ConfigFileRemote { Name = "origin", Url = OriginUrl }], [],
                 [], ["v1"], "origin", null, IsBare: false, AutoSetupMerge: null, (_, _) => null)),
             new InMemoryAppPreferences(), Substitute.For<IRemoteUrlHistory>(), RepositoryPath, canCreatePullRequest: false,
             openPull: null, manageRemotes: null, loadSshKey: null, readRemoteHeads: null,
-            confirmNewBranch: () => Task.FromResult(true));
+            confirmNewBranch: () => Task.FromResult(true), push);
 
     private static PullViewModel NewPull(FakeDialogHost host, IAppPreferences preferences, bool rebasesMergeCommit)
         => new(host,

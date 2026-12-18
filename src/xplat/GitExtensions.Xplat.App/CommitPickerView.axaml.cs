@@ -5,6 +5,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Ui;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
 
@@ -100,6 +101,6 @@ public partial class CommitPickerView : UserControl
 
     private Task ShowErrorAsync(string message, string caption)
         => TopLevel.GetTopLevel(this) is Window owner
-            ? new MessageBoxWindow(message, caption, MessageBoxButtons.OK).ShowDialog(owner)
+            ? new MessageBoxWindow(message, caption, MessageBoxButtons.OK, MessageBoxIcon.Error).ShowDialog(owner)
             : Task.CompletedTask;
 }

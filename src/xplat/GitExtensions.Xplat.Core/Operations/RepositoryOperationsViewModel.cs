@@ -7,6 +7,7 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Xplat.Core.Repository;
+using GitExtUtils;
 
 namespace GitExtensions.Xplat.Core.Operations;
 
@@ -23,6 +24,11 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     private readonly Lock _outputLock = new();
     private readonly Lock _inputLock = new();
 
+    /// <summary>
+    ///  The title of the window that shows why files were not staged (upstream's <c>_stageDetails</c>).
+    /// </summary>
+    public const string StageDetailsTitle = "Stage Details";
+
     // The running git's standard input, while a remote operation's git runs.
     private TextWriter? _input;
     private bool _isBusy;
@@ -30,6 +36,7 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     private string? _errorMessage;
     private IReadOnlyList<string> _outputLines = [];
     private string _outputTitle = "";
+    private string? _outputDirectory;
     private RemoteOperationState _remoteState;
     private bool _keepOutputOpen;
     private CancellationTokenSource? _cancellation;
@@ -73,6 +80,11 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     ///  it.
     /// </summary>
     public Func<string, bool> HasConflicts { get; set; } = path => GitModules.Open(path).InTheMiddleOfConflictedMerge();
+
+    /// <summary>
+    ///  Upstream's <c>ShowErrorsWhenStagingFiles</c>, read when staging fails.
+    /// </summary>
+    public Func<bool> ShowsStagingErrors { get; set; } = () => AppSettings.ShowErrorsWhenStagingFiles;
 
     /// <summary>
     ///  Whether git uses PuTTY's plink (upstream's <c>GitSshHelpers.IsPlink</c>), read when an operation fails.
@@ -152,9 +164,16 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     /// </summary>
     public Exception? Error { get; private set; }
 
+    /// <summary>
+    ///  Whether <see cref="ErrorMessage"/> ended a run whose output and state a view shows (<see cref="RemoteState"/>),
+    ///  where upstream's process dialog is all that tells of the failure.
+    /// </summary>
+    public bool IsErrorInOutput { get; private set; }
+
     public void ClearError()
     {
         Error = null;
+        IsErrorInOutput = false;
         ErrorMessage = null;
     }
 
@@ -180,6 +199,21 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
         get => _outputTitle;
         private set => SetProperty(ref _outputTitle, value);
     }
+
+    /// <summary>
+    ///  The folder the last remote operation runs in, which the window's title names as upstream's does; null for output
+    ///  that is of no command.
+    /// </summary>
+    public string? OutputDirectory
+    {
+        get => _outputDirectory;
+        private set => SetProperty(ref _outputDirectory, value);
+    }
+
+    /// <summary>
+    ///  Completes when the view has closed the window with the output (at once when it shows none); the app sets it.
+    /// </summary>
+    public Func<Task> OutputClosed { get; set; } = () => Task.CompletedTask;
 
     public RemoteOperationState RemoteState
     {
@@ -212,7 +246,7 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
 
     public Task<bool> StageAsync(string repositoryPath, IReadOnlyList<string> paths, Action<int>? processed = null)
         => RunAsync("Staged", repositoryPath, () => _operations.StageAsync(repositoryPath, paths, processed),
-            onlyFileStatus: true);
+            onlyFileStatus: true, reportFailure: ex => ShowStageDetails(ex, paths.Count));
 
     public Task<bool> UnstageAsync(string repositoryPath, IReadOnlyList<string> paths, Action<int>? processed = null)
         => RunAsync("Unstaged", repositoryPath, () => _operations.UnstageAsync(repositoryPath, paths, processed),
@@ -253,8 +287,8 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
             return RejectAsync("Enter a commit message.");
         }
 
-        return RunAsync(amend ? "Amended" : "Committed", repositoryPath,
-            () => _operations.CommitAsync(repositoryPath, message, amend, signOff, author.Trim(), extras));
+        return RunInWindowAsync("Commit", amend ? "Amended" : "Committed", repositoryPath,
+            git => git.CommitAsync(repositoryPath, message, amend, signOff, author.Trim(), extras));
     }
 
     /// <summary>
@@ -264,8 +298,8 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     public Task<bool> CommitWithEditorAsync(string repositoryPath, bool amend, bool signOff, string author,
         CommitExtras? extras = null)
         => EditorCommand is { } editor
-            ? RunAsync(amend ? "Amended" : "Committed", repositoryPath,
-                () => _operations.CommitWithEditorAsync(repositoryPath, amend, signOff, author.Trim(), editor, extras))
+            ? RunInWindowAsync("Commit", amend ? "Amended" : "Committed", repositoryPath,
+                git => git.CommitWithEditorAsync(repositoryPath, amend, signOff, author.Trim(), editor, extras))
             : RejectAsync("No editor is available for the commit message.");
 
     /// <summary>
@@ -284,52 +318,54 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
             return RejectAsync("Enter a branch name.");
         }
 
-        return RunAsync($"Created {name.Trim()}", repositoryPath,
-            () => _operations.CreateBranchAsync(repositoryPath, name.Trim(), checkout, startPoint));
+        return RunInWindowAsync("Create branch", $"Created {name.Trim()}", repositoryPath,
+            git => git.CreateBranchAsync(repositoryPath, name.Trim(), checkout, startPoint));
     }
 
     /// <summary>
     ///  Upstream's <c>FormCheckoutBranch</c>: runs the checkout command the dialog built.
     /// </summary>
     public Task<bool> CheckoutBranchAsync(string repositoryPath, string branch, ArgumentString arguments)
-        => RunAsync($"Checked out {branch}", repositoryPath,
-            () => _operations.RunCommandsAsync(repositoryPath, [arguments]));
+        => RunInWindowAsync($"Checkout {branch}", $"Checked out {branch}", repositoryPath,
+            git => git.RunCommandsAsync(repositoryPath, [arguments]));
 
     /// <summary>
     ///  Upstream's <c>FormCreateBranch</c>: creates the branch the dialog describes.
     /// </summary>
     public Task<bool> CreateBranchAsync(string repositoryPath, CreateBranchDialog dialog)
-        => RunAsync($"Created {dialog.BranchName.Trim()}", repositoryPath,
-            () => _operations.RunCommandsAsync(repositoryPath, dialog.Commands()));
+        => RunInWindowAsync("Create branch", $"Created {dialog.BranchName.Trim()}", repositoryPath,
+            git => git.RunCommandsAsync(repositoryPath, dialog.Commands()));
 
     public Task<bool> CheckoutAsync(string repositoryPath, string branch,
         GitCommands.LocalChangesAction localChanges = GitCommands.LocalChangesAction.DontChange)
-        => RunAsync($"Checked out {branch}", repositoryPath,
-            () => _operations.CheckoutAsync(repositoryPath, branch, localChanges));
+        => RunInWindowAsync($"Checkout {branch}", $"Checked out {branch}", repositoryPath,
+            git => git.CheckoutAsync(repositoryPath, branch, localChanges));
 
     /// <summary>
     ///  Checks out <paramref name="remoteBranch"/> as a local tracking branch with the same name after the remote.
     /// </summary>
     public Task<bool> CheckoutRemoteAsync(string repositoryPath, string remoteBranch)
-        => RunAsync($"Checked out {remoteBranch}", repositoryPath,
-            () => _operations.CheckoutRemoteAsync(repositoryPath, remoteBranch));
+        => RunInWindowAsync($"Checkout {remoteBranch}", $"Checked out {remoteBranch}", repositoryPath,
+            git => git.CheckoutRemoteAsync(repositoryPath, remoteBranch));
 
-    public Task<bool> DeleteBranchAsync(string repositoryPath, string branch, bool force)
-        => RunAsync($"Deleted {branch}", repositoryPath,
-            () => _operations.DeleteBranchAsync(repositoryPath, branch, force));
-
-    public Task<bool> DeleteRemoteBranchAsync(string repositoryPath, string remote, string branch)
-        => RunAsync($"Deleted {remote}/{branch}", repositoryPath,
-            () => _operations.DeleteRemoteBranchAsync(repositoryPath, remote, branch));
+    /// <summary>
+    ///  Upstream FormDeleteBranch's command: the local branches deleted at once, merged or not
+    ///  (<c>Commands.DeleteBranch</c> with <c>force</c>, whose refs the new shell has only the names of).
+    /// </summary>
+    public Task<bool> DeleteBranchesAsync(string repositoryPath, IReadOnlyList<string> branches)
+        => RunInWindowAsync("Delete branches", $"Deleted {string.Join(", ", branches)}", repositoryPath,
+            git => git.RunCommandsAsync(repositoryPath,
+                [new GitArgumentBuilder("branch") { "--delete", "--force", branches.Select(branch => branch.Quote()) }]));
 
     /// <summary>
     ///  Upstream FormDeleteRemoteBranch's push: the branches deleted on <paramref name="remote"/> at once
     ///  (<c>Commands.DeleteRemoteBranches</c>).
     /// </summary>
     public Task<bool> DeleteRemoteBranchesAsync(string repositoryPath, string remote, IReadOnlyList<string> branches)
-        => RunAsync($"Deleted {branches.Count} branch(es) on {remote}", repositoryPath,
-            () => _operations.RunCommandsAsync(repositoryPath,
-                [Commands.DeleteRemoteBranches(remote, branches).Arguments]));
+        => RunInWindowAsync($"Delete branches on {remote}", $"Deleted {branches.Count} branch(es) on {remote}", repositoryPath,
+            git => git.RunCommandsAsync(repositoryPath,
+                [Commands.DeleteRemoteBranches(remote, branches).Arguments]),
+            new PuttyTarget(repositoryPath, remote));
 
     public Task<bool> RenameBranchAsync(string repositoryPath, string branch, string newName)
     {
@@ -338,8 +374,8 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
             return RejectAsync("Enter a new branch name.");
         }
 
-        return RunAsync($"Renamed {branch} to {newName.Trim()}", repositoryPath,
-            () => _operations.RenameBranchAsync(repositoryPath, branch, newName.Trim()));
+        return RunInWindowAsync("Rename branch", $"Renamed {branch} to {newName.Trim()}", repositoryPath,
+            git => git.RenameBranchAsync(repositoryPath, branch, newName.Trim()));
     }
 
     public Task<bool> FetchAsync(string repositoryPath, string remote, bool prune)
@@ -431,11 +467,11 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
 
     public Task<bool> StashAsync(string repositoryPath, string message, bool includeUntracked, bool keepIndex,
         IReadOnlyList<string>? paths = null)
-        => RunAsync("Stashed", repositoryPath,
-            () => _operations.StashAsync(repositoryPath, message.Trim(), includeUntracked, keepIndex, paths));
+        => RunInWindowAsync("Stash", "Stashed", repositoryPath,
+            git => git.StashAsync(repositoryPath, message.Trim(), includeUntracked, keepIndex, paths));
 
     public Task<bool> StashStagedAsync(string repositoryPath)
-        => RunAsync("Stashed staged changes", repositoryPath, () => _operations.StashStagedAsync(repositoryPath));
+        => RunInWindowAsync("Stash staged", "Stashed staged changes", repositoryPath, git => git.StashStagedAsync(repositoryPath));
 
     /// <summary>
     ///  Applies a stash with git's output shown; one that stopped on conflicts offers to solve them, as upstream's
@@ -454,7 +490,7 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
             (output, cancellation) => _operations.PopStashAsync(repositoryPath, stashName, output, cancellation));
 
     public Task<bool> DropStashAsync(string repositoryPath, string stashName)
-        => RunAsync("Stash dropped", repositoryPath, () => _operations.DropStashAsync(repositoryPath, stashName));
+        => RunInWindowAsync($"Stash drop {stashName}", "Stash dropped", repositoryPath, git => git.DropStashAsync(repositoryPath, stashName));
 
     public Task<bool> RenameRemoteAsync(string repositoryPath, string name, string newName)
     {
@@ -489,11 +525,11 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     ///  <paramref name="directory"/>.
     /// </summary>
     public Task<bool> CreateWorktreeAsync(string repositoryPath, string directory, ArgumentString arguments)
-        => RunAsync($"Added worktree {directory}", repositoryPath,
-            () => _operations.RunCommandsAsync(repositoryPath, [arguments]));
+        => RunInWindowAsync("Create worktree", $"Added worktree {directory}", repositoryPath,
+            git => git.RunCommandsAsync(repositoryPath, [arguments]));
 
     public Task<bool> PruneWorktreesAsync(string repositoryPath)
-        => RunAsync("Pruned worktrees", repositoryPath, () => _operations.PruneWorktreesAsync(repositoryPath));
+        => RunInWindowAsync("Prune worktrees", "Pruned worktrees", repositoryPath, git => git.PruneWorktreesAsync(repositoryPath));
 
     /// <summary>
     ///  Removes the worktree at <paramref name="worktreePath"/> (<see cref="IGitOperations.RemoveWorktreeAsync"/>) and
@@ -514,8 +550,8 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
             (output, cancellation) => _operations.UpdateSubmodulesAsync(repositoryPath, path, output, cancellation));
 
     public Task<bool> SyncSubmodulesAsync(string repositoryPath, string? path)
-        => RunAsync("Submodules synchronized", repositoryPath,
-            () => _operations.SyncSubmodulesAsync(repositoryPath, path));
+        => RunInWindowAsync("Synchronize submodules", "Submodules synchronized", repositoryPath,
+            git => git.SyncSubmodulesAsync(repositoryPath, path));
 
     public Task<bool> CreateTagAsync(string repositoryPath, string name, string commit, string message)
     {
@@ -524,34 +560,44 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
             return RejectAsync("Enter a tag name.");
         }
 
-        return RunAsync($"Created tag {name.Trim()}", repositoryPath,
-            () => _operations.CreateTagAsync(repositoryPath, name.Trim(), commit, message.Trim()));
+        return RunInWindowAsync("Create tag", $"Created tag {name.Trim()}", repositoryPath,
+            git => git.CreateTagAsync(repositoryPath, name.Trim(), commit, message.Trim()));
     }
 
     public Task<bool> DeleteTagAsync(string repositoryPath, string name)
         => RunAsync($"Deleted tag {name}", repositoryPath, () => _operations.DeleteTagAsync(repositoryPath, name));
 
     public Task<bool> CherryPickAsync(string repositoryPath, string commit)
-        => RunAsync($"Cherry-picked {ShortHash(commit)}", repositoryPath,
-            () => _operations.CherryPickAsync(repositoryPath, commit));
+        => RunInWindowAsync($"Cherry pick {ShortHash(commit)}", $"Cherry-picked {ShortHash(commit)}", repositoryPath,
+            git => git.CherryPickAsync(repositoryPath, commit));
 
     /// <summary>
     ///  Upstream FormCherryPick's command (<c>Commands.CherryPick</c> with the window's options).
     /// </summary>
     public Task<bool> CherryPickAsync(string repositoryPath, string commit, ArgumentString arguments)
-        => RunAsync($"Cherry-picked {ShortHash(commit)}", repositoryPath,
-            () => _operations.RunCommandsAsync(repositoryPath, [arguments]));
+        => RunInWindowAsync($"Cherry pick {ShortHash(commit)}", $"Cherry-picked {ShortHash(commit)}", repositoryPath,
+            git => git.RunCommandsAsync(repositoryPath, [arguments]));
 
+    /// <summary>
+    ///  Upstream's <c>FormResetCurrentBranch</c>: the reset with git's output shown.
+    /// </summary>
+    public Task<bool> ResetCurrentBranchAsync(string repositoryPath, string commit, ResetMode mode)
+        => RunInWindowAsync($"Reset to {ShortHash(commit)}", $"Reset to {ShortHash(commit)}", repositoryPath,
+            git => git.ResetAsync(repositoryPath, commit, mode));
+
+    /// <summary>
+    ///  A reset upstream runs without its process dialog: undoing a commit, or aborting the conflicts.
+    /// </summary>
     public Task<bool> ResetAsync(string repositoryPath, string commit, ResetMode mode)
         => RunAsync($"Reset to {ShortHash(commit)}", repositoryPath,
             () => _operations.ResetAsync(repositoryPath, commit, mode));
 
     public Task<bool> RevertAsync(string repositoryPath, string commit)
-        => RunAsync($"Reverted {ShortHash(commit)}", repositoryPath,
-            () => _operations.RevertAsync(repositoryPath, commit));
+        => RunInWindowAsync($"Revert {ShortHash(commit)}", $"Reverted {ShortHash(commit)}", repositoryPath,
+            git => git.RevertAsync(repositoryPath, commit));
 
     public Task<bool> RebaseAsync(string repositoryPath, string branch)
-        => RunAsync($"Rebased onto {branch}", repositoryPath, () => _operations.RebaseAsync(repositoryPath, branch));
+        => RunInWindowAsync($"Rebase onto {branch}", $"Rebased onto {branch}", repositoryPath, git => git.RebaseAsync(repositoryPath, branch));
 
     /// <summary>
     ///  Upstream's <c>FormRebase</c>: runs the rebase command the dialog built, showing git's output as a remote operation
@@ -596,11 +642,11 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     }
 
     public Task<bool> AbortRebaseAsync(string repositoryPath)
-        => RunAsync("Rebase aborted", repositoryPath, () => _operations.AbortRebaseAsync(repositoryPath));
+        => RunInWindowAsync("Abort rebase", "Rebase aborted", repositoryPath, git => git.AbortRebaseAsync(repositoryPath));
 
     public Task<bool> ContinueRebaseAsync(string repositoryPath)
-        => RunAsync("Rebase continued", repositoryPath,
-            () => _operations.ContinueRebaseAsync(repositoryPath, EditorCommand));
+        => RunInWindowAsync("Continue rebase", "Rebase continued", repositoryPath,
+            git => git.ContinueRebaseAsync(repositoryPath, EditorCommand));
 
     /// <summary>
     ///  Upstream's <c>FormRebase.ResolvedClick</c>: continues the rebase showing git's output, which tells whether git reused
@@ -615,7 +661,7 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     }
 
     public Task<bool> SkipRebaseAsync(string repositoryPath)
-        => RunAsync("Commit skipped", repositoryPath, () => _operations.SkipRebaseAsync(repositoryPath, EditorCommand));
+        => RunInWindowAsync("Skip commit", "Commit skipped", repositoryPath, git => git.SkipRebaseAsync(repositoryPath, EditorCommand));
 
     /// <summary>
     ///  Rebases the checked-out branch onto <paramref name="onto"/> interactively, showing git's output as a remote operation
@@ -645,19 +691,19 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
 
     public Task<bool> EditRebaseTodoAsync(string repositoryPath)
         => EditorCommand is { } editor
-            ? RunAsync("Todo list edited", repositoryPath,
-                () => _operations.EditRebaseTodoAsync(repositoryPath, editor))
+            ? RunInWindowAsync("Edit todo list", "Todo list edited", repositoryPath,
+                git => git.EditRebaseTodoAsync(repositoryPath, editor))
             : RejectAsync(NoEditorMessage);
 
     public Task<bool> ContinueMergeAsync(string repositoryPath)
-        => RunAsync("Merge continued", repositoryPath,
-            () => _operations.ContinueMergeAsync(repositoryPath, EditorCommand));
+        => RunInWindowAsync("Continue merge", "Merge continued", repositoryPath,
+            git => git.ContinueMergeAsync(repositoryPath, EditorCommand));
 
     public Task<bool> ContinuePatchAsync(string repositoryPath)
-        => RunAsync("Patch applied", repositoryPath, () => _operations.ContinuePatchAsync(repositoryPath));
+        => RunInWindowAsync("Continue patch", "Patch applied", repositoryPath, git => git.ContinuePatchAsync(repositoryPath));
 
     public Task<bool> AbortPatchAsync(string repositoryPath)
-        => RunAsync("Patch aborted", repositoryPath, () => _operations.AbortPatchAsync(repositoryPath));
+        => RunInWindowAsync("Abort patch", "Patch aborted", repositoryPath, git => git.AbortPatchAsync(repositoryPath));
 
     /// <summary>
     ///  Starts a bisect with git's output shown as a remote operation's is, as upstream's FormBisect runs it in a process
@@ -669,9 +715,11 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
 
     /// <summary>
     ///  Marks <paramref name="commit"/> (the checked-out commit when null) and shows which commit git checks out next, or the
-    ///  first bad commit; that output stays on screen (<see cref="KeepOutputOpen"/>).
+    ///  first bad commit; that output stays on screen (<see cref="KeepOutputOpen"/>) unless
+    ///  <paramref name="keepOutputOpen"/> is false, as for the marks of upstream's <c>BisectRange</c>.
     /// </summary>
-    public Task<bool> MarkBisectAsync(string repositoryPath, GitBisectOption option, string? commit = null)
+    public Task<bool> MarkBisectAsync(string repositoryPath, GitBisectOption option, string? commit = null,
+        bool keepOutputOpen = true)
     {
         string mark = option switch
         {
@@ -682,7 +730,7 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
         string what = commit is null ? "current revision" : ShortHash(commit);
         return RunRemoteAsync($"Bisect: mark {what} {mark}", $"Marked {what} {mark}", repositoryPath,
             (output, cancellation) => _operations.MarkBisectAsync(repositoryPath, option, commit, output, cancellation),
-            keepOutputOpen: true);
+            keepOutputOpen);
     }
 
     public Task<bool> StopBisectAsync(string repositoryPath)
@@ -692,16 +740,16 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     private static string ShortHash(string commit) => commit.Length > 8 ? commit[..8] : commit;
 
     public Task<bool> MergeAsync(string repositoryPath, string branch)
-        => RunAsync($"Merged {branch}", repositoryPath, () => _operations.MergeAsync(repositoryPath, branch));
+        => RunInWindowAsync($"Merge {branch}", $"Merged {branch}", repositoryPath, git => git.MergeAsync(repositoryPath, branch));
 
     /// <summary>
     ///  Upstream's <c>FormMergeBranch</c>: runs the merge command the dialog built.
     /// </summary>
     public Task<bool> MergeBranchAsync(string repositoryPath, string branch, ArgumentString arguments)
-        => RunAsync($"Merged {branch}", repositoryPath, () => _operations.RunCommandsAsync(repositoryPath, [arguments]));
+        => RunInWindowAsync($"Merge {branch}", $"Merged {branch}", repositoryPath, git => git.RunCommandsAsync(repositoryPath, [arguments]));
 
     public Task<bool> AbortMergeAsync(string repositoryPath)
-        => RunAsync("Merge aborted", repositoryPath, () => _operations.AbortMergeAsync(repositoryPath));
+        => RunInWindowAsync("Abort merge", "Merge aborted", repositoryPath, git => git.AbortMergeAsync(repositoryPath));
 
     public Task<bool> DeleteUntrackedAsync(string repositoryPath, IReadOnlyList<string> paths)
         => RunAsync($"Deleted {paths.Count} untracked file(s)", repositoryPath,
@@ -761,7 +809,7 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     public async Task<bool> RunDiffToolAsync(string repositoryPath, string path, string? commit, bool staged,
         string? tool = null)
     {
-        ErrorMessage = null;
+        ClearError();
         try
         {
             await _operations.RunDiffToolAsync(repositoryPath, path, commit, staged, tool);
@@ -826,11 +874,57 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     public Task<bool> CloneAsync(string sourceUrl, string targetPath, ArgumentString arguments)
         => RunRemoteAsync($"Clone {sourceUrl.Trim()}", "Cloned", repositoryPath: null,
             (output, cancellation) => _operations.RunCloneAsync(targetPath, arguments, output, cancellation),
-            putty: new PuttyTarget(RepositoryPath: null, Remote: null, sourceUrl.Trim()));
+            putty: new PuttyTarget(RepositoryPath: null, Remote: null, sourceUrl.Trim()), directory: targetPath);
 
+    /// <summary>
+    ///  Upstream's <c>FormProcess.ReadDialog</c>: runs git with its output shown and returns that output once the window is
+    ///  closed, also that of a failed run; null when it was aborted. Nothing in the repository changes.
+    /// </summary>
+    public async Task<string?> ReadGitAsync(string repositoryPath, ArgumentString arguments)
+    {
+        await RunRemoteAsync($"git {arguments}", "", repositoryPath: null,
+            (output, cancellation) => Task.Run(
+                () => GitOutputRunner.RunAsync(repositoryPath, arguments, output, cancellation), cancellation),
+            directory: repositoryPath);
+        if (RemoteState == RemoteOperationState.Cancelled)
+        {
+            return null;
+        }
+
+        lock (_outputLock)
+        {
+            return string.Join(Environment.NewLine, _output.Where(line => !line.IsCommand).Select(line => line.Text));
+        }
+    }
+
+    // A local command upstream runs in its process dialog (FormProcess).
+    private Task<bool> RunInWindowAsync(string title, string successMessage, string repositoryPath,
+        Func<IGitOperations, Task> operation, PuttyTarget? putty = null)
+        => RunRemoteAsync(title, successMessage, repositoryPath,
+            (output, cancellation) => operation(_operations.WithOutput(output, cancellation)), putty: putty);
+
+    // Upstream's process dialog is modal: what follows a run waits until it is closed, unless the failure is asked about
+    // while it is still open.
     private async Task<bool> RunRemoteAsync(string title, string successMessage, string? repositoryPath,
         Func<IProgress<GitOutputLine>, CancellationToken, Task> operation, bool keepOutputOpen = false,
-        PuttyTarget? putty = null, Func<Task<bool>>? isHandled = null, bool reloadsOnFailure = false)
+        PuttyTarget? putty = null, Func<Task<bool>>? isHandled = null, bool reloadsOnFailure = false,
+        string? directory = null)
+    {
+        bool handled = false;
+        OutputDirectory = directory ?? repositoryPath;
+        bool done = await RunShowingOutputAsync(title, successMessage, repositoryPath, operation, keepOutputOpen, putty,
+            isHandled is null ? null : async () => handled = await isHandled(), reloadsOnFailure);
+        if (!handled)
+        {
+            await OutputClosed();
+        }
+
+        return done;
+    }
+
+    private async Task<bool> RunShowingOutputAsync(string title, string successMessage, string? repositoryPath,
+        Func<IProgress<GitOutputLine>, CancellationToken, Task> operation, bool keepOutputOpen, PuttyTarget? putty,
+        Func<Task<bool>>? isHandled, bool reloadsOnFailure)
     {
         lock (_outputLock)
         {
@@ -881,6 +975,7 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
             if (isHandled is null || !await isHandled())
             {
                 Error = ex;
+                IsErrorInOutput = true;
                 ErrorMessage = ex.Message;
             }
 
@@ -898,10 +993,23 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
             _cancellation = null;
             IsBusy = false;
 
-            // Upstream records the run's command line; an operation here may run several commands, so its title stands
-            // for them.
-            History?.RecordRun(title, OutputLines, DateTime.Now);
+            RecordRun(title);
         }
+    }
+
+    // Upstream's entry: the run's command line, then what git wrote; the title stands for a run that did not start.
+    private void RecordRun(string title)
+    {
+        GitOutputLine[] lines;
+        lock (_outputLock)
+        {
+            lines = [.. _output];
+        }
+
+        (string command, IEnumerable<GitOutputLine> output) = lines is [{ IsCommand: true } first, ..]
+            ? (first.Text, lines.Skip(1))
+            : (title, lines);
+        History?.RecordRun(command, output.Select(line => line.Text), DateTime.Now);
     }
 
     // Upstream FormRemoteProcess.HandleOnExit and DataReceived: with plink, what its output says went wrong is asked about,
@@ -1004,18 +1112,47 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
         OutputLines = snapshot;
     }
 
+    // Upstream FormCommit's Stage: what git says goes to a process dialog of its own (FormStatus.ShowErrorDialog), or
+    // nowhere without "Show errors when staging files".
+    private void ShowStageDetails(Exception failure, int files)
+    {
+        if (!ShowsStagingErrors())
+        {
+            return;
+        }
+
+        lock (_outputLock)
+        {
+            _output.Clear();
+        }
+
+        // First not failed, so that a window which still shows the last failed run follows this one.
+        RemoteState = RemoteOperationState.None;
+        OutputDirectory = null;
+        OutputTitle = StageDetailsTitle;
+        KeepOutputOpen = true;
+        OutputLines =
+        [
+            $"Stage {files} files",
+            "",
+            .. failure.Message.Split('\n').Select(line => line.TrimEnd('\r')),
+        ];
+        RemoteState = RemoteOperationState.Failed;
+        RemoteOperationStarted?.Invoke(this, EventArgs.Empty);
+        History?.RecordRun(StageDetailsTitle, OutputLines, DateTime.Now);
+    }
+
     private Task<bool> RejectAsync(string message)
     {
-        Error = null;
-        ErrorMessage = null;
+        ClearError();
         ErrorMessage = message;
         return Task.FromResult(false);
     }
 
     private async Task<bool> RunAsync(string successMessage, string repositoryPath, Func<Task> operation,
-        bool onlyFileStatus = false)
+        bool onlyFileStatus = false, Action<Exception>? reportFailure = null)
     {
-        ErrorMessage = null;
+        ClearError();
         IsBusy = true;
         try
         {
@@ -1028,6 +1165,13 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
         {
             StatusMessage = "";
             ErrorMessage = null;
+            if (reportFailure is not null)
+            {
+                reportFailure(ex);
+                await OutputClosed();
+                return false;
+            }
+
             Error = ex;
             ErrorMessage = ex.Message;
             return false;

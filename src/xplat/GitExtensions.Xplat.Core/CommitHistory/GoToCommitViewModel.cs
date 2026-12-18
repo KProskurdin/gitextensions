@@ -94,6 +94,10 @@ public sealed partial class GoToCommitViewModel : DialogViewModel
         LoadingText = null;
         TagNames = [.. _tags.Select(tag => tag.LocalName)];
         BranchNames = [.. _branches.Select(branch => branch.LocalName)];
+
+        // As upstream's bound combo boxes, which show their first item.
+        TagText = TagNames.FirstOrDefault() ?? "";
+        BranchText = BranchNames.FirstOrDefault() ?? "";
         _loaded.TrySetResult();
     });
 

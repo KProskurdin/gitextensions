@@ -114,7 +114,7 @@ internal sealed class WorktreesWindowTests
         Find<Button>(worktrees, "OpenButton").IsEffectivelyEnabled.Should().BeFalse();
         Find<Button>(worktrees, "DeleteButton").IsEffectivelyEnabled.Should().BeFalse();
         Find<Button>(worktrees, "PruneButton").IsEffectivelyEnabled.Should().BeTrue();
-        worktrees.GetLogicalDescendants().OfType<Grid>().Count(grid => grid.Classes.Contains("deleted")).Should().Be(1);
+        worktrees.GetLogicalDescendants().OfType<TableRow>().Count(grid => grid.Classes.Contains("deleted")).Should().Be(1);
 
         Click(worktrees, "PruneButton");
 

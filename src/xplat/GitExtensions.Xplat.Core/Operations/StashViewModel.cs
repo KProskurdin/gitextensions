@@ -197,7 +197,10 @@ public sealed partial class StashViewModel : DialogViewModel
             (IReadOnlyList<StashFile> files, StashRevisions revisions) = await Task.Run(() =>
             {
                 GitModule module = GitModules.Open(_repositoryPath);
-                return (Dialog.Files(module, stash), StashRevisions.Read(module, stash, workingDirectory));
+                StashRevisions read = StashRevisions.Read(module, stash, workingDirectory);
+
+                // Upstream's SetDiffs: the group says which commit the stash was made on.
+                return (Dialog.Files(module, stash, GitUI.TranslatedStrings.DiffWithParent + read.StashParent.ToShortString()), read);
             });
             if (version != _filesVersion)
             {

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:GitExtensions.Xplat.App"
              xmlns:vm="using:GitExtensions.Xplat.Core.Diff"
+             xmlns:fgc="using:GitCommands"
              xmlns:repo="using:GitExtensions.Xplat.Core.Repository"
              x:Class="GitExtensions.Xplat.App.FileStatusListMenu"
              x:DataType="vm:FileListMenuViewModel">
@@ -44,9 +45,9 @@
     <MenuItem x:Name="tsmiRememberFirstRevDiff" Header="R_emember First for diff" IsVisible="{Binding IsRememberFirstVisible}" IsEnabled="{Binding IsRememberFirstEnabled}" Command="{Binding RememberCommand}" CommandParameter="{x:True}" />
   </MenuItem>
   <MenuItem x:Name="tsmiOpenWorkingDirectoryFile" Header="_Open working directory file" Icon="{local:UpstreamIcon EditFile}" IsVisible="{Binding IsOpenWorkingFileVisible}" Command="{Binding OpenWorkingFileCommand}" />
-  <MenuItem x:Name="tsmiOpenWorkingDirectoryFileWith" Header="Open working directory file with..." IsVisible="{Binding IsOpenWorkingFileWithVisible}" Command="{Binding OpenWorkingFileWithCommand}" />
+  <MenuItem x:Name="tsmiOpenWorkingDirectoryFileWith" Header="Open working directory file with..." Icon="{local:UpstreamIcon EditFile}" IsVisible="{Binding IsOpenWorkingFileWithVisible}" Command="{Binding OpenWorkingFileWithCommand}" />
   <MenuItem x:Name="tsmiOpenRevisionFile" Header="Ope_n this revision (temp file)" Icon="{local:UpstreamIcon ViewFile}" IsVisible="{Binding IsOpenRevisionFileVisible}" IsEnabled="{Binding IsOpenRevisionFileEnabled}" Command="{Binding OpenRevisionFileCommand}" />
-  <MenuItem x:Name="tsmiOpenRevisionFileWith" Header="Open this revision _with... (temp file)" IsVisible="{Binding IsOpenRevisionFileWithVisible}" IsEnabled="{Binding IsOpenRevisionFileEnabled}" Command="{Binding OpenRevisionFileWithCommand}" />
+  <MenuItem x:Name="tsmiOpenRevisionFileWith" Header="Open this revision _with... (temp file)" Icon="{local:UpstreamIcon ViewFile}" IsVisible="{Binding IsOpenRevisionFileWithVisible}" IsEnabled="{Binding IsOpenRevisionFileEnabled}" Command="{Binding OpenRevisionFileWithCommand}" />
   <MenuItem x:Name="tsmiEditWorkingDirectoryFile" Header="_Edit working directory file" Icon="{local:UpstreamIcon EditFile}" IsVisible="{Binding IsEditWorkingFileVisible}" Command="{Binding EditWorkingFileCommand}" />
   <MenuItem x:Name="tsmiOpenInVisualStudio" Header="Open in _Visual Studio" Icon="{local:UpstreamIcon VisualStudio16}" IsVisible="{Binding IsOpenInVisualStudioVisible}" Command="{Binding OpenInVisualStudioCommand}" />
   <MenuItem x:Name="tsmiSaveAs" Header="S_ave selected as..." Icon="{local:UpstreamIcon SaveAs}" IsVisible="{Binding IsSaveAsVisible}" Command="{Binding SaveAsCommand}" />
@@ -76,4 +77,28 @@
   <Separator x:Name="sepScripts" />
   <MenuItem x:Name="tsmiRunScript" Header="Run script" Icon="{local:UpstreamIcon Console}" />
   <MenuItem x:Name="_collapseRootFolders" Header="Collap_se root folders" Icon="{local:UpstreamIcon TreeCollapseAll}" IsVisible="{Binding IsCollapseRootFoldersVisible}" Command="{Binding CollapseRootFoldersCommand}" />
+  <!-- Upstream's SortDiffListContextMenuItem, at the end of every file list's menu but the File tree's; bound to the list's
+       grouping (FileListGroupingViewModel), which Bind sets. -->
+  <Separator x:Name="sepSortBy" IsVisible="{Binding #sortByMenuItem.IsVisible}" />
+  <MenuItem x:Name="sortByMenuItem" DataContext="{x:Null}" x:DataType="vm:FileListGroupingViewModel" Header="_Sort and group by"
+            Icon="{local:UpstreamIcon SortBy}" IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
+    <MenuItem Header="File _path - tree" ToggleType="CheckBox"
+              IsChecked="{Binding Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FilePath}}"
+              Command="{Binding SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FilePath}" />
+    <MenuItem Header="_File path - flat" ToggleType="CheckBox"
+              IsChecked="{Binding Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FilePathFlat}}"
+              Command="{Binding SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FilePathFlat}" />
+    <MenuItem Header="File _extension - tree" ToggleType="CheckBox"
+              IsChecked="{Binding Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FileExtension}}"
+              Command="{Binding SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileExtension}" />
+    <MenuItem Header="File e_xtension - flat" ToggleType="CheckBox"
+              IsChecked="{Binding Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FileExtensionFlat}}"
+              Command="{Binding SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileExtensionFlat}" />
+    <MenuItem Header="File _status - tree" ToggleType="CheckBox"
+              IsChecked="{Binding Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FileStatus}}"
+              Command="{Binding SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileStatus}" />
+    <MenuItem Header="File s_tatus - flat" ToggleType="CheckBox"
+              IsChecked="{Binding Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FileStatusFlat}}"
+              Command="{Binding SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileStatusFlat}" />
+  </MenuItem>
 </ContextMenu>

@@ -18,11 +18,24 @@ internal sealed class LogWindowTests
 
     private TestRepository _repo = null!;
 
+    private bool _showArtificial;
+    private bool _showStashes;
+
     [SetUp]
-    public void Setup() => _repo = new TestRepository();
+    public void Setup()
+    {
+        _repo = new TestRepository();
+        _showArtificial = TestAppBuilder.Preferences.RevisionGraphShowArtificialCommits;
+        _showStashes = TestAppBuilder.Preferences.ShowStashes;
+    }
 
     [TearDown]
-    public void TearDown() => _repo.Dispose();
+    public void TearDown()
+    {
+        TestAppBuilder.Preferences.RevisionGraphShowArtificialCommits = _showArtificial;
+        TestAppBuilder.Preferences.ShowStashes = _showStashes;
+        _repo.Dispose();
+    }
 
     [AvaloniaTest]
     public void The_selected_commits_files_are_listed_and_a_files_diff_shows()
@@ -54,6 +67,51 @@ internal sealed class LogWindowTests
         log.Title.Should().Be("Diff");
         log.Close();
         owner.Close();
+    }
+
+    [AvaloniaTest]
+    public void The_grid_lists_the_stashes_and_has_no_ahead_and_behind_arrows()
+    {
+        TestAppBuilder.Preferences.ShowStashes = true;
+        string branch = _repo.Run("rev-parse", "--abbrev-ref", "HEAD").Trim();
+        _repo.Run("branch", "base", "HEAD~1");
+        _repo.Run("branch", "-q", "--set-upstream-to", "base", branch);
+        File.WriteAllText(Path.Combine(_repo.Path, "a.txt"), "stashed");
+        _repo.Run("stash", "push", "-q", "-m", "kept");
+        LogWindow log = new(_repo.Path, TestAppBuilder.Preferences);
+        log.Show();
+        ListBox grid = Find<ListBox>(log, "RevisionGrid");
+        WaitUntil(() => grid.ItemCount >= 3);
+
+        IReadOnlyList<CommitRow> rows = [.. grid.Items.OfType<CommitListItem>().Select(item => item.Row)];
+        rows.Should().Contain(row => row.IsStash);
+        rows.SelectMany(row => row.Labels ?? []).Should().OnlyContain(label => label.AheadBehind == null);
+        log.Close();
+    }
+
+    [AvaloniaTest]
+    public void The_settings_menu_shows_the_untracked_files_only_while_it_is_checked()
+    {
+        TestAppBuilder.Preferences.RevisionGraphShowArtificialCommits = true;
+        File.WriteAllText(Path.Combine(_repo.Path, "new.txt"), "new");
+        LogWindow log = new(_repo.Path, TestAppBuilder.Preferences);
+        log.Show();
+        ListBox grid = Find<ListBox>(log, "RevisionGrid");
+        WaitUntil(() => grid.Items.OfType<CommitListItem>().Any(item => item.Row.Hash == ArtificialCommits.WorkTreeHash));
+        grid.SelectedItem = grid.Items.OfType<CommitListItem>()
+            .First(item => item.Row.Hash == ArtificialCommits.WorkTreeHash);
+        WaitUntil(() => log.Files.Any(file => file.Path == "new.txt"));
+
+        ToolDropDownButton settings = Find<ToolDropDownButton>(log, "DiffFilesSettingsButton");
+        MenuFlyout menu = (MenuFlyout)settings.Flyout!;
+        menu.ShowAt(settings);
+        MenuItem untracked = menu.Items.OfType<MenuItem>().Single(item => item.Name == "ShowUntrackedMenuItem");
+        untracked.IsEnabled.Should().BeTrue("the working directory is selected");
+        untracked.IsChecked = false;
+
+        WaitUntil(() => log.Files.All(file => file.Path != "new.txt"));
+        menu.Items.OfType<MenuItem>().Should().Contain(item => item.Name == "ShowDiffForAllParentsMenuItem");
+        log.Close();
     }
 
     [AvaloniaTest]

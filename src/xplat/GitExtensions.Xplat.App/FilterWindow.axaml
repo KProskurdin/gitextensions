@@ -1,10 +1,10 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:GitExtensions.Xplat.Core.CommitHistory"
-        x:Class="GitExtensions.Xplat.App.FilterWindow"
+        x:Class="GitExtensions.Xplat.App.FilterWindow" Classes="panel"
         x:DataType="vm:FilterViewModel"
         Title="Filter"
-        Width="408" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterOwner">
+        Width="408" SizeToContent="Height" CanResize="False" CanMinimize="False" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormRevisionFilter (a GitExtensionsDialog): each filter a label, the check box that turns it on and its
        value; then the branch and history options; OK at the bottom (Escape cancels). Bound to FilterViewModel (PLAN.md
        principle 6). -->
@@ -33,11 +33,11 @@
       <AccessText Grid.Row="0" Classes="label" Text="_Since" />
       <CheckBox x:Name="SinceCheck" Grid.Row="0" Grid.Column="1" IsChecked="{Binding HasSince}" />
       <CalendarDatePicker x:Name="SinceBox" Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch"
-                          SelectedDate="{Binding Since}" IsEnabled="{Binding HasSince}" />
+                          SelectedDateFormat="Long" SelectedDate="{Binding Since}" IsEnabled="{Binding HasSince}" />
       <AccessText Grid.Row="1" Classes="label" Text="_Until" />
       <CheckBox x:Name="UntilCheck" Grid.Row="1" Grid.Column="1" IsChecked="{Binding HasUntil}" />
       <CalendarDatePicker x:Name="UntilBox" Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch"
-                          SelectedDate="{Binding Until}" IsEnabled="{Binding HasUntil}" />
+                          SelectedDateFormat="Long" SelectedDate="{Binding Until}" IsEnabled="{Binding HasUntil}" />
       <AccessText Grid.Row="2" Classes="label" Text="_Author" />
       <CheckBox x:Name="AuthorCheck" Grid.Row="2" Grid.Column="1" IsChecked="{Binding HasAuthor}" />
       <TextBox x:Name="AuthorBox" Grid.Row="2" Grid.Column="2" Text="{Binding Author}" IsEnabled="{Binding HasAuthor}" />
@@ -74,7 +74,8 @@
       <CheckBox x:Name="NoMergesCheck" Grid.Row="13" Grid.Column="1" Grid.ColumnSpan="2" Content="Hide merge commi_ts" IsChecked="{Binding NoMerges}" />
       <CheckBox x:Name="SimplifyByDecorationCheck" Grid.Row="14" Grid.Column="1" Grid.ColumnSpan="2" Content="Simplify b_y decoration" IsChecked="{Binding SimplifyByDecoration}" />
       <CheckBox x:Name="FullHistoryCheck" Grid.Row="15" Grid.Column="1" Grid.ColumnSpan="2" Content="Full _history" IsChecked="{Binding FullHistory}" />
-      <CheckBox x:Name="SimplifyMergesCheck" Grid.Row="16" Grid.Column="1" Grid.ColumnSpan="2" Content="Simplify mer_ges" IsChecked="{Binding SimplifyMerges}" />
+      <CheckBox x:Name="SimplifyMergesCheck" Grid.Row="16" Grid.Column="1" Grid.ColumnSpan="2" Content="Simplify mer_ges" IsChecked="{Binding SimplifyMerges}"
+                IsEnabled="{Binding CanSimplifyMerges}" />
     </Grid>
   </DockPanel>
 </Window>
