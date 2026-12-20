@@ -354,6 +354,11 @@ public sealed class GitOperationException(string message) : Exception(message)
     public int? ExitCode { get; init; }
 
     /// <summary>
+    ///  The program ran in the process window's terminal, which shows why it failed.
+    /// </summary>
+    public bool IsInTerminal { get; init; }
+
+    /// <summary>
     ///  The failure of <paramref name="arguments"/> run by <paramref name="executable"/>: git's message, else upstream's
     ///  line with the exit code, and the command's details.
     /// </summary>

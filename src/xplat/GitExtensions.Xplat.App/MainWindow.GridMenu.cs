@@ -163,6 +163,7 @@ public partial class MainWindow
         _rightClickedRef = null;
         ArrangeGridMenu(GridMenus.IsFocused(clicked is not null, _rightClickModifiers.HasFlag(Hotkeys.CommandModifier),
             _rightClickModifiers.HasFlag(KeyModifiers.Shift), _preferences.AlwaysShowAdvOpt));
+        ShowGridScripts();
         Func<RefLabel, bool>? keep = clicked is null ? null : GridMenus.Only(clicked);
 
         HashSet<string> localBranches = [.. _repository.Branches.Where(branch => !branch.IsRemote).Select(branch => branch.Name)];

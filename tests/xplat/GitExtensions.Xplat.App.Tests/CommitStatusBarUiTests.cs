@@ -68,6 +68,7 @@ internal sealed class CommitStatusBarUiTests
         HyperlinkButton link = Find<HyperlinkButton>(commit, "CommitterLink");
         ToolTip.GetTip(link).Should().Be("Click to change committer information.");
 
+        WaitForTexts(commit);
         UiClicks.Raise(link, Button.ClickEvent);
 
         WaitUntil(() => commit.OwnedWindows.OfType<SettingsWindow>().Any());
@@ -82,12 +83,18 @@ internal sealed class CommitStatusBarUiTests
     {
         CommitWindow commit = OpenCommitWindow();
 
+        WaitForTexts(commit);
         UiClicks.Raise(Find<HyperlinkButton>(commit, "RemoteNameLink"), Button.ClickEvent);
 
         WaitUntil(() => commit.OwnedWindows.OfType<RemotesWindow>().Any());
         commit.OwnedWindows.OfType<RemotesWindow>().Single().Close();
         commit.Close();
     }
+
+    // The texts are read one by one, and each moves the links of the status bar: a click meanwhile can miss its link.
+    private static void WaitForTexts(CommitWindow commit)
+        => WaitUntil(() => new[] { "CommitterText", "BranchNameText", "RemoteNameText" }
+            .All(name => !string.IsNullOrEmpty(Text(commit, name))));
 
     private static string? Text(Window window, string name) => Find<TextBlock>(window, name).Text;
 

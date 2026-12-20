@@ -9,7 +9,8 @@
         WindowStartupLocation="CenterOwner">
   <!-- Mirrors upstream FormRemoteProcess: git's output while it runs, a progress line, "Show password input" with
        upstream's PasswordInput for git's input, "Keep dialog open", OK when it is done and Abort while it runs. The state
-       is the picture in the title bar (code-behind). Bound to ProcessViewModel (PLAN.md principle 6). -->
+       is the picture in the title bar (code-behind). With "Use Console Emulator for console output in command dialogs" the
+       command runs in a terminal instead (Windows). Bound to ProcessViewModel (PLAN.md principle 6). -->
   <DockPanel LastChildFill="True">
     <Border DockPanel.Dock="Bottom" Classes="dialogFooter" Padding="12,8">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
@@ -45,21 +46,25 @@
     </Grid>
     <ProgressBar x:Name="ProgressBar" DockPanel.Dock="Bottom" Height="3" MinHeight="3" IsIndeterminate="True"
                  IsVisible="{Binding IsRunning}" />
-    <ListBox x:Name="OutputList" ItemsSource="{Binding OutputLines}" Margin="12" Background="{DynamicResource ProcessOutputBrush}"
-             FontFamily="{DynamicResource DiffFontFamily}" FontWeight="{DynamicResource DiffFontWeight}"
-             FontStyle="{DynamicResource DiffFontStyle}" FontSize="{DynamicResource DiffFontSize}"
-             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-      <ListBox.ItemTemplate>
-        <DataTemplate x:DataType="x:String">
-          <TextBlock Text="{Binding}" TextWrapping="Wrap" />
-        </DataTemplate>
-      </ListBox.ItemTemplate>
-      <ListBox.Styles>
-        <Style Selector="ListBoxItem">
-          <Setter Property="Padding" Value="4,0" />
-          <Setter Property="MinHeight" Value="0" />
-        </Style>
-      </ListBox.Styles>
-    </ListBox>
+    <Panel Margin="12">
+      <!-- The terminal the command runs in (code-behind), as upstream's; the list shows what is no terminal's. -->
+      <Border x:Name="TerminalPanel" IsVisible="{Binding ShowsTerminal}" />
+      <ListBox x:Name="OutputList" ItemsSource="{Binding OutputLines}" IsVisible="{Binding !ShowsTerminal}" Background="{DynamicResource ProcessOutputBrush}"
+               FontFamily="{DynamicResource DiffFontFamily}" FontWeight="{DynamicResource DiffFontWeight}"
+               FontStyle="{DynamicResource DiffFontStyle}" FontSize="{DynamicResource DiffFontSize}"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+        <ListBox.Styles>
+          <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="MinHeight" Value="0" />
+          </Style>
+        </ListBox.Styles>
+      </ListBox>
+    </Panel>
   </DockPanel>
 </Window>

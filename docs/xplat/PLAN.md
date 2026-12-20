@@ -488,5 +488,4 @@ decided by 2026-11-22.
 ### 12.6 Parity review of 2026-12-03
 
 A side-by-side review of both apps on a demo repository (decisions in `PORTING-MAP.md`, FormBrowse and FormSettings notes).
-Every item of the review is fixed. Left out on purpose: telemetry and the update check. Not ported: ConEmu in the process
-dialog (`PORTING-MAP.md`, ConsoleEmulation).
+Every item of the review is fixed. Left out on purpose: telemetry and the update check.

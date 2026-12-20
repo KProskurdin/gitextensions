@@ -2226,8 +2226,13 @@ internal sealed class MainWindowTests
         // As upstream: a script marked for the grid is an item of the menu itself, after "Run script", with its icon; the
         // other enabled scripts are under "Run script".
         MenuItem runScript = Find<MenuItem>(window, "RunScriptMenuItem");
-        ContextMenu menu = Find<ListBox>(window, "CommitList").ContextMenu!;
+        ListBox list = Find<ListBox>(window, "CommitList");
+        ContextMenu menu = list.ContextMenu!;
+        list.SelectedIndex = list.ItemCount - 1;
+        menu.Open(list);
+        menu.IsOpen.Should().BeTrue();
         MenuItem gridScript = (MenuItem)menu.Items[menu.Items.IndexOf(runScript) + 1]!;
+        menu.Close();
         ((TextBlock)gridScript.Header!).Text.Should().Be("In grid");
         gridScript.Icon.Should().BeOfType<Image>().Which.Source.Should().NotBeNull();
         runScript.IsEnabled.Should().BeTrue();

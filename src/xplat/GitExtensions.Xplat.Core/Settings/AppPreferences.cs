@@ -745,6 +745,11 @@ public interface IAppPreferences
     string ConsoleEmulatorName { get; set; }
 
     /// <summary>
+    ///  Upstream's <c>UseConsoleEmulatorForCommands</c>: commands run in the terminal program too (Windows only).
+    /// </summary>
+    bool UseConsoleEmulatorForCommands { get; set; }
+
+    /// <summary>
     ///  Upstream's <c>ConEmuStyle</c>: the Console tab's theme, or "Default".
     /// </summary>
     string ConsoleTheme { get; set; }
@@ -1915,6 +1920,12 @@ public sealed class SettingsAppPreferences : IAppPreferences
         set => AppSettings.ShowConEmuTab.Value = value;
     }
 
+    public bool UseConsoleEmulatorForCommands
+    {
+        get => AppSettings.UseConsoleEmulatorForCommands.Value;
+        set => AppSettings.UseConsoleEmulatorForCommands.Value = value;
+    }
+
     public string ConsoleEmulatorName
     {
         get => AppSettings.ConsoleEmulatorName.Value;
@@ -2602,6 +2613,8 @@ public sealed class InMemoryAppPreferences : IAppPreferences
     public bool ShowConsoleTab { get; set; } = true;
 
     public string ConsoleEmulatorName { get; set; } = "ConEmu";
+
+    public bool UseConsoleEmulatorForCommands { get; set; } = true;
 
     public string ConsoleTheme { get; set; } = "Default";
 

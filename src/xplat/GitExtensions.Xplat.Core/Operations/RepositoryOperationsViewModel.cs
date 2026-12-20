@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GitCommands;
@@ -6,6 +7,7 @@ using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
+using GitExtensions.Xplat.Core.ConsoleEmulation;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtUtils;
 
@@ -102,6 +104,22 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     public Action<string, string, string> WriteGitSetting { get; set; }
         = (path, key, value) => GitModules.Open(path).SetSetting(key, value);
 
+    /// <summary>
+    ///  Upstream's <c>UnlockIndex</c> after Abort, for a lock the ended git left behind; tests replace it.
+    /// </summary>
+    public Action<string> UnlockIndex { get; set; } = path =>
+    {
+        if (Directory.Exists(path))
+        {
+            GitModules.Open(path).UnlockIndex(includeSubmodules: true);
+        }
+    };
+
+    /// <summary>
+    ///  The terminal of the window that shows the output; the commands then run in it. Null for plain output.
+    /// </summary>
+    public ICommandTerminal? Terminal { get; set; }
+
     public event EventHandler<RepositoryChangedEventArgs>? RepositoryChanged;
 
     /// <summary>
@@ -169,6 +187,20 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     ///  where upstream's process dialog is all that tells of the failure.
     /// </summary>
     public bool IsErrorInOutput { get; private set; }
+
+    /// <summary>
+    ///  Whether the last remote operation has started a command.
+    /// </summary>
+    public bool HasRunCommand
+    {
+        get
+        {
+            lock (_outputLock)
+            {
+                return _output.Any(line => line.IsCommand);
+            }
+        }
+    }
 
     public void ClearError()
     {
@@ -939,7 +971,7 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
         RemoteState = RemoteOperationState.Running;
         RemoteOperationStarted?.Invoke(this, EventArgs.Empty);
 
-        OutputReporter progress = new(SynchronizationContext.Current, AppendOutput, AttachInput);
+        OutputReporter progress = new(SynchronizationContext.Current, AppendOutput, AttachInput, () => Terminal);
         ErrorMessage = null;
         IsBusy = true;
         try
@@ -957,6 +989,11 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
+            if (OutputDirectory is { } directory)
+            {
+                await UnlockIndexAsync(directory);
+            }
+
             // A cancelled fetch or pull may have updated some refs, so the repository is still reloaded.
             StatusMessage = "Cancelled";
             RemoteState = RemoteOperationState.Cancelled;
@@ -994,6 +1031,19 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
             IsBusy = false;
 
             RecordRun(title);
+        }
+    }
+
+    // As upstream, a lock that cannot be removed is left for the next command to tell of.
+    private async Task UnlockIndexAsync(string directory)
+    {
+        try
+        {
+            await Task.Run(() => UnlockIndex(directory));
+        }
+        catch (Exception ex)
+        {
+            Trace.WriteLine(ex);
         }
     }
 
@@ -1229,12 +1279,14 @@ public sealed class RepositoryChangedEventArgs(string repositoryPath, bool onlyF
 ///  Passes git's output to the view model on the context the operation started on (the UI thread in the app), in order.
 ///  Without a context the lines are passed on directly. <see cref="Progress{T}"/> is not used: without a context it posts
 ///  each line to the thread pool, which can reorder them. git's standard input is passed on at once, as the view model
-///  guards it.
+///  guards it. Names the terminal the commands run in.
 /// </summary>
 internal sealed class OutputReporter(SynchronizationContext? context, Action<GitOutputLine> append,
-    Action<TextWriter?> attachInput)
-    : IProgress<GitOutputLine>, IGitInputTarget
+    Action<TextWriter?> attachInput, Func<ICommandTerminal?> terminal)
+    : IProgress<GitOutputLine>, IGitInputTarget, ICommandTerminalTarget
 {
+    public ICommandTerminal? Terminal => terminal();
+
     public void Attach(TextWriter? input) => attachInput(input);
 
     public void Report(GitOutputLine value)

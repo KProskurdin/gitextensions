@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GitCommands;
+using GitExtensions.Xplat.Core.ConsoleEmulation;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Settings;
 
@@ -9,8 +10,8 @@ namespace GitExtensions.Xplat.Core.Operations;
 /// <summary>
 ///  The view model of upstream's <c>FormRemoteProcess</c>: the output of the operation <see cref="RepositoryOperationsViewModel"/>
 ///  runs, the picture of its state, "Keep dialog open", "Show password input" with its box for git's input while it runs,
-///  Abort while it runs and OK when it is done. Closes its window after a success unless the dialog is kept open, and
-///  after Abort. Call <see cref="Detach"/> when the window closes.
+///  Abort while it runs and OK when it is done. Closes its window after a success unless the dialog is kept open, after
+///  Abort and when the user ends the terminal. Call <see cref="Detach"/> when the window closes.
 /// </summary>
 public sealed partial class ProcessViewModel : DialogViewModel
 {
@@ -19,6 +20,7 @@ public sealed partial class ProcessViewModel : DialogViewModel
 
     private readonly RepositoryOperationsViewModel _actions;
     private readonly IAppPreferences _preferences;
+    private readonly ICommandTerminal? _terminal;
     private bool _keepDialogOpen;
     private bool? _showPasswordInput;
     private string _password = "";
@@ -26,15 +28,23 @@ public sealed partial class ProcessViewModel : DialogViewModel
 
     /// <param name="actions">The operations whose output and state are shown.</param>
     /// <param name="preferences">Where upstream's <c>CloseProcessDialog</c> is kept.</param>
-    public ProcessViewModel(IDialogHost host, RepositoryOperationsViewModel actions, IAppPreferences preferences)
+    /// <param name="terminal">The terminal the window has for the commands, or null for plain output.</param>
+    public ProcessViewModel(IDialogHost host, RepositoryOperationsViewModel actions, IAppPreferences preferences,
+        ICommandTerminal? terminal = null)
         : base(host)
     {
+        _terminal = terminal;
         _actions = actions;
         _preferences = preferences;
         _keepDialogOpen = !preferences.CloseProcessDialog;
         _showPasswordInput = preferences.ShowProcessDialogPasswordInput;
         _actions.PropertyChanged += OnActionsChanged;
         _actions.InputRequested += OnInputRequested;
+        if (terminal is not null)
+        {
+            _actions.Terminal = terminal;
+            terminal.Closed += OnTerminalClosed;
+        }
     }
 
     /// <summary>
@@ -126,6 +136,19 @@ public sealed partial class ProcessViewModel : DialogViewModel
     }
 
     /// <summary>
+    ///  The terminal shows, else <see cref="OutputLines"/>: output that is of no command, and what the terminal does not
+    ///  tell (the command did not start, or the terminal was ended before it).
+    /// </summary>
+    public bool ShowsTerminal => _terminal is { } terminal && ShowsCommand && _actions.RemoteState switch
+    {
+        RemoteOperationState.Running => true,
+        RemoteOperationState.Succeeded => terminal.IsOpen && _actions.HasRunCommand,
+        RemoteOperationState.Failed => terminal.IsOpen && _actions.HasRunCommand
+            && (_actions.ErrorMessage is null || _actions.Error is GitOperationException { IsInTerminal: true }),
+        _ => false,
+    };
+
+    /// <summary>
     ///  Upstream's image in the title bar: waiting, then success or error.
     /// </summary>
     public string StateImage => _actions.RemoteState switch
@@ -170,7 +193,17 @@ public sealed partial class ProcessViewModel : DialogViewModel
     {
         _actions.PropertyChanged -= OnActionsChanged;
         _actions.InputRequested -= OnInputRequested;
+        if (_terminal is { } terminal)
+        {
+            terminal.Closed -= OnTerminalClosed;
+            if (_actions.Terminal == terminal)
+            {
+                _actions.Terminal = null;
+            }
+        }
     }
+
+    private bool ShowsCommand => _actions.OutputDirectory is not null;
 
     private bool CanAbort => _actions.CanCancel;
 
@@ -193,6 +226,15 @@ public sealed partial class ProcessViewModel : DialogViewModel
     // Upstream's PasswordInput.ShowPassword_Click.
     [RelayCommand]
     private void RevealPassword() => IsPasswordRevealed = !IsPasswordRevealed;
+
+    // Upstream's ConsoleHostTerminated: Enter or Esc in the terminal once the command has ended.
+    private void OnTerminalClosed(object? sender, EventArgs e)
+    {
+        if (CanClose && ShowsCommand)
+        {
+            Host.Close(null);
+        }
+    }
 
     // Upstream's FormProcess.DataReceived: text without a line end shows the hidden box and puts the focus in it.
     private void OnInputRequested(object? sender, EventArgs e)
@@ -218,15 +260,18 @@ public sealed partial class ProcessViewModel : DialogViewModel
             case nameof(RepositoryOperationsViewModel.OutputTitle):
             case nameof(RepositoryOperationsViewModel.OutputDirectory):
                 OnPropertyChanged(nameof(Title));
+                OnPropertyChanged(nameof(ShowsTerminal));
                 break;
             case nameof(RepositoryOperationsViewModel.KeepOutputOpen):
                 OnPropertyChanged(nameof(ShowsKeepDialogOpen));
                 break;
             case nameof(RepositoryOperationsViewModel.ErrorMessage):
                 OnPropertyChanged(nameof(OutputLines));
+                OnPropertyChanged(nameof(ShowsTerminal));
                 break;
             case nameof(RepositoryOperationsViewModel.RemoteState):
                 OnPropertyChanged(nameof(OutputLines));
+                OnPropertyChanged(nameof(ShowsTerminal));
                 OnPropertyChanged(nameof(StateImage));
                 OnPropertyChanged(nameof(IsRunning));
                 OnPropertyChanged(nameof(IsPasswordInputVisible));

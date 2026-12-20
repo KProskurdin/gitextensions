@@ -206,9 +206,14 @@ public partial class MainWindow
             MainPanel1MinSize,
             hidden: new HiddenPanel(LeftPanelHidden, _ => _leftPanelWidth.Value,
                 (_, distance) => _leftPanelWidth = new GridLength(distance)),
-            panel1Collapsed: (LeftPanelHidden, collapse =>
+            panel1Collapsed: (() => LeftPanelHidden() && !_restoresLeftPanel, collapse =>
             {
-                if (collapse != LeftPanelHidden())
+                // As upstream, the file history mode hides the panel whatever is stored; that shows again at the end.
+                if (_restoresLeftPanel)
+                {
+                    _restoresLeftPanel = !collapse;
+                }
+                else if (collapse != LeftPanelHidden())
                 {
                     ToggleLeftPanel();
                 }

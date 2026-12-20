@@ -605,6 +605,11 @@
             <StackPanel Spacing="8">
               <CheckBox x:Name="chkDontSHowHelpImages" IsChecked="{Binding DontShowHelpImages}" Content="Don't show help images" />
               <CheckBox x:Name="chkAlwaysShowAdvOpt" IsChecked="{Binding AlwaysShowAdvOpt}" Content="Always show advanced options" />
+              <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasConsole}">
+                <CheckBox x:Name="chkConsoleEmulator" IsChecked="{Binding UseConsoleEmulatorForCommands}" Content="Use Console Emulator for console output in command dialogs"
+                          ToolTip.Tip="Controls how console programs output is displayed in command progress dialogs, like Clone or Pull.&#10;&#10;If yes, embeds the fully functional console emulator. This is experimental and might have side-effects.&#10;If no, redirects select strings from stdout/stderr into an edit box. This is the classic mode.&#10;&#10;Turn off if you experience problems with the console emulator." />
+                <local:SettingsToolTipIcon For="{Binding #chkConsoleEmulator}" ManualAnchor="general-use-console-emulator-for-console-output-in-command-dialogs" />
+              </StackPanel>
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <CheckBox x:Name="AutoNormaliseCheck" IsChecked="{Binding AutoNormaliseBranchName}" Content="Auto normalise branch name" ToolTip.Tip="Controls whether branch name should be automatically normalised as per git branch naming rules.&#10;If enabled, any illegal symbols will be replaced with the replacement symbol of your choice." />
                 <local:SettingsToolTipIcon For="{Binding #AutoNormaliseCheck}" ManualAnchor="general-auto-normalise-branch-name" />

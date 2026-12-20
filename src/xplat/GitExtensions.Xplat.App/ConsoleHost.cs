@@ -11,16 +11,21 @@ using GitExtensions.Xplat.Core.Settings;
 namespace GitExtensions.Xplat.App;
 
 /// <summary>
-///  The window a terminal program runs in, on the Console tab (upstream's <c>ConEmuControl</c> and <c>MinttyControl</c>,
-///  which are WinForms). Windows only: elsewhere it stays empty. The terminal goes on while another tab shows.
+///  The window a terminal program runs in, on the Console tab and in the process window (upstream's <c>ConEmuControl</c>
+///  and <c>MinttyControl</c>, which are WinForms). Windows only: elsewhere it stays empty. The Console tab's terminal goes
+///  on while another tab shows.
 /// </summary>
-public sealed class ConsoleHost : NativeControlHost, IConsoleTerminal, IDisposable
+public sealed partial class ConsoleHost : NativeControlHost, IConsoleTerminal, IDisposable
 {
+    private const string ConfigurationFile = "Config.Xml";
+
     private static readonly FontSetting _conEmuFont = new("Consolas", 12);
     private static readonly TimeSpan _idleTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _windowTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan _pollInterval = TimeSpan.FromMilliseconds(50);
     private static readonly TimeSpan _exitTimeout = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan _deletePause = TimeSpan.FromMilliseconds(200);
+    private const int DeleteAttempts = 10;
 
     private readonly SemaphoreSlim _macroTurn = new(1);
     private IPlatformHandle? _window;
@@ -28,7 +33,11 @@ public sealed class ConsoleHost : NativeControlHost, IConsoleTerminal, IDisposab
     private nint _topLevel;
     private nint _mintty;
     private nint _job;
-    private string? _configuration;
+    private string? _configurationFolder;
+    private ConEmuMacros? _macros;
+
+    // The programs ended with the terminal; null ends all it started.
+    private string[]? _endsWithTerminal;
     private ConsoleStart? _pending;
     private ConsoleStart? _started;
     private Process? _process;
@@ -58,15 +67,14 @@ public sealed class ConsoleHost : NativeControlHost, IConsoleTerminal, IDisposab
 
     public void ChangeFolder(string folder)
     {
-        if (!OperatingSystem.IsWindows() || _process is not { HasExited: false } process || _started is not { } started)
+        if (!OperatingSystem.IsWindows() || !IsRunning || _started is not { } started)
         {
             return;
         }
 
-        if (started.Emulator is ConEmuEmulator conEmu)
+        if (_macros is { } macros)
         {
-            IReadOnlyList<string> macros = ConEmuStart.ChangeFolderMacros(started.Shell, folder);
-            _ = RunMacrosAsync(conEmu.MacroExecutable, process.Id, macros);
+            _ = RunMacrosAsync(macros, ConEmuStart.ChangeFolderMacros(started.Shell, folder));
         }
         else if (_mintty != 0)
         {
@@ -78,19 +86,30 @@ public sealed class ConsoleHost : NativeControlHost, IConsoleTerminal, IDisposab
     {
         _isDisposed = true;
         _pending = null;
+        _windowCreated.TrySetCanceled();
+        EndTerminal();
+    }
+
+    private void EndTerminal()
+    {
+        _mintty = 0;
         if (_process is { } process)
         {
             _process = null;
             Stop(process);
-            if (_configuration is { } configuration && process.WaitForExit(_exitTimeout))
-            {
-                Delete(configuration);
-            }
-
-            process.Dispose();
+            process.WaitForExit(_exitTimeout);
         }
 
         CloseJob();
+        _macros = null;
+
+        // Now, as the app may be ending.
+        if (_configurationFolder is { } folder && !TryDelete(folder))
+        {
+            _ = DeleteAsync(folder);
+        }
+
+        _configurationFolder = null;
     }
 
     protected override IPlatformHandle CreateNativeControlCore(IPlatformHandle parent)
@@ -101,6 +120,7 @@ public sealed class ConsoleHost : NativeControlHost, IConsoleTerminal, IDisposab
         _holder = parent.Handle;
         ShowInHolder();
         Dispatcher.UIThread.Post(StartPending, DispatcherPriority.Background);
+        _windowCreated.TrySetResult();
         return _window;
     }
 
@@ -166,16 +186,19 @@ public sealed class ConsoleHost : NativeControlHost, IConsoleTerminal, IDisposab
         }
 
         _pending = null;
-        _mintty = 0;
-        _process?.Dispose();
-        _process = null;
-        CloseJob();
+        EndTerminal();
         try
         {
             _process = start.Emulator switch
             {
                 ConEmuEmulator conEmu => StartConEmu(conEmu, start, window.Handle),
-                MinttyEmulator mintty => StartMintty(mintty, start),
+                MinttyEmulator mintty => StartMintty(new ProcessStartInfo(mintty.Executable,
+                    MinttyStart.Arguments(mintty, mintty.Theme(start.Theme), start.Font))
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    WorkingDirectory = start.Folder,
+                }),
                 _ => null,
             };
             _started = start;
@@ -193,37 +216,54 @@ public sealed class ConsoleHost : NativeControlHost, IConsoleTerminal, IDisposab
     [SupportedOSPlatform("windows")]
     private Process StartConEmu(ConEmuEmulator conEmu, ConsoleStart start, nint window)
     {
-        string configuration = Path.Combine(Directory.CreateTempSubdirectory("GitExtensions.ConEmu.").FullName, "Config.Xml");
-        _configuration = configuration;
-        FontSetting font = start.Font ?? _conEmuFont;
-        ConEmuStart.Configuration(font.Family, font.Size, start.GitFolder).Save(configuration);
+        string folder = CreateConfiguration(start.Font, start.GitFolder, echoedCommandLine: null);
+        _endsWithTerminal = [start.Shell.ProcessName];
+        return StartConEmu(conEmu, folder, ConEmuStart.Arguments(window, Path.Combine(folder, ConfigurationFile), start.Folder,
+            conEmu.Theme(start.Theme, ThemeBrushes.Current.IsDark), start.Shell.CommandLine ?? ConsoleShell.DefaultCommandLine),
+            environment: null);
+    }
+
+    // A folder with ConEmu's settings, which goes when ConEmu has ended.
+    private static string CreateConfiguration(FontSetting? font, string? gitFolder, string? echoedCommandLine)
+    {
+        string folder = Directory.CreateTempSubdirectory("GitExtensions.ConEmu.").FullName;
+        string file = Path.Combine(folder, ConfigurationFile);
+        font ??= _conEmuFont;
+        ConEmuStart.Configuration(font.Family, font.Size, gitFolder, echoedCommandLine).Save(file);
 
         // As upstream: ConEmu does not offer to save its settings in a read-only file.
-        File.SetAttributes(configuration, FileAttributes.ReadOnly);
-        string arguments = ConEmuStart.Arguments(window, configuration, start.Folder,
-            conEmu.Theme(start.Theme, ThemeBrushes.Current.IsDark), start.Shell.CommandLine ?? ConsoleShell.DefaultCommandLine);
-        Process process = new() { StartInfo = new ProcessStartInfo(conEmu.Executable, arguments) { UseShellExecute = false } };
-        process.EnableRaisingEvents = true;
-        process.Exited += (_, _) => Delete(configuration);
-        process.Start();
+        File.SetAttributes(file, FileAttributes.ReadOnly);
+        return folder;
+    }
 
-        // Only to find the shell later (CloseJob): a program the user started from it stays open, as upstream.
+    [SupportedOSPlatform("windows")]
+    private Process StartConEmu(ConEmuEmulator conEmu, string configurationFolder, string arguments,
+        IReadOnlyDictionary<string, string>? environment)
+    {
+        Process process = new() { StartInfo = new ProcessStartInfo(conEmu.Executable, arguments) { UseShellExecute = false } };
+        foreach ((string name, string value) in environment ?? new Dictionary<string, string>())
+        {
+            process.StartInfo.Environment[name] = value;
+        }
+
+        process.EnableRaisingEvents = true;
+        process.Exited += (_, _) => _ = DeleteAsync(configurationFolder);
+        _configurationFolder = configurationFolder;
+        process.Start();
+        _macros = new ConEmuMacros(conEmu, process.Id);
+
+        // Only to find what is left of it later (CloseJob): a program the user started in it stays open, as upstream.
         _job = ConsoleWindows.CreateJob(endsWithApp: false);
         ConsoleWindows.AddToJob(_job, process.Handle);
         return process;
     }
 
     [SupportedOSPlatform("windows")]
-    private Process StartMintty(MinttyEmulator mintty, ConsoleStart start)
+    private Process StartMintty(ProcessStartInfo info)
     {
-        _configuration = null;
-        Process process = Process.Start(new ProcessStartInfo(mintty.Executable,
-            MinttyStart.Arguments(mintty, mintty.Theme(start.Theme), start.Font))
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = start.Folder,
-        }) ?? throw new InvalidOperationException("Failed to start mintty.exe");
+        _endsWithTerminal = null;
+        Process process = new() { StartInfo = info, EnableRaisingEvents = true };
+        process.Start();
 
         // As upstream: Mintty ends with the app, also when the app is ended by force.
         _job = ConsoleWindows.CreateJob(endsWithApp: true);
@@ -232,7 +272,7 @@ public sealed class ConsoleHost : NativeControlHost, IConsoleTerminal, IDisposab
     }
 
     // Ends what is left of the last terminal: with Mintty everything started in it, as upstream does, and with ConEmu its
-    // shell, which upstream leaves running without a window (Git Bash outlives ConEmu's end).
+    // shell, or its console after a command, which upstream leaves running without a window (they outlive ConEmu's end).
     private void CloseJob()
     {
         if (!OperatingSystem.IsWindows() || _job == 0)
@@ -240,29 +280,50 @@ public sealed class ConsoleHost : NativeControlHost, IConsoleTerminal, IDisposab
             return;
         }
 
-        if (_started is { Emulator: ConEmuEmulator, Shell: var shell })
+        if (_endsWithTerminal is null)
         {
-            ConsoleWindows.EndJobProcesses(_job, shell.ProcessName);
+            ConsoleWindows.EndJob(_job);
+        }
+
+        foreach (string name in _endsWithTerminal ?? [])
+        {
+            ConsoleWindows.EndJobProcesses(_job, name);
         }
 
         ConsoleWindows.CloseJob(_job);
         _job = 0;
     }
 
-    private static void Delete(string configuration)
+    // ConEmu's console writes the log in the folder until it has ended too.
+    private static async Task DeleteAsync(string configurationFolder)
+    {
+        for (int attempt = 1; attempt < DeleteAttempts && !TryDelete(configurationFolder); attempt++)
+        {
+            await Task.Delay(_deletePause);
+        }
+    }
+
+    private static bool TryDelete(string configurationFolder)
     {
         try
         {
-            if (File.Exists(configuration))
+            string file = Path.Combine(configurationFolder, ConfigurationFile);
+            if (File.Exists(file))
             {
-                File.SetAttributes(configuration, FileAttributes.Normal);
-                File.Delete(configuration);
-                Directory.Delete(Path.GetDirectoryName(configuration)!);
+                File.SetAttributes(file, FileAttributes.Normal);
             }
+
+            if (Directory.Exists(configurationFolder))
+            {
+                Directory.Delete(configurationFolder, recursive: true);
+            }
+
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Trace.WriteLine(ex);
+            Trace.WriteLine(ex.Message);
+            return !Directory.Exists(configurationFolder);
         }
     }
 
@@ -271,7 +332,7 @@ public sealed class ConsoleHost : NativeControlHost, IConsoleTerminal, IDisposab
     {
         try
         {
-            process.Kill(entireProcessTree: _started?.Emulator is MinttyEmulator);
+            process.Kill(entireProcessTree: _endsWithTerminal is null);
         }
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or AggregateException)
         {
@@ -327,27 +388,15 @@ public sealed class ConsoleHost : NativeControlHost, IConsoleTerminal, IDisposab
     }
 
     // One after the other, as upstream: the Enter must not overtake the text before it.
-    private async Task RunMacrosAsync(string executable, int processId, IReadOnlyList<string> macros)
+    private async Task RunMacrosAsync(ConEmuMacros terminal, IReadOnlyList<string> macros)
     {
         await _macroTurn.WaitAsync();
         try
         {
             foreach (string macro in macros)
             {
-                using Process? process = Process.Start(new ProcessStartInfo(executable, ConEmuStart.MacroArguments(processId, macro))
-                {
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                });
-                if (process is not null)
-                {
-                    await process.WaitForExitAsync();
-                }
+                await terminal.RunAsync(macro);
             }
-        }
-        catch (Win32Exception ex)
-        {
-            Trace.WriteLine(ex);
         }
         finally
         {

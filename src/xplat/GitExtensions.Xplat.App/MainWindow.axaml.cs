@@ -227,7 +227,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
         _recent.PropertyChanged += (_, e) => OnRecentChanged(e.PropertyName);
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
         PushButton.AddHandler(PointerReleasedEvent, (_, e) => _pushModifiers = e.KeyModifiers, RoutingStrategies.Tunnel);
-        Opened += (_, _) => Run(OnOpenedAsync);
+        Opened += (_, _) => Run(OpenFirstAsync);
         Activated += (_, _) => RefreshStatusOnActivation();
         Closing += (_, _) => _preferences.Save();
         Closed += (_, _) =>
@@ -308,7 +308,6 @@ public partial class MainWindow : Window, ISettingsWindowHost
             ShowMergedBranchesOfSelection();
         };
         CommitList.DoubleTapped += (_, _) => ViewSelectedRevision();
-        CommitContextMenu.Opening += (_, _) => ShowGridScripts();
         WireGridMenu();
         WireDiffFileMenu();
         WireFileTreeMenu();
@@ -482,6 +481,77 @@ public partial class MainWindow : Window, ISettingsWindowHost
     // Event handlers start their async work through this, so an exception that escapes it is shown, not fatal.
     private void Run(Func<Task> action) => UiActions.Run(action, ex => ShowError(ex.Message));
 
+    /// <inheritdoc />
+    public override void Show()
+    {
+        // Before the window shows, so neither the dashboard nor the panels the filters hide flash up.
+        if (InitialRepository() is { } path)
+        {
+            if (InitialFilters() is { } filters)
+            {
+                Run(() => ApplyFiltersAsync(filters));
+            }
+
+            ShowOpening(path);
+        }
+
+        base.Show();
+    }
+
+    // As upstream's Program: without a repository argument, the one used last when the setting asks for it. Null for the
+    // dashboard.
+    private string? InitialRepository()
+    {
+        if (_commandLineVerb is not null || _git?.Status == GitDiscoveryStatus.NotFound)
+        {
+            return null;
+        }
+
+        if (StartRepository is not null || IsAdditional)
+        {
+            return StartRepository;
+        }
+
+        if (Program.StartsWithClone)
+        {
+            return null;
+        }
+
+        return Program.InitialRepository ??
+               (_preferences.StartWithRecentWorkingDir &&
+                _preferences.RecentWorkingDir is { Length: > 0 } recent &&
+                GitModule.IsValidGitWorkingDir(recent)
+                   ? recent
+                   : null);
+    }
+
+    private BrowseFilters? InitialFilters()
+        => StartFilters ?? (!IsAdditional && Program.BrowseRequest is { } browse ? BrowseFilters.Of(browse) : null);
+
+    // As upstream, the folder alone decides whether the dashboard or the repository shows, not what is read from it.
+    private void ShowOpening(string path)
+    {
+        if (RepositoryPath is null && GitModule.IsValidGitWorkingDir(path))
+        {
+            Toolbar.StartOpening(path, GitModules.Open(path).GetSelectedBranch());
+        }
+    }
+
+    private async Task OpenFirstAsync()
+    {
+        try
+        {
+            await OnOpenedAsync();
+        }
+        finally
+        {
+            if (_openings == 0)
+            {
+                Toolbar.EndOpening();
+            }
+        }
+    }
+
     private async Task OnOpenedAsync()
     {
         // As upstream's Program at startup: without a language, the user chooses one first (FormChooseTranslation), and
@@ -530,16 +600,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
             return;
         }
 
-        // As upstream's Program: without a repository argument, the one used last when the setting asks for it.
-        string? initial = StartRepository ?? (IsAdditional
-            ? null
-            : Program.InitialRepository ??
-              (_preferences.StartWithRecentWorkingDir &&
-               _preferences.RecentWorkingDir is { Length: > 0 } recent &&
-               GitModule.IsValidGitWorkingDir(recent)
-                  ? recent
-                  : null));
-        if (initial is null || _git?.Status == GitDiscoveryStatus.NotFound)
+        if (InitialRepository() is not { } initial)
         {
             // The dashboard, after the history and the plugins' links show.
             if (Screenshot.RequestedFile is { } dashboardScreenshot)
@@ -553,9 +614,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
             return;
         }
 
-        BrowseFilters? filters = StartFilters
-            ?? (!IsAdditional && Program.BrowseRequest is { } browse ? BrowseFilters.Of(browse) : null);
-        await (filters is null ? OpenRepositoryAsync(initial) : OpenWithFiltersAsync(initial, filters));
+        await (InitialFilters() is { } filters ? OpenOnCommitsAsync(initial, filters) : OpenRepositoryAsync(initial));
 
         if (Environment.GetEnvironmentVariable(BenchmarkEnvironmentVariable) is { Length: > 0 } benchmark)
         {
@@ -1145,6 +1204,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
         _openingStarted = true;
         try
         {
+            ShowOpening(path);
+
             // The repository's state is read while the commits are, as neither needs the other. A folder that is no
             // repository is left to the commit list, which reports it once.
             bool readsState = GitModule.IsValidGitWorkingDir(path);
@@ -1201,6 +1262,10 @@ public partial class MainWindow : Window, ISettingsWindowHost
         finally
         {
             _openings--;
+            if (_openings == 0)
+            {
+                Toolbar.EndOpening();
+            }
         }
 
         await LaunchBuildServerAsync();
@@ -1226,7 +1291,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
         StopBuildServer();
     }
 
-    // The dashboard of recent repositories stands in for the grid while no repository is open, with its Dashboard menu
+    // The dashboard of recent repositories stands in for the grid while no repository is open or opening, with its Dashboard menu
     // instead of the repository's menus (bound to the toolbar view model's IsRepositoryShown).
     private void ShowRepositoryPanels() => Toolbar.Refresh(RepositoryPath);
 

@@ -161,8 +161,9 @@ what keeps a reimplementation traceable to the upstream code it copies.
 | `src/app/GitUI/CommandsDialogs/FormBrowse.Designer.cs` (`ToolStripMain`), `FormBrowse.cs` (toolstrip parts of `InitMenusAndToolbars`, `RefreshDefaultPullAction`, the layout toggles, the title); `Menus/WorkingDirectoryToolStripSplitButton.cs`; `ToolStripPushButton.cs`; `src/app/GitUI/UserControls/RepoStateVisualiser.cs` | `src/xplat/GitExtensions.Xplat.App/MainWindow.Toolbar.cs`, `MainWindow.axaml` (toolstrip), `UpstreamImages.cs`; `src/xplat/GitExtensions.Xplat.Core/Repository/RepoState.cs`, `RecentRepositories.cs` (`Caption`), `BrowseWindowTitle.cs`, `BrowseToolbarViewModel.cs` (MVVM, `MVVM.md`) | `2d895ad4e` | ported |
 | `src/app/GitUI/UserControls/FilterToolBar.cs`, `FilterToolBar.Designer.cs`; `src/app/GitUI/UserControls/RevisionGrid/FilterInfo.cs` (stored options) | `src/xplat/GitExtensions.Xplat.App/FilterToolBar.axaml(.cs)`, `MainWindow.FilterToolBar.cs`, `FileHistoryWindow.Filter.cs`; `src/xplat/GitExtensions.Xplat.Core/CommitHistory/FilterToolBarViewModel.cs` (MVVM, `MVVM.md`), `IFilterToolBarGrid.cs`, `RevisionFilter.cs`, `StoredRevisionFilter.cs` | `bd69886b7` | ported |
 | `src/app/GitUI/Shells/ShellProvider.cs`, `BashShell.cs`, `CmdShell.cs`, `PwshShell.cs`, `PowerShellShell.cs`; `FormBrowse.InitMenusAndToolbars.cs` (`FillUserShells`), `FormBrowse.cs` (`userShell_Click`) | `src/xplat/GitExtensions.Xplat.Core/Platform/TerminalChoices.cs`; `src/xplat/GitExtensions.Xplat.App/MainWindow.Toolbar.cs` (`FillTerminals`) | `2d895ad4e` | ported |
-| `src/app/GitUI/ConsoleEmulation/` (ConEmu and Mintty emulators, `ConsoleEmulatorsRegistry.cs`); `src/app/GitUI/CommandsDialogs/SettingsDialog/Pages/ConsoleStyleSettingsPage.cs`; `FormBrowse.cs` (the Console tab); `FormBrowseRepoSettingsPage.cs` ("Show the Console tab", "Default shell") | `src/xplat/GitExtensions.Xplat.Core/ConsoleEmulation/*.cs` (`ConsoleEmulator`, `ConsoleShell`, `ConEmuStart`, `MinttyStart`, `ConsoleTabViewModel`, MVVM, `MVVM.md`), `Settings/ConsoleStylePageViewModel.cs`; `src/xplat/GitExtensions.Xplat.App/ConsoleHost.cs`, `ConsoleWindows.cs`, `MainWindow.Console.cs`, `SettingsWindow.axaml` (Console style page), `app.manifest` | `2d895ad4e` | ported |
-| `externals/conemu-inside/ConEmuWinForms/` (`ConEmuControl.cs`, `ConEmuSession.cs`, `GuiMacroExecutor.cs`; `ConEmu.xml` embedded as is) | `src/xplat/GitExtensions.Xplat.Core/ConsoleEmulation/ConEmuStart.cs`, `src/xplat/GitExtensions.Xplat.App/ConsoleHost.cs` | `2d895ad4e` | ported |
+| `src/app/GitUI/ConsoleEmulation/` (ConEmu and Mintty emulators, `ConsoleEmulatorsRegistry.cs`); `src/app/GitUI/CommandsDialogs/SettingsDialog/Pages/ConsoleStyleSettingsPage.cs`; `FormBrowse.cs` (the Console tab); `FormBrowseRepoSettingsPage.cs` ("Show the Console tab", "Default shell") | `src/xplat/GitExtensions.Xplat.Core/ConsoleEmulation/*.cs` (`ConsoleEmulator`, `ConsoleShell`, `ConEmuStart`, `MinttyStart`, `ConsoleTabViewModel`, MVVM, `MVVM.md`), `Settings/ConsoleStylePageViewModel.cs`; `src/xplat/GitExtensions.Xplat.App/ConsoleHost.cs`, `ConsoleHost.Commands.cs`, `ConsoleWindows.cs`, `MainWindow.Console.cs`, `SettingsWindow.axaml` (Console style page), `app.manifest` | `2d895ad4e` | ported |
+| `externals/conemu-inside/ConEmuWinForms/` (`ConEmuControl.cs`, `ConEmuSession.cs`, `GuiMacroExecutor.cs`; `ConEmu.xml` embedded as is) | `src/xplat/GitExtensions.Xplat.Core/ConsoleEmulation/ConEmuStart.cs`, `ConEmuCommand.cs`, `ConEmuCommandOutput.cs`, `ConEmuMacros.cs`, `ConEmuRoot.cs`; `src/xplat/GitExtensions.Xplat.App/ConsoleHost.cs` | `2d895ad4e` | ported |
+| `src/app/GitUI/ConsoleEmulation/ConEmu/ConEmuConsoleCommandRunner.cs`, `Mintty/MinttyCommandRunner.cs`; `Mintty/MinttyConsoleRuntime.cs`, `MinttyStartInfo.cs` (linked as is) | `src/xplat/GitExtensions.Xplat.Core/ConsoleEmulation/CommandTerminal.cs`, `ConEmuCommand.cs`, `MinttyCommand.cs`; `Operations/GitOutputRunner.cs`, `ProcessViewModel.cs` (MVVM, `MVVM.md`); `src/xplat/GitExtensions.Xplat.App/ConsoleHost.Commands.cs`, `ProcessWindow.axaml(.cs)` | `bd69886b7` | ported |
 | `src/app/GitUI/CommandsDialogs/FormBrowseMenus.cs` (`CreateToolbarsMenus`) | `src/xplat/GitExtensions.Xplat.App/MainWindow.ToolbarMenus.cs`; `src/xplat/GitExtensions.Xplat.Core/CommitHistory/BrowseToolbarItemsViewModel.cs` (MVVM, `MVVM.md`) | `2d895ad4e` | ported |
 | `src/app/GitUI/CommandsDialogs/FormFixHome.cs` | `src/xplat/GitExtensions.Xplat.App/HomeWindow.axaml(.cs)`; `src/xplat/GitExtensions.Xplat.Core/Settings/HomeViewModel.cs` (MVVM, `MVVM.md`), `HomeSettings.cs` | `2d895ad4e` | ported |
 | `src/app/GitUI/UserControls/RevisionGrid/Columns/MessageColumnProvider.cs`, `RevisionGridRefRenderer.cs`, `RefLabelShape.cs`, `RefLabelIcon.cs`, `RevisionDataGridView.cs` (row colors), `AuthorRevisionHighlighting.cs`, `RevisionGridMenuCommands.cs` (`GetViewMenuCommands`), `SuperProjectInfo.cs` and `RevisionGridControl.cs` (`GetSuperprojectCheckoutAsync`), `GitModule.cs` (`GetSubmoduleItemsForEachRefAsync`) | `src/xplat/GitExtensions.Xplat.Core/CommitHistory/GridLabels.cs`, `SuperprojectLabels.cs`, `CommitListViewModel.cs` (`CommitListItem`, `ArtificialChanges`), `GitCommitHistory.cs` (`LoadRefLabels`), `GridViewMenuViewModel.cs` (the View menu, MVVM, `MVVM.md`); `src/xplat/GitExtensions.Xplat.App/RefLabelView.cs`, `MainWindow.GridView.cs`, `MainWindow.Superproject.cs`, `MainWindow.axaml` (row template, View menu), `ThemeApplier.cs` (grid colors); core `CommitHistory/RemoteIcons.cs` (the cloud for a remote) | `bd69886b7` | ported |
@@ -622,9 +623,11 @@ environment first and records the call in `CommandLog`. The output starts with t
 Abort stops git and its children; "Keep dialog open" (`CloseProcessDialog`); upstream's answers to plink's failures
 (core `PuttyFailure`, the retry in `RepositoryOperationsViewModel`, `PuttyPrompts` in the app); upstream's title, "Process"
 with the folder, and its picture in the title bar for a running, done or failed command (`ProcessViewModel.StateImage`); its
-last lines ("Done", "Press Enter or Esc to exit..."); Abort also closes it; git of a WSL distro for a repository in one
+last lines ("Done", "Press Enter or Esc to exit..."); Abort also closes it, removes `index.lock` and waits at most a second for
+a program that outlives git; its title bar's close button does nothing on Windows; git of a WSL distro for a repository in one
 (`WslGitEnabled`). Which commands run in it: see "Process
-window" above. Differences: git's input stays open (`IGitInputTarget`), and upstream's question whether to trust a host
+window" above. On Windows the commands run in ConEmu or Mintty inside the window (see ConsoleEmulation); elsewhere, and with the
+setting off, in the plain output list. Differences: git's input stays open (`IGitInputTarget`), and upstream's question whether to trust a host
 comes once git has stopped, where upstream stops git as soon as plink asks; upstream reads the remote's key setting with an unformatted name
 (`remote.{0}.puttykeyfile`) and so always overwrote the key, while here a key the remote has is kept, as upstream's
 comment says. Not tried against a real PuTTY server (`PLAN.md` section 12.2).
@@ -724,7 +727,9 @@ out upstream's list of Windows desktop runtimes (`GetDotnetVersionInfo`); the DP
 **Dashboard** (`ported`). Upstream's dashboard (core `Dashboard.cs`, `DashboardViewModel`): the background picture, the
 Start and Contribute links, in the whole window without the toolstrips (upstream's `ShowDashboard`), the search box, the recent and favourite repositories in groups with upstream's
 `RecentRepoSplitter` captions and branches, the tile and group menus with upstream's questions, dropping a folder, and
-the colors of `DashboardTheme`. Difference: the left column grows past upstream's 213 pixels when the font needs it.
+the colors of `DashboardTheme`. As upstream, it shows only without a repository: a window that starts on one (also a file's
+history) or opens one shows the browse panels, the title and the branch before anything is read
+(`BrowseToolbarViewModel.StartOpening`). Difference: the left column grows past upstream's 213 pixels when the font needs it.
 
 **RepoObjectsTree** (`ported`). Upstream's left panel as one tree (core `RepoObjectsTree`, `BranchTree`): the six trees
 in upstream's order and settings, its images, ahead and behind text (`AheadBehindDataProvider`, linked), inactive
@@ -876,8 +881,8 @@ Add, Delete, Up and Down are upstream's image buttons (RemoteAdd, RemoteDelete, 
 **SimpleHelpDisplayDialog** (`ported`). A help text in its own window, not modal, closed with its owner or with Escape.
 
 **AdvancedSettingsPage** (`ported`). Upstream's checkout, branch name, Commit & Push, help images and advanced options
-settings. Not ported: "Use Console Emulator for console output in command dialogs" (see ConsoleEmulation)
-and the update checks (on purpose, see Help > telemetry choice and Check for updates). Differences: the shell asks about
+settings, and "Use Console Emulator for console output in command dialogs" where a terminal program is found (see
+ConsoleEmulation). Not ported: the update checks (on purpose, see Help > telemetry choice and Check for updates). Differences: the shell asks about
 local changes only when there are some (upstream's dialog also picks the branch); a remote branch checkout does not go
 through that question.
 
@@ -1275,8 +1280,17 @@ would end the terminal, so the host keeps its window under the browse window mea
 first selected, again after its shell ended, changes the folder with the repository and ends with the window (Mintty in a
 Windows job, as upstream's). Difference: the shell in ConEmu is ended with it, where upstream ends only ConEmu and Git
 Bash's shell runs on without a window. The headless tests have no native windows, so what starts is tested in Core and the tab itself
-was checked in the running app. Not ported: ConEmu in the process dialog (`UseConsoleEmulatorForCommands`); upstream's
-plain-text runner, which its process dialog uses without ConEmu, is the output window (see FormRemoteProcess / FormProcess).
+was checked in the running app.
+
+The process window runs its commands in the same programs (`UseConsoleEmulatorForCommands`, on by default), each in a terminal
+of its own (`ICommandTerminal`, which `ConsoleHost` implements): the emulator the settings name, or ConEmu without it, or the
+plain list. ConEmu writes its output to a log in a temporary folder, which `ConEmuCommand` reads and `ConEmuCommandOutput` rids
+of ConEmu's own lines; the exit code comes from its `GetInfo Root` macro. Macros go through upstream's `ConEmuCD64.dll` in the app's
+own process, so a typed password is on no command line. Mintty runs upstream's script (`MinttyConsoleRuntime`) and writes to
+standard output. The lines also go to `OutputLines`, for the failure messages and the output history. Abort sends Ctrl+C to ConEmu's
+console and ends by force what still runs after a second, with everything the command started. Differences: ConEmu's echo of the
+command line keeps a `[` in it, which upstream's escaping loses; a command that could not start the terminal shows its error
+in the plain list.
 Linux and macOS have no such program; the terminals open outside the window there (see Terminals).
 
 **Terminals** (`ported`). On Windows upstream's terminal split button (`userShell`): the installed shells in upstream's order

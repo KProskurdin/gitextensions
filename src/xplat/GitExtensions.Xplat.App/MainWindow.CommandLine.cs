@@ -278,7 +278,7 @@ public partial class MainWindow
     // path filter, on the commit to select with the first commit of a diff (selected first, as upstream's FirstId). In the
     // file history mode the Diff tab shows, the File tree tab shows blame and the left panel is collapsed while the window is
     // open; as upstream, that is not kept for the next window.
-    private async Task OpenWithFiltersAsync(string path, BrowseFilters filters)
+    private async Task ApplyFiltersAsync(BrowseFilters filters)
     {
         if (filters.FileHistoryMode)
         {
@@ -303,7 +303,11 @@ public partial class MainWindow
                 PathFilter = (filters.PathFilter.ToPosixPath() ?? filters.PathFilter).QuoteNE(),
             });
         }
+    }
 
+    // Opens the repository on the commits asked for.
+    private async Task OpenOnCommitsAsync(string path, BrowseFilters filters)
+    {
         string?[] commits = await Task.WhenAll(new[] { filters.FirstCommit, filters.Commit }
             .Where(commit => !string.IsNullOrEmpty(commit))
             .Select(commit => ObjectId.TryParse(commit, out ObjectId id)

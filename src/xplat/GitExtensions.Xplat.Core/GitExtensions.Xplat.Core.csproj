@@ -41,6 +41,10 @@
          from (ConEmuWinForms) is WinForms. -->
     <EmbeddedResource Include="..\..\..\externals\conemu-inside\ConEmuWinForms\ConEmu.xml" LogicalName="ConEmu.xml"
                       Link="Upstream\ConEmu\ConEmu.xml" />
+    <!-- Upstream's script for a command in Mintty and the reader of its output (no WinForms code), used by
+         ConsoleEmulation/MinttyCommand.cs. -->
+    <Compile Include="..\..\app\GitUI\ConsoleEmulation\Mintty\MinttyConsoleRuntime.cs" Link="Upstream\Mintty\MinttyConsoleRuntime.cs" />
+    <Compile Include="..\..\app\GitUI\ConsoleEmulation\Mintty\MinttyStartInfo.cs" Link="Upstream\Mintty\MinttyStartInfo.cs" />
   </ItemGroup>
 
   <ItemGroup>

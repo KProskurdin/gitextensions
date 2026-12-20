@@ -131,6 +131,8 @@ internal sealed class AdvancedSettingsTests
         Find<CheckBox>(settings, "chkAlwaysShowAdvOpt").IsChecked.Should().BeFalse();
         Find<CheckBox>(settings, "chkDontSHowHelpImages").IsChecked = true;
         Find<CheckBox>(settings, "chkAlwaysShowAdvOpt").IsChecked = true;
+        Find<CheckBox>(settings, "chkConsoleEmulator").IsChecked.Should().BeTrue("upstream's default");
+        Find<CheckBox>(settings, "chkConsoleEmulator").IsChecked = false;
         Click(settings, "SaveButton");
         WaitUntil(() => !window.OwnedWindows.OfType<SettingsWindow>().Any());
 
@@ -138,7 +140,8 @@ internal sealed class AdvancedSettingsTests
         (preferences.AutoNormaliseSymbol, preferences.AlwaysShowCheckoutBranchDlg,
                 preferences.UseDefaultCheckoutBranchAction, preferences.CommitAndPushForcedWhenAmend)
             .Should().Be(("", true, true, true));
-        (preferences.DontShowHelpImages, preferences.AlwaysShowAdvOpt).Should().Be((true, true));
+        (preferences.DontShowHelpImages, preferences.AlwaysShowAdvOpt, preferences.UseConsoleEmulatorForCommands)
+            .Should().Be((true, true, false));
     }
 
     private static void Reset()
@@ -150,6 +153,7 @@ internal sealed class AdvancedSettingsTests
         TestAppBuilder.Preferences.CommitAndPushForcedWhenAmend = false;
         TestAppBuilder.Preferences.DontShowHelpImages = false;
         TestAppBuilder.Preferences.AlwaysShowAdvOpt = false;
+        TestAppBuilder.Preferences.UseConsoleEmulatorForCommands = true;
         TestAppBuilder.Preferences.CheckoutBranchAction = LocalChangesAction.DontChange;
         TestAppBuilder.Preferences.CloseCommitDialogAfterCommit = true;
         TestAppBuilder.Preferences.ResetConfirmations();

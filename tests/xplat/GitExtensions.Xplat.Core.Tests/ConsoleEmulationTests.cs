@@ -58,7 +58,7 @@ internal sealed class ConsoleEmulationTests
             .Equal("Paste 2 @\"\u001Bcd /D \"\"C:\\my repo\"\"\"", "Keys Enter");
         ConEmuStart.ChangeFolderMacros(new ConsoleShell("pwsh", true, "pwsh"), @"C:\repo").Should()
             .Equal("Paste 2 @\"\u001Bcd \"\"C:\\repo\"\"\"", "Keys Enter");
-        ConEmuStart.MacroArguments(42, "Keys Enter").Should().Be("-silent -GuiMacro:42 Keys Enter");
+        ConEmuStart.MacroArguments(42, "Keys Enter").Should().Be("-GuiMacro:42 Keys Enter");
     }
 
     [Test]

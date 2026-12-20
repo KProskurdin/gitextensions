@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Operations;
+using GitExtensions.Xplat.Core.Settings;
 using NUnit.Framework;
 
 namespace GitExtensions.Xplat.App.Tests;
@@ -248,6 +249,49 @@ internal sealed class CommandLineVerbsTests
 
         window.FindControl<ToggleButton>("ToggleLeftPanelButton")!.IsChecked.Should()
             .BeTrue("the next window has the left panel again");
+    }
+
+    [AvaloniaTest]
+    public void A_window_on_a_repository_never_shows_the_dashboard_first()
+    {
+        MainWindow window = new(new GitDiscoveryResult(GitDiscoveryStatus.Found, "git", Version: null))
+        {
+            StartRepository = _repo.Path, StartFilters = BrowseFilters.Of(Request(["browse", "--pathFilter=a.txt"])),
+        };
+        List<bool> dashboard = [];
+        Control panel = window.FindControl<Control>("DashboardPanel")!;
+        window.LayoutUpdated += (_, _) => dashboard.Add(panel.IsVisible);
+
+        window.Show();
+
+        window.OpenRepositoryPath.Should().BeNull("it is not read yet");
+        window.Title.Should().StartWith("\"a.txt\" ");
+        window.FindControl<Control>("BrowsePanel")!.IsVisible.Should().BeTrue();
+        window.FindControl<ToggleButton>("ToggleLeftPanelButton")!.IsChecked.Should().BeFalse();
+        window.FindControl<TabItem>("DiffTab")!.IsSelected.Should().BeTrue();
+        WaitUntil(() => window is { OpenRepositoryPath: not null, IsBusy: false });
+        dashboard.Should().NotBeEmpty().And.NotContain(true);
+        window.Close();
+    }
+
+    [AvaloniaTest]
+    public void The_file_history_mode_keeps_the_stored_state_of_the_left_panel([Values] bool collapsed)
+    {
+        TestAppBuilder.Splitters.Clear();
+        try
+        {
+            TestAppBuilder.Splitters.Store("FormBrowse", "MainSplitContainer",
+                new SplitterSettings(1000, 96, 350, collapsed, Panel2Collapsed: false));
+            MainWindow window = Browse("--pathFilter=a.txt");
+            window.FindControl<ToggleButton>("ToggleLeftPanelButton")!.IsChecked.Should().BeFalse();
+            window.Close();
+
+            TestAppBuilder.Splitters.Saved["FormBrowse.MainSplitContainer"].Panel1Collapsed.Should().Be(collapsed);
+        }
+        finally
+        {
+            TestAppBuilder.Splitters.Clear();
+        }
     }
 
     [AvaloniaTest]

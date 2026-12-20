@@ -756,6 +756,12 @@ public sealed partial class SettingsViewModel : DialogViewModel
     [ObservableProperty]
     public partial bool AlwaysShowAdvOpt { get; set; }
 
+    /// <summary>
+    ///  Upstream's Advanced page: "Use Console Emulator for console output in command dialogs" (Windows only).
+    /// </summary>
+    [ObservableProperty]
+    public partial bool UseConsoleEmulatorForCommands { get; set; }
+
     [ObservableProperty]
     public partial bool AutoNormaliseBranchName { get; set; }
 
@@ -1131,6 +1137,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
         UseDefaultCheckoutBranchAction = p.UseDefaultCheckoutBranchAction;
         DontShowHelpImages = p.DontShowHelpImages;
         AlwaysShowAdvOpt = p.AlwaysShowAdvOpt;
+        UseConsoleEmulatorForCommands = p.UseConsoleEmulatorForCommands;
         AutoNormaliseBranchName = p.AutoNormaliseBranchName;
         CommitAndPushForcedWhenAmend = p.CommitAndPushForcedWhenAmend;
         EnsureCommitMessageSecondLineEmpty = p.EnsureCommitMessageSecondLineEmpty;
@@ -1347,6 +1354,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
         p.UseDefaultCheckoutBranchAction = UseDefaultCheckoutBranchAction;
         p.DontShowHelpImages = DontShowHelpImages;
         p.AlwaysShowAdvOpt = AlwaysShowAdvOpt;
+        p.UseConsoleEmulatorForCommands = UseConsoleEmulatorForCommands;
         p.AutoNormaliseBranchName = AutoNormaliseBranchName;
         if (SelectedNormaliseSymbol is { } symbol)
         {

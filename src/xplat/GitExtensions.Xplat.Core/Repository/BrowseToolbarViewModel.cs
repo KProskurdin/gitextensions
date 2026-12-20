@@ -55,6 +55,7 @@ public sealed partial class BrowseToolbarViewModel : ObservableObject
     private readonly bool _gitAvailable;
     private readonly Func<string, string> _translate;
     private string? _repositoryPath;
+    private (string Path, string Branch)? _opening;
     private SubmoduleStructure? _submodules;
 
     /// <param name="gitAvailable">Whether git was found; without it only the settings and help work.</param>
@@ -132,9 +133,10 @@ public sealed partial class BrowseToolbarViewModel : ObservableObject
     public bool IsBusy => _commits.IsLoading || _repository.IsLoading || _actions.IsBusy;
 
     /// <summary>
-    ///  A repository is shown: the browse panels and the repository's menus show, else the dashboard and its menu.
+    ///  A repository is shown or being opened: the browse panels and the repository's menus show, else the dashboard and
+    ///  its menu.
     /// </summary>
-    public bool IsRepositoryShown => _repositoryPath is not null;
+    public bool IsRepositoryShown => ShownPath is not null;
 
     /// <summary>
     ///  The status bar's branch with the action in progress and, when upstream's "Show ahead and behind information on
@@ -263,7 +265,7 @@ public sealed partial class BrowseToolbarViewModel : ObservableObject
     ///  Upstream's <c>RefreshContent</c>: the caption among the recent repositories.
     /// </summary>
     public string WorkingDirText
-        => _repositoryPath is { } path
+        => ShownPath is { } path
             ? RecentRepositoryPaths.Caption(path, [.. _recent.Items.Select(item => item.Path)],
                 _preferences.RecentRepositoryMenu.Splitter())
             : "";
@@ -276,17 +278,16 @@ public sealed partial class BrowseToolbarViewModel : ObservableObject
     /// <summary>
     ///  The branch as upstream's branch drop-down and title show it: "(no branch)" on a detached head.
     /// </summary>
-    public string CurrentBranchName
-        => _repository.CurrentBranch.Length > 0 ? _repository.CurrentBranch : DetachedHeadParser.DetachedBranch;
+    public string CurrentBranchName => ShownBranch.Length > 0 ? ShownBranch : DetachedHeadParser.DetachedBranch;
 
-    public string BranchText => _repositoryPath is null ? "" : CurrentBranchName;
+    public string BranchText => ShownPath is null ? "" : CurrentBranchName;
 
     /// <summary>
     ///  Upstream's FormBrowse title (<c>AppTitleGenerator</c>), refreshed with the revision grid.
     /// </summary>
     public string Title
-        => BrowseWindowTitle.Of(_repositoryPath, _repositoryPath is null ? null : _repository.CurrentBranch,
-            _translate(NoBranchText), _commits.Filter.PathFilter);
+        => BrowseWindowTitle.Of(ShownPath, ShownPath is null ? null : ShownBranch, _translate(NoBranchText),
+            _commits.Filter.PathFilter);
 
     /// <summary>
     ///  Upstream's <c>ToolStripPushButton.DisplayAheadBehindInformation</c>: the counts as the button's text; null without
@@ -426,12 +427,18 @@ public sealed partial class BrowseToolbarViewModel : ObservableObject
     /// <summary>
     ///  Upstream's <c>EmptyRepoControl</c> shows in place of the grid: the repository has no commit yet.
     /// </summary>
-    public bool IsEmptyRepository => IsRepositoryShown && _commits.IsEmptyRepository;
+    public bool IsEmptyRepository => _repositoryPath is not null && _commits.IsEmptyRepository;
 
     /// <summary>
     ///  The empty repository's "Edit .gitignore" and "Commit", which upstream hides in a bare repository.
     /// </summary>
     public bool CanStartEmptyRepository => _submodules?.IsBareRepository is not true;
+
+    private string? ShownPath => _repositoryPath ?? _opening?.Path;
+
+    // The branch read before the opening until the repository's state is read.
+    private string ShownBranch
+        => _repository.CurrentBranch.Length > 0 ? _repository.CurrentBranch : _opening?.Branch ?? "";
 
     private bool ShowsActionButton(GitActionButton button) => ActionBanner?.Buttons.Contains(button) == true;
 
@@ -462,6 +469,29 @@ public sealed partial class BrowseToolbarViewModel : ObservableObject
         OnPropertyChanged(nameof(SubmodulesButtonTip));
         OnPropertyChanged(nameof(CanUseSubmodules));
         OnPropertyChanged(nameof(CanStartEmptyRepository));
+    }
+
+    /// <summary>
+    ///  Shows the repository in place of the dashboard before it is read, as upstream's <c>InternalInitialize</c>, which
+    ///  decides by the folder alone.
+    /// </summary>
+    /// <param name="branch">The branch for the title and the branch button until the repository's state is read.</param>
+    public void StartOpening(string repositoryPath, string branch)
+    {
+        _opening = (repositoryPath, branch);
+        OnPropertyChanged(string.Empty);
+    }
+
+    /// <summary>
+    ///  Ends <see cref="StartOpening"/>: the repository is open, or could not be and the dashboard shows again.
+    /// </summary>
+    public void EndOpening()
+    {
+        if (_opening is not null)
+        {
+            _opening = null;
+            OnPropertyChanged(string.Empty);
+        }
     }
 
     /// <summary>

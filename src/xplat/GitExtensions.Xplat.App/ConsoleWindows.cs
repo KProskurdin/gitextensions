@@ -38,6 +38,8 @@ internal static class ConsoleWindows
     private const int ProcessIdList = 3;
     private const int MaximumJobProcesses = 256;
     private const uint KillOnClose = 0x2000;
+    private const uint CloseCommand = 0xF060;
+    private const uint Grayed = 1;
 
     public static void Show(nint window, nint parent)
     {
@@ -50,6 +52,12 @@ internal static class ConsoleWindows
         Native.ShowWindow(window, HideWindow);
         Native.SetParent(window, parent);
     }
+
+    /// <summary>
+    ///  Upstream's <c>CP_NOCLOSE_BUTTON</c>: the window's close button is there and does nothing.
+    /// </summary>
+    public static void DisableCloseButton(nint window)
+        => Native.EnableMenuItem(Native.GetSystemMenu(window, revert: false), CloseCommand, Grayed);
 
     public static nint ChildOf(nint window) => Native.GetWindow(window, FirstChild);
 
@@ -184,6 +192,11 @@ internal static class ConsoleWindows
     public static void CloseJob(nint job) => Native.CloseHandle(job);
 
     /// <summary>
+    ///  Ends all programs in the job.
+    /// </summary>
+    public static void EndJob(nint job) => Native.TerminateJobObject(job, 1);
+
+    /// <summary>
     ///  Ends the programs called <paramref name="name"/> in the job.
     /// </summary>
     public static void EndJobProcesses(nint job, string name)
@@ -307,6 +320,12 @@ internal static class ConsoleWindows
         [DllImport("user32.dll")]
         public static extern bool AttachThreadInput(uint from, uint to, bool attach);
 
+        [DllImport("user32.dll")]
+        public static extern nint GetSystemMenu(nint window, bool revert);
+
+        [DllImport("user32.dll")]
+        public static extern int EnableMenuItem(nint menu, uint item, uint flags);
+
         [DllImport("kernel32.dll")]
         public static extern uint GetCurrentThreadId();
 
@@ -318,6 +337,9 @@ internal static class ConsoleWindows
 
         [DllImport("kernel32.dll")]
         public static extern bool QueryInformationJobObject(nint job, int kind, ref JobProcesses list, int length, nint returned);
+
+        [DllImport("kernel32.dll")]
+        public static extern bool TerminateJobObject(nint job, uint exitCode);
 
         [DllImport("kernel32.dll")]
         public static extern bool AssignProcessToJobObject(nint job, nint process);

@@ -201,6 +201,32 @@ internal sealed class BrowseToolbarViewModelTests
     }
 
     [Test]
+    public async Task StartOpening_should_show_the_repository_before_it_is_read_and_EndOpening_the_dashboard_again()
+    {
+        BrowseToolbarViewModel viewModel = NewViewModel();
+        viewModel.Refresh(null);
+        string dashboardTitle = viewModel.Title;
+
+        viewModel.StartOpening(RepositoryPath, "topic");
+        (viewModel.IsRepositoryShown, viewModel.BranchText, viewModel.IsOpen, viewModel.IsEmptyRepository).Should()
+            .Be((true, "topic", false, false), "nothing can run on it yet");
+        viewModel.Title.Should().Contain("(topic)");
+        viewModel.WorkingDirText.Should().NotBeEmpty();
+        viewModel.Refresh(null);
+        viewModel.IsRepositoryShown.Should().BeTrue("it is still being opened");
+
+        viewModel.EndOpening();
+        (viewModel.IsRepositoryShown, viewModel.BranchText, viewModel.WorkingDirText, viewModel.Title).Should()
+            .Be((false, "", "", dashboardTitle), "it could not be opened");
+
+        viewModel.StartOpening(RepositoryPath, "topic");
+        await LoadAsync(new RepositorySnapshot("main", [new BranchInfo("main", false, true)], [], false, [], [], IsRebasing: false));
+        viewModel.Refresh(RepositoryPath);
+        viewModel.EndOpening();
+        (viewModel.IsRepositoryShown, viewModel.BranchText).Should().Be((true, "main"));
+    }
+
+    [Test]
     public async Task The_status_bar_should_show_the_branch_with_the_rebase_and_the_counts_and_the_stash_count()
     {
         _preferences.ShowStashCount = true;

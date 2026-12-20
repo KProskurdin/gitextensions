@@ -144,7 +144,7 @@ on them from the Mac.
 |---|---|
 | PuTTY | A run against a real PuTTY server and Pageant (the prompts and the retry are in the code, with plink and Pageant faked in the tests), the Tools > PuTTY items |
 | Windows integration | The registry side of seam S1, Credential Manager settings, the Visual Studio integration, the Explorer shell extension and its settings page |
-| Windows only | The Console tab with ConEmu and Mintty and its Console style page, the "?" in the title bar, the system's icons of file types |
+| Windows only | The Console tab and the process window's terminal with ConEmu and Mintty, the Console style page, the "?" in the title bar, the system's icons of file types |
 | Not ported, Windows only | The WiX installer |
 | Window behavior | Taskbar icons, focus, placement, `cmd.exe` consoles for "Interactive add" |
 

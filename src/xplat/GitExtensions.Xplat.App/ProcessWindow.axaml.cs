@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia.Controls;
+using GitExtensions.Xplat.Core.ConsoleEmulation;
 using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Settings;
 
@@ -8,10 +9,12 @@ namespace GitExtensions.Xplat.App;
 /// <summary>
 ///  Shows the output of a remote operation (fetch, pull, push, clone) while git runs: the new shell's version of upstream
 ///  <c>FormRemoteProcess</c>, bound to <see cref="ProcessViewModel"/>. Abort stops git. Closing the window does not stop
-///  the operation.
+///  the operation, except one in a terminal, which ends with the window.
 /// </summary>
 public partial class ProcessWindow : Window
 {
+    private readonly ConsoleHost? _terminal;
+
     /// <summary>
     ///  The design-time constructor (<see cref="DesignTime"/>): the window's XAML only.
     /// </summary>
@@ -22,9 +25,15 @@ public partial class ProcessWindow : Window
 
     public ProcessWindow(RepositoryOperationsViewModel actions, IAppPreferences preferences)
     {
-        ViewModel = new ProcessViewModel(new WindowDialogHost(this), actions, preferences);
+        if (CommandTerminalStyle.From(preferences, AppServices.ConsoleEmulators) is { } style)
+        {
+            _terminal = new ConsoleHost { CommandStyle = style };
+        }
+
+        ViewModel = new ProcessViewModel(new WindowDialogHost(this), actions, preferences, _terminal);
         DataContext = ViewModel;
         InitializeComponent();
+        TerminalPanel.Child = _terminal;
 
         // View concerns: the newest line in view, and the state's picture in the title bar.
         ViewModel.PropertyChanged += OnViewModelChanged;
@@ -34,12 +43,33 @@ public partial class ProcessWindow : Window
             ViewModel.PropertyChanged -= OnViewModelChanged;
             ViewModel.PasswordInputFocusRequested -= OnPasswordInputFocusRequested;
             ViewModel.Detach();
+            _terminal?.Dispose();
         };
         ShowLastLine();
         ShowStateIcon();
     }
 
     public ProcessViewModel ViewModel { get; }
+
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        if (OperatingSystem.IsWindows() && TryGetPlatformHandle() is { } window)
+        {
+            ConsoleWindows.DisableCloseButton(window.Handle);
+        }
+    }
+
+    // A window closed in another way aborts, as the command's terminal cannot outlive it.
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_terminal is not null && ViewModel.AbortCommand.CanExecute(null) && e.CloseReason == WindowCloseReason.WindowClosing)
+        {
+            e.Cancel = true;
+            ViewModel.AbortCommand.Execute(null);
+        }
+    }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {

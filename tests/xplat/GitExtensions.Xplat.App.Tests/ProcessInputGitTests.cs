@@ -57,6 +57,31 @@ internal sealed class ProcessInputGitTests
             output.Input.Should().BeNull("the input is taken back once git has exited");
         });
 
+    // Abort kills git and its children, but not a program whose parent has ended: it still holds git's output.
+    [AvaloniaTest]
+    public void RunAsync_should_end_when_cancelled_though_a_left_over_program_keeps_the_output_open()
+        => GitUI.ThreadHelper.JoinableTaskFactory.Run(async () =>
+        {
+            InputTarget output = new();
+            TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            output.LineReported = line =>
+            {
+                if (line.Text == "started")
+                {
+                    started.TrySetResult();
+                }
+            };
+            using CancellationTokenSource stop = new();
+
+            _repo.Run("config", "alias.wait", "!(cd / && sleep 15 &); echo started; cd / && sleep 15");
+            Task run = GitOutputRunner.RunAsync(_repo.Path, new GitArgumentBuilder("wait"), output, stop.Token);
+            await started.Task.WaitAsync(_timeout);
+            await stop.CancelAsync();
+
+            Func<Task> waitForExit = () => run.WaitAsync(TimeSpan.FromSeconds(8));
+            await waitForExit.Should().ThrowAsync<OperationCanceledException>();
+        });
+
     private sealed class InputTarget : IProgress<GitOutputLine>, IGitInputTarget
     {
         private readonly List<string> _texts = [];
