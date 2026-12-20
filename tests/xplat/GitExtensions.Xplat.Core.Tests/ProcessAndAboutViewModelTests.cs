@@ -10,6 +10,9 @@ internal sealed class ProcessAndAboutViewModelTests
 {
     private const string RepositoryPath = "/work/repo";
 
+    // What upstream's FormProcess writes once its command has ended.
+    private static readonly string[] EndLines = ["Done", "", "Press Enter or Esc to exit..."];
+
     [Test]
     public async Task ProcessViewModel_should_follow_the_operation_and_close_after_success_unless_kept_open()
     {
@@ -20,13 +23,15 @@ internal sealed class ProcessAndAboutViewModelTests
 
         Task fetch = actions.FetchAsync(RepositoryPath, "origin", prune: false);
 
-        viewModel.StateText.Should().Be("Running...");
+        viewModel.StateImage.Should().Be("StatusBadgeWaiting");
+        viewModel.OutputLines.Should().NotContain("Done");
         viewModel.AbortCommand.CanExecute(null).Should().BeTrue();
         viewModel.CloseCommand.CanExecute(null).Should().BeFalse();
         viewModel.Title.Should().StartWith($"{FakeDialogHost.TranslatedMark}Process (", "upstream's title");
         git.Complete(0);
         await fetch;
-        viewModel.StateText.Should().Be("Done");
+        viewModel.StateImage.Should().Be("StatusBadgeSuccess");
+        viewModel.OutputLines.TakeLast(3).Should().Equal(EndLines);
         viewModel.CloseCommand.CanExecute(null).Should().BeTrue();
         host.IsClosed.Should().BeFalse("the dialog is kept open");
 
@@ -65,8 +70,25 @@ internal sealed class ProcessAndAboutViewModelTests
         git.Fail(0, new InvalidOperationException("no remote"));
         await fetch;
 
-        viewModel.IsFailed.Should().BeTrue();
-        viewModel.StateText.Should().StartWith("Failed");
+        viewModel.StateImage.Should().Be("StatusBadgeError");
+        viewModel.OutputLines.Should().Contain("no remote");
+        viewModel.OutputLines.TakeLast(3).Should().Equal(EndLines);
+        viewModel.Detach();
+    }
+
+    [Test]
+    public async Task ProcessViewModel_should_close_when_the_command_is_aborted()
+    {
+        FakeGitOperations git = new();
+        RepositoryOperationsViewModel actions = new(git);
+        FakeDialogHost host = new();
+        ProcessViewModel viewModel = new(host, actions, new InMemoryAppPreferences { CloseProcessDialog = false });
+
+        Task fetch = actions.FetchAsync(RepositoryPath, "origin", prune: false);
+        git.Fail(0, new OperationCanceledException());
+        await fetch;
+
+        host.IsClosed.Should().BeTrue("upstream's Abort closes the dialog");
         viewModel.Detach();
     }
 

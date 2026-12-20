@@ -120,6 +120,12 @@ public static class ThemeApplier
         SetBrush(app, DialogFooterKey, controlLight.MakeDarkerBy(-0.04));
         SetBrush(app, DialogFooterLineKey, controlLight.MakeDarkerBy(0.04));
 
+        // The blue of a Windows task dialog's heading (its main instruction), readable on the panel.
+        SetBrush(app, DialogHeadingKey, System.Drawing.Color.FromArgb(0, 51, 153).AdaptForeColor(panel));
+
+        // The gray behind a command's output in upstream's process dialog.
+        SetBrush(app, ProcessOutputKey, System.Drawing.Color.FromArgb(208, 208, 208).AdaptBackColor());
+
         // Upstream's buttons (WinForms' themed Button): nearly white with a thin gray border, a pale highlight fill with a
         // border in the highlight color under the pointer, and the Control color with gray text when disabled. Fluent's
         // own are filled gray; its resources are replaced, so every Button, DropDownButton and the like follows.
@@ -226,6 +232,8 @@ public static class ThemeApplier
     public const string BlameCommitHighlightKey = "BlameCommitHighlightBrush";
     public const string DialogFooterKey = "DialogFooterBrush";
     public const string DialogFooterLineKey = "DialogFooterLineBrush";
+    public const string DialogHeadingKey = "DialogHeadingBrush";
+    public const string ProcessOutputKey = "ProcessOutputBrush";
     public const string InfoBackgroundKey = "InfoBackgroundBrush";
     public const string InfoTextKey = "InfoTextBrush";
     public const string InfoErrorTextKey = "InfoErrorTextBrush";

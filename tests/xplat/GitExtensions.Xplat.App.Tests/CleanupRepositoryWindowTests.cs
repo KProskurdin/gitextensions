@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
@@ -30,6 +31,22 @@ internal sealed class CleanupRepositoryWindowTests
 
     [TearDown]
     public void TearDown() => _repo.Dispose();
+
+    [AvaloniaTest]
+    public void The_buttons_fit_in_the_window()
+    {
+        (Window owner, CleanupRepositoryWindow window) = Open(cleaned: null);
+
+        foreach (string name in (string[])["Preview", "Cleanup", "_NO_TRANSLATE_Close", "AddInclusivePath", "AddExclusivePath"])
+        {
+            Button button = Find<Button>(window, name);
+            button.TranslatePoint(new Point(button.Bounds.Width, 0), window)!.Value.X.Should()
+                .BeLessThanOrEqualTo(window.ClientSize.Width, name);
+            button.TranslatePoint(default, window)!.Value.X.Should().BeGreaterThanOrEqualTo(0, name);
+        }
+
+        owner.Close();
+    }
 
     [AvaloniaTest]
     public void Preview_lists_what_would_go_and_leaves_the_files()

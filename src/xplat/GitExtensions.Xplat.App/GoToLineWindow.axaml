@@ -4,16 +4,18 @@
         x:Class="GitExtensions.Xplat.App.GoToLineWindow"
         x:DataType="vm:GoToLineViewModel"
         Title="Go to line"
-        SizeToContent="WidthAndHeight" CanResize="False" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+        Width="237" Height="91" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormGoToLine: the line number, 1 to the viewer's last, and OK or Cancel. Bound to GoToLineViewModel
        (PLAN.md principle 6). -->
-  <StackPanel Margin="12" Spacing="6" MinWidth="240">
-    <Label x:Name="lineLabel" Content="{Binding Label}" Target="_NO_TRANSLATE_LineNumberUpDown" />
+  <StackPanel Margin="15,7,12,0" Width="210" HorizontalAlignment="Left">
+    <Label x:Name="lineLabel" Content="{Binding Label}" Target="_NO_TRANSLATE_LineNumberUpDown" Padding="0,0,0,2" />
     <NumericUpDown x:Name="_NO_TRANSLATE_LineNumberUpDown" Minimum="1" Increment="1" FormatString="0"
-                   ParsingNumberStyle="Integer" Value="{Binding Line}" Maximum="{Binding Maximum}" />
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
-      <Button x:Name="okBtn" Content="OK" IsDefault="True" MinWidth="75" Command="{Binding OkCommand}" />
-      <Button x:Name="cancelBtn" Content="Cancel" IsCancel="True" MinWidth="75" Command="{Binding CancelCommand}" />
+                   TextAlignment="Left" ParsingNumberStyle="Integer" Value="{Binding Line}" Maximum="{Binding Maximum}" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" Margin="0,7,0,0">
+      <Button x:Name="okBtn" Content="OK" IsDefault="True" MinWidth="75" HorizontalContentAlignment="Center"
+              Command="{Binding OkCommand}" />
+      <Button x:Name="cancelBtn" Content="Cancel" IsCancel="True" MinWidth="75" HorizontalContentAlignment="Center"
+              Command="{Binding CancelCommand}" />
     </StackPanel>
   </StackPanel>
 </Window>

@@ -5,11 +5,11 @@
         x:Class="GitExtensions.Xplat.App.ArchiveWindow"
         x:DataType="vm:ArchiveViewModel"
         Title="Archive"
-        Width="594" SizeToContent="Height" MinWidth="594" CanMinimize="False" CanMaximize="False"
+        Width="594" Height="571" MinWidth="594" MinHeight="570"
         WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormArchive: the revision to archive with a button to choose another, the file filters (paths, or the files
        changed since another revision), the format and Save as. Bound to ArchiveViewModel (PLAN.md principle 6). -->
-  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" Margin="3">
+  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,*,Auto" Margin="3">
     <TextBlock x:Name="label1" Grid.ColumnSpan="2" Text="This revision will be archived:" Margin="3,7,3,3" />
     <local:CommitSummaryView x:Name="commitSummaryUserControl1" Grid.Row="1" Margin="13,3,3,3" Summary="{Binding Summary}" />
     <StackPanel Grid.Row="1" Grid.Column="1" Spacing="3" Margin="3">
@@ -19,8 +19,8 @@
       </Button>
     </StackPanel>
     <HeaderedContentControl x:Name="groupBox2" Grid.Row="2" Grid.ColumnSpan="2" Classes="groupBox" Header="Filter files"
-                            Margin="3">
-      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                            Margin="3,12,3,3">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,*">
         <CheckBox x:Name="checkBoxPathFilter" Grid.ColumnSpan="2" Content="Archive specific paths only"
                   IsChecked="{Binding PathFilter}" />
         <TextBox x:Name="textBoxPaths" Grid.Row="1" Grid.ColumnSpan="2" AcceptsReturn="True" TextWrapping="NoWrap"

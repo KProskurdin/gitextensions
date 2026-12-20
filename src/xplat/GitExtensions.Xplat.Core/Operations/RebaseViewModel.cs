@@ -28,7 +28,7 @@ public sealed partial class RebaseViewModel : DialogViewModel
     private readonly bool _startRebaseImmediately;
     private readonly TaskCompletionSource _loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool _supportUpdateRefs;
-    private bool _configuredUpdateRefs;
+    private bool? _configuredUpdateRefs;
     private bool _busy;
     private bool _showing;
 
@@ -217,7 +217,7 @@ public sealed partial class RebaseViewModel : DialogViewModel
     {
         bool immediately = _startRebaseImmediately;
         (string head, IReadOnlyList<string> refs, IReadOnlyList<string> heads, bool inRebase, bool autosquash,
-            bool supportUpdateRefs, bool updateRefs) = await Task.Run(() =>
+            bool supportUpdateRefs, bool? updateRefs) = await Task.Run(() =>
         {
             IReadOnlyList<IGitRef> gitRefs = immediately
                 ? []
@@ -226,7 +226,7 @@ public sealed partial class RebaseViewModel : DialogViewModel
             return (_module.GetSelectedBranch(), (IReadOnlyList<string>)[.. gitRefs.Select(gitRef => gitRef.Name)],
                 (IReadOnlyList<string>)[.. gitRefs.Where(gitRef => gitRef.IsHead).Select(gitRef => gitRef.Name)],
                 _module.InTheMiddleOfRebase(), _module.GetEffectiveSetting<bool>(AutosquashSetting) is true, support,
-                support && _module.GetEffectiveSetting<bool>(UpdateRefsSetting) is true);
+                support ? _module.GetEffectiveSetting<bool>(UpdateRefsSetting) : null);
         });
         _supportUpdateRefs = supportUpdateRefs;
         _configuredUpdateRefs = updateRefs;
@@ -243,7 +243,7 @@ public sealed partial class RebaseViewModel : DialogViewModel
         RebasePanelVisible = !inRebase;
         await RefreshStateAsync();
         Dialog.AutoSquash = autosquash;
-        Dialog.UpdateRefs = updateRefs;
+        Dialog.UpdateRefs = updateRefs is true;
         Dialog.AutoStash = _preferences.RebaseAutoStash;
         ShowOptionsState();
         _loaded.TrySetResult();

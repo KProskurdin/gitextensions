@@ -200,7 +200,13 @@ internal sealed class PluginHost : IGitUICommands
         try
         {
             using Stream? stream = plugin.GetType().Assembly.GetManifestResourceStream(IconResourceName);
-            return stream is null ? null : new Bitmap(stream);
+            if (stream is not null)
+            {
+                return new Bitmap(stream);
+            }
+
+            // A plugin built for upstream, such as its Plugin Manager, has only its WinForms picture.
+            return PngOf(plugin.Icon) is { } png ? new Bitmap(new MemoryStream(png)) : null;
         }
         catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException)
         {

@@ -24,7 +24,7 @@
         </StackPanel>
       </Grid>
     </Border>
-    <StackPanel Margin="12" Spacing="3">
+    <StackPanel Margin="12,9,12,6" Spacing="0">
       <!-- Upstream's tlpnlBranches. -->
       <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
         <RadioButton x:Name="LocalBranchRadio" GroupName="Kind" Content="Local _branch" Margin="3"

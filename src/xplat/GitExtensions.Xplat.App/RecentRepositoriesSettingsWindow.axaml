@@ -6,9 +6,18 @@
         x:Class="GitExtensions.Xplat.App.RecentRepositoriesSettingsWindow"
         x:DataType="vm:RecentRepositoriesSettingsViewModel"
         Title="Recent repositories settings"
-        Width="700" Height="400" MinWidth="700" MinHeight="400" CanMinimize="False" CanMaximize="False"
+        Width="684" Height="361" MinWidth="684" MinHeight="361" CanMinimize="False" CanMaximize="False"
         WindowStartupLocation="CenterOwner">
   <Window.Styles>
+    <Style Selector="ListBox.repositories">
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
+    </Style>
+    <Style Selector="NumericUpDown">
+      <Setter Property="Width" Value="61" />
+      <Setter Property="TextAlignment" Value="Left" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
     <!-- Upstream's lists show grid lines. -->
     <Style Selector="ListBox.repositories ListBoxItem">
       <Setter Property="Padding" Value="4,2" />
@@ -23,15 +32,15 @@
       <Button x:Name="Ok" Command="{Binding OkCommand}" Content="OK" MinWidth="75" IsDefault="True" />
       <Button x:Name="Abort" Command="{Binding CancelCommand}" Content="Cancel" MinWidth="75" IsCancel="True" />
     </StackPanel>
-    <Grid DockPanel.Dock="Left" Width="390" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,*"
-          Margin="8" RowSpacing="4" ColumnSpacing="6">
+    <Grid DockPanel.Dock="Left" Width="496" ColumnDefinitions="288,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,*"
+          Margin="11,8" RowSpacing="1" ColumnSpacing="6">
       <TextBlock x:Name="maxRecentRepositories" Text="Maximum number of top repositories" VerticalAlignment="Center" TextWrapping="Wrap" />
       <NumericUpDown x:Name="_NO_TRANSLATE_maxRecentRepositories" Value="{Binding MaxTopRepositories}" Grid.Column="1" Minimum="0" Maximum="1000000"
-                     Increment="1" FormatString="0" Width="112" />
+                     Increment="1" FormatString="0" />
       <TextBlock x:Name="lblRecentRepositoriesHistorySize" Grid.Row="1" Text="Maximum number of recent repositories"
                  VerticalAlignment="Center" TextWrapping="Wrap" />
       <NumericUpDown x:Name="_NO_TRANSLATE_RecentRepositoriesHistorySize" Value="{Binding HistorySize}" Grid.Row="1" Grid.Column="1" Minimum="10"
-                     Maximum="999" Increment="1" FormatString="0" Width="112" />
+                     Maximum="999" Increment="1" FormatString="0" />
       <CheckBox x:Name="hideTopRepositoriesFromRecentList" IsChecked="{Binding HideTopRepositoriesFromRecentList}" Grid.Row="2" Grid.ColumnSpan="2"
                 Content="Hide top repositories from recent repositories list" />
       <CheckBox x:Name="sortTopRepos" IsChecked="{Binding SortTopRepos}" Grid.Row="3" Grid.ColumnSpan="2" Content="Sort top repositories alphabetically" />
@@ -47,7 +56,7 @@
       <TextBlock x:Name="comboMinWidthLabel" Grid.Row="6" Text="Combobox minimum width (0 = Autosize)"
                  VerticalAlignment="Center" TextWrapping="Wrap" />
       <NumericUpDown x:Name="comboMinWidthEdit" Value="{Binding ComboMinWidth}" Grid.Row="6" Grid.Column="1" Minimum="0" Maximum="800" Increment="1"
-                     FormatString="0" Width="112" />
+                     FormatString="0" />
       <TextBlock x:Name="comboMinWidthNote" Grid.Row="7" Grid.ColumnSpan="2" Margin="12,0,0,0" TextWrapping="Wrap"
                  Text="NB: The width of the columns helps to visualise how the repository name will be shown in the combobox." />
     </Grid>

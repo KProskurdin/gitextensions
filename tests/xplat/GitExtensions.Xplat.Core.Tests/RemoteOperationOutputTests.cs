@@ -25,6 +25,36 @@ internal sealed class RemoteOperationOutputTests
         errors.Should().Equal("Counting: 100%, done.", "To /remote", "  main -> main");
     }
 
+    [Test]
+    public void Pump_should_report_blank_lines_but_not_collect_them()
+    {
+        List<GitOutputLine> lines = [];
+        List<string> errors = [];
+
+        GitOutputRunner.Pump(new StringReader("Date: today\n\n    subject\r\n\r\nlast\n"), new ImmediateProgress(lines), errors);
+
+        lines.Select(line => line.Text).Should().Equal("Date: today", "", "    subject", "", "last");
+        errors.Should().Equal("Date: today", "    subject", "last");
+    }
+
+    [Test]
+    public async Task Output_should_keep_a_progress_line_that_a_line_end_follows()
+    {
+        FakeGitOperations git = new();
+        RepositoryOperationsViewModel viewModel = new(git);
+        Task<bool> clone = viewModel.CloneAsync("https://example.com/repo.git", "/work/repo");
+        IProgress<GitOutputLine> output = git.OutputAt(0)!;
+
+        output.Report(new GitOutputLine("Receiving objects: 100%, done.", IsProgress: true));
+        output.Report(new GitOutputLine("", IsProgress: false));
+        output.Report(new GitOutputLine("", IsProgress: false));
+        output.Report(new GitOutputLine("done", IsProgress: false));
+        git.Complete(0);
+        await clone;
+
+        viewModel.OutputLines.Should().Equal("Receiving objects: 100%, done.", "", "done");
+    }
+
     [TestCase(false, true)]
     [TestCase(true, false)]
     public void StartInfo_should_open_a_console_window_only_with_upstreams_setting(bool showWindow, bool createNoWindow)

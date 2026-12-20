@@ -61,7 +61,14 @@ public interface ICommitHistory
 public sealed record CommitPage(
     IReadOnlyList<CommitRow> Rows,
     bool HasMore,
-    IReadOnlyDictionary<string, string>? FilePaths = null);
+    IReadOnlyDictionary<string, string>? FilePaths = null)
+{
+    /// <summary>
+    ///  The commit HEAD points at, also when it is not among the rows; null before the first commit and where HEAD is not
+    ///  marked.
+    /// </summary>
+    public string? Head { get; init; }
+}
 
 /// <summary>
 ///  How a file history is read and shown: upstream's <c>FollowRenamesInFileHistory</c> (on by default),

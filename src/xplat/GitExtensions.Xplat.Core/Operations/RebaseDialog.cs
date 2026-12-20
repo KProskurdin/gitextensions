@@ -70,11 +70,11 @@ public sealed class RebaseDialog
     /// <summary>
     ///  Upstream's <c>Commands.Rebase</c> as <c>OkClick</c> builds it: <c>--onto</c> with a complete specific range,
     ///  otherwise a rebase on <see cref="Onto"/>; <c>--update-refs</c> or <c>--no-update-refs</c> only when the choice
-    ///  differs from git's <c>rebase.updaterefs</c> and git supports it.
+    ///  differs from git's <c>rebase.updaterefs</c>, also when that is not set, and git supports it.
     /// </summary>
     /// <param name="supportUpdateRefs">Upstream's <c>GitVersion.SupportUpdateRefs</c>.</param>
-    /// <param name="configuredUpdateRefs">Git's <c>rebase.updaterefs</c>.</param>
-    public ArgumentString Arguments(bool supportUpdateRefs, bool configuredUpdateRefs)
+    /// <param name="configuredUpdateRefs">Git's <c>rebase.updaterefs</c>; null when not set.</param>
+    public ArgumentString Arguments(bool supportUpdateRefs, bool? configuredUpdateRefs)
     {
         Commands.RebaseOptions options = new()
         {

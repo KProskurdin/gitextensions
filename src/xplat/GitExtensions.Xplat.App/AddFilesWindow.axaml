@@ -7,7 +7,7 @@
         Width="442" SizeToContent="Height" CanMinimize="False" CanMaximize="False" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormAddFiles: the filter, Force, and Show files (a dry run) and Add files. Bound to AddFilesViewModel (PLAN.md
        principle 6). -->
-  <Grid ColumnDefinitions="80,*,Auto,Auto" RowDefinitions="Auto,Auto" Margin="9,4" ColumnSpacing="8" RowSpacing="4">
+  <Grid ColumnDefinitions="80,*,Auto,Auto" RowDefinitions="Auto,Auto" Margin="9,0" ColumnSpacing="8" RowSpacing="2">
     <TextBlock x:Name="label1" Text="Filter" VerticalAlignment="Center" />
     <TextBox x:Name="Filter" Grid.Column="1" Text="{Binding Filter}" />
     <Button x:Name="ShowFiles" Grid.Column="2" Content="Show files" MinWidth="94" HorizontalContentAlignment="Center"

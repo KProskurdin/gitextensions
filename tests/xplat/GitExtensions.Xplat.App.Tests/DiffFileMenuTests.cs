@@ -359,7 +359,9 @@ internal sealed class DiffFileMenuTests
         window.KeyPress(Key.F2, RawInputModifiers.None, PhysicalKey.F2, keySymbol: null);
 
         WaitUntil(() => window.OwnedWindows.OfType<PromptWindow>().Any());
-        Click(Find<Button>(window.OwnedWindows.OfType<PromptWindow>().Single(), "CancelButton"));
+        PromptWindow prompt = window.OwnedWindows.OfType<PromptWindow>().Single();
+        Find<Button>(prompt, "CancelButton").IsVisible.Should().BeFalse("upstream's prompt has OK only");
+        prompt.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
         WaitUntil(() => !window.OwnedWindows.OfType<PromptWindow>().Any());
         _repo.ReadFile("z.md").Should().Be("changed");
         window.Close();

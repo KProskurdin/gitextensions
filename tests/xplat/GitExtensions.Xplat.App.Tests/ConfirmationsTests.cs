@@ -14,18 +14,21 @@ internal sealed class ConfirmationsTests
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(20);
 
     private TestRepository _repo = null!;
+    private bool _showStashes;
 
     [SetUp]
     public void Setup()
     {
         _repo = new TestRepository();
         TestAppBuilder.Preferences.ResetConfirmations();
+        _showStashes = TestAppBuilder.Preferences.ShowStashes;
     }
 
     [TearDown]
     public void TearDown()
     {
         TestAppBuilder.Preferences.ResetConfirmations();
+        TestAppBuilder.Preferences.ShowStashes = _showStashes;
         _repo.Dispose();
     }
 
@@ -68,6 +71,10 @@ internal sealed class ConfirmationsTests
         _repo.Run("stash", "push", "-q", "-m", "one");
         File.WriteAllText(Path.Combine(_repo.Path, "a.txt"), "second change");
         _repo.Run("stash", "push", "-q", "-m", "two");
+
+        // A stash selected in the tree is selected in the grid; without its row a message about that would take the focus
+        // from the question at any moment, also in the middle of a click.
+        TestAppBuilder.Preferences.ShowStashes = true;
         MainWindow window = NewWindow();
         window.Show();
         Open(window, _repo.Path);

@@ -4,17 +4,19 @@
         x:Class="GitExtensions.Xplat.App.ResetChangesWindow"
         x:DataType="vm:ResetChangesViewModel"
         Title="Reset changes"
-        Width="420" SizeToContent="Height" WindowStartupLocation="CenterOwner">
+        Width="460" SizeToContent="Height" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormResetChanges, bound to ResetChangesViewModel (PLAN.md principle 6). -->
-  <StackPanel Margin="16" Spacing="12">
+  <StackPanel Margin="11,10,3,3" Spacing="10">
     <!-- Upstream's order: the message, the hint, then the check box above the buttons. -->
     <TextBlock x:Name="MessageText" TextWrapping="Wrap" Text="{Binding Message}" />
     <TextBlock x:Name="DeleteHintText" Text="This will delete any uncommitted work." />
     <CheckBox x:Name="DeleteNewFilesCheck" Content="Also delete _new files and/or directories"
               IsChecked="{Binding DeleteNewFiles}" IsEnabled="{Binding CanChooseDeleteNewFiles}" />
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button x:Name="ResetButton" Content="R_eset" Command="{Binding ResetCommand}" />
-      <Button x:Name="CancelButton" Content="_Cancel" IsDefault="True" IsCancel="True" Command="{Binding CancelCommand}" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
+      <Button x:Name="ResetButton" Content="R_eset" MinWidth="93" HorizontalContentAlignment="Center"
+              Command="{Binding ResetCommand}" />
+      <Button x:Name="CancelButton" Content="_Cancel" MinWidth="93" HorizontalContentAlignment="Center" IsDefault="True"
+              IsCancel="True" Command="{Binding CancelCommand}" />
     </StackPanel>
   </StackPanel>
 </Window>

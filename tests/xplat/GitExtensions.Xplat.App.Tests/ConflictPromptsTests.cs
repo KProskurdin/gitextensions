@@ -140,7 +140,7 @@ internal sealed class ConflictPromptsTests
         Click(window, "PullMergeMenuItem");
 
         ProcessWindow process = WaitForOwned<ProcessWindow>(window);
-        WaitUntil(() => process.ViewModel.IsFailed && !window.IsBusy);
+        WaitUntil(() => process.ViewModel.StateImage == "StatusBadgeError" && !window.IsBusy);
         Output(process).Should().Contain(line => line.StartsWith("fatal:", StringComparison.Ordinal));
         ErrorsOver(window).Should().BeEmpty("upstream's process dialog is all that tells of the failure");
         window.OwnedWindows.OfType<ConfirmWindow>().Should().BeEmpty();
@@ -273,7 +273,7 @@ internal sealed class ConflictPromptsTests
 
         Click(window, "StashPopToolMenuItem");
         ProcessWindow process = WaitForOwned<ProcessWindow>(window);
-        WaitUntil(() => process.ViewModel.IsFailed);
+        WaitUntil(() => process.ViewModel.StateImage == "StatusBadgeError");
         Output(process).Should()
             .Contain(line => line.StartsWith("CONFLICT", StringComparison.Ordinal), "git's output is shown as upstream's");
         window.OwnedWindows.OfType<ConfirmWindow>().Should().BeEmpty("the output is read first, as upstream's dialog is modal");
@@ -442,7 +442,7 @@ internal sealed class ConflictPromptsTests
         WaitUntil(() =>
         {
             Window browse = owner as MainWindow ?? (Window)owner.Owner!;
-            ProcessWindowsOver(browse).FirstOrDefault(process => process.ViewModel.IsFailed)?.Close();
+            ProcessWindowsOver(browse).FirstOrDefault(process => process.ViewModel.StateImage == "StatusBadgeError")?.Close();
             return owner.OwnedWindows.OfType<T>().Any();
         });
         return owner.OwnedWindows.OfType<T>().Single();

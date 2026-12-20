@@ -5,7 +5,7 @@
         x:Class="GitExtensions.Xplat.App.CreateWorktreeWindow" Classes="panel"
         x:DataType="vm:CreateWorktreeViewModel"
         Title="Create a new worktree"
-        Width="620" MinWidth="500" SizeToContent="Height" WindowStartupLocation="CenterOwner">
+        Width="608" MinWidth="500" MinHeight="208" SizeToContent="Height" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormCreateWorktree (a GitExtensionsDialog): what to check out (an existing branch, or a new branch from
        the current commit), the new worktree's directory with Browse, and "Create the new worktree" at the bottom. Bound
        to CreateWorktreeViewModel (PLAN.md principle 6). -->
@@ -38,8 +38,13 @@
       <AccessText Grid.Row="1" Text="New worktree _directory:" VerticalAlignment="Center" Margin="3" />
       <TextBox x:Name="DirectoryBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="8,3,3,3"
                Text="{Binding Directory}" />
-      <Button x:Name="BrowseButton" Grid.Row="1" Grid.Column="2" Content="_Browse..." MinWidth="110" Margin="3"
-              VerticalAlignment="Center" Command="{Binding BrowseCommand}" />
+      <Button x:Name="BrowseButton" Grid.Row="1" Grid.Column="2" MinWidth="105" Margin="3" VerticalAlignment="Center"
+              HorizontalContentAlignment="Center" Command="{Binding BrowseCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Image Source="{local:UpstreamImage BrowseFileExplorer}" Width="16" Height="16" />
+          <AccessText Text="_Browse..." VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
     </Grid>
   </DockPanel>
 </Window>

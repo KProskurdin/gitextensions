@@ -36,6 +36,7 @@
     </Border>
     <!-- Upstream's editor is a FileViewer: line numbers, and the highlighting of git's files (EditorColorizer). -->
     <ae:TextEditor x:Name="ContentBox" ShowLineNumbers="True" WordWrap="False" IsReadOnly="{Binding IsReadOnly}"
+                   Background="{DynamicResource EditorBackgroundBrush}"
                    HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                    FontFamily="{DynamicResource DiffFontFamily}" FontWeight="{DynamicResource DiffFontWeight}" FontStyle="{DynamicResource DiffFontStyle}" FontSize="{DynamicResource DiffFontSize}" />
   </DockPanel>

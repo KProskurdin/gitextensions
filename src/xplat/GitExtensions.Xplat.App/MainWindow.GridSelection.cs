@@ -15,6 +15,7 @@ public partial class MainWindow
 
     // The repository whose rows the grid shows, and the count of row replacements, for ShowGridRows.
     private string? _gridRowsRepository;
+    private string? _gridRowsHead;
     private int _gridRowsVersion;
 
     /// <summary>
@@ -40,14 +41,17 @@ public partial class MainWindow
 
     // A refresh, a new page, a filter or the quick filter replaces the grid's rows. As upstream's ToBeSelectedObjectIds,
     // the selected commits stay selected; with none, HEAD is; a commit no longer shown hands over to its nearest shown
-    // ancestor (GridSelection.ToBeSelectedAsync). Another repository starts with HEAD.
+    // ancestor (GridSelection.ToBeSelectedAsync). Another repository starts with HEAD, and as upstream (its CurrentCheckout
+    // changed) HEAD is selected when it moved to another commit.
     private void ShowGridRows()
     {
         string? path = RepositoryPath;
-        IReadOnlyList<string> previous = string.Equals(path, _gridRowsRepository, StringComparison.Ordinal)
-            ? [.. SelectedRevisions.Reverse().Select(row => row.Hash)]
-            : [];
+        string? head = _commits.Head;
+        IReadOnlyList<string> previous = !string.Equals(path, _gridRowsRepository, StringComparison.Ordinal)
+            ? []
+            : GridSelection.Previous([.. SelectedRevisions.Reverse().Select(row => row.Hash)], _gridRowsHead, head);
         _gridRowsRepository = path;
+        _gridRowsHead = head;
         IReadOnlyList<CommitListItem> items = _commits.VisibleRows;
         CommitList.ItemsSource = items;
         int version = ++_gridRowsVersion;

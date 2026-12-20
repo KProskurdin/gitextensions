@@ -5,7 +5,7 @@
         x:Class="GitExtensions.Xplat.App.ResetAnotherBranchWindow"
         x:DataType="vm:ResetAnotherBranchViewModel"
         Title="Reset branch"
-        Width="535" SizeToContent="Height" MinWidth="535" CanMaximize="False" WindowStartupLocation="CenterOwner">
+        Width="790" SizeToContent="Height" MinWidth="535" CanMaximize="False" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormResetAnotherBranch: the warning, the local branch, the commit's summary, "Checkout branch after
        reset", the force check box, and OK and Cancel at the bottom right. Bound to ResetAnotherBranchViewModel (PLAN.md
        principle 6). -->
@@ -19,7 +19,7 @@
       <Setter Property="Background" Value="{DynamicResource ResetCoralBrush}" />
     </Style>
   </Window.Styles>
-  <StackPanel x:Name="tableLayoutPanel1" Margin="8" Spacing="3">
+  <StackPanel x:Name="tableLayoutPanel1" Margin="8,8,8,7" Spacing="2">
     <Grid x:Name="tlpnlWarning" ColumnDefinitions="Auto,*" Margin="3">
       <Image x:Name="pictureBox1" Source="{local:UpstreamImage Warning}" Width="16" Height="16" VerticalAlignment="Top"
              Margin="0,2,6,0" />
@@ -29,11 +29,11 @@
     <ComboBox x:Name="Branches" IsEditable="True" HorizontalAlignment="Stretch" Margin="3" TabIndex="2"
               ItemsSource="{Binding BranchNames}" Text="{Binding BranchText, Mode=TwoWay}"
               Classes.unlisted="{Binding IsBranchUnlisted}" />
-    <local:CommitSummaryView x:Name="commitSummaryUserControl" MinHeight="150" Margin="3" TabIndex="3"
+    <local:CommitSummaryView x:Name="commitSummaryUserControl" Margin="3,0" TabIndex="3"
                              Summary="{Binding Summary}" />
-    <CheckBox x:Name="cbxCheckoutBranch" Content="Chec_kout branch after reset" Margin="3" TabIndex="4"
+    <CheckBox x:Name="cbxCheckoutBranch" Content="Chec_kout branch after reset" Margin="3,0" TabIndex="4"
               IsChecked="{Binding CheckoutAfterReset}" />
-    <CheckBox x:Name="ForceReset" Content="_Force reset for a non-fast-forward reset" Margin="3" TabIndex="5"
+    <CheckBox x:Name="ForceReset" Content="_Force reset for a non-fast-forward reset" Margin="3,0" TabIndex="5"
               IsChecked="{Binding Force}" />
     <StackPanel x:Name="flowLayoutPanel1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="3"
                 TabIndex="6">

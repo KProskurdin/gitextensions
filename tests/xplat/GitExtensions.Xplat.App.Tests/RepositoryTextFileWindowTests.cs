@@ -3,6 +3,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using AvaloniaEdit;
 using GitExtensions.Xplat.Core.Repository;
 using NUnit.Framework;
 
@@ -29,7 +30,8 @@ internal sealed class RepositoryTextFileWindowTests
         (Window owner, RepositoryTextFileWindow window, Task<bool> result) = Open(RepositoryTextFiles.MailMap);
         window.Title.Should().Be("Edit .mailmap");
         Find<TextBlock>(window, "label1").Text.Should().StartWith("Edit the mailmap.");
-        TextBox text = Find<TextBox>(window, "FileText");
+        TextEditor text = Find<TextEditor>(window, "FileText");
+        text.ShowLineNumbers.Should().BeTrue("as in upstream's editor");
         text.Text.Should().Be("Old <old@example.com>\n");
         text.Text = "New <new@example.com>";
 
@@ -46,7 +48,7 @@ internal sealed class RepositoryTextFileWindowTests
     {
         (Window owner, RepositoryTextFileWindow window, Task<bool> result) = Open(RepositoryTextFiles.GitAttributes);
         window.Title.Should().Be("Edit .gitattributes");
-        Find<TextBox>(window, "FileText").Text = "*.jpg binary";
+        Find<TextEditor>(window, "FileText").Text = "*.jpg binary";
 
         window.Close();
         Answer(window, "Save changes?", "Cancel");

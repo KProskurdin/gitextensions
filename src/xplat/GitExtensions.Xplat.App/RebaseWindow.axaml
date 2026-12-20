@@ -5,7 +5,7 @@
         x:Class="GitExtensions.Xplat.App.RebaseWindow" Classes="panel"
         x:DataType="ops:RebaseViewModel"
         Title="Rebase"
-        Width="1034" Height="461" MinWidth="1050" MinHeight="500" WindowStartupLocation="CenterOwner">
+        Width="1034" Height="461" MinWidth="1034" MinHeight="461" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormRebase (a GitExtensionsDialog): the help picture on the left; the branch, the options, the specific
        range and the commits to re-apply with the rebase steps on the right; "There are unresolved merge conflicts" and
        Rebase, Solve conflicts, Continue rebase and Abort at the bottom. -->

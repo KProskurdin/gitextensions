@@ -658,6 +658,12 @@ public sealed class CommitListViewModel : ObservableObject
         || row.Subject.Contains(text, StringComparison.OrdinalIgnoreCase)
         || row.Author.Contains(text, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    ///  Upstream's <c>CurrentCheckout</c>: the commit HEAD pointed at when the rows were read last, also when the rows do
+    ///  not have it; null before the first commit. Set before <see cref="Rows"/>.
+    /// </summary>
+    public string? Head { get; private set; }
+
     public Task OpenAsync(string repositoryPath) => LoadPagesAsync(repositoryPath, pages: 1);
 
     /// <summary>
@@ -1027,6 +1033,7 @@ public sealed class CommitListViewModel : ObservableObject
             _filePaths = page.FilePaths ?? new Dictionary<string, string>(StringComparer.Ordinal);
             _pages = pages;
             RepositoryName = Path.GetFileName(repositoryPath.TrimEnd('/', '\\'));
+            Head = page.Head;
             Rows = page.Rows;
             IsEmptyRepository = page.Rows.Count == 0 && !_filter.IsNarrowed;
             HasMore = page.HasMore && Remaining(CommitCount(page.Rows)) > 0;

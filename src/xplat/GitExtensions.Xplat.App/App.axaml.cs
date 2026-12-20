@@ -29,6 +29,15 @@ public partial class App : Application
         // window's first git commands run on two threads at once (GitOutputEncodingWarmUp; PLAN.md section 5, upstream defects).
         GitExtensions.Xplat.Core.Platform.GitOutputEncodingWarmUp.Run();
 
+        // As upstream's Program.Main, which also sets the JoinableTaskContext first: with a new settings file LoadSettings
+        // runs git for its version, and without the context that fails and leaves the version unknown until a restart.
+        // Among others it fills AppSettings.AvailableEncodings, without which the viewer and the Git config page offer no
+        // encoding at all.
+        if (Program.LoadsSettings)
+        {
+            AppSettings.LoadSettings();
+        }
+
         // As upstream at startup (Program.Main): the user manual's links need the version's documentation address.
         if (!_documentationBaseUrlSet)
         {

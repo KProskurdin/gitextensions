@@ -144,7 +144,8 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
-    <Style Selector=":is(Button).tool:disabled Image">
+    <!-- WinForms grays a disabled button's picture. -->
+    <Style Selector=":is(Button):disabled Image">
       <Setter Property="Opacity" Value="0.4" />
     </Style>
     <Style Selector="SplitButton.tool">
@@ -192,6 +193,24 @@
       <Setter Property="Padding" Value="5" />
       <Setter Property="MinHeight" Value="32" />
     </Style>
+    <!-- The message boxes' text: a task dialog's above its strip, a plain message box's with the room Windows gives it;
+         and a task dialog's heading, larger and blue. -->
+    <Style Selector=":is(Panel).messageArea">
+      <Setter Property="Margin" Value="12,14" />
+    </Style>
+    <Style Selector=":is(Panel).messageArea.plain">
+      <Setter Property="Margin" Value="16,26" />
+    </Style>
+    <!-- Where Windows breaks the lines of a short message. -->
+    <Style Selector=":is(Panel).messageArea.narrow :is(TextBlock)#MessageText">
+      <Setter Property="MaxWidth" Value="360" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="TextBlock.dialogHeading">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{DynamicResource DialogHeadingBrush}" />
+    </Style>
     <!-- Upstream's buttons (ThemeApplier sets Fluent's button colors): square-cornered, and the dialog's default button (its
          AcceptButton) drawn with a border in the highlight color, as WinForms draws it. -->
     <!-- WinForms centres a button's text (ButtonBase.TextAlign); Avalonia's ContentControl puts it on the left. A button
@@ -203,8 +222,8 @@
     <Style Selector="Button[IsDefault=True]:not(.tool) /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="BorderBrush" Value="{DynamicResource DefaultButtonBorderBrush}" />
     </Style>
-    <!-- WinForms' check boxes and radio buttons: a 13-pixel glyph, where Fluent's is 20. The parts are named as Fluent's, so
-         its colors for the states apply. -->
+    <!-- WinForms' check boxes and radio buttons: a 13-pixel glyph centred beside its text, where Fluent's is 20. The parts
+         are named as Fluent's, so its colors for the states apply. -->
     <Style Selector="CheckBox, RadioButton">
       <Setter Property="Padding" Value="5,0,0,0" />
     </Style>
@@ -215,7 +234,7 @@
             <Border Name="PART_Border" Grid.ColumnSpan="2" Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                     CornerRadius="{TemplateBinding CornerRadius}" />
-            <Grid Height="24" VerticalAlignment="Top">
+            <Grid Height="24" VerticalAlignment="Center">
               <Border Name="NormalRectangle" Width="13" Height="13" CornerRadius="2"
                       Background="{DynamicResource CheckBoxCheckBackgroundFillUnchecked}"
                       BorderBrush="{DynamicResource CheckBoxCheckBackgroundStrokeUnchecked}"
@@ -242,7 +261,7 @@
           <Border Name="RootBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
             <Grid ColumnDefinitions="13,*">
-              <Grid Height="24" VerticalAlignment="Top">
+              <Grid Height="24" VerticalAlignment="Center">
                 <Ellipse Name="OuterEllipse" Width="13" Height="13" UseLayoutRounding="False"
                          Fill="{DynamicResource RadioButtonOuterEllipseFill}"
                          Stroke="{DynamicResource RadioButtonOuterEllipseStroke}"

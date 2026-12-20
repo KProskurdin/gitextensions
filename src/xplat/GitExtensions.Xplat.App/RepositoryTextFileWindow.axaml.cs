@@ -24,6 +24,16 @@ public partial class RepositoryTextFileWindow : Window
         UpstreamTranslation.Apply(this, ViewModel.Category);
         InitialFocus.Attach(this, () => FileText);
 
+        // AvaloniaEdit's text is not a bindable property: the editor and the view model's text follow each other.
+        ViewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(RepositoryTextFileViewModel.Text) && FileText.Text != ViewModel.Text)
+            {
+                FileText.Text = ViewModel.Text;
+            }
+        };
+        FileText.TextChanged += (_, _) => ViewModel.Text = FileText.Text;
+
         // A close with changes waits for upstream's question, which closes the window again once it is answered.
         Closing += (sender, e) =>
         {

@@ -1099,7 +1099,8 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
         {
             if (_output.Count > 0 && _output[^1].IsProgress)
             {
-                _output[^1] = line;
+                // A line end after a progress line keeps its text, as in a terminal.
+                _output[^1] = line.Text.Length > 0 ? line : _output[^1] with { IsProgress = false, IsPrompt = false };
             }
             else
             {

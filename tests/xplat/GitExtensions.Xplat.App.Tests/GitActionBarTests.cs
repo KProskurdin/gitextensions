@@ -205,7 +205,7 @@ internal sealed class GitActionBarTests
 
         // A mark's output is its result (the next commit to test), so it stays open although the setting closes it.
         ProcessWindow process = window.OwnedWindows.OfType<ProcessWindow>().Single();
-        WaitUntil(() => Find<TextBlock>(process, "StateText").Text == "Done");
+        WaitUntil(() => process.ViewModel.StateImage == "StatusBadgeSuccess");
         process.IsVisible.Should().BeTrue();
         process.Close();
     }

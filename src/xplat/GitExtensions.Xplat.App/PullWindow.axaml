@@ -26,7 +26,8 @@
     <Grid Margin="9" ColumnDefinitions="Auto,*">
       <local:HelpImageView x:Name="HelpImage" Grid.Column="0" Margin="3" />
       <!-- Upstream's option groups are 598 pixels wide; as its help control, the window grows to fit the picture. -->
-      <ScrollViewer Grid.Column="1" Margin="3,0,0,0" MinWidth="604">
+      <ScrollViewer Grid.Column="1" Margin="3,0,0,0">
+        <local:FixedDesiredWidth DesiredWidth="604">
         <StackPanel Spacing="6">
           <HeaderedContentControl Classes="groupBox" Header="Pull from">
             <Grid ColumnDefinitions="140,8,*,6,150" RowDefinitions="Auto,6,Auto">
@@ -98,6 +99,7 @@
           <CheckBox x:Name="PruneTagsCheck" IsChecked="{Binding PruneTags}" IsEnabled="{Binding FetchOptionsEnabled}" Content="Prune remote branches an_d tags"
                     ToolTip.Tip="Before fetching, remove any local tags that no longer exist on the remote if --prune is enabled." />
         </StackPanel>
+        </local:FixedDesiredWidth>
       </ScrollViewer>
     </Grid>
   </DockPanel>

@@ -35,6 +35,9 @@ public sealed partial class MessageBoxViewModel : DialogViewModel
 {
     private const string DefaultCaption = "Git Extensions";
 
+    // About five lines of a message box.
+    private const int ShortTextLength = 300;
+
     private readonly TaskDialogPage? _page;
 
     /// <summary>
@@ -85,12 +88,17 @@ public sealed partial class MessageBoxViewModel : DialogViewModel
         };
         VerificationText = page.Verification?.Text?.Replace('&', '_');
         VerificationChecked = page.Verification?.Checked == true;
+
+        // Windows shows the command links before the other buttons, and the first enabled button is the default one.
+        TaskDialogButton? defaultChoice = page.DefaultButton
+            ?? page.Buttons.OfType<TaskDialogCommandLinkButton>().FirstOrDefault(link => link.Enabled)
+            ?? page.Buttons.FirstOrDefault();
         Choices =
         [
-            .. page.Buttons.Select((choice, index) => new MessageBoxChoice(
+            .. page.Buttons.Select(choice => new MessageBoxChoice(
                 choice.Text?.Replace('&', '_') ?? "",
                 "",
-                IsDefault: page.DefaultButton is { } defaultButton ? choice == defaultButton : index == 0,
+                IsDefault: choice == defaultChoice,
                 IsCancel: choice == TaskDialogButton.Cancel || choice == TaskDialogButton.Close,
                 DialogResult.None,
                 choice,
@@ -98,6 +106,17 @@ public sealed partial class MessageBoxViewModel : DialogViewModel
                 (choice as TaskDialogCommandLinkButton)?.DescriptionText))
         ];
     }
+
+    /// <summary>
+    ///  True for a message box, false for a task dialog, which Windows lays out with less room around the text.
+    /// </summary>
+    public bool IsPlain => _page is null;
+
+    /// <summary>
+    ///  True for a message box with a short text, whose lines Windows breaks early; a long text, such as git's output, gets
+    ///  the wider box so that it stays readable.
+    /// </summary>
+    public bool IsNarrow => IsPlain && IsShort(Text);
 
     public string Title { get; }
 
@@ -179,6 +198,11 @@ public sealed partial class MessageBoxViewModel : DialogViewModel
             : results is [DialogResult.OK] ? DialogResult.OK
             : DialogResult.None;
     }
+
+    /// <summary>
+    ///  Whether a message is a sentence or two, not a long text.
+    /// </summary>
+    public static bool IsShort(string text) => text.Length <= ShortTextLength;
 
     private static IReadOnlyList<DialogResult> ButtonsOf(MessageBoxButtons buttons) => buttons switch
     {

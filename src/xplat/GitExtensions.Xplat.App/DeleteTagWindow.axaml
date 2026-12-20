@@ -5,7 +5,7 @@
         x:Class="GitExtensions.Xplat.App.DeleteTagWindow"
         x:DataType="vm:DeleteTagViewModel"
         Title="Delete tag"
-        Width="470" SizeToContent="Height" MinWidth="470" MaxWidth="1000" CanMinimize="False" CanMaximize="False"
+        Width="455" SizeToContent="Height" MinWidth="455" MaxWidth="1000" CanMinimize="False" CanMaximize="False"
         WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormDeleteTag: the tag with Delete beside it, the note, the remote to delete it from as well, and the
        user manual's link. Bound to DeleteTagViewModel (PLAN.md principle 6). -->
@@ -22,11 +22,9 @@
               IsChecked="{Binding DeleteFromRemote}" />
     <ComboBox x:Name="Remotes" Width="270" HorizontalAlignment="Left" Margin="3,0,0,0" ItemsSource="{Binding Remotes}"
               SelectedItem="{Binding SelectedRemote}" IsEnabled="{Binding DeleteFromRemote}" />
-    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="4" Margin="0,6,0,0">
-      <Image Source="{local:UpstreamImage GotoManual}" Width="16" Height="16" VerticalAlignment="Top" />
-      <local:HelpLink x:Name="HelpLink" Grid.Column="1" VerticalAlignment="Top"
-                      Command="{Binding OpenUrlCommand}" />
-      <TextBlock x:Name="label3" Grid.Column="2" TextWrapping="Wrap"
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="2" Margin="-4,12,-6,0">
+      <local:HelpLink x:Name="HelpLink" VerticalAlignment="Top" Command="{Binding OpenUrlCommand}" />
+      <TextBlock x:Name="label3" Grid.Column="1" TextWrapping="Wrap"
                  Text="(includes information about deleting tags which are already pushed)" />
     </Grid>
   </StackPanel>

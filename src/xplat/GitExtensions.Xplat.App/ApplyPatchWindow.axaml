@@ -5,7 +5,7 @@
         x:Class="GitExtensions.Xplat.App.ApplyPatchWindow"
         x:DataType="vm:ApplyPatchViewModel"
         Title="{Binding Title}"
-        Width="711" Height="436" MinWidth="720" MinHeight="410" WindowStartupLocation="CenterOwner">
+        Width="711" Height="436" MinWidth="711" MinHeight="410" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormApplyPatch: the patch file or directory with Browse, Apply with its options, the patches of the
        git am in progress, and the buttons to go on once it stopped. -->
   <Grid ColumnDefinitions="*,150" RowDefinitions="Auto,*" Margin="6">

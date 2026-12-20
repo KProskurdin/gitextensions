@@ -6,15 +6,22 @@
         x:Class="GitExtensions.Xplat.App.ResetCurrentBranchWindow"
         x:DataType="vm:ResetCurrentBranchViewModel"
         Title="Reset current branch"
-        MinWidth="479" SizeToContent="WidthAndHeight" CanResize="False" WindowStartupLocation="CenterOwner">
+        MinWidth="459" SizeToContent="WidthAndHeight" CanResize="False" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormResetCurrentBranch: the branch and the commit's summary, the reset types on their colors, and OK and
        Cancel at the bottom right. Bound to ResetCurrentBranchViewModel (PLAN.md principle 6); each radio button is one
        value of the reset type (EnumEqualsConverter). -->
+  <Window.Styles>
+    <!-- Upstream's radio buttons: colored bars of one height. -->
+    <Style Selector="RadioButton">
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+  </Window.Styles>
   <StackPanel Margin="5">
     <TextBlock x:Name="BranchInfoText" Margin="3" Text="{Binding BranchInfo}" />
-    <local:CommitSummaryView x:Name="Summary" Margin="3" MinHeight="147" Summary="{Binding Summary}" />
+    <local:CommitSummaryView x:Name="Summary" Margin="3" Summary="{Binding Summary}" />
     <HeaderedContentControl Classes="groupBox" Header="Reset type" Margin="3">
-      <StackPanel Spacing="3" Margin="5">
+      <StackPanel Spacing="6" Margin="0,4,0,2">
         <RadioButton x:Name="SoftRadio" GroupName="ResetType" Padding="3" HorizontalAlignment="Stretch"
                      Content="_Soft: leave working directory and index untouched"
                      IsChecked="{Binding Dialog.Mode, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:ResetMode.Soft}}" />

@@ -6,7 +6,7 @@
         x:Class="GitExtensions.Xplat.App.WorktreesWindow" Classes="panel"
         x:DataType="vm:WorktreesViewModel"
         Title="Existing worktrees"
-        Width="710" Height="400" MinWidth="710" MinHeight="200" CanMaximize="False" WindowStartupLocation="CenterOwner">
+        Width="697" Height="361" MinWidth="694" MinHeight="161" CanMinimize="False" CanMaximize="False" WindowStartupLocation="CenterOwner">
   <Window.Styles>
     <!-- Upstream strikes out the rows of worktrees whose folders are gone. -->
     <Style Selector="local|TableRow.deleted TextBlock">

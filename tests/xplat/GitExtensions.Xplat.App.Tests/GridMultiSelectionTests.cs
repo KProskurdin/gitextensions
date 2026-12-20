@@ -293,11 +293,14 @@ internal sealed class GridMultiSelectionTests
     [AvaloniaTest]
     public void A_selected_commit_that_is_gone_after_a_refresh_hands_over_to_its_nearest_shown_ancestor()
     {
+        // On a branch of its own, so that HEAD stays where it is: a moved HEAD is selected instead.
+        _repo.Run("branch", "side");
+        _repo.Run("reset", "-q", "--hard", "HEAD~1");
+        _repo.Run("commit", "-q", "--allow-empty", "-m", "fourth");
         MainWindow window = OpenWindow();
         ListBox commits = Find<ListBox>(window, "CommitList");
         Select(commits, "third");
-        _repo.Run("reset", "-q", "--hard", "HEAD~1");
-        _repo.Run("commit", "-q", "--allow-empty", "-m", "fourth");
+        _repo.Run("branch", "-q", "-D", "side");
 
         UiClicks.Raise(Find<Button>(window, "RefreshButton"), Button.ClickEvent);
         WaitUntil(() => window.IsBusy);
@@ -475,6 +478,26 @@ internal sealed class GridMultiSelectionTests
         {
             AppSettings.ShowDiffForAllParents = allParents;
         }
+    }
+
+    [AvaloniaTest]
+    public void A_refresh_selects_HEAD_when_it_moved_and_keeps_the_selection_otherwise()
+    {
+        MainWindow window = OpenWindow();
+        ListBox commits = Find<ListBox>(window, "CommitList");
+        Select(commits, "first");
+
+        window.OpenRepository(_repo.Path);
+        WaitUntil(() => !window.IsBusy);
+
+        window.SelectedRevisions.Select(row => row.Subject).Should().Equal(["first"], "HEAD is where it was");
+
+        _repo.Run("checkout", "-q", "HEAD~1");
+        string head = _repo.Run("rev-parse", "HEAD").Trim();
+        window.OpenRepository(_repo.Path);
+
+        WaitUntil(() => !window.IsBusy && window.SelectedRevisions is [{ } row] && row.Hash == head);
+        window.Close();
     }
 
     private static void ClickItem(Window window, ListBox list, object item, double x = 20)

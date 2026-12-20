@@ -189,12 +189,13 @@ public static class GitOutputRunner
         {
             string value = text.ToString();
             text.Clear();
-            if (value.Length == 0)
+            if (value.Length == 0 && isProgress)
             {
                 return;
             }
 
-            if (!isProgress)
+            // Upstream's process dialog shows git's blank lines too; an error message made of the lines has no use for them.
+            if (!isProgress && value.Length > 0)
             {
                 collected?.Add(value);
             }

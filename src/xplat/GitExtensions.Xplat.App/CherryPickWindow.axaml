@@ -5,14 +5,13 @@
         x:Class="GitExtensions.Xplat.App.CherryPickWindow" Classes="panel"
         x:DataType="vm:CherryPickViewModel"
         Title="Cherry pick commit"
-        Width="614" SizeToContent="Height" MinWidth="614" CanMinimize="False" CanMaximize="False"
+        Width="608" SizeToContent="Height" MinWidth="608" MinHeight="355" CanMinimize="False" CanMaximize="False"
         WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormCherryPick: the commit's summary with a button to choose another, the parent of a merge, the commit
        and reference options, and Cherry pick and Abort at the bottom right. Bound to
        CherryPickViewModel (PLAN.md principle 6). -->
   <DockPanel>
-    <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-            Padding="12,8">
+    <Border DockPanel.Dock="Bottom" Classes="dialogFooter" Padding="12,7">
       <Grid ColumnDefinitions="Auto,*">
         <Button x:Name="HelpButton" Content="?" Width="24" Padding="0" HorizontalContentAlignment="Center" VerticalAlignment="Center" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">

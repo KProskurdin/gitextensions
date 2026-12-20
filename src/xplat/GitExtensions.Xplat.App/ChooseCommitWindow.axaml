@@ -3,7 +3,7 @@
         xmlns:vm="using:GitExtensions.Xplat.Core.CommitHistory"
         x:Class="GitExtensions.Xplat.App.ChooseCommitWindow"
         x:DataType="vm:ChooseCommitViewModel"
-        Title="Choose commit"
+        Title="Choose Commit"
         Width="884" Height="412" MinWidth="400" MinHeight="250" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormChooseCommit: the revision grid, "Go to commit..." and the selected commit's parents below it, and
        OK. Bound to ChooseCommitViewModel (PLAN.md principle 6). -->

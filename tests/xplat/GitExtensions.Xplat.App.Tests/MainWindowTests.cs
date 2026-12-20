@@ -1487,10 +1487,10 @@ internal sealed class MainWindowTests
             Click(window.OwnedWindows.OfType<MessageBoxWindow>().Single(), "YesButton");
             WaitUntil(() => window.OwnedWindows.OfType<ProcessWindow>().Any());
             ProcessWindow process = window.OwnedWindows.OfType<ProcessWindow>().Single();
-            WaitUntil(() => Find<TextBlock>(process, "StateText").Text == "Done");
+            WaitUntil(() => process.ViewModel.StateImage == "StatusBadgeSuccess");
 
             Find<ListBox>(process, "OutputList").ItemCount.Should().BeGreaterThan(0);
-            Find<Button>(process, "CloseButton").IsEffectivelyEnabled.Should().BeTrue();
+            Find<Button>(process, "OkButton").IsEffectivelyEnabled.Should().BeTrue();
             Find<Button>(process, "AbortButton").IsEffectivelyEnabled.Should().BeFalse();
             process.Title.Should().StartWith("Process (", "upstream's title names the folder");
             process.Close();

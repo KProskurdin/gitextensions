@@ -424,9 +424,11 @@
                 <TextBlock x:Name="AutoCompleteToolTipText" Foreground="{DynamicResource ToolTipForeground}" />
               </Border>
             </Canvas>
-            <!-- Upstream's modifyCommitMessageButton, over the read-only message of a fixup or squash commit. -->
+            <!-- Upstream's modifyCommitMessageButton, under the first line of a fixup or squash commit's read-only message. -->
             <Button x:Name="modifyCommitMessageButton" Content="Modify the commit m_essage" MinWidth="149" MinHeight="25"
-                    HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsModifyMessageVisible}"
+                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,24,0,0"
+                    HorizontalContentAlignment="Center" Foreground="{DynamicResource SystemControlHyperlinkTextBrush}"
+                    IsVisible="{Binding IsModifyMessageVisible}"
                     Command="{Binding ModifyMessageCommand}" />
           </Panel>
         </Grid>

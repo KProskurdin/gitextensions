@@ -8,12 +8,15 @@ namespace GitExtensions.Xplat.Core.Operations;
 
 /// <summary>
 ///  The view model of upstream's <c>FormRemoteProcess</c>: the output of the operation <see cref="RepositoryOperationsViewModel"/>
-///  runs, its state, "Keep dialog open", "Show password input" with its box for git's input while it runs, Abort while
-///  it runs and Close when it is done. Closes its window after a success unless the dialog is kept open. Call
-///  <see cref="Detach"/> when the window closes.
+///  runs, the picture of its state, "Keep dialog open", "Show password input" with its box for git's input while it runs,
+///  Abort while it runs and OK when it is done. Closes its window after a success unless the dialog is kept open, and
+///  after Abort. Call <see cref="Detach"/> when the window closes.
 /// </summary>
 public sealed partial class ProcessViewModel : DialogViewModel
 {
+    // What upstream's console writes below the output of a command that has ended.
+    private static readonly string[] _endLines = ["Done", "", "Press Enter or Esc to exit..."];
+
     private readonly RepositoryOperationsViewModel _actions;
     private readonly IAppPreferences _preferences;
     private bool _keepDialogOpen;
@@ -99,18 +102,38 @@ public sealed partial class ProcessViewModel : DialogViewModel
             : Host.Translate("Process")
         : Host.Translate(_actions.OutputTitle);
 
-    public IReadOnlyList<string> OutputLines => _actions.OutputLines;
-
-    public string StateText => _actions.RemoteState switch
+    /// <summary>
+    ///  The command's output. Below it, once the command has ended, a failure the output does not tell (git did not start)
+    ///  and the lines upstream's console ends with.
+    /// </summary>
+    public IReadOnlyList<string> OutputLines
     {
-        RemoteOperationState.Running => "Running...",
-        RemoteOperationState.Succeeded => "Done",
-        RemoteOperationState.Cancelled => "Aborted",
-        RemoteOperationState.Failed => "Failed" + (_actions.ErrorMessage is { } error ? $": {error}" : ""),
-        _ => "",
-    };
+        get
+        {
+            IReadOnlyList<string> output = _actions.OutputLines;
+            if (_actions.OutputDirectory is null
+                || _actions.RemoteState is not (RemoteOperationState.Succeeded or RemoteOperationState.Failed))
+            {
+                return output;
+            }
 
-    public bool IsFailed => _actions.RemoteState == RemoteOperationState.Failed;
+            IEnumerable<string> error = _actions.RemoteState == RemoteOperationState.Failed
+                ? (_actions.ErrorMessage ?? "").Split('\n').Select(line => line.TrimEnd('\r'))
+                    .Where(line => !string.IsNullOrWhiteSpace(line) && !output.Contains(line))
+                : [];
+            return [.. output, .. error, .. _endLines];
+        }
+    }
+
+    /// <summary>
+    ///  Upstream's image in the title bar: waiting, then success or error.
+    /// </summary>
+    public string StateImage => _actions.RemoteState switch
+    {
+        RemoteOperationState.Succeeded => "StatusBadgeSuccess",
+        RemoteOperationState.Failed or RemoteOperationState.Cancelled => "StatusBadgeError",
+        _ => "StatusBadgeWaiting",
+    };
 
     /// <summary>
     ///  Upstream hides "Keep dialog open" for a dialog that ignores the setting (<c>useDialogSettings: false</c>).
@@ -200,18 +223,21 @@ public sealed partial class ProcessViewModel : DialogViewModel
                 OnPropertyChanged(nameof(ShowsKeepDialogOpen));
                 break;
             case nameof(RepositoryOperationsViewModel.ErrorMessage):
-                OnPropertyChanged(nameof(StateText));
+                OnPropertyChanged(nameof(OutputLines));
                 break;
             case nameof(RepositoryOperationsViewModel.RemoteState):
-                OnPropertyChanged(nameof(StateText));
-                OnPropertyChanged(nameof(IsFailed));
+                OnPropertyChanged(nameof(OutputLines));
+                OnPropertyChanged(nameof(StateImage));
                 OnPropertyChanged(nameof(IsRunning));
                 OnPropertyChanged(nameof(IsPasswordInputVisible));
                 AbortCommand.NotifyCanExecuteChanged();
                 CloseCommand.NotifyCanExecuteChanged();
                 SendInputCommand.NotifyCanExecuteChanged();
-                if (_actions.RemoteState == RemoteOperationState.Succeeded && _preferences.CloseProcessDialog
-                                                                           && !_actions.KeepOutputOpen)
+
+                // Upstream's Abort_Click closes the dialog too.
+                if (_actions.RemoteState == RemoteOperationState.Cancelled
+                    || (_actions.RemoteState == RemoteOperationState.Succeeded && _preferences.CloseProcessDialog
+                                                                               && !_actions.KeepOutputOpen))
                 {
                     Host.Close(null);
                 }

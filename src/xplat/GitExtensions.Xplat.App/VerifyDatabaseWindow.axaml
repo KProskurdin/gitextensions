@@ -5,7 +5,7 @@
         x:Class="GitExtensions.Xplat.App.VerifyDatabaseWindow"
         x:DataType="vm:VerifyDatabaseViewModel"
         Title="Verify database"
-        Width="859" Height="575" MinWidth="500" MinHeight="300" WindowStartupLocation="CenterOwner">
+        Width="859" Height="575" MinWidth="500" MinHeight="300" CanMinimize="False" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormVerify: its explanation and fsck options at the top, the lost objects (check box, date, type, subject,
        author, hash and parent; sortable by the header buttons) beside the selected one's content, and its buttons below:
        Remove all dangling objects and Delete all LOST_AND_FOUND tags on the left, Recover selected objects in the middle,

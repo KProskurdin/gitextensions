@@ -107,7 +107,7 @@ internal sealed class ScriptHost(
     public Task<bool> ConfirmAsync(string message) => new ConfirmWindow(message, "Run").ShowDialog<bool>(owner);
 
     public async Task<string?> AskAsync(string caption, string? label, string defaultValue)
-        => (await new PromptWindow(caption, label ?? "Enter a value", "OK", initialValue: defaultValue,
+        => (await new PromptWindow(caption, label ?? "Please specify your input", "OK", initialValue: defaultValue,
                 allowEmpty: true)
             .ShowDialog<PromptResult?>(owner))?.Value;
 

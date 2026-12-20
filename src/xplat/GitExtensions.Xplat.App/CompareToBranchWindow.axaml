@@ -5,7 +5,7 @@
         x:Class="GitExtensions.Xplat.App.CompareToBranchWindow"
         x:DataType="vm:CompareToBranchViewModel"
         Title="Compare to branch"
-        Width="434" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterOwner">
+        Width="434" SizeToContent="Height" CanResize="False" CanMinimize="False" CanMaximize="False" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormCompareToBranch: its BranchSelector (local or remote branches, the branch and the count of commits
        against the compared commit), and Compare at the bottom right. Bound to CompareToBranchViewModel (PLAN.md
        principle 6). -->

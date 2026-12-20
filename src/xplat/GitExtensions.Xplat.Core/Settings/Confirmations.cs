@@ -93,6 +93,17 @@ public static class Confirmations
     };
 
     /// <summary>
+    ///  The heading upstream's question of <paramref name="confirmation"/> has, in English; null for none.
+    /// </summary>
+    public static string? HeadingOf(Confirmation confirmation) => confirmation switch
+    {
+        Confirmation.CommitWithoutBranch => NotOnBranchHeading,
+        Confirmation.Rebase => RebaseHeading,
+        Confirmation.StashDrop => StashDropHeading,
+        _ => null,
+    };
+
+    /// <summary>
     ///  The page's check boxes, grouped and labeled as upstream's.
     /// </summary>
     public static IReadOnlyList<ConfirmationOption> Options { get; } =
@@ -189,11 +200,12 @@ public static class Confirmations
         + "Do you want to continue?";
 
     /// <summary>
-    ///  Upstream FormCommit's question when no branch is checked out.
+    ///  Upstream FormCommit's question when no branch is checked out, and its heading.
     /// </summary>
+    public const string NotOnBranchHeading = "You are not working on a branch";
+
     public static string NotOnBranchQuestion { get; } =
-        "You are not working on a branch" + Environment.NewLine + Environment.NewLine
-        + "This commit will be unreferenced when switching to another branch and can be lost."
+        "This commit will be unreferenced when switching to another branch and can be lost."
         + Environment.NewLine + Environment.NewLine + "Do you want to continue?";
 
     /// <summary>
@@ -205,6 +217,13 @@ public static class Confirmations
     public const string UndoLastCommitCaption = "Undo last commit";
 
     public const string RebaseQuestion = "Are you sure you want to rebase? This action will rewrite commit history.";
+
+    /// <summary>
+    ///  Upstream's headings of the rebase question.
+    /// </summary>
+    public const string RebaseHeading = "Rebase branch.";
+
+    public const string RebaseInteractiveHeading = "Rebase branch interactively.";
 
     public const string FetchAndPruneQuestion =
         "Warning! The fetch with prune will remove all the remote-tracking references which no longer exist on remotes. " +
@@ -226,6 +245,8 @@ public static class Confirmations
         + "Did you know you can use reflog to restore deleted branches?";
 
     public const string BranchCheckoutQuestion = "Are you sure you want to check out branch \"{0}\"?";
+
+    public const string StashDropHeading = "This action cannot be undone.";
 
     public const string StashDropQuestion = "Are you sure you want to drop the stash? This action cannot be undone.";
 

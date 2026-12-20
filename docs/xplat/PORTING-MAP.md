@@ -212,7 +212,8 @@ branch, Merge, Stash and Pull run and show git's error, as upstream's.
 
 **RevisionGridControl** (`ported`). The grid with upstream's columns, ref labels, lanes, quick search, working directory
 and index rows, multi-selection (core `GridSelection`; the latest selected is upstream's `LatestSelectedRevision`), the
-selection kept across reads as upstream's `GetToBeSelectedRevisions` and `SetToBeSelectedFromParents`, "Load more" by
+selection kept across reads as upstream's `GetToBeSelectedRevisions` and `SetToBeSelectedFromParents` (HEAD is selected
+when it moved, core `GridSelection.Previous`), "Load more" by
 pages up to `maxrevisiongraphcommits`, stash rows (core `StashRows`) and the autostash label. A path filter is read as
 upstream's `BuildPathFilter`, and one file's renames are followed as `FollowRenamesInFileHistory` says
 (`CommitListViewModel.FilePaths`, upstream's `FilePathByObjectId`). Differences: the bisect good and bad marks are green
@@ -388,7 +389,16 @@ section 12.2).
 
 **Message boxes**. `MessageBoxWindow` and `ConfirmWindow` show upstream's icon for each message (`MessageBoxIcon`, drawn by
 `MessageBoxIconConverter`), are as wide as their text needs and have upstream's default button: Yes, or No or Cancel where
-upstream passes `MessageBoxDefaultButton`. Tests: `MessageBoxIconTests`, `MessageBoxViewModelTests`.
+upstream passes `MessageBoxDefaultButton`. Both have a task dialog's looks: its heading (`dialogHeading`; `ConfirmWindow`'s
+from `Confirmations.HeadingOf`), and a gray strip with the check box on the left and the buttons on the right. The first
+enabled command link is the default button, as in Windows. A short plain message breaks its lines where Windows does
+(`IsNarrow`). Tests: `MessageBoxIconTests`, `MessageBoxViewModelTests`.
+
+**Window sizes**. A dialog opens in the size of upstream's form: the designer's `ClientSize` in device-independent pixels
+(`AutoScaleDimensions` of 96), or divided by its scale where the designer ran at another one. `MinWidth` and `MinHeight` are
+upstream's `MinimumSize` without the frame (16x39). A window that sizes itself to its content has the size as its least one,
+and `FixedDesiredWidth` keeps a long entry from widening it. Differences: FormSparseWorkingCopy's 800x600 grows with the
+screen's scale, where upstream does not scale it.
 
 **File names in the lists**. Every list of changed files shows a renamed file as upstream's "new name (old name)"
 (`FilePathDisplay.Text`), and a changed submodule with upstream's submodule images (`FileChange.Image`).
@@ -522,7 +532,8 @@ menu (`FileStatusListMenu`) has every item of upstream's, including the submodul
 only, upstream's `OsShellUtil.OpenAs`), Visual Studio (Windows only, core `Platform/VisualStudio.cs`), skip worktree and
 assume unchanged, "Reset chunk of file" and "Interactive add" (core `Diff/InteractivePatch.cs`), the git-grep box and
 window (core `Diff/GitGrep.cs`), the range diff, blame in the File tree tab or the Diff tab (`UseDiffViewerForBlame`),
-and the BrowseDiff hotkeys in every list. The toolbar's items follow upstream's
+and the BrowseDiff hotkeys in every list, and in the Diff and File tree tabs also from the file's text, the blame and the
+boxes over the list, as upstream's control takes them (`MainWindow.TabHotkeys.cs`). The toolbar's items follow upstream's
 `FileStatusList.Toolbar.Visibility.<item>` settings, shared with the WinForms app. Differences: - Folder, group and diff
 group nodes are rows of a flat list with an expander glyph, not tree nodes; a click selects, the glyph or a double-click
 toggles. - The status groups follow the shell's status order (conflicts, modified, renamed, added, deleted), where
@@ -604,7 +615,9 @@ environment first and records the call in `CommandLog`. The output starts with t
 `PlainTextConsoleCommandRunner` writes it. Lines git ends with a carriage return are redrawn in place;
 Abort stops git and its children; "Keep dialog open" (`CloseProcessDialog`); upstream's answers to plink's failures
 (core `PuttyFailure`, the retry in `RepositoryOperationsViewModel`, `PuttyPrompts` in the app); upstream's title, "Process"
-with the folder; git of a WSL distro for a repository in one (`WslGitEnabled`). Which commands run in it: see "Process
+with the folder, and its picture in the title bar for a running, done or failed command (`ProcessViewModel.StateImage`); its
+last lines ("Done", "Press Enter or Esc to exit..."); Abort also closes it; git of a WSL distro for a repository in one
+(`WslGitEnabled`). Which commands run in it: see "Process
 window" above. Differences: git's input stays open (`IGitInputTarget`), and upstream's question whether to trust a host
 comes once git has stopped, where upstream stops git as soon as plink asks; upstream reads the remote's key setting with an unformatted name
 (`remote.{0}.puttykeyfile`) and so always overwrote the key, while here a key the remote has is kept, as upstream's
@@ -851,7 +864,7 @@ upstream's by a test) and the icon choice (core `ScriptsPageViewModel`). Differe
 property grid; the page is stored only when the scripts changed, where upstream stores it on every save.
 Add, Delete, Up and Down are upstream's image buttons (RemoteAdd, RemoteDelete, ArrowUp, ArrowDown).
 
-**SimpleHelpDisplayDialog** (`ported`). A help text in its own window, not modal, closed with its owner.
+**SimpleHelpDisplayDialog** (`ported`). A help text in its own window, not modal, closed with its owner or with Escape.
 
 **AdvancedSettingsPage** (`ported`). Upstream's checkout, branch name, Commit & Push, help images and advanced options
 settings. Not ported: "Use Console Emulator for console output in command dialogs" (Windows only, see ConsoleEmulation)

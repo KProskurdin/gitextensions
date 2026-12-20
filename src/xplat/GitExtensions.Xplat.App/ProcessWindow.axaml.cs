@@ -26,7 +26,7 @@ public partial class ProcessWindow : Window
         DataContext = ViewModel;
         InitializeComponent();
 
-        // View concerns: the newest line in view, and the state in the theme's colors.
+        // View concerns: the newest line in view, and the state's picture in the title bar.
         ViewModel.PropertyChanged += OnViewModelChanged;
         ViewModel.PasswordInputFocusRequested += OnPasswordInputFocusRequested;
         Closed += (_, _) =>
@@ -36,7 +36,7 @@ public partial class ProcessWindow : Window
             ViewModel.Detach();
         };
         ShowLastLine();
-        ShowStateColor();
+        ShowStateIcon();
     }
 
     public ProcessViewModel ViewModel { get; }
@@ -48,8 +48,8 @@ public partial class ProcessWindow : Window
             case nameof(ProcessViewModel.OutputLines):
                 ShowLastLine();
                 break;
-            case nameof(ProcessViewModel.IsFailed):
-                ShowStateColor();
+            case nameof(ProcessViewModel.StateImage):
+                ShowStateIcon();
                 break;
         }
     }
@@ -66,6 +66,12 @@ public partial class ProcessWindow : Window
         }
     }
 
-    private void ShowStateColor()
-        => StateText.Foreground = ViewModel.IsFailed ? ThemeBrushes.Current.Removed : ThemeBrushes.Current.Context;
+    // Upstream's FormStatus.SetIcon.
+    private void ShowStateIcon()
+    {
+        if (UpstreamImages.Named(ViewModel.StateImage) is { } picture)
+        {
+            Icon = new WindowIcon(picture);
+        }
+    }
 }

@@ -1,6 +1,8 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Core.Settings;
@@ -16,14 +18,22 @@ public partial class MainWindow
     // Before the window's own hotkeys, as upstream's controls handle their keys first; false when the key is not theirs.
     private bool RunTabHotkey(KeyEventArgs e)
     {
-        if (IsWithin(e.Source, CommitFilesList) && Hotkeys.BrowseDiff.Match(e) is { } diffCommand)
+        // Upstream's blame is a child of the tab's control, so its own keys come first.
+        if ((e.Source as Visual)?.FindAncestorOfType<BlameView>(includeSelf: true)?.RunFindHotkey(e) == true)
+        {
+            return true;
+        }
+
+        if (IsWithin(e.Source, DiffSplitGrid) && Hotkeys.BrowseDiff.Match(e) is { } diffCommand
+                                              && ReachesFileList(e.Source, CommitFilesList, diffCommand))
         {
             return RunBrowseDiffHotkey(diffCommand);
         }
 
         // Upstream's File tree tab is a RevisionDiffControl too, with the same hotkeys: the parents' in the grid, the others
         // the file list menu's.
-        if (IsWithin(e.Source, FileTreeView) && Hotkeys.BrowseDiff.Match(e) is { } treeCommand)
+        if (IsWithin(e.Source, FileTreeSplitGrid) && Hotkeys.BrowseDiff.Match(e) is { } treeCommand
+                                                  && ReachesFileList(e.Source, FileTreeView, treeCommand))
         {
             return treeCommand is BrowseDiffCommand.GoToFirstParent or BrowseDiffCommand.GoToLastParent
                 ? RunBrowseDiffHotkey(treeCommand)
@@ -37,6 +47,28 @@ public partial class MainWindow
         }
 
         return false;
+    }
+
+    // Upstream's RevisionDiffControl takes its hotkeys wherever the focus is in its tab, the file's text included, but some
+    // commands only while the list has the focus (ForwardToRevisionGrid, SelectFirstGroupChanges, FileStatusList's Focused),
+    // and in the boxes over the list none whose key edits their text.
+    private static bool ReachesFileList(object? source, Control list, BrowseDiffCommand command)
+    {
+        if (IsWithin(source, list))
+        {
+            return true;
+        }
+
+        if (command is BrowseDiffCommand.GoToFirstParent or BrowseDiffCommand.GoToLastParent
+            or BrowseDiffCommand.SelectFirstGroupChanges or BrowseDiffCommand.ResetSelectedFiles
+            or BrowseDiffCommand.AddFileToGitIgnore)
+        {
+            return false;
+        }
+
+        return (source as Visual)?.FindAncestorOfType<TextBox>(includeSelf: true) is null
+               || Hotkeys.BrowseDiff.GestureFor(command) is not { } gesture
+               || !Hotkeys.IsTextEditKey(Hotkeys.ToWinFormsKeys(gesture));
     }
 
     private bool RunBrowseDiffHotkey(BrowseDiffCommand command)

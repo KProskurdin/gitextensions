@@ -4,7 +4,7 @@
         x:Class="GitExtensions.Xplat.App.FindInCommitFilesGitGrepWindow" Classes="panel"
         x:DataType="vm:FindInCommitFilesGitGrepViewModel"
         Title="Find in commit files using git-grep"
-        Width="460" SizeToContent="Height" CanResize="False" CanMinimize="False" CanMaximize="False"
+        Width="425" SizeToContent="Height" CanResize="False" CanMinimize="False" CanMaximize="False"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormFindInCommitFilesGitGrep: the git-grep expression with the list's earlier searches, the options, match
        case and whole word, and at the bottom the check box for the list's own box and Find, which keeps the window open. Bound to FindInCommitFilesGitGrepViewModel (PLAN.md principle 6). -->
@@ -12,8 +12,7 @@
     <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" />
   </Window.KeyBindings>
   <DockPanel>
-    <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-            Padding="12,8">
+    <Border DockPanel.Dock="Bottom" Classes="dialogFooter" Padding="12,5">
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
         <Button x:Name="HelpButton" Content="?" Width="24" Padding="0" HorizontalContentAlignment="Center" VerticalAlignment="Center" />
         <CheckBox x:Name="chkShowSearchBox" Grid.Column="1" Content="_Show 'Find in commit files using git-grep'"
@@ -22,16 +21,17 @@
                 IsDefault="True" Command="{Binding FindCommand}" />
       </Grid>
     </Border>
-    <Grid Margin="9" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="4">
+    <Grid Margin="9,6,9,3" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,22,22" ColumnSpacing="6" RowSpacing="2">
       <Label x:Name="label1" Content="Fi_nd what:" Target="cboFindInCommitFilesGitGrep" Padding="0" VerticalAlignment="Center" />
       <ComboBox x:Name="cboFindInCommitFilesGitGrep" Grid.Column="1" IsEditable="True" HorizontalAlignment="Stretch"
                 PlaceholderText="git-grep regular expression..." ItemsSource="{Binding SearchItems}"
                 Text="{Binding Expression, Mode=TwoWay}" />
       <Label x:Name="lblOptions" Grid.Row="1" Content="_Options:" Target="txtOptions" Padding="0" VerticalAlignment="Center" />
       <TextBox x:Name="txtOptions" Grid.Row="1" Grid.Column="1" Text="{Binding Options}" />
-      <CheckBox x:Name="chkMatchWholeWord" Grid.Row="2" Grid.Column="1" Content="Match _whole word"
-              IsChecked="{Binding MatchWholeWord}" />
-      <CheckBox x:Name="chkMatchCase" Grid.Row="3" Grid.Column="1" Content="Match _case" IsChecked="{Binding MatchCase}" />
+      <CheckBox x:Name="chkMatchCase" Grid.Row="2" Grid.Column="1" Content="Match _case" MinHeight="0"
+                IsChecked="{Binding MatchCase}" />
+      <CheckBox x:Name="chkMatchWholeWord" Grid.Row="3" Grid.Column="1" Content="Match _whole word" MinHeight="0"
+                IsChecked="{Binding MatchWholeWord}" />
     </Grid>
   </DockPanel>
 </Window>

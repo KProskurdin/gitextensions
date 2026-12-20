@@ -4,31 +4,33 @@
         x:Class="GitExtensions.Xplat.App.FindWindow"
         x:DataType="vm:FindViewModel"
         Title="{Binding Title}"
-        SizeToContent="WidthAndHeight" CanResize="False" ShowInTaskbar="False">
+        Width="419" Height="169" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
   <!-- Upstream's FindAndReplaceForm. Its replace controls show only for what can be edited: the editor window. Bound to
-       FindViewModel (PLAN.md principle 6). -->
-  <Grid Margin="8" ColumnDefinitions="Auto,240,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6"
-        RowSpacing="4">
-    <Label x:Name="label1" Content="Fi_nd what:" Target="txtLookFor" VerticalAlignment="Center" />
-    <TextBox x:Name="txtLookFor" Grid.Column="1" Text="{Binding LookFor}" />
+       FindViewModel (PLAN.md principle 6). The rows and columns are upstream's, whose replace row stays empty in Find. -->
+  <Grid Margin="12,6,12,9" ColumnDefinitions="72,*,100,6,100" RowDefinitions="26,26,23,23,*,25,3,25" ColumnSpacing="3">
+    <Label x:Name="label1" Content="Fi_nd what:" Target="txtLookFor" VerticalAlignment="Center" Padding="0" />
+    <TextBox x:Name="txtLookFor" Grid.Column="1" Grid.ColumnSpan="4" VerticalAlignment="Center" Text="{Binding LookFor}" />
     <Label x:Name="lblReplaceWith" Grid.Row="1" Content="Re_place with:" Target="txtReplaceWith" VerticalAlignment="Center"
-           IsVisible="{Binding ReplaceMode}" />
-    <TextBox x:Name="txtReplaceWith" Grid.Row="1" Grid.Column="1" IsVisible="{Binding ReplaceMode}"
-             Text="{Binding ReplaceWith}" />
-    <CheckBox x:Name="chkMatchWholeWord" Grid.Row="2" Grid.Column="1" Content="Match _whole word"
+           Padding="0" IsVisible="{Binding ReplaceMode}" />
+    <TextBox x:Name="txtReplaceWith" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" VerticalAlignment="Center"
+             IsVisible="{Binding ReplaceMode}" Text="{Binding ReplaceWith}" />
+    <CheckBox x:Name="chkMatchCase" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="4" Content="Match _case"
+              IsChecked="{Binding MatchCase}" />
+    <CheckBox x:Name="chkMatchWholeWord" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="4" Content="Match _whole word"
               IsChecked="{Binding MatchWholeWord}" />
-    <CheckBox x:Name="chkMatchCase" Grid.Row="3" Grid.Column="1" Content="Match _case" IsChecked="{Binding MatchCase}" />
-    <Button x:Name="btnFindPrevious" Grid.Column="2" Content="Find pre_vious" HorizontalAlignment="Stretch"
-            Command="{Binding FindPreviousCommand}" />
-    <Button x:Name="btnFindNext" Grid.Row="1" Grid.Column="2" Content="_Find next" IsDefault="{Binding !ReplaceMode}"
-            HorizontalAlignment="Stretch" Command="{Binding FindNextCommand}" />
-    <Button x:Name="btnReplace" Grid.Row="2" Grid.Column="2" Content="_Replace" HorizontalAlignment="Stretch"
-            IsVisible="{Binding ReplaceMode}" IsDefault="{Binding ReplaceMode}" Command="{Binding ReplaceCommand}" />
-    <Button x:Name="btnReplaceAll" Grid.Row="3" Grid.Column="2" Content="Replace _All" HorizontalAlignment="Stretch"
-            IsVisible="{Binding ReplaceMode}" Command="{Binding ReplaceAllCommand}" />
-    <Button x:Name="btnHighlightAll" Grid.Row="2" Grid.Column="2" Content="Find &amp; highlight _all"
-            HorizontalAlignment="Stretch" IsVisible="{Binding ShowsHighlightAll}" Command="{Binding HighlightAllCommand}" />
-    <Button x:Name="btnCancel" Grid.Row="4" Grid.Column="2" Content="Cancel" IsCancel="True"
-            HorizontalAlignment="Stretch" Command="{Binding CancelCommand}" />
+    <Button x:Name="btnFindPrevious" Grid.Row="5" Grid.Column="2" Content="Find pre_vious" HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch" Command="{Binding FindPreviousCommand}" />
+    <Button x:Name="btnFindNext" Grid.Row="5" Grid.Column="4" Content="_Find next" IsDefault="{Binding !ReplaceMode}"
+            HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Command="{Binding FindNextCommand}" />
+    <Button x:Name="btnReplace" Grid.Row="7" Grid.Column="1" Content="_Replace" Width="100" HorizontalAlignment="Right"
+            VerticalAlignment="Stretch" IsVisible="{Binding ReplaceMode}" IsDefault="{Binding ReplaceMode}"
+            Command="{Binding ReplaceCommand}" />
+    <Button x:Name="btnReplaceAll" Grid.Row="7" Grid.Column="2" Content="Replace _All" HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch" IsVisible="{Binding ReplaceMode}" Command="{Binding ReplaceAllCommand}" />
+    <Button x:Name="btnHighlightAll" Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="2" Content="Find &amp; highlight _all"
+            HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsVisible="{Binding ShowsHighlightAll}"
+            Command="{Binding HighlightAllCommand}" />
+    <Button x:Name="btnCancel" Grid.Row="7" Grid.Column="4" Content="Cancel" IsCancel="True"
+            HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Command="{Binding CancelCommand}" />
   </Grid>
 </Window>

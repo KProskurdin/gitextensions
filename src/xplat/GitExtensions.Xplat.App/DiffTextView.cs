@@ -110,6 +110,8 @@ public sealed class DiffTextView : UserControl
             Editor.TextArea.TextView.Redraw();
             foreach (NumberMargin margin in Editor.TextArea.LeftMargins.OfType<NumberMargin>())
             {
+                // The numbers' width follows the lines (NumbersWidth); without lines it is next to nothing.
+                margin.InvalidateMeasure();
                 margin.InvalidateVisual();
             }
         }

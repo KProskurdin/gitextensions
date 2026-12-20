@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Layout;
 using GitExtensions.Xplat.Core.Presentation;
 using DialogResult = System.Windows.Forms.DialogResult;
@@ -21,8 +22,8 @@ public partial class MessageBoxWindow : Window
 {
     private const string CommandLinkArrow = "➔";
 
-    // A command link's description is smaller than its text, as in WinForms.
-    private const double DescriptionFontSize = 11;
+    // 12 points, as Windows' task dialog.
+    private const double CommandLinkFontSize = 16;
 
     /// <summary>
     ///  The design-time constructor (<see cref="DesignTime"/>): the window's XAML only.
@@ -79,9 +80,9 @@ public partial class MessageBoxWindow : Window
             Button button = new()
             {
                 Content = choice.TaskButton is null ? choice.Text
-                    : choice.IsCommandLink ? CommandLinkContent(label, choice.Description)
+                    : choice.IsCommandLink ? CommandLinkContent(label, choice.Description, choice.TaskButton.Enabled)
                     : label,
-                MinWidth = 80,
+                MinWidth = 75,
                 IsEnabled = choice.TaskButton?.Enabled != false,
                 IsDefault = choice.IsDefault,
                 IsCancel = choice.IsCancel,
@@ -98,6 +99,11 @@ public partial class MessageBoxWindow : Window
             {
                 button.Classes.Add("tool");
                 button.Padding = new Thickness(8, 6);
+                if (choice.IsDefault)
+                {
+                    // A flat link does not show that Enter presses it, so it opens with the focus frame, as in Windows.
+                    Opened += (_, _) => button.Focus(NavigationMethod.Tab);
+                }
             }
 
             button.Click += (_, _) => ViewModel.ChooseCommand.Execute(choice);
@@ -107,26 +113,30 @@ public partial class MessageBoxWindow : Window
         CommandLinksPanel.IsVisible = CommandLinksPanel.Children.Count > 0;
     }
 
-    // WinForms draws command links flat, with an arrow and a frame only under the pointer, and the description under the
-    // text in a smaller font.
-    private static StackPanel CommandLinkContent(AccessText label, string? description)
+    // Windows draws command links flat, large and in the link color, with an arrow and a frame only under the pointer, and
+    // the description under the text in the normal font.
+    private static DockPanel CommandLinkContent(AccessText label, string? description, bool isEnabled)
     {
-        TextBlock arrow = new() { Text = CommandLinkArrow, VerticalAlignment = VerticalAlignment.Center };
-        arrow.Bind(TextBlock.ForegroundProperty, arrow.GetResourceObservable("SystemControlHighlightAccentBrush"));
-        if (string.IsNullOrEmpty(description))
+        TextBlock arrow = new()
         {
-            return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { arrow, label } };
+            Text = CommandLinkArrow, FontSize = CommandLinkFontSize, Margin = new Thickness(0, 0, 8, 0),
+        };
+        label.FontSize = CommandLinkFontSize;
+        label.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
+        if (isEnabled)
+        {
+            foreach (TextBlock text in new[] { arrow, label })
+            {
+                text.Bind(TextBlock.ForegroundProperty, text.GetResourceObservable("SystemControlHyperlinkTextBrush"));
+            }
         }
 
-        TextBlock descriptionText = new()
+        StackPanel texts = new() { Spacing = 2, Children = { label } };
+        if (!string.IsNullOrEmpty(description))
         {
-            Text = description, FontSize = DescriptionFontSize, TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-        };
-        return new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 8,
-            Children = { arrow, new StackPanel { Spacing = 2, Children = { label, descriptionText } } },
-        };
+            texts.Children.Add(new TextBlock { Text = description, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+        }
+
+        return new DockPanel { Children = { arrow, texts } };
     }
 }

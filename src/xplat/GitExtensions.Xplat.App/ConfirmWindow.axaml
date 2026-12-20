@@ -8,19 +8,30 @@
         MinWidth="240" SizeToContent="WidthAndHeight" CanResize="False" CanMinimize="False" CanMaximize="False"
         WindowStartupLocation="CenterOwner">
   <!-- A question before an action that cannot be undone, bound to ConfirmViewModel (PLAN.md principle 6). -->
-  <StackPanel Margin="16" Spacing="12" MaxWidth="480">
-    <DockPanel>
+  <DockPanel MaxWidth="640">
+    <!-- As WinForms' task dialog: the check box and the buttons in the gray strip at the bottom. -->
+    <Border DockPanel.Dock="Bottom" Classes="dialogFooter" Padding="12,9">
+      <DockPanel>
+        <CheckBox x:Name="DontShowAgainCheck" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,24,0"
+                  Content="{Binding DontShowAgainText}" IsVisible="{Binding OfferDontShowAgain}"
+                  IsChecked="{Binding DontShowAgain}" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+          <Button x:Name="ConfirmButton" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}"
+                  IsDefault="{Binding !DefaultIsCancel}" MinWidth="75" HorizontalContentAlignment="Center" />
+          <Button x:Name="CancelButton" Content="{Binding CancelText}" Command="{Binding CancelCommand}"
+                  IsDefault="{Binding DefaultIsCancel}" IsCancel="True" MinWidth="75" HorizontalContentAlignment="Center" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <DockPanel Classes="messageArea" Classes.plain="{Binding IsPlain}"
+               Classes.narrow="{Binding IsNarrow}">
       <Image x:Name="MessageIcon" DockPanel.Dock="Left" Width="32" Height="32" Margin="0,0,12,0" VerticalAlignment="Top"
              Source="{Binding Icon, Converter={x:Static local:MessageBoxIconConverter.Instance}}" />
-      <TextBlock x:Name="MessageText" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Message}" />
+      <StackPanel Spacing="12" VerticalAlignment="Center">
+        <TextBlock x:Name="HeadingText" Classes="dialogHeading" Text="{Binding Heading}"
+                   IsVisible="{Binding Heading, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock x:Name="MessageText" TextWrapping="Wrap" Text="{Binding Message}" />
+      </StackPanel>
     </DockPanel>
-    <CheckBox x:Name="DontShowAgainCheck" Content="{Binding DontShowAgainText}" IsVisible="{Binding OfferDontShowAgain}"
-              IsChecked="{Binding DontShowAgain}" />
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button x:Name="ConfirmButton" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}"
-              IsDefault="{Binding !DefaultIsCancel}" MinWidth="80" HorizontalContentAlignment="Center" />
-      <Button x:Name="CancelButton" Content="{Binding CancelText}" Command="{Binding CancelCommand}"
-              IsDefault="{Binding DefaultIsCancel}" IsCancel="True" MinWidth="80" HorizontalContentAlignment="Center" />
-    </StackPanel>
-  </StackPanel>
+  </DockPanel>
 </Window>

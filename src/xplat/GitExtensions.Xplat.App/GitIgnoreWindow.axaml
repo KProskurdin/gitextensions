@@ -33,7 +33,8 @@
         </StackPanel>
         <!-- Upstream's editor is a FileViewer, with line numbers; its text follows the view model's in code-behind. -->
         <ae:TextEditor x:Name="_NO_TRANSLATE_GitIgnoreEdit" ShowLineNumbers="True" WordWrap="False"
-                       IsReadOnly="{Binding IsReadOnly}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                       IsReadOnly="{Binding IsReadOnly}" Background="{DynamicResource EditorBackgroundBrush}"
+                       HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                        FontFamily="{DynamicResource DiffFontFamily}" FontWeight="{DynamicResource DiffFontWeight}"
                        FontStyle="{DynamicResource DiffFontStyle}" FontSize="{DynamicResource DiffFontSize}" />
       </DockPanel>

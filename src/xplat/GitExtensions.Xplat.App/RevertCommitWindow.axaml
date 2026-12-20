@@ -5,12 +5,12 @@
         x:Class="GitExtensions.Xplat.App.RevertCommitWindow" Classes="panel"
         x:DataType="vm:RevertCommitViewModel"
         Title="Revert commit"
-        Width="614" SizeToContent="Height" MinWidth="630" CanMaximize="False" WindowStartupLocation="CenterOwner">
+        Width="608" SizeToContent="Height" MinWidth="608" MinHeight="295" CanMaximize="False" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormRevertCommit (a GitExtensionsDialog): the commit's summary, the parent of a merge, "Automatically
        create a commit", and Revert this commit and Abort at the bottom right. Bound to RevertCommitViewModel (PLAN.md
        principle 6). -->
   <DockPanel>
-    <Border DockPanel.Dock="Bottom" Classes="dialogFooter">
+    <Border DockPanel.Dock="Bottom" Classes="dialogFooter" Padding="12,7">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
         <Button x:Name="Revert" Content="_Revert this commit" MinWidth="117" HorizontalContentAlignment="Center"
                 IsDefault="True" TabIndex="0" Command="{Binding RevertCommand}" />
@@ -18,9 +18,9 @@
                 TabIndex="1" Command="{Binding CancelCommand}" />
       </StackPanel>
     </Border>
-    <StackPanel x:Name="tlPnlMain" Margin="12" Spacing="4">
+    <StackPanel x:Name="tlPnlMain" Margin="15,12" Spacing="4">
       <TextBlock x:Name="BranchInfo" Text="Revert this commit:" />
-      <local:CommitSummaryView x:Name="commitSummaryUserControl1" MinHeight="160" Summary="{Binding Summary}" />
+      <local:CommitSummaryView x:Name="commitSummaryUserControl1" Margin="13,0,0,0" Summary="{Binding Summary}" />
       <Label x:Name="ParentsLabel" Content="This commit is a merge, select _parent:" Target="lvParentsList" Padding="0"
              IsVisible="{Binding IsMerge}" />
       <ListBox x:Name="lvParentsList" IsVisible="{Binding IsMerge}" ItemsSource="{Binding Parents}"

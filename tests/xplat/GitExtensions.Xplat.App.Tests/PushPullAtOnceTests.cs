@@ -106,7 +106,7 @@ internal sealed class PushPullAtOnceTests
         Click(dialog, "PushButton");
 
         ProcessWindow process = WaitForOwned<ProcessWindow>(dialog);
-        WaitUntil(() => process.ViewModel.IsFailed && !window.IsBusy);
+        WaitUntil(() => process.ViewModel.StateImage == "StatusBadgeError" && !window.IsBusy);
         ErrorsOver(window).Should().BeEmpty("the process window says what went wrong");
         process.Close();
         dialog.IsVisible.Should().BeTrue("the push can be changed and tried again");

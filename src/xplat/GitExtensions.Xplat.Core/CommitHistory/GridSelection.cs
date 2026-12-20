@@ -59,6 +59,15 @@ public sealed class GridSelection
     public const int AncestorSearchLimit = 50;
 
     /// <summary>
+    ///  The commits a refresh starts from, as upstream's <c>PerformRefreshRevisions</c>: the selected ones, or the new HEAD
+    ///  when it points at another commit than before (a commit, pull, checkout or reset); none without a HEAD.
+    /// </summary>
+    public static IReadOnlyList<string> Previous(IReadOnlyList<string> selected, string? previousHead, string? head)
+        => string.Equals(previousHead, head, StringComparison.OrdinalIgnoreCase) ? selected
+            : head is null ? []
+            : [head];
+
+    /// <summary>
     ///  What the grid selects after its rows were read again, as upstream's <c>GetToBeSelectedRevisions</c> and
     ///  <c>SetToBeSelectedFromParents</c>: the commits selected before that it still shows; with none selected before, the
     ///  row labeled HEAD (upstream's current checkout), else the first row, as a DataGridView does; when it shows none of them, the first shown of the latest selected

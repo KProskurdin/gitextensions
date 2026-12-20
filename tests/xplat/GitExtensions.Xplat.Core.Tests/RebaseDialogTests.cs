@@ -61,6 +61,10 @@ internal sealed class RebaseDialogTests
     {
         RebaseDialog dialog = new() { Onto = "main" };
         dialog.Arguments(supportUpdateRefs: true, configuredUpdateRefs: false).ToString().Should().Be(Rebase + "\"main\"");
+        dialog.Arguments(supportUpdateRefs: true, configuredUpdateRefs: null).ToString().Should()
+            .Be(Rebase + "--no-update-refs \"main\"", "upstream also says so when git's setting is not set");
+        dialog.Arguments(supportUpdateRefs: false, configuredUpdateRefs: null).ToString().Should()
+            .Be(Rebase + "\"main\"", "git does not support it");
 
         dialog.Interactive = true;
         dialog.AutoSquash = true;

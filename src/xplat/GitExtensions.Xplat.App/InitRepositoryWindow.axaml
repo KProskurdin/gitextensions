@@ -5,7 +5,7 @@
         x:Class="GitExtensions.Xplat.App.InitRepositoryWindow" Classes="panel"
         x:DataType="vm:InitRepositoryViewModel"
         Title="Create new repository"
-        Width="560" SizeToContent="Height" CanMinimize="False" CanMaximize="False" WindowStartupLocation="CenterOwner">
+        Width="542" MinHeight="187" SizeToContent="Height" CanMinimize="False" CanMaximize="False" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormInit: the folder (the recent repositories in its list) with Browse, the repository type, and Create.
        Bound to InitRepositoryViewModel (PLAN.md principle 6). -->
   <DockPanel>
@@ -17,7 +17,7 @@
                 HorizontalContentAlignment="Center" IsDefault="True" Command="{Binding CreateCommand}" />
       </Grid>
     </Border>
-    <StackPanel Margin="9,8" Spacing="8">
+    <StackPanel Margin="12,12,12,8" Spacing="8">
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
         <TextBlock x:Name="label1" Text="Directory" VerticalAlignment="Center" />
         <ComboBox x:Name="DirectoryBox" Grid.Column="1" IsEditable="True" HorizontalAlignment="Stretch"
@@ -26,7 +26,7 @@
                 Command="{Binding BrowseCommand}">
           <StackPanel Orientation="Horizontal" Spacing="4">
             <Image Source="{local:UpstreamImage BrowseFileExplorer}" Width="16" Height="16" />
-            <TextBlock Text="Browse" VerticalAlignment="Center" />
+            <TextBlock Text="Browse..." VerticalAlignment="Center" />
           </StackPanel>
         </Button>
       </Grid>

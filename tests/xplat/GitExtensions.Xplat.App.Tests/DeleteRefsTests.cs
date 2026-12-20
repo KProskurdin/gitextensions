@@ -113,6 +113,8 @@ internal sealed class DeleteRefsTests
         Find<ComboBox>(delete, "Tags").Items.Cast<string>().Should().Equal("v1");
         ComboBox remotes = Find<ComboBox>(delete, "Remotes");
         remotes.IsEnabled.Should().BeFalse();
+        delete.GetVisualDescendants().OfType<Image>().Count(image => image.IsEffectivelyVisible).Should()
+            .Be(1, "the help link brings its own picture");
         Find<CheckBox>(delete, "deleteTag").IsChecked = true;
         remotes.IsEnabled.Should().BeTrue();
         Find<CheckBox>(delete, "deleteTag").IsChecked = false;

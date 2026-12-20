@@ -23,7 +23,7 @@
         </Button>
       </StackPanel>
     </Border>
-    <Grid Margin="12" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+    <Grid Margin="12,16,12,17" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
       <AccessText Text="Checkout this _revision" VerticalAlignment="Center" Margin="3,3,12,3" />
       <local:CommitPickerView x:Name="CommitPicker" Grid.Column="1" Margin="3" Module="{Binding Module}"
                               Selected="{Binding Dialog.Revision}" />

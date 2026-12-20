@@ -208,7 +208,8 @@ public partial class MainWindow : IDashboardWindow
     {
         PromptResult? result = await new PromptWindow(
                 UpstreamTranslation.ByText(originalName is null ? EnterCaptionText : DashboardViewModel.RenameCategoryText),
-                UpstreamTranslation.ByText(CategoryNameText), "OK", initialValue: originalName ?? "", allowEmpty: true)
+                UpstreamTranslation.ByText(CategoryNameText), "OK", initialValue: originalName ?? "", allowEmpty: true,
+                showsCancel: true)
             .ShowDialog<PromptResult?>(this);
         if (result is null || result.Value == originalName)
         {

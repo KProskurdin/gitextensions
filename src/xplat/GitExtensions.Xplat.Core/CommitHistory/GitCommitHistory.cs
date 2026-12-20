@@ -482,7 +482,7 @@ public sealed class GitCommitHistory : ICommitHistory
                 () => Ancestors(module, head), more: revisions.Count > limit && !filtered);
         }
 
-        return new CommitPage(rows, HasMore: revisions.Count > limit);
+        return new CommitPage(rows, HasMore: revisions.Count > limit) { Head = head };
 
         CommitRow ToRow(GitRevision r)
         {

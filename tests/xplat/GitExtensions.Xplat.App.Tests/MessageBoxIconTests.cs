@@ -42,7 +42,7 @@ public class MessageBoxIconTests
 
         shortBox.FindControl<Image>("MessageIcon")!.IsVisible.Should().BeFalse();
         shortBox.Bounds.Width.Should().BeLessThan(longBox.Bounds.Width);
-        longBox.Bounds.Width.Should().BeLessThan(600, "the text wraps");
+        longBox.Bounds.Width.Should().BeLessThanOrEqualTo(640, "the text wraps");
         shortBox.Close();
         longBox.Close();
     }

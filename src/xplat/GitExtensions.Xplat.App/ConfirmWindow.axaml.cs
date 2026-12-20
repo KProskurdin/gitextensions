@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Settings;
+using GitExtensions.Xplat.Ui;
 using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
@@ -21,10 +22,10 @@ public partial class ConfirmWindow : Window
 
     public ConfirmWindow(string message, string confirmText, string? caption = null, bool offerDontShowAgain = false,
         string? cancelText = null, string? dontShowAgainText = null, MessageBoxIcon icon = MessageBoxIcon.Question,
-        bool defaultIsCancel = false)
+        bool defaultIsCancel = false, string? heading = null)
     {
         ViewModel = new ConfirmViewModel(new WindowDialogHost(this), message, confirmText, caption, offerDontShowAgain,
-            cancelText, dontShowAgainText, icon, defaultIsCancel);
+            cancelText, dontShowAgainText, icon, defaultIsCancel, heading);
         DataContext = ViewModel;
         InitializeComponent();
     }
@@ -41,17 +42,20 @@ public partial class ConfirmWindow : Window
     ///  once when the question is turned off; the check box turns it off whatever the answer. The left panel checkout is
     ///  upstream's plain question, without the check box.
     /// </summary>
+    /// <param name="heading">The heading in English, when it is not the one upstream's question always has.</param>
     public static async Task<bool> AskAsync(Window owner, IAppPreferences preferences, Confirmation confirmation,
-        string message, string confirmText, string caption)
+        string message, string confirmText, string caption, string? heading = null)
     {
         if (!preferences.Asks(confirmation))
         {
             return true;
         }
 
+        heading ??= Confirmations.HeadingOf(confirmation);
         ConfirmWindow window = new(message, confirmText, caption,
             offerDontShowAgain: confirmation != Confirmation.BranchCheckout, icon: Confirmations.IconOf(confirmation),
-            defaultIsCancel: confirmation == Confirmation.DeleteUnmergedBranch);
+            defaultIsCancel: confirmation == Confirmation.DeleteUnmergedBranch,
+            heading: heading is null ? null : UpstreamTranslation.ByText(heading));
         bool confirmed = await window.ShowDialog<bool>(owner);
         if (window.DontShowAgain)
         {

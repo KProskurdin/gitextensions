@@ -25,7 +25,7 @@ public partial class BlameView
 
     private string SearchText => string.Join('\n', ViewModel.Lines.Select(line => line.Content));
 
-    private bool RunFindHotkey(KeyEventArgs e)
+    internal bool RunFindHotkey(KeyEventArgs e)
     {
         switch (Hotkeys.Diff.Match(e))
         {

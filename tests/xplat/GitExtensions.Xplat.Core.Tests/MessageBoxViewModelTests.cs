@@ -17,6 +17,32 @@ public class MessageBoxViewModelTests
         => new MessageBoxViewModel(new FakeDialogHost(), new System.Windows.Forms.TaskDialogPage { Icon = icon })
             .Icon.Should().Be(expected);
 
+    [TestCase(40, true)]
+    [TestCase(2000, false)]
+    public void IsNarrow_should_be_true_for_a_short_message(int length, bool expected)
+        => new MessageBoxViewModel(new FakeDialogHost(), new string('x', length), "Error",
+            System.Windows.Forms.MessageBoxButtons.OK).IsNarrow.Should().Be(expected);
+
+    // As upstream's "Push was rejected", which has its Cancel button before the links.
+    [Test]
+    public void Choices_should_have_the_first_command_link_as_default_before_the_other_buttons()
+    {
+        System.Windows.Forms.TaskDialogPage page = new() { Buttons = { System.Windows.Forms.TaskDialogButton.Cancel } };
+        page.Buttons.Add(new System.Windows.Forms.TaskDialogCommandLinkButton("Pull"));
+        page.Buttons.Add(new System.Windows.Forms.TaskDialogCommandLinkButton("Force push"));
+
+        new MessageBoxViewModel(new FakeDialogHost(), page).Choices.Where(choice => choice.IsDefault)
+            .Select(choice => choice.Text).Should().Equal("Pull");
+
+        page.Buttons[1].Enabled = false;
+        new MessageBoxViewModel(new FakeDialogHost(), page).Choices.Where(choice => choice.IsDefault)
+            .Select(choice => choice.Text).Should().Equal("Force push");
+
+        page.DefaultButton = System.Windows.Forms.TaskDialogButton.Cancel;
+        new MessageBoxViewModel(new FakeDialogHost(), page).Choices.Single(choice => choice.IsDefault)
+            .TaskButton.Should().Be(System.Windows.Forms.TaskDialogButton.Cancel);
+    }
+
     [TestCase(Confirmation.Amend, MessageBoxIcon.Warning)]
     [TestCase(Confirmation.CommitWithoutBranch, MessageBoxIcon.Error)]
     [TestCase(Confirmation.BranchCheckout, MessageBoxIcon.Question)]

@@ -18,14 +18,16 @@ public sealed partial class PromptViewModel : DialogViewModel
 
     /// <param name="secondPlaceholder">The second value's placeholder; no second value when empty.</param>
     /// <param name="allowEmpty">Accept an empty value (a script's user input may be empty, as upstream's prompt allows).</param>
+    /// <param name="showsCancel">A Cancel button beside OK; upstream's <c>SimplePrompt</c> has none, and a colon after its label.</param>
     public PromptViewModel(IDialogHost host, string title, string label, string acceptText,
         string secondPlaceholder = "",
-        string initialValue = "", bool allowEmpty = false)
+        string initialValue = "", bool allowEmpty = false, bool showsCancel = false)
         : base(host)
     {
         _allowEmpty = allowEmpty;
         Title = title;
-        Label = label;
+        ShowsCancel = showsCancel;
+        Label = showsCancel ? label : $"{label}:";
         AcceptText = acceptText;
         SecondPlaceholder = secondPlaceholder;
         Value = initialValue;
@@ -37,6 +39,11 @@ public sealed partial class PromptViewModel : DialogViewModel
     public string Label { get; }
 
     public string AcceptText { get; }
+
+    /// <summary>
+    ///  A Cancel button shows beside OK.
+    /// </summary>
+    public bool ShowsCancel { get; }
 
     public string SecondPlaceholder { get; }
 

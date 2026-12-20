@@ -4,7 +4,7 @@
         x:Class="GitExtensions.Xplat.App.FilterWindow" Classes="panel"
         x:DataType="vm:FilterViewModel"
         Title="Filter"
-        Width="408" SizeToContent="Height" CanResize="False" CanMinimize="False" WindowStartupLocation="CenterOwner">
+        Width="408" MinHeight="527" SizeToContent="Height" CanResize="False" CanMinimize="False" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormRevisionFilter (a GitExtensionsDialog): each filter a label, the check box that turns it on and its
        value; then the branch and history options; OK at the bottom (Escape cancels). Bound to FilterViewModel (PLAN.md
        principle 6). -->

@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -5,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitExtensions.Xplat.Core.CommitHistory;
 using NUnit.Framework;
@@ -116,6 +118,50 @@ internal sealed class GitGrepTests
                         && files.Items.OfType<CommitFile>().Any());
         window.DiffGitGrep.Text.Should().BeEmpty("upstream clears a search the hidden box cannot keep");
         window.Close();
+    }
+
+    [AvaloniaTest]
+    public void The_hotkey_works_from_the_list_after_one_click_and_from_the_diff_and_the_filter_box()
+    {
+        MainWindow window = OpenWindow();
+        ListBox files = ShowCommitFiles(window);
+        CommitFile file = files.Items.OfType<CommitFile>().Last();
+        WaitUntil(() => files.ContainerFromItem(file) is not null);
+        Control container = files.ContainerFromItem(file)!;
+        Point point = container.TranslatePoint(new Point(40, container.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+        DiffView diff = Find<DiffView>(window, "CommitDiff");
+        WaitUntil(() => Equals(files.SelectedItem, file) && diff.Lines.Any(line => line.Text.Contains("nothing")));
+
+        OpensGitGrep("the file list");
+
+        diff.FocusText();
+        OpensGitGrep("the diff's text");
+
+        Find<FileFilterBox>(window, "DiffFilesFilterBox").GetVisualDescendants().OfType<TextBox>().First().Focus();
+        OpensGitGrep("the filter box");
+
+        Find<FileFilterBox>(window, "DiffFilesFilterBox").GetVisualDescendants().OfType<TextBox>().First().Focus();
+        window.KeyPress(Key.T, RawInputModifiers.None, PhysicalKey.T, "t");
+        Dispatcher.UIThread.RunJobs();
+        Find<TabControl>(window, "DetailTabs").SelectedItem.Should()
+            .BeSameAs(Find<TabItem>(window, "DiffTab"), "a letter typed in the filter box is no hotkey");
+        window.Close();
+        return;
+
+        void OpensGitGrep(string from)
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.KeyPress(Key.F, TestKeys.Command | RawInputModifiers.Shift, PhysicalKey.F, keySymbol: null);
+            Dispatcher.UIThread.RunJobs();
+            window.DiffGitGrep!.Window.Should().NotBeNull($"upstream's hotkey works from {from}");
+            window.DiffGitGrep.Window!.Close();
+            WaitUntil(() => window.DiffGitGrep.Window is null && window.DiffGitGrep.Searched.IsCompleted
+                            && files.Items.OfType<CommitFile>().Count() == 2 && !window.IsBusy);
+            files.SelectedItem = files.Items.OfType<CommitFile>().Last();
+            window.Activate();
+        }
     }
 
     [AvaloniaTest]

@@ -15,12 +15,13 @@ public partial class PromptWindow : Avalonia.Controls.Window
     public PromptWindow() => InitializeComponent();
 
     /// <param name="allowEmpty">Accept an empty value (a script's user input may be empty, as upstream's prompt allows).</param>
+    /// <param name="showsCancel">A Cancel button beside OK; upstream's <c>SimplePrompt</c> has none.</param>
     public PromptWindow(string title, string label, string acceptText, string secondPlaceholder = "",
         string initialValue = "",
-        bool allowEmpty = false)
+        bool allowEmpty = false, bool showsCancel = false)
     {
         DataContext = new PromptViewModel(new WindowDialogHost(this), title, label, acceptText, secondPlaceholder,
-            initialValue, allowEmpty);
+            initialValue, allowEmpty, showsCancel);
         InitializeComponent();
         Opened += (_, _) => ValueBox.Focus();
     }

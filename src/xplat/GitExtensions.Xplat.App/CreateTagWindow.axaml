@@ -5,7 +5,7 @@
         x:Class="GitExtensions.Xplat.App.CreateTagWindow"
         x:DataType="vm:CreateTagViewModel"
         Title="Create tag"
-        Width="464" Height="245" MinWidth="455" MinHeight="260" WindowStartupLocation="CenterOwner">
+        Width="464" Height="245" MinWidth="439" MinHeight="221" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormCreateTag: name, revision, "Push tag to '...'", the kind of tag, the key id (specific GPG key only),
        the message (every kind but lightweight), and Create tag. Upstream's Force check box is never added to the form, so
        it is not here either. Bound to CreateTagViewModel (PLAN.md principle 6). -->

@@ -43,7 +43,7 @@ internal sealed class LocalCommandWindowTests
         UiClicks.Click(Find<Button>(dialog, "CreateButton"));
 
         ProcessWindow process = WaitForOwned<ProcessWindow>(dialog);
-        WaitUntil(() => Find<TextBlock>(process, "StateText").Text == "Done");
+        WaitUntil(() => process.ViewModel.StateImage == "StatusBadgeSuccess");
         process.IsDialog.Should().BeTrue();
         process.Title.Should().StartWith("Process (");
         process.ViewModel.OutputLines[0].Should().Contain("topic");
@@ -77,7 +77,7 @@ internal sealed class LocalCommandWindowTests
         UiClicks.Click(Find<Button>(commit, "CommitButton"));
 
         ProcessWindow process = WaitForOwned<ProcessWindow>(commit);
-        WaitUntil(() => process.ViewModel.IsFailed);
+        WaitUntil(() => process.ViewModel.StateImage == "StatusBadgeError");
         process.ViewModel.OutputLines.Should().Contain("refused by the hook");
         process.Close();
         Dispatcher.UIThread.RunJobs();

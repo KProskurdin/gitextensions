@@ -1975,8 +1975,9 @@ public partial class MainWindow : Window, ISettingsWindowHost
     }
 
     // Upstream's ConfirmSuppressible: asks unless the user turned the question off (Settings > Confirmations).
-    private Task<bool> ConfirmAsync(Confirmation confirmation, string message, string confirmText, string caption)
-        => ConfirmWindow.AskAsync(this, _preferences, confirmation, message, confirmText, caption);
+    private Task<bool> ConfirmAsync(Confirmation confirmation, string message, string confirmText, string caption,
+        string? heading = null)
+        => ConfirmWindow.AskAsync(this, _preferences, confirmation, message, confirmText, caption, heading);
 
     // As upstream's left panel: asks first only when upstream's ConfirmBranchCheckout is on (it is off by default).
     private void CheckoutSelectedBranch() => RunOnSelectedBranch(async (path, branch) =>
@@ -2396,7 +2397,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
         }
 
         if (!await ConfirmAsync(Confirmation.Rebase, Confirmations.RebaseQuestion,
-                interactive ? "Rebase interactively" : "Rebase", "Rebase Confirmation"))
+                interactive ? "Rebase interactively" : "Rebase", "Rebase Confirmation",
+                interactive ? Confirmations.RebaseInteractiveHeading : null))
         {
             return;
         }
@@ -2528,7 +2530,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
         else
         {
             ConfirmWindow question = new(UpdateSubmodulesQuestion, "Yes", "Update submodules", offerDontShowAgain: true,
-                cancelText: "No", dontShowAgainText: "Remember choice");
+                cancelText: "No", dontShowAgainText: "Remember choice", icon: MessageBoxIcon.Information,
+                heading: UpdateSubmodulesHeading);
             update = await question.ShowDialog<bool>(TopDialog());
             if (question.DontShowAgain)
             {
@@ -2540,8 +2543,10 @@ public partial class MainWindow : Window, ISettingsWindowHost
     }
 
     // Upstream's MessageBoxes texts of that question.
+    private const string UpdateSubmodulesHeading = "Update submodules on checkout?";
+
     private const string UpdateSubmodulesQuestion =
-        "Update submodules on checkout?\n\nSince this repository has submodules, it's necessary to update them on every "
+        "Since this repository has submodules, it's necessary to update them on every "
         + "checkout.\n\nThis will just checkout on the submodule the commit determined by the superproject.";
 
     // Upstream's submodule dialogs raise PostUpdateSubmodules (the auto compile plugin builds after it).

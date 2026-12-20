@@ -50,6 +50,12 @@ internal static class Program
     /// </summary>
     public static CommandLineRequest? BrowseRequest { get; private set; }
 
+    /// <summary>
+    ///  Whether <see cref="App"/> runs upstream's <c>AppSettings.LoadSettings</c>; false in the tests' app, which has no
+    ///  <c>Main</c> and must not write the user's settings.
+    /// </summary>
+    public static bool LoadsSettings { get; private set; }
+
     [STAThread]
     public static int Main(string[] args)
     {
@@ -88,12 +94,8 @@ internal static class Program
             LoginShellPath.Apply();
         }
 
-        // As upstream's Program.Main. Among others it fills AppSettings.AvailableEncodings, without which the viewer and the
-        // Git config page offer no encoding at all. The prompt starts nothing that needs it, and has to appear at once.
-        if (AskPassPrompt is null)
-        {
-            AppSettings.LoadSettings();
-        }
+        // The prompt starts nothing that needs the settings, and has to appear at once.
+        LoadsSettings = AskPassPrompt is null;
 
         // Upstream code (the shared core, plugins) shows WinForms message boxes; until now they returned no answer.
         MessageBoxHost.Install();

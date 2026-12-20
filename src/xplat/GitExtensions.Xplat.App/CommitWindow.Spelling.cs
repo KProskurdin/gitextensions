@@ -74,7 +74,9 @@ public partial class CommitWindow
     {
         int request = ++_spellCheckRequests;
         _underlines?.Clear();
-        if (_spellChecker.IsOff(SpellingDictionary) || (CommitMessageBox.Text?.Length ?? 0) < CommitSpellChecker.MinCheckedLength)
+
+        // The message of a fixup or squash commit is read-only until it is modified.
+        if (ViewModel.IsModifyMessageVisible || _spellChecker.IsOff(SpellingDictionary) || (CommitMessageBox.Text?.Length ?? 0) < CommitSpellChecker.MinCheckedLength)
         {
             return;
         }
@@ -97,7 +99,7 @@ public partial class CommitWindow
         string text = CommitMessageBox.Text ?? "";
         string dictionary = SpellingDictionary;
         IReadOnlyList<TextRange> misspelled = await Task.Run(() => _spellChecker.Misspelled(text, dictionary));
-        if (request != _spellCheckRequests || text != (CommitMessageBox.Text ?? ""))
+        if (request != _spellCheckRequests || ViewModel.IsModifyMessageVisible || text != (CommitMessageBox.Text ?? ""))
         {
             return;
         }

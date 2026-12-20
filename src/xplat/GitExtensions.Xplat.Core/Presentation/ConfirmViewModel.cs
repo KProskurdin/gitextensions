@@ -15,13 +15,15 @@ public sealed partial class ConfirmViewModel : DialogViewModel
 
     /// <param name="offerDontShowAgain">Shows the check box that turns the question off.</param>
     /// <param name="dontShowAgainText">The check box's text; upstream's "Don't show me this message again" when null.</param>
+    /// <param name="heading">A task dialog's heading, shown larger above the message; null for none.</param>
     public ConfirmViewModel(IDialogHost host, string message, string confirmText, string? caption = null,
         bool offerDontShowAgain = false, string? cancelText = null, string? dontShowAgainText = null,
-        MessageBoxIcon icon = MessageBoxIcon.Question, bool defaultIsCancel = false)
+        MessageBoxIcon icon = MessageBoxIcon.Question, bool defaultIsCancel = false, string? heading = null)
         : base(host)
     {
         Icon = icon;
         DefaultIsCancel = defaultIsCancel;
+        Heading = heading;
         Message = message;
         ConfirmText = confirmText;
         Caption = caption ?? DefaultCaption;
@@ -39,6 +41,19 @@ public sealed partial class ConfirmViewModel : DialogViewModel
     ///  True when Enter declines, as upstream's questions whose default button is No.
     /// </summary>
     public bool DefaultIsCancel { get; }
+
+    /// <summary>
+    ///  A task dialog's heading, shown larger above the message; null for none.
+    /// </summary>
+    public string? Heading { get; }
+
+    /// <summary>
+    ///  True for what upstream asks in a message box: a question without a heading or a check box.
+    /// </summary>
+    public bool IsPlain => Heading is null && !OfferDontShowAgain;
+
+    /// <inheritdoc cref="MessageBoxViewModel.IsNarrow"/>
+    public bool IsNarrow => IsPlain && MessageBoxViewModel.IsShort(Message);
 
     public string Message { get; }
 

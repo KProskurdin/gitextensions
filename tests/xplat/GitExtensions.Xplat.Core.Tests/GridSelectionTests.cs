@@ -101,6 +101,16 @@ internal sealed class GridSelectionTests
         asked.Should().BeFalse("upstream does not look for the parents of an artificial commit");
     }
 
+    [TestCase("h", "h", "a,b")]
+    [TestCase(null, null, "a,b")]
+    [TestCase("h", "new", "new")]
+    [TestCase(null, "new", "new")]
+    [TestCase("h", null, "")]
+    public void Previous_should_be_the_new_HEAD_only_when_HEAD_moved(string? previousHead, string? head, string expected)
+    {
+        string.Join(',', GridSelection.Previous(["a", "b"], previousHead, head)).Should().Be(expected);
+    }
+
     private static Task<IReadOnlyList<string>> NoAncestors(string hash) => Task.FromResult<IReadOnlyList<string>>([]);
 
     private static CommitRow Row(string hash, string? parent = null)

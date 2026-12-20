@@ -102,7 +102,8 @@ public sealed partial class ChooseCommitViewModel : DialogViewModel
                     : null;
         if (hash is null || !Select(hash))
         {
-            SelectedIndex = Commits.VisibleRows.Count > 0 ? 0 : -1;
+            // Upstream's grid selects HEAD while no commit is asked for.
+            SelectedIndex = Commits.IndexOfHead() ?? (Commits.VisibleRows.Count > 0 ? 0 : -1);
         }
 
         _loaded.TrySetResult();

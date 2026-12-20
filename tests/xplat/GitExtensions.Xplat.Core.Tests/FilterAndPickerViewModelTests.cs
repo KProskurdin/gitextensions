@@ -107,6 +107,27 @@ internal sealed class FilterAndPickerViewModelTests
     }
 
     [Test]
+    public async Task ChooseCommitViewModel_should_select_HEAD_when_no_commit_is_asked_for()
+    {
+        FakeCommitHistory history = new();
+        ChooseCommitViewModel viewModel = new(new FakeDialogHost(), Substitute.For<IGitModule>(), RepositoryPath, history,
+            preselect: null);
+
+        Task load = viewModel.LoadAsync();
+        history.CompletePage(0, new CommitPage(
+        [
+            new CommitRow(_third, "333", "a stash", "a", "d", ParentHashes: [_second]),
+            new CommitRow(_second, "222", "second", "a", "d", ParentHashes: [_first])
+            {
+                Labels = [new RefLabel("HEAD", RefKind.Head)],
+            },
+        ], HasMore: false));
+        await load;
+
+        viewModel.SelectedRow!.Hash.Should().Be(_second);
+    }
+
+    [Test]
     public async Task ChooseCommitViewModel_should_select_the_first_commit_link_its_parents_and_choose_it()
     {
         FakeCommitHistory history = new();

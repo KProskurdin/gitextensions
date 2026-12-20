@@ -4,15 +4,14 @@
         x:Class="GitExtensions.Xplat.App.HelpWindow"
         x:DataType="vm:TextViewModel"
         Title="{Binding Title}"
-        Width="460" Height="560" WindowStartupLocation="CenterOwner">
+        Width="299" Height="439" CanMinimize="False" CanMaximize="False" WindowStartupLocation="CenterOwner">
   <!-- Mirrors upstream SimpleHelpDisplayDialog: a text to read (and copy from) beside the window it helps with. Bound to
        TextViewModel (PLAN.md principle 6). -->
-  <DockPanel Margin="12" LastChildFill="True">
-    <Button x:Name="CloseButton" DockPanel.Dock="Bottom" Content="Close" IsCancel="True" HorizontalAlignment="Right" Margin="0,8,0,0"
-            Command="{Binding CloseCommand}" />
-    <ScrollViewer>
-      <SelectableTextBlock x:Name="ContentText" FontFamily="{DynamicResource DiffFontFamily}" FontWeight="{DynamicResource DiffFontWeight}" FontStyle="{DynamicResource DiffFontStyle}" FontSize="{DynamicResource DiffFontSize}" TextWrapping="Wrap"
-                           Text="{Binding Content}" />
-    </ScrollViewer>
-  </DockPanel>
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" />
+  </Window.KeyBindings>
+  <ScrollViewer Background="{DynamicResource InfoBackgroundBrush}">
+    <SelectableTextBlock x:Name="ContentText" Margin="4,3" TextWrapping="Wrap" Text="{Binding Content}"
+                         Foreground="{DynamicResource InfoSystemTextBrush}" />
+  </ScrollViewer>
 </Window>

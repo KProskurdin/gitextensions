@@ -11,9 +11,9 @@
   <Window.KeyBindings>
     <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
   </Window.KeyBindings>
-  <Grid Margin="9" ColumnDefinitions="Auto,*" RowDefinitions="*,Auto">
-    <local:HelpImageView x:Name="HelpImage" Grid.RowSpan="2" Margin="3" />
-    <HeaderedContentControl Grid.Column="1" Classes="groupBox" Header="Merge" Margin="3" MinWidth="460">
+  <Grid Margin="3,0,9,0" ColumnDefinitions="Auto,*" RowDefinitions="*,Auto">
+    <local:HelpImageView x:Name="HelpImage" Grid.RowSpan="2" Margin="3,0,3,2" />
+    <HeaderedContentControl Grid.Column="1" Classes="groupBox" Header="Merge" Margin="3" MinWidth="460" VerticalAlignment="Top">
       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
         <AccessText Text="Merge branch" VerticalAlignment="Center" Margin="3,3,12,3" />
         <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="3">

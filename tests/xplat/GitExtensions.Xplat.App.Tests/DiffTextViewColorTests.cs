@@ -44,6 +44,25 @@ internal sealed class DiffTextViewColorTests
     }
 
     [AvaloniaTest]
+    public void The_line_numbers_get_their_width_when_the_lines_come_after_the_window_was_shown()
+    {
+        (Window window, DiffTextView lines) = ShowGitColoredChange();
+        double widthOfOneDigit = lines.NumbersWidth;
+
+        Margin().Bounds.Width.Should().Be(widthOfOneDigit).And.BeGreaterThan(lines.FontSize);
+
+        lines.ItemsSource = [.. lines.ItemsSource.Select(item => item with { NewNumber = "12345" })];
+        Dispatcher.UIThread.RunJobs();
+
+        lines.NumbersWidth.Should().BeGreaterThan(widthOfOneDigit);
+        Margin().Bounds.Width.Should().Be(lines.NumbersWidth, "the same text with longer numbers needs more room");
+        window.Close();
+        return;
+
+        Control Margin() => lines.Editor.TextArea.LeftMargins.Single(margin => margin.GetType().Name == "NumberMargin");
+    }
+
+    [AvaloniaTest]
     public void The_caret_after_a_bracket_boxes_it_and_its_match_as_upstreams_editor()
     {
         (Window window, DiffTextView lines) = ShowGitColoredChange();
