@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Settings;
@@ -54,6 +55,16 @@ public partial class PushWindow : Window
         DataContext = ViewModel;
         InitializeComponent();
         InitialFocus.Attach(this, () => PushButton);
+
+        // Upstream's TabControlTagBranch_Selected (98dab94a0): the filter has the focus when the multiple branches tab is
+        // chosen.
+        PushTabs.SelectionChanged += (_, e) =>
+        {
+            if (ReferenceEquals(e.Source, PushTabs) && PushTabs.SelectedItem == MultipleBranchTab)
+            {
+                Dispatcher.UIThread.Post(() => BranchFilterBox.Focus(), DispatcherPriority.Loaded);
+            }
+        };
 
         // View concerns: the URL history loads once the window shows, and Escape closes it.
         Opened += (_, _) => _ = ViewModel.LoadUrlHistoryAsync();

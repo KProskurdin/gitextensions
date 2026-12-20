@@ -504,6 +504,10 @@
               </StackPanel>
               <CheckBox x:Name="chkShowFindInCommitFilesGitGrep" IsChecked="{Binding ShowFindInCommitFilesGitGrep}" Content="Show 'Find in commit files using git-grep'" />
               <CheckBox x:Name="ShowRevisionTooltipsCheck" IsChecked="{Binding ShowRevisionGridTooltips}" Content="Show revision tooltips" />
+              <DockPanel>
+                <TextBlock x:Name="lblSessionRefsFilters" Text="Agentic session refs filters:" VerticalAlignment="Center" Width="280" Margin="0,0,8,0" />
+                <TextBox x:Name="txtSessionRefsFilters" Text="{Binding SessionRefsFilters}" />
+              </DockPanel>
             </StackPanel>
           </HeaderedContentControl>
           <HeaderedContentControl Classes="groupBox" Header="Tabs">

@@ -411,7 +411,7 @@ public sealed class UpstreamImageConverter : IValueConverter
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         => value is string name && FileTypeImage.ExtensionOf(name) is { } extension
             ? FileTypeIcons.Get(extension) ?? UpstreamImages.Named(FileTypeImage.Default)
-            : ThemedImages.Named(value as string, ThemedImages.ListPictures);
+            : WorktreeBadge.Named(value as string) ?? ThemedImages.Named(value as string, ThemedImages.ListPictures);
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();

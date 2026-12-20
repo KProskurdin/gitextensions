@@ -25,7 +25,7 @@ public partial class CommandLogWindow : Window
     public CommandLogWindow()
     {
         ViewModel = new CommandLogViewModel(new WindowDialogHost(this), GitModule.GitCommandCache,
-            AppSettings.LogCaptureCallStacks, value => AppSettings.LogCaptureCallStacks = value,
+            AppSettings.LogCaptureCallStacks.Value, value => AppSettings.LogCaptureCallStacks.Value = value,
             action => Dispatcher.UIThread.Post(action, DispatcherPriority.Background))
         {
             PickSaveFile = PickSaveFileAsync,

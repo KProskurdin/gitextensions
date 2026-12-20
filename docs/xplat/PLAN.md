@@ -19,11 +19,11 @@ Make Git Extensions run on Windows, Linux and macOS, while the fork keeps mergin
 
 | Area | State | Evidence |
 |---|---|---|
-| Shared core (`GitCommands`, `GitExtUtils`, `ResourceManager`, `GitExtensions.Extensibility`, `GitUIPluginInterfaces`) as `net10.0` | Done | `src/xplat/*` shadow projects. Every non-UI upstream test project has a shadow in `GitExtensions.xplat.slnx` (section 8). On the tree merged with upstream `2d895ad4e`, all 12 projects pass on every OS. Windows 2026-12-03: 4153 pass, 3 ignored with reasons (`GitCommands.Tests` 3583 and 2). Linux (WSL) 2026-12-03 and macOS 2026-11-29: 3965 pass, 226 ignored with reasons (`GitCommands.Tests` 3442 and 174) |
-| Avalonia app | M1 to M6 done; UI parity with the WinForms app done | `src/xplat/GitExtensions.Xplat.App`. `PORTING-MAP.md`: every row `ported`, `windows-only` or skipped with a reason, all following upstream up to `2d895ad4e` (decided in full on 2026-11-29, after `port-drift.sh` was found to have checked only each row's first file; `SYNC-LOG.md`). On the tree merged with `2d895ad4e`, all passing: macOS 2026-11-29, core 1553 and app 899; Windows 2026-12-03 (with the fixes of 2026-12-01), core 1565 and app 910; Linux (WSL) 2026-12-03, core 1571 and app 907 |
+| Shared core (`GitCommands`, `GitExtUtils`, `ResourceManager`, `GitExtensions.Extensibility`, `GitUIPluginInterfaces`) as `net10.0` | Done | `src/xplat/*` shadow projects. Every non-UI upstream test project has a shadow in `GitExtensions.xplat.slnx` (section 8). On the tree merged with upstream `31a52ca31`, all 12 projects pass on macOS (2026-12-20: 2889 pass, 237 ignored with reasons; Windows and Linux not run yet). On the tree merged with `2d895ad4e`, all 12 pass on every OS. Windows 2026-12-03: 4153 pass, 3 ignored with reasons (`GitCommands.Tests` 3583 and 2). Linux (WSL) 2026-12-03 and macOS 2026-11-29: 3965 pass, 226 ignored with reasons (`GitCommands.Tests` 3442 and 174) |
+| Avalonia app | M1 to M6 done; UI parity with the WinForms app done up to `31a52ca31` | `src/xplat/GitExtensions.Xplat.App`. `PORTING-MAP.md`: every row `ported`, `windows-only` or skipped with a reason; all decided up to `31a52ca31`, and the 7 features its merge left open ported on 2026-12-20. On the tree merged with it, with those features: macOS 2026-12-20, core 1858 and app 1016, all passing. Up to `2d895ad4e` (decided in full on 2026-11-29, after `port-drift.sh` was found to have checked only each row's first file; `SYNC-LOG.md`). On the tree merged with `2d895ad4e`, all passing: macOS 2026-11-29, core 1553 and app 899; Windows 2026-12-03 (with the fixes of 2026-12-01), core 1565 and app 910; Linux (WSL) 2026-12-03, core 1571 and app 907 |
 | Upstream files | Clean but for the files in section 5 | The 13 upstream workflows are back to upstream's content; `.gitignore` (one line) and `CLAUDE.md` (fork file) are the changes at upstream paths |
 | Seams | 9 | Section 5 |
-| Fork workflow | Set up but for CI | `master` mirrors `upstream/master` (moved by the user); `2d895ad4e` merged into `feature/cross-os-ui` on 2026-11-29 (`373c7f3f8`), the fork base in `SYNC-LOG.md`; `port-drift.sh` (checking every file of a row since 2026-11-29) and `xplat-drift.sh` report nothing open against upstream `master`, which is the fork base |
+| Fork workflow | Set up but for CI | `master` mirrors `upstream/master` (moved by the user); `31a52ca31` merged into `feature/cross-os-ui` on 2026-12-20 (`57e8e5cae`), the fork base in `SYNC-LOG.md`; `port-drift.sh` (checking every file of a row since 2026-11-29) and `xplat-drift.sh` report nothing open against upstream `master`, which is the fork base |
 | CI | **Off on purpose** since 2026-11-08 | `.github/workflows/xplat.yml` is commented out until the user sets CI up by hand (question 16, decided 2026-11-24). Windows and macOS are checked by local runs, Linux by WSL on the Windows machine (question 12; last run 2026-12-03) |
 
 The shared core is portable. The UI is where upstream changes most often, which is why the plan keeps the WinForms UI
@@ -132,7 +132,9 @@ by an additive file.
 Rule: a new seam needs a line in this table, a reason, and a note on whether it is an upstream
 candidate. Seams S2, S3 and S4 are bug fixes that would help upstream users on Linux too.
 
-*Status 2026-11-29 (fork base `2d895ad4e`, merged that day):* unchanged since 2026-11-24. Upstream split `AppSettings` into
+*Status 2026-12-20 (fork base `31a52ca31`, merged that day):* the same 9 seams, every anchor found. Upstream's
+`TextBoxWordBreakExtensions` (WinForms) is left out of the shadow `GitExtUtils`, with its tests. *2026-11-29 (fork base
+`2d895ad4e`):* unchanged since 2026-11-24. Upstream split `AppSettings` into
 files by category (`ce67fe93a`); the S1 and S2 anchors stayed in `AppSettings.cs`. *2026-11-24 (fork base `bd69886b7`):*
 the seams patch 5 upstream files with 13 `XplatPatch` items
 (S1 4 and S2 1 in `AppSettings.cs`, S4 3 in `PathEqualityComparer.cs`, S3 1 in `DebugHelpers.cs`, S8 2 anchor-only in
@@ -409,7 +411,7 @@ sync that was done during the milestone.
 ### 12.1 User actions
 
 1. Set CI up by hand, when wanted (question 16; `MACOS.md`, MAC1). It is off on purpose until then.
-2. The next upstream sync, when wanted (section 11.3; overdue after 3 months, i.e. after 2027-02-28).
+2. The next upstream sync, when wanted (section 11.3; overdue after 3 months, i.e. after 2027-03-20).
 
 ### 12.2 Checks not run yet
 
@@ -456,6 +458,16 @@ sync that was done during the milestone.
    file size for diff view" (0 shows a large file without asking); difftastic's side-by-side width filling the viewer
    with the diff font; the blame and file history windows reopening with the commit information's splitter where it was
    left; Delete obsolete branches with "Include agentic session refs", its warning and the deletion.
+8. **At the screen, the features ported at the merge of `31a52ca31`** (2026-12-20; logic covered by the tests): locked,
+   deleted and prunable worktrees in the left panel (icons, gray text, tooltips); the output window's title with git's
+   progress; an interactive rebase together with the date options, and "Autosquash" on by default; "Agentic session refs
+   filters" on the "Browse repository window" page; on Windows, the repository's folder can be deleted while the Pageant that the
+   app started runs. The reference pictures of `FormPush`, `FormManageWorktree` and the "Browse repository
+   window" page are due again (item 4). Ported after the merge, the same day: worktrees in folders in the left panel, the
+   worktree badge on a branch with "Show worktree" and "Show branch"; the filters of the worktrees dialog and of the push
+   dialog's multiple branches tab; "Stage hunk", "Unstage hunk" and "Reset hunk" with Shift+S, Shift+U and Shift+R; a
+   range of files selected by dragging the mouse (with Cmd on macOS to add to the selection); and the word keys (Option
+   with Left or Right on macOS) stopping at punctuation in text boxes, with a triple click selecting all.
 
 ### 12.3 M7, packaging and distribution
 

@@ -282,6 +282,54 @@ internal sealed class DiffViewModelTests
     }
 
     [Test]
+    public async Task HunkRange_should_be_upstreams_hunk_at_the_caret_without_a_selection()
+    {
+        _diff = new RecordingDiffService(DiffParser.Parse(
+            "diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n" +
+            "@@ -1,2 +1,2 @@\n-one\n+ONE\n two\n" +
+            "@@ -9,2 +9,2 @@ context\n nine\n-ten\n+TEN\n"));
+        DiffViewModel viewModel = NewViewModel();
+        viewModel.LineAction = DiffLineAction.Stage;
+        await viewModel.ShowAsync(RepositoryPath, commitHash: null, "a.txt", staged: false, "a.txt");
+
+        viewModel.SetSelection(1, [1]);
+
+        viewModel.HasHunkAtCaret.Should().BeFalse("the caret is in the file's header");
+        viewModel.HunkRange().Should().BeNull();
+
+        viewModel.SetSelection(9, [9]);
+
+        viewModel.HasHunkAtCaret.Should().BeTrue();
+        (string text, int start, int length) = viewModel.HunkRange()!.Value;
+        text.Substring(start, length).Should().Be("@@ -9,2 +9,2 @@ context\n nine\n-ten\n+TEN\n");
+
+        viewModel.SetSelection(3, [3]);
+
+        (text, start, length) = viewModel.HunkRange()!.Value;
+        text.Substring(start, length).Should().Be("@@ -1,2 +1,2 @@\n-one\n+ONE\n two", "the header line is in its hunk");
+
+        viewModel.LineAction = DiffLineAction.None;
+
+        viewModel.HasHunkAtCaret.Should().BeTrue("the window decides; the menu items are hidden by their visibility");
+    }
+
+    [Test]
+    public async Task HunkRange_of_a_new_files_text_should_be_every_line_as_upstreams_one_hunk()
+    {
+        _diff = new RecordingDiffService(DiffParser.Parse(
+            "diff --git a/a.txt b/a.txt\nnew file mode 100644\n--- /dev/null\n+++ b/a.txt\n@@ -0,0 +1,3 @@\n+one\n+two\n+three"));
+        _file = new ViewedFile { Text = "one\ntwo\nthree\n" };
+        DiffViewModel viewModel = NewViewModel();
+        viewModel.LineAction = DiffLineAction.Stage;
+        await viewModel.ShowAsync(RepositoryPath, commitHash: null, "a.txt", staged: false, "a.txt", isNew: true);
+
+        viewModel.SetSelection(2, [2]);
+
+        (string text, int start, int length) = viewModel.HunkRange()!.Value;
+        text.Substring(start, length).Should().Be("+one\n+two\n+three");
+    }
+
+    [Test]
     public async Task A_new_submodule_should_show_its_diff()
     {
         _file = new ViewedFile { Text = "Submodule lib", IsSubmodule = true };

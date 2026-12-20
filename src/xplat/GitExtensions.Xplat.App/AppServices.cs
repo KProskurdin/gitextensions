@@ -38,7 +38,7 @@ public static class AppServices
     public static AvatarService Avatars
     {
         get => _avatars ??= new AvatarService(() => Preferences.Avatars, GitCommands.AppSettings.AvatarImageCachePath,
-            new HttpAvatarDownloader(), GitCommands.AppSettings.AvatarCacheSize);
+            new HttpAvatarDownloader(), GitCommands.AppSettings.AvatarCacheSize.Value);
         set => _avatars = value;
     }
 

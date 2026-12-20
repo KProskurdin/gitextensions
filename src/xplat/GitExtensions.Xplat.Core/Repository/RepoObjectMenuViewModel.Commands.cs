@@ -258,6 +258,13 @@ public sealed partial class RepoObjectMenuViewModel
     [RelayCommand]
     private void RunCopyWorktreePath() => OnItem<WorktreeInfo>(worktree => Run(() => Window.CopyTextAsync(worktree.Path)));
 
+    // Upstream's ShowWorktree and ShowBranch (855bd36c0): the other tree's node, selected and shown as a click would.
+    [RelayCommand]
+    private void RunShowBranchWorktree() => RevealCounterpart();
+
+    [RelayCommand]
+    private void RunShowWorktreeBranch() => RevealCounterpart();
+
     [RelayCommand]
     private void RunShowWorktreeInFolder()
         => OnItem<WorktreeInfo>(worktree =>
@@ -352,6 +359,14 @@ public sealed partial class RepoObjectMenuViewModel
 
     private async Task<bool> FetchThenAsync(string path, string remote, Func<Task<bool>> then)
         => await Actions.FetchAsync(path, remote, prune: false) && await then();
+
+    private void RevealCounterpart()
+    {
+        if (Read?.Invoke() is { Node: { } node } input && RepoObjectsTree.Counterpart(input.Roots, node) is { } counterpart)
+        {
+            Window.RevealRepoObject(counterpart);
+        }
+    }
 
     private void OnItem<T>(Action<T> action)
         where T : class

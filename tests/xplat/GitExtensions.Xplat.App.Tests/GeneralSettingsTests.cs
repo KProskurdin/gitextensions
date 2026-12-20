@@ -217,6 +217,21 @@ internal sealed class GeneralSettingsTests
         ((CommitListItem)commits.SelectedItem!).Row.Subject.Should().Be("first");
         Find<TextBlock>(window, "QuickSearchText").Text.Should().Be("Searching for: fir");
         Find<Border>(window, "QuickSearchPanel").IsVisible.Should().BeTrue();
+
+        PressEscape().Handled.Should().BeTrue("Escape closes the search and does nothing else");
+        Find<Border>(window, "QuickSearchPanel").IsVisible.Should().BeFalse();
+        PressEscape().Handled.Should().BeFalse("without a search Escape is left to the hotkeys");
+        return;
+
+        Avalonia.Input.KeyEventArgs PressEscape()
+        {
+            Avalonia.Input.KeyEventArgs key = new()
+            {
+                RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = Avalonia.Input.Key.Escape, Source = commits,
+            };
+            commits.RaiseEvent(key);
+            return key;
+        }
     }
 
     [AvaloniaTest]

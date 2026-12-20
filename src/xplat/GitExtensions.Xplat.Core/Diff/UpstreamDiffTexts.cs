@@ -6,13 +6,14 @@ namespace GitUI;
 
 /// <summary>
 ///  Stands in for upstream's GitUI <c>TranslatedStrings</c> (a WinForms project) with the texts of the upstream
-///  <c>FileStatusDiffCalculator</c> the core links and of the file list menu's "Diff with" item, under upstream's field
-///  names, so upstream's translations fill them as they fill upstream's class.
+///  <c>FileStatusDiffCalculator</c> and <c>MinttyConsoleRuntime</c> the core links and of the file list menu's "Diff with"
+///  item, under upstream's field names, so upstream's translations fill them as they fill upstream's class.
 /// </summary>
 internal sealed class TranslatedStrings : Translate
 {
     private static Lazy<TranslatedStrings> _instance = new();
 
+    private readonly TranslationString _done = new("Done");
     private readonly TranslationString _diffWithParent = new("Diff with A ");
     private readonly TranslationString _diffBaseWith = new("Diff BASE with");
     private readonly TranslationString _diffRange = new("Range diff");
@@ -23,6 +24,8 @@ internal sealed class TranslatedStrings : Translate
     {
         Translator.Translate(this, AppSettings.CurrentTranslation);
     }
+
+    public static string Done => _instance.Value._done.Text;
 
     public static string DiffWithParent => _instance.Value._diffWithParent.Text;
 

@@ -13,9 +13,10 @@ internal sealed class CommandLineTests
     [SetUp]
     public void Setup()
     {
-        // A .git folder is all upstream's GitModule.IsValidGitWorkingDir looks for.
+        // A .git folder with a HEAD file is all upstream's GitModule.IsValidGitWorkingDir looks for.
         _folder = Directory.CreateTempSubdirectory("xplat-command-line-").FullName;
         Directory.CreateDirectory(Path.Combine(_folder, "repo", ".git"));
+        File.WriteAllText(Path.Combine(_folder, "repo", ".git", "HEAD"), "");
         Directory.CreateDirectory(Path.Combine(_folder, "repo", "sub"));
         File.WriteAllText(Path.Combine(_folder, "repo", "sub", "file.txt"), "");
         Directory.CreateDirectory(Path.Combine(_folder, "elsewhere"));

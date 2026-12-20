@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Repository;
@@ -103,6 +104,37 @@ internal sealed class RepoObjectMenuViewModelTests
         (menu.OpenWorktree.IsOffered, menu.DeleteWorktree.IsOffered, menu.ShowWorktreeInFolder.IsOffered).Should()
             .Be((true, true, true));
         New().Refresh(Input(_otherWorktree)).Should().BeTrue();
+    }
+
+    [Test]
+    public void Show_worktree_and_show_branch_should_go_between_a_branch_and_its_worktree()
+    {
+        RepoObjects objects = new([new BranchInfo("main", false, IsCurrent: true), new BranchInfo("topic", false, false)],
+            [], [], [], Submodules: null,
+            [
+                new WorktreeInfo(RepositoryPath, "repo", IsMain: true, IsDeleted: false, Branch: "main"),
+                new WorktreeInfo("/work/topic", "topic", IsMain: false, IsDeleted: false, Branch: "topic"),
+                new WorktreeInfo("/work/detached", "detached", IsMain: false, IsDeleted: false, GitWorktreeHeadType.Detached),
+            ],
+            new Dictionary<string, string>(), new Dictionary<string, string>(), RepositoryPath);
+        _roots = RepoObjectsTree.Build(objects, [RepoObjectKind.BranchesRoot, RepoObjectKind.WorktreesRoot], text => text);
+        RepoObjectNode topic = _roots[0].Children.Single(node => node.Name == "topic");
+        RepoObjectNode topicWorktree = _roots[1].Children[1];
+        (RepoObjectMenuViewModel menu, IRepoObjectWindow window, _) = Attached(topic);
+
+        menu.Refresh(Input(topic));
+
+        menu.ShowBranchWorktree.IsOffered.Should().BeTrue();
+        menu.RunShowBranchWorktreeCommand.Execute(null);
+        window.Received(1).RevealRepoObject(topicWorktree);
+
+        menu.Refresh(Input(topicWorktree));
+        menu.ShowWorktreeBranch.IsOffered.Should().BeTrue();
+        menu.ShowBranchWorktree.IsVisible.Should().BeFalse();
+        menu.Refresh(Input(_roots[1].Children[2]));
+        menu.ShowWorktreeBranch.IsVisible.Should().BeFalse("a detached worktree has no branch");
+        menu.Refresh(Input(_roots[0].Children.Single(node => node.Name == "main")));
+        menu.ShowBranchWorktree.IsOffered.Should().BeTrue("upstream offers it for the current branch as well");
     }
 
     [Test]

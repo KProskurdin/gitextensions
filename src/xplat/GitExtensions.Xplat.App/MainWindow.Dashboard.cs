@@ -191,7 +191,7 @@ public partial class MainWindow : IDashboardWindow
     private double TileWidth(IEnumerable<DashboardRepository> repositories)
     {
         // Upstream's RecentReposComboMinWidth, when set, is the width of the text.
-        int minWidth = AppSettings.RecentReposComboMinWidth;
+        int minWidth = AppSettings.RecentReposComboMinWidth.Value;
         double image = UpstreamImages.Named("DashboardFolderGit")?.Size.Width ?? 32;
         double text = minWidth >= 1
             ? minWidth

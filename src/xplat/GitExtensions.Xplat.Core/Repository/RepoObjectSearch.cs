@@ -158,6 +158,7 @@ public sealed class RepoObjectSearch
             { Kind: RepoObjectKind.Tag, Item: string tag } => tag,
             { Kind: RepoObjectKind.Stash, Item: StashInfo stash } => stash.Name,
             { Kind: RepoObjectKind.Folder, Item: string path } => remotePrefix + path,
+            { Kind: RepoObjectKind.WorktreeFolder, Item: WorktreeFolderInfo folder } => folder.TreePath,
             { Kind: RepoObjectKind.Remote or RepoObjectKind.InactiveRemotes } => node.Name,
             _ => null,
         };

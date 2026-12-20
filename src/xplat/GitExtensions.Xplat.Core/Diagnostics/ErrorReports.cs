@@ -128,7 +128,7 @@ public static class ErrorReports
                                            or GitOperationException
                                        || string.Equals(AppSettings.GitCommand, external?.Command,
                                            StringComparison.InvariantCultureIgnoreCase)
-                                       || string.Equals(AppSettings.WslCommand, external?.Command,
+                                       || string.Equals(AppSettings.WslCommand.Value, external?.Command,
                                            StringComparison.InvariantCultureIgnoreCase);
         bool isExternalOperation = isUserExternalOperation
                                    || exception is ExternalOperationException or IOException or SecurityException
@@ -272,10 +272,16 @@ public static class ErrorReports
             .Execute(dubious.TrustCommand, throwOnErrorExit: false));
 
     /// <summary>
-    ///  Upstream's <c>UIReporter.GetFileName</c>: the file that failed to load, without its version, or "unknown".
+    ///  Upstream's <c>UIReporter.GetFileName</c>: the file that failed to load, without its version, or "unknown"; the
+    ///  innermost exception names it.
     /// </summary>
     public static string FailedFileName(Exception exception)
     {
+        if (exception.InnerException is { } inner)
+        {
+            return FailedFileName(inner);
+        }
+
         if (exception is FileNotFoundException notFound)
         {
             string name = notFound.FileName ?? "";

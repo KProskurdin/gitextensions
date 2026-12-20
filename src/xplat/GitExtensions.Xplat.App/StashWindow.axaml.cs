@@ -83,6 +83,7 @@ public partial class StashWindow : Window
         WireFileListToolbar();
         ViewModel.PropertyChanged += OnViewModelChanged;
         FilesList.SelectionChanged += (_, _) => ShowSelectedFile();
+        FileListDragSelection.Attach(FilesList);
 
         // Upstream's FileViewer_TopScrollReached and FileViewer_BottomScrollReached.
         Diff.TopScrollReached += (_, _) =>

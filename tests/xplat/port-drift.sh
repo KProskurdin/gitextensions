@@ -11,7 +11,8 @@
 # starts with src/ or externals/ (a file, folder or glob), or when it ends in a source file extension or has a *. A
 # relative name is looked up in the folder of the name before it, then in that folder's parents, then anywhere under
 # src/ if exactly one file there has the name; all lookups use the tree of the row's "Based on" commit, so a file that
-# upstream deleted later is still found. Names in backticks that are not files (members such as `GitModule.Blame`)
+# upstream deleted later is still found. A path inside a submodule (externals/) stands for the submodule, whose commit is
+# all this repository holds of it, and so do the relative names after it. Names in backticks that are not files (members such as `GitModule.Blame`)
 # are ignored. Runs on bash 3.2 (macOS).
 set -euo pipefail
 
@@ -91,6 +92,18 @@ resolve() {
     fi
 }
 
+# Prints the submodule a path under externals/ is in, or nothing. A submodule is one entry in the tree, without its files.
+submodule_of() {
+    local path="${1%/}" list="$2"
+    while [[ "$path" == externals/*/* ]]; do
+        path="${path%/*}"
+        if grep -Fqx "$path" "$list"; then
+            printf '%s' "$path"
+            return 0
+        fi
+    done
+}
+
 rows=0
 files=0
 drifted=0
@@ -111,6 +124,7 @@ while IFS='|' read -r map_line upstream_cell _new_cell based_cell status_cell _;
     list="$(tree_of "$based")"
     paths=()
     folder=""
+    submodule=""
     while IFS= read -r name; do
         name="${name//\`/}"
         if [[ "$name" != src/* && "$name" != externals/* && "$name" != *\** && ! "$name" =~ $FILE_EXTENSIONS ]]; then
@@ -118,6 +132,15 @@ while IFS='|' read -r map_line upstream_cell _new_cell based_cell status_cell _;
         fi
 
         path="$(resolve "$name" "$folder" "$list")"
+        if [[ -n "$path" ]]; then
+            submodule=""
+        elif [[ "$name" == externals/* ]]; then
+            submodule="$(submodule_of "$name" "$list")"
+            path="$submodule"
+        elif [[ -n "$submodule" ]]; then
+            continue
+        fi
+
         if [[ -z "$path" ]]; then
             echo "port-drift: '$name' in the row of $(clean "$upstream_cell") is not a file at $based" >&2
             unresolved=$((unresolved + 1))

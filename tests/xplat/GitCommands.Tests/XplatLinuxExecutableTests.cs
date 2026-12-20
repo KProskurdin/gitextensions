@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using AwesomeAssertions;
 using GitCommands;
@@ -11,7 +12,9 @@ namespace GitCommandsTests;
 
 /// <summary>
 ///  POSIX counterparts of <c>ExecutableTests</c>, which start <c>ping.exe</c> and <c>cmd.exe</c>. <c>sleep</c> replaces
-///  <c>ping</c>, and a shell that has to wait for a child process replaces <c>cmd /c</c>.
+///  <c>ping</c>, and a shell that has to wait for a child process replaces <c>cmd /c</c>. Upstream's
+///  <c>Start_should_leave_shell_standard_error_unredirected</c> has no counterpart: shell execution opens a file or URL here,
+///  and does not run a command with arguments.
 /// </summary>
 [Platform(Include = "Linux,MacOsX")]
 // Mirrors: ExecutableTests
@@ -19,6 +22,119 @@ internal sealed class XplatLinuxExecutableTests
 {
     private const string Shell = "sh";
     private const string Sleep = "sleep";
+
+    // More output than a pipe holds, so a process whose output is not read would never end.
+    private const int LineCount = 4096;
+    private const int ExitCode = 7;
+
+    [Test]
+    public async Task Dispose_should_preserve_exited_process_diagnostics([Values] bool throwOnErrorExit)
+    {
+        const string errorLine = "Diagnostics must survive disposal after native process exit.";
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        IExecutable executable = new Executable(Shell);
+        using IProcess process = executable.Start(
+            $"-c \"sleep 1; {{ {EchoLines(errorLine)}; }} >&2; exit {ExitCode}\"",
+            throwOnErrorExit: throwOnErrorExit,
+            cancellationToken: cts.Token);
+        CommandLogEntry command = CommandLog.Commands.Last();
+        command.ProcessId.Should().NotBeNull();
+        using Process nativeProcess = Process.GetProcessById(command.ProcessId.GetValueOrDefault());
+        Task<int> exitTask = process.WaitForExitAsync(cts.Token);
+        await nativeProcess.WaitForExitAsync(cts.Token);
+        process.Dispose();
+        string expectedStandardError = Lines(errorLine);
+        if (throwOnErrorExit)
+        {
+            Func<Task> waitForExit = () => process.WaitForExitAsync(cts.Token);
+            (await waitForExit.Should().ThrowAsync<ExternalOperationException>())
+                .Which.InnerException?.Message.Should().Be(expectedStandardError.Trim());
+        }
+        else
+        {
+            (await exitTask).Should().Be(ExitCode);
+        }
+
+        process.StandardError.Should().Be(expectedStandardError);
+        command.Error.Should().Be(expectedStandardError.Trim());
+    }
+
+    [Test]
+    public async Task Start_should_leave_console_standard_error_unredirected()
+    {
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        IExecutable executable = new Executable(Shell);
+        using IProcess process = executable.Start(
+            "-c \"exit 0\"",
+            createWindow: true,
+            throwOnErrorExit: false,
+            cancellationToken: cts.Token);
+
+        (await process.WaitForExitAsync(cts.Token)).Should().Be(0);
+        CommandLog.Commands.Last().Error.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Start_should_preserve_output_ownership([Values] bool redirectOutput, [Values] bool waitSynchronously)
+    {
+        const string outputLine = "Output exceeding the pipe buffer must be drained without blocking.";
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        IExecutable executable = new Executable(Shell);
+        using IProcess process = executable.Start(
+            $"-c \"{EchoLines(outputLine)}\"",
+            redirectOutput: redirectOutput,
+            outputEncoding: redirectOutput ? Encoding.Default : null,
+            cancellationToken: cts.Token);
+        Task<string> outputTask = redirectOutput
+            ? process.StandardOutput.ReadToEndAsync(cts.Token)
+            : Task.FromResult(string.Empty);
+        int exitCode = waitSynchronously
+            ? await Task.Run(process.WaitForExit).WithCancellation(cts.Token)
+            : await process.WaitForExitAsync(cts.Token);
+
+        exitCode.Should().Be(0);
+        string output = await outputTask;
+        output.Should().Be(redirectOutput ? Lines(outputLine) : "");
+    }
+
+    [Test]
+    public async Task WaitForExitAsync_should_preserve_standard_error([Values] bool throwOnErrorExit)
+    {
+        const string errorLine = "Complete standard error must be preserved for diagnostics.";
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));
+        IExecutable executable = new Executable(Shell);
+        using IProcess process = executable.Start(
+            $"-c \"{{ {EchoLines(errorLine)}; }} >&2; exit {ExitCode}\"",
+            throwOnErrorExit: throwOnErrorExit,
+            cancellationToken: cts.Token);
+        string expectedStandardError = Lines(errorLine);
+        string expectedError = expectedStandardError.Trim();
+        if (throwOnErrorExit)
+        {
+            Func<Task> waitForExit = () => process.WaitForExitAsync(cts.Token);
+            (await waitForExit.Should().ThrowAsync<ExternalOperationException>())
+                .Which.InnerException?.Message.Should().Be(expectedError);
+        }
+        else
+        {
+            (await process.WaitForExitAsync(cts.Token)).Should().Be(ExitCode);
+        }
+
+        process.StandardError.Should().Be(expectedStandardError);
+        CommandLog.Commands.Last().Error.Should().Be(expectedError);
+    }
+
+    [Test]
+    public async Task WaitForExitAsync_should_observe_output_drain_cancellation()
+    {
+        using CancellationTokenSource cts = new();
+        await cts.CancelAsync();
+        IExecutable executable = new Executable(Shell);
+        using IProcess process = executable.Start("-c \"exit 0\"", cancellationToken: cts.Token);
+        Func<Task> waitForExit = () => process.WaitForExitAsync();
+
+        await waitForExit.Should().ThrowAsync<OperationCanceledException>();
+    }
 
     [Test]
     public async Task Process_shall_be_killed_on_cancellation()
@@ -131,4 +247,8 @@ internal sealed class XplatLinuxExecutableTests
             }
         }
     }
+
+    private static string EchoLines(string line) => $"i=0; while [ $i -lt {LineCount} ]; do echo '{line}'; i=$((i + 1)); done";
+
+    private static string Lines(string line) => string.Concat(Enumerable.Repeat(line + Environment.NewLine, LineCount));
 }

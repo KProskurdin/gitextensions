@@ -23,7 +23,7 @@ public partial class InitRepositoryWindow : Window
     public InitRepositoryWindow(string directory, IReadOnlyList<string> recentDirectories)
     {
         ViewModel = new InitRepositoryViewModel(new WindowDialogHost(this),
-            string.IsNullOrEmpty(directory) ? AppSettings.DefaultCloneDestinationPath : directory, recentDirectories,
+            string.IsNullOrEmpty(directory) ? AppSettings.DefaultCloneDestinationPath.Value : directory, recentDirectories,
             (folder, central) => Task.Run(() =>
             {
                 // As upstream: the folder is made when it does not exist.

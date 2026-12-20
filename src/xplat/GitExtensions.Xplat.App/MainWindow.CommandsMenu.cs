@@ -5,6 +5,7 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Operations;
+using GitExtensions.Xplat.Core.Platform;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Core.Settings;
 using GitExtensions.Xplat.Ui;
@@ -223,7 +224,8 @@ public partial class MainWindow
             return;
         }
 
-        new Executable(program, path).Start().Dispose();
+        // As upstream: the agent keeps running, so it must not hold the repository's folder.
+        new Executable(program, Putty.AgentWorkingDirectory).Start().Dispose();
     });
 
     // Upstream's StartGitAttributesDialog and StartMailMapDialog; a saved .mailmap changes the authors the grid shows,

@@ -72,12 +72,161 @@ internal sealed class RepoObjectsTreeTests
     {
         IReadOnlyList<RepoObjectNode> roots = RepoObjectsTree.Build(Objects(), RepoObjectsTree.Roots, text => text);
 
-        roots[2].Children.Select(node => (node.Text, node.IsBold)).Should().Equal(("repo", true), ("other", false));
+        roots[2].Children.Select(node => (node.Text, node.IsBold)).Should().Equal(("repo", true), ("other", false), ("gone", false));
         roots[3].Children.Select(node => (node.Kind, node.Text)).Should().Equal(
             (RepoObjectKind.Tag, "v1"), (RepoObjectKind.Folder, "release"));
         roots[3].Children[1].Children.Single().Item.Should().Be("release/2.0");
         roots[4].Children.Single().Text.Should().Be("repo (main)", "upstream's submodule tree starts at the top project");
         roots[5].Children.Single().Text.Should().Be("@{0}: WIP on main");
+    }
+
+    [Test]
+    public void Build_should_show_a_worktrees_state_in_its_image_color_and_tooltip()
+    {
+        WorktreeInfo gone = new("/work/gone", "gone", IsMain: false, IsDeleted: true, Branch: "old", Sha1: "0123456789abcdef");
+        RepoObjects objects = Objects() with
+        {
+            Worktrees =
+            [
+                new WorktreeInfo(RepositoryPath, "repo", IsMain: true, IsDeleted: false, Branch: "main"),
+                gone with { IsPrunable = true, PrunableReason = "gitdir file points to non-existent location" },
+                gone with { Path = "/media/usb", IsLocked = true, LockReason = "on a removable drive" },
+                new WorktreeInfo("/work/locked", "locked", IsMain: false, IsDeleted: false, GitWorktreeHeadType.Detached,
+                    Sha1: "0123456789abcdef") { IsLocked = true },
+            ],
+        };
+
+        List<RepoObjectNode> worktrees = RepoObjectsTree.Build(objects, RepoObjectsTree.Roots, text => $"<{text}>")[2].Children;
+
+        worktrees.Select(node => (node.Image, node.IsDimmed)).Should().Equal(
+            ("WorkTree", false), ("DeleteFile", true), ("Lock", true), ("Lock", false));
+        worktrees.Select(node => node.ToolTip).Should().Equal(
+            $"{RepositoryPath} (current)\nBranch: main",
+            "/work/gone (deleted)\nBranch: old\nHEAD: 0123456\n<Prunable: gitdir file points to non-existent location>",
+            "/media/usb (deleted)\nBranch: old\nHEAD: 0123456\n<Locked: on a removable drive>",
+            "/work/locked\nBranch: detached at 0123456\nHEAD: 0123456\n<Locked>");
+    }
+
+    [Test]
+    public void Build_should_mark_a_branch_checked_out_in_another_worktree_as_upstreams_badge_and_tooltip()
+    {
+        RepoObjects objects = Objects() with
+        {
+            Worktrees =
+            [
+                new WorktreeInfo(RepositoryPath, "repo", IsMain: true, IsDeleted: false, Branch: "main"),
+                new WorktreeInfo("/work/x", "x", IsMain: false, IsDeleted: false, Branch: "feature/x"),
+            ],
+        };
+
+        IReadOnlyList<RepoObjectNode> roots = RepoObjectsTree.Build(objects, RepoObjectsTree.Roots, text => $"<{text}>");
+
+        RepoObjectNode main = Branch(roots, "main");
+        RepoObjectNode x = Branch(roots, "feature/x");
+        (x.IsInOtherWorktree, x.Image, x.ToolTip).Should().Be((true, "BranchLocalWorktree", "<Checked out in worktree /work/x>"));
+        (main.Worktree?.Path, main.IsInOtherWorktree, main.Image).Should()
+            .Be((RepositoryPath, false, "BranchLocal"), "the current branch is bold instead");
+
+        RepoObjectsTree.ShowMerged(roots, ["refs/heads/feature/x"], selected: null, text => text);
+
+        (x.Image, x.ToolTip).Should().Be(("BranchLocalMergedWorktree",
+            "'x' is contained in the currently selected commit\n<Checked out in worktree /work/x>"));
+
+        RepoObjectNode worktree = roots[2].Children[1];
+        RepoObjectsTree.Counterpart(roots, x).Should().BeSameAs(worktree);
+        RepoObjectsTree.Counterpart(roots, worktree).Should().BeSameAs(x);
+        RepoObjectsTree.Counterpart(roots, roots[2].Children[0]).Should().BeSameAs(main);
+    }
+
+    [Test]
+    public void Build_should_mark_no_branch_while_the_worktrees_tree_is_hidden()
+    {
+        RepoObjects objects = Objects() with
+        {
+            Worktrees = [new WorktreeInfo("/work/x", "x", IsMain: false, IsDeleted: false, Branch: "feature/x")],
+        };
+
+        IReadOnlyList<RepoObjectNode> roots = RepoObjectsTree.Build(objects, [RepoObjectKind.BranchesRoot], text => text);
+
+        RepoObjectNode x = Branch(roots, "feature/x");
+        (x.Worktree, x.Image).Should().Be((null, "BranchLocal"));
+        RepoObjectsTree.Counterpart(roots, x).Should().BeNull();
+    }
+
+    [Test]
+    public void Build_should_put_the_worktrees_in_their_folders_compacting_chains_as_upstream()
+    {
+        RepoObjects objects = Objects() with
+        {
+            Worktrees =
+            [
+                new WorktreeInfo(RepositoryPath, "repo", IsMain: true, IsDeleted: false),
+                LinkedWorktree("/work/repo.worktrees/x/y", ["x"]),
+                LinkedWorktree("/work/repo.worktrees/x/y/z/w", ["x", "y", "z"]),
+                LinkedWorktree("/work/repo.worktrees/a/b/c/one", ["a", "b", "c"]),
+                LinkedWorktree("/work/repo.worktrees/plain", []),
+            ],
+        };
+
+        RepoObjectNode worktrees = RepoObjectsTree.Build(objects, RepoObjectsTree.Roots, text => text)[2];
+
+        Dump(worktrees).Should().Equal(
+            "repo", "x/", "  y", "  y/z/", "    w", "a/b/c/", "  one", "plain");
+        RepoObjectNode chain = worktrees.Children[2];
+        string chainDirectory = Path.GetDirectoryName("/work/repo.worktrees/a/b/c/one")!;
+        (chain.Image, chain.Key, chain.IsExpanded).Should().Be(("BranchFolder", $"{worktrees.Key}/{chainDirectory}/", false));
+        chain.Item.Should().Be(new WorktreeFolderInfo("a/b/c", chainDirectory));
+        worktrees.Children[1].Children[1].Item.Should()
+            .Be(new WorktreeFolderInfo("x/y/z", Path.GetDirectoryName("/work/repo.worktrees/x/y/z/w")!));
+    }
+
+    [Test]
+    public void Build_should_expand_the_folders_of_the_current_worktree()
+    {
+        RepoObjects objects = Objects() with
+        {
+            RepositoryPath = "/work/repo.worktrees/a/b/c/one",
+            Worktrees =
+            [
+                new WorktreeInfo(RepositoryPath, "repo", IsMain: true, IsDeleted: false),
+                LinkedWorktree("/work/repo.worktrees/a/b/c/one", ["a", "b", "c"]),
+                LinkedWorktree("/work/repo.worktrees/d/two", ["d"]),
+            ],
+        };
+
+        RepoObjectNode worktrees = RepoObjectsTree.Build(objects, RepoObjectsTree.Roots, text => text)[2];
+
+        worktrees.Children.Skip(1).Select(folder => (folder.Text, folder.IsExpanded)).Should().Equal(("a/b/c", true), ("d", false));
+        worktrees.Children[1].Children.Single().IsBold.Should().BeTrue();
+    }
+
+    [Test]
+    public void KeepExpansion_should_keep_a_worktree_folder_split_out_of_an_expanded_chain_expanded()
+    {
+        RepoObjects before = Objects() with
+        {
+            Worktrees =
+            [
+                new WorktreeInfo(RepositoryPath, "repo", IsMain: true, IsDeleted: false),
+                LinkedWorktree("/work/repo.worktrees/a/b/one", ["a", "b"]),
+                LinkedWorktree("/work/repo.worktrees/d/two", ["d"]),
+            ],
+        };
+        IReadOnlyList<RepoObjectNode> previous = RepoObjectsTree.Build(before, RepoObjectsTree.Roots, text => text);
+        previous[2].Children[1].IsExpanded = true;
+        RepoObjects after = before with
+        {
+            Worktrees = [.. before.Worktrees, LinkedWorktree("/work/repo.worktrees/a/three", ["a"]),
+                LinkedWorktree("/work/repo.worktrees/e/four", ["e"])],
+        };
+
+        IReadOnlyList<RepoObjectNode> next = RepoObjectsTree.Build(after, RepoObjectsTree.Roots, text => text);
+        RepoObjectsTree.KeepExpansion(previous, next);
+
+        Dump(next[2]).Should().Equal("repo", "a/", "  b/", "    one", "  three", "d/", "  two", "e/", "  four");
+        next[2].Children.Skip(1).Select(folder => (folder.Text, folder.IsExpanded)).Should().Equal(
+            ("a", true), ("d", false), ("e", false));
+        next[2].Children[1].Children[0].IsExpanded.Should().BeTrue("the expanded chain held it");
     }
 
     [Test]
@@ -304,6 +453,20 @@ internal sealed class RepoObjectsTreeTests
 
     private static RepoObjectNode BranchNode(IReadOnlyList<RepoObjectNode> roots, string name)
         => roots.SelectMany(root => root.Descendants()).Single(node => node.Branch?.Name == name);
+
+    // The tree below a node as upstream's tests dump it: two spaces a level, a folder with a "/".
+    private static IEnumerable<string> Dump(RepoObjectNode node, string indent = "")
+        => node.Children.SelectMany(child => Dump(child, indent + "  ")
+            .Prepend($"{indent}{child.Text}{(child.Kind == RepoObjectKind.WorktreeFolder ? "/" : "")}"));
+
+    private static WorktreeInfo LinkedWorktree(string path, string[] folders)
+        => new(path, Path.GetFileName(path), IsMain: false, IsDeleted: false)
+        {
+            TreeText = Path.GetFileName(path), TreeFolders = folders,
+        };
+
+    private static RepoObjectNode Branch(IReadOnlyList<RepoObjectNode> roots, string name)
+        => roots[0].Descendants().Single(node => node.Branch?.Name == name);
 
     private static SubmoduleProject Submodule(string text, string path, string localPath, string superPath)
         => new(text, path, IsCurrent: false, localPath, superPath);

@@ -48,11 +48,19 @@ internal sealed class StartupSettingsCheckTests
     [Test]
     public async Task RunAsync_should_open_the_settings_when_a_setting_is_still_wrong()
     {
-        bool open = await New(_ => _good with { UserEmail = null }).RunAsync();
+        bool open = await New(_ => _good with { MergeTool = null }).RunAsync();
 
         open.Should().BeTrue();
         _preferences.CheckSettings.Should().BeTrue("it stays on until every setting is right");
         _reads.Should().Be(2, "upstream checks again after AutoSolveAllSettings");
+    }
+
+    [Test]
+    public async Task RunAsync_should_not_open_the_settings_for_a_missing_user_name_or_email()
+    {
+        bool open = await New(_ => _good with { UserName = null, UserEmail = null }).RunAsync();
+
+        open.Should().BeFalse("the check reads the global config only, and git tells at the commit when it has none");
     }
 
     [Test]
@@ -70,7 +78,7 @@ internal sealed class StartupSettingsCheckTests
     {
         _preferences.CheckSettings = false;
 
-        bool open = await New(_ => _good with { UserEmail = null, Editor = null }).RunAsync();
+        bool open = await New(_ => _good with { MergeTool = null, Editor = null }).RunAsync();
 
         open.Should().BeFalse();
         _reads.Should().Be(0);
@@ -84,7 +92,7 @@ internal sealed class StartupSettingsCheckTests
         StartupSettingsCheck check = new(_preferences, () =>
             {
                 _reads++;
-                return Task.FromResult(solved ? _good : _good with { UserEmail = null });
+                return Task.FromResult(solved ? _good : _good with { MergeTool = null });
             },
             () => Task.FromResult<string?>("vi"), AppEditor, (name, value) => _environment[name] = value)
         {

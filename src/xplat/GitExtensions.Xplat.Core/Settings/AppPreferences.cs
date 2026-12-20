@@ -298,6 +298,12 @@ public interface IAppPreferences
     bool ShowSessionRefs { get; set; }
 
     /// <summary>
+    ///  Upstream's <c>SessionRefsFilters</c>: git's options that name the refs coding agents keep, which
+    ///  <see cref="ShowSessionRefs"/> shows or hides.
+    /// </summary>
+    string SessionRefsFilters { get; set; }
+
+    /// <summary>
     ///  Upstream's <c>showSuperprojectBranches</c> (on by default), <c>showSuperprojectRemoteBranches</c> and
     ///  <c>showSuperprojectTags</c>: in a submodule, the grid labels the commits the superproject's refs of each kind
     ///  record.
@@ -970,20 +976,20 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public bool CloseCommitDialogAfterCommit
     {
-        get => AppSettings.CloseCommitDialogAfterCommit;
-        set => AppSettings.CloseCommitDialogAfterCommit = value;
+        get => AppSettings.CloseCommitDialogAfterCommit.Value;
+        set => AppSettings.CloseCommitDialogAfterCommit.Value = value;
     }
 
     public bool StageInSuperprojectAfterCommit
     {
-        get => AppSettings.StageInSuperprojectAfterCommit;
-        set => AppSettings.StageInSuperprojectAfterCommit = value;
+        get => AppSettings.StageInSuperprojectAfterCommit.Value;
+        set => AppSettings.StageInSuperprojectAfterCommit.Value = value;
     }
 
     public bool ShowEolMarkerAsGlyph
     {
-        get => AppSettings.ShowEolMarkerAsGlyph;
-        set => AppSettings.ShowEolMarkerAsGlyph = value;
+        get => AppSettings.ShowEolMarkerAsGlyph.Value;
+        set => AppSettings.ShowEolMarkerAsGlyph.Value = value;
     }
 
     public bool UseBrowseForFileHistory
@@ -1000,8 +1006,8 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public bool OpenSubmoduleDiffInSeparateWindow
     {
-        get => AppSettings.OpenSubmoduleDiffInSeparateWindow;
-        set => AppSettings.OpenSubmoduleDiffInSeparateWindow = value;
+        get => AppSettings.OpenSubmoduleDiffInSeparateWindow.Value;
+        set => AppSettings.OpenSubmoduleDiffInSeparateWindow.Value = value;
     }
 
     public bool UseGitColoring
@@ -1033,8 +1039,8 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public bool CloseProcessDialog
     {
-        get => AppSettings.CloseProcessDialog;
-        set => AppSettings.CloseProcessDialog = value;
+        get => AppSettings.CloseProcessDialog.Value;
+        set => AppSettings.CloseProcessDialog.Value = value;
     }
 
     public bool ShowProcessDialogPasswordInput
@@ -1051,90 +1057,90 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public bool ShowGitCommandLine
     {
-        get => AppSettings.ShowGitCommandLine;
-        set => AppSettings.ShowGitCommandLine = value;
+        get => AppSettings.ShowGitCommandLine.Value;
+        set => AppSettings.ShowGitCommandLine.Value = value;
     }
 
     public bool EnsureCommitMessageSecondLineEmpty
     {
-        get => AppSettings.EnsureCommitMessageSecondLineEmpty;
-        set => AppSettings.EnsureCommitMessageSecondLineEmpty = value;
+        get => AppSettings.EnsureCommitMessageSecondLineEmpty.Value;
+        set => AppSettings.EnsureCommitMessageSecondLineEmpty.Value = value;
     }
 
     public CommitValidationOptions CommitValidation
     {
-        get => new(AppSettings.CommitValidationMaxCntCharsFirstLine, AppSettings.CommitValidationMaxCntCharsPerLine,
-            AppSettings.CommitValidationSecondLineMustBeEmpty, AppSettings.CommitValidationIndentAfterFirstLine,
-            AppSettings.CommitValidationAutoWrap, AppSettings.CommitValidationRegEx);
+        get => new(AppSettings.CommitValidationMaxCntCharsFirstLine.Value, AppSettings.CommitValidationMaxCntCharsPerLine.Value,
+            AppSettings.CommitValidationSecondLineMustBeEmpty.Value, AppSettings.CommitValidationIndentAfterFirstLine.Value,
+            AppSettings.CommitValidationAutoWrap.Value, AppSettings.CommitValidationRegEx.Value);
         set
         {
-            AppSettings.CommitValidationMaxCntCharsFirstLine = value.MaxFirstLineLength;
-            AppSettings.CommitValidationMaxCntCharsPerLine = value.MaxLineLength;
-            AppSettings.CommitValidationSecondLineMustBeEmpty = value.SecondLineMustBeEmpty;
-            AppSettings.CommitValidationIndentAfterFirstLine = value.IndentAfterFirstLine;
-            AppSettings.CommitValidationAutoWrap = value.AutoWrap;
-            AppSettings.CommitValidationRegEx = value.RegEx;
+            AppSettings.CommitValidationMaxCntCharsFirstLine.Value = value.MaxFirstLineLength;
+            AppSettings.CommitValidationMaxCntCharsPerLine.Value = value.MaxLineLength;
+            AppSettings.CommitValidationSecondLineMustBeEmpty.Value = value.SecondLineMustBeEmpty;
+            AppSettings.CommitValidationIndentAfterFirstLine.Value = value.IndentAfterFirstLine;
+            AppSettings.CommitValidationAutoWrap.Value = value.AutoWrap;
+            AppSettings.CommitValidationRegEx.Value = value.RegEx;
         }
     }
 
     public string CommitTemplates
     {
-        get => AppSettings.CommitTemplates;
-        set => AppSettings.CommitTemplates = value;
+        get => AppSettings.CommitTemplates.Value;
+        set => AppSettings.CommitTemplates.Value = value;
     }
 
     public bool RememberAmendCommitState
     {
-        get => AppSettings.RememberAmendCommitState;
-        set => AppSettings.RememberAmendCommitState = value;
+        get => AppSettings.RememberAmendCommitState.Value;
+        set => AppSettings.RememberAmendCommitState.Value = value;
     }
 
     public string LastCommitMessage
     {
-        get => AppSettings.LastCommitMessage;
-        set => AppSettings.LastCommitMessage = value;
+        get => AppSettings.LastCommitMessage.Value;
+        set => AppSettings.LastCommitMessage.Value = value;
     }
 
     public int CommitDialogNumberOfPreviousMessages
     {
-        get => AppSettings.CommitDialogNumberOfPreviousMessages;
-        set => AppSettings.CommitDialogNumberOfPreviousMessages = value;
+        get => AppSettings.CommitDialogNumberOfPreviousMessages.Value;
+        set => AppSettings.CommitDialogNumberOfPreviousMessages.Value = value;
     }
 
     public bool CommitDialogShowOnlyMyMessages
     {
-        get => AppSettings.CommitDialogShowOnlyMyMessages;
-        set => AppSettings.CommitDialogShowOnlyMyMessages = value;
+        get => AppSettings.CommitDialogShowOnlyMyMessages.Value;
+        set => AppSettings.CommitDialogShowOnlyMyMessages.Value = value;
     }
 
     public bool ShowErrorsWhenStagingFiles
     {
-        get => AppSettings.ShowErrorsWhenStagingFiles;
-        set => AppSettings.ShowErrorsWhenStagingFiles = value;
+        get => AppSettings.ShowErrorsWhenStagingFiles.Value;
+        set => AppSettings.ShowErrorsWhenStagingFiles.Value = value;
     }
 
     public bool ShowResetWorkTreeChanges
     {
-        get => AppSettings.ShowResetWorkTreeChanges;
-        set => AppSettings.ShowResetWorkTreeChanges = value;
+        get => AppSettings.ShowResetWorkTreeChanges.Value;
+        set => AppSettings.ShowResetWorkTreeChanges.Value = value;
     }
 
     public bool ShowResetAllChanges
     {
-        get => AppSettings.ShowResetAllChanges;
-        set => AppSettings.ShowResetAllChanges = value;
+        get => AppSettings.ShowResetAllChanges.Value;
+        set => AppSettings.ShowResetAllChanges.Value = value;
     }
 
     public bool ProvideAutocompletion
     {
-        get => AppSettings.ProvideAutocompletion;
-        set => AppSettings.ProvideAutocompletion = value;
+        get => AppSettings.ProvideAutocompletion.Value;
+        set => AppSettings.ProvideAutocompletion.Value = value;
     }
 
     public bool MarkIllFormedLinesInCommitMsg
     {
-        get => AppSettings.MarkIllFormedLinesInCommitMsg;
-        set => AppSettings.MarkIllFormedLinesInCommitMsg = value;
+        get => AppSettings.MarkIllFormedLinesInCommitMsg.Value;
+        set => AppSettings.MarkIllFormedLinesInCommitMsg.Value = value;
     }
 
     public string Dictionary
@@ -1163,82 +1169,82 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public bool UseFormCommitMessage
     {
-        get => AppSettings.UseFormCommitMessage;
-        set => AppSettings.UseFormCommitMessage = value;
+        get => AppSettings.UseFormCommitMessage.Value;
+        set => AppSettings.UseFormCommitMessage.Value = value;
     }
 
     public AvatarOptions Avatars
     {
-        get => new(AppSettings.AvatarProvider, AppSettings.AvatarFallbackType, AppSettings.CustomAvatarTemplate,
-            AppSettings.AvatarImageCacheDays);
+        get => new(AppSettings.AvatarProvider.Value, AppSettings.AvatarFallbackType.Value, AppSettings.CustomAvatarTemplate.Value,
+            AppSettings.AvatarImageCacheDays.Value);
         set
         {
-            AppSettings.AvatarProvider = value.Provider;
-            AppSettings.AvatarFallbackType = value.Fallback;
-            AppSettings.CustomAvatarTemplate = value.CustomTemplate;
-            AppSettings.AvatarImageCacheDays = value.CacheDays;
+            AppSettings.AvatarProvider.Value = value.Provider;
+            AppSettings.AvatarFallbackType.Value = value.Fallback;
+            AppSettings.CustomAvatarTemplate.Value = value.CustomTemplate;
+            AppSettings.AvatarImageCacheDays.Value = value.CacheDays;
         }
     }
 
     public bool ShowAuthorAvatarInCommitInfo
     {
-        get => AppSettings.ShowAuthorAvatarInCommitInfo;
-        set => AppSettings.ShowAuthorAvatarInCommitInfo = value;
+        get => AppSettings.ShowAuthorAvatarInCommitInfo.Value;
+        set => AppSettings.ShowAuthorAvatarInCommitInfo.Value = value;
     }
 
     public bool ShowAuthorAvatarColumn
     {
-        get => AppSettings.ShowAuthorAvatarColumn;
-        set => AppSettings.ShowAuthorAvatarColumn = value;
+        get => AppSettings.ShowAuthorAvatarColumn.Value;
+        set => AppSettings.ShowAuthorAvatarColumn.Value = value;
     }
 
     public bool ShowRepoCurrentBranch
     {
-        get => AppSettings.ShowRepoCurrentBranch;
-        set => AppSettings.ShowRepoCurrentBranch = value;
+        get => AppSettings.ShowRepoCurrentBranch.Value;
+        set => AppSettings.ShowRepoCurrentBranch.Value = value;
     }
 
     public TruncatePathMethod TruncatePathMethod
     {
-        get => AppSettings.TruncatePathMethod;
-        set => AppSettings.TruncatePathMethod = value;
+        get => AppSettings.TruncatePathMethod.Value;
+        set => AppSettings.TruncatePathMethod.Value = value;
     }
 
     public AuthorInitials AuthorInitials
-        => field ??= new(AppSettings.AvatarAuthorInitialsPalette, AppSettings.AvatarAuthorInitialsLuminanceThreshold);
+        => field ??= new(AppSettings.AvatarAuthorInitialsPalette.Value, AppSettings.AvatarAuthorInitialsLuminanceThreshold);
 
     public FileHistoryOptions FileHistory
     {
-        get => new(AppSettings.FollowRenamesInFileHistory, AppSettings.FollowRenamesInFileHistoryExactOnly,
-            AppSettings.FullHistoryInFileHistory, AppSettings.SimplifyMergesInFileHistory, AppSettings.LoadFileHistoryOnShow,
-            AppSettings.LoadBlameOnShow);
+        get => new(AppSettings.FollowRenamesInFileHistory.Value, AppSettings.FollowRenamesInFileHistoryExactOnly.Value,
+            AppSettings.FullHistoryInFileHistory.Value, AppSettings.SimplifyMergesInFileHistory.Value, AppSettings.LoadFileHistoryOnShow.Value,
+            AppSettings.LoadBlameOnShow.Value);
         set
         {
-            AppSettings.FollowRenamesInFileHistory = value.FollowRenames;
-            AppSettings.FollowRenamesInFileHistoryExactOnly = value.ExactRenamesOnly;
-            AppSettings.FullHistoryInFileHistory = value.FullHistory;
-            AppSettings.SimplifyMergesInFileHistory = value.SimplifyMerges;
-            AppSettings.LoadFileHistoryOnShow = value.LoadHistoryOnShow;
-            AppSettings.LoadBlameOnShow = value.LoadBlameOnShow;
+            AppSettings.FollowRenamesInFileHistory.Value = value.FollowRenames;
+            AppSettings.FollowRenamesInFileHistoryExactOnly.Value = value.ExactRenamesOnly;
+            AppSettings.FullHistoryInFileHistory.Value = value.FullHistory;
+            AppSettings.SimplifyMergesInFileHistory.Value = value.SimplifyMerges;
+            AppSettings.LoadFileHistoryOnShow.Value = value.LoadHistoryOnShow;
+            AppSettings.LoadBlameOnShow.Value = value.LoadBlameOnShow;
         }
     }
 
     public bool ShowCommitAndPush
     {
-        get => AppSettings.ShowCommitAndPush;
-        set => AppSettings.ShowCommitAndPush = value;
+        get => AppSettings.ShowCommitAndPush.Value;
+        set => AppSettings.ShowCommitAndPush.Value = value;
     }
 
     public bool AlwaysShowCheckoutBranchDlg
     {
-        get => AppSettings.AlwaysShowCheckoutBranchDlg;
-        set => AppSettings.AlwaysShowCheckoutBranchDlg = value;
+        get => AppSettings.AlwaysShowCheckoutBranchDlg.Value;
+        set => AppSettings.AlwaysShowCheckoutBranchDlg.Value = value;
     }
 
     public bool UseDefaultCheckoutBranchAction
     {
-        get => AppSettings.UseDefaultCheckoutBranchAction;
-        set => AppSettings.UseDefaultCheckoutBranchAction = value;
+        get => AppSettings.UseDefaultCheckoutBranchAction.Value;
+        set => AppSettings.UseDefaultCheckoutBranchAction.Value = value;
     }
 
     public bool AutoNormaliseBranchName
@@ -1255,104 +1261,110 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public bool CommitAndPushForcedWhenAmend
     {
-        get => AppSettings.CommitAndPushForcedWhenAmend;
-        set => AppSettings.CommitAndPushForcedWhenAmend = value;
+        get => AppSettings.CommitAndPushForcedWhenAmend.Value;
+        set => AppSettings.CommitAndPushForcedWhenAmend.Value = value;
     }
 
     public bool RelativeDate
     {
-        get => AppSettings.RelativeDate;
-        set => AppSettings.RelativeDate = value;
+        get => AppSettings.RelativeDate.Value;
+        set => AppSettings.RelativeDate.Value = value;
     }
 
     public bool RevisionGraphDrawNonRelativesGray
     {
-        get => AppSettings.RevisionGraphDrawNonRelativesGray;
-        set => AppSettings.RevisionGraphDrawNonRelativesGray = value;
+        get => AppSettings.RevisionGraphDrawNonRelativesGray.Value;
+        set => AppSettings.RevisionGraphDrawNonRelativesGray.Value = value;
     }
 
     public bool RevisionGraphDrawNonRelativesTextGray
     {
-        get => AppSettings.RevisionGraphDrawNonRelativesTextGray;
-        set => AppSettings.RevisionGraphDrawNonRelativesTextGray = value;
+        get => AppSettings.RevisionGraphDrawNonRelativesTextGray.Value;
+        set => AppSettings.RevisionGraphDrawNonRelativesTextGray.Value = value;
     }
 
     public bool MulticolorBranches
     {
-        get => AppSettings.MulticolorBranches;
-        set => AppSettings.MulticolorBranches = value;
+        get => AppSettings.MulticolorBranches.Value;
+        set => AppSettings.MulticolorBranches.Value = value;
     }
 
     public bool RevisionGraphShowArtificialCommits
     {
-        get => AppSettings.RevisionGraphShowArtificialCommits;
-        set => AppSettings.RevisionGraphShowArtificialCommits = value;
+        get => AppSettings.RevisionGraphShowArtificialCommits.Value;
+        set => AppSettings.RevisionGraphShowArtificialCommits.Value = value;
     }
 
     public bool ShowStashes
     {
-        get => AppSettings.ShowStashes;
-        set => AppSettings.ShowStashes = value;
+        get => AppSettings.ShowStashes.Value;
+        set => AppSettings.ShowStashes.Value = value;
     }
 
     public bool ShowSessionRefs
     {
-        get => AppSettings.ShowSessionRefs;
-        set => AppSettings.ShowSessionRefs = value;
+        get => AppSettings.ShowSessionRefs.Value;
+        set => AppSettings.ShowSessionRefs.Value = value;
+    }
+
+    public string SessionRefsFilters
+    {
+        get => AppSettings.SessionRefsFilters.Value;
+        set => AppSettings.SessionRefsFilters.Value = value;
     }
 
     public bool ShowSuperprojectBranches
     {
-        get => AppSettings.ShowSuperprojectBranches;
-        set => AppSettings.ShowSuperprojectBranches = value;
+        get => AppSettings.ShowSuperprojectBranches.Value;
+        set => AppSettings.ShowSuperprojectBranches.Value = value;
     }
 
     public bool ShowSuperprojectRemoteBranches
     {
-        get => AppSettings.ShowSuperprojectRemoteBranches;
-        set => AppSettings.ShowSuperprojectRemoteBranches = value;
+        get => AppSettings.ShowSuperprojectRemoteBranches.Value;
+        set => AppSettings.ShowSuperprojectRemoteBranches.Value = value;
     }
 
     public bool ShowSuperprojectTags
     {
-        get => AppSettings.ShowSuperprojectTags;
-        set => AppSettings.ShowSuperprojectTags = value;
+        get => AppSettings.ShowSuperprojectTags.Value;
+        set => AppSettings.ShowSuperprojectTags.Value = value;
     }
 
     public bool UseHistogramDiffAlgorithm
     {
-        get => AppSettings.UseHistogramDiffAlgorithm;
-        set => AppSettings.UseHistogramDiffAlgorithm = value;
+        get => AppSettings.UseHistogramDiffAlgorithm.Value;
+        set => AppSettings.UseHistogramDiffAlgorithm.Value = value;
     }
 
     public bool IncludeUntrackedFilesInAutoStash
     {
-        get => AppSettings.IncludeUntrackedFilesInAutoStash;
-        set => AppSettings.IncludeUntrackedFilesInAutoStash = value;
+        get => AppSettings.IncludeUntrackedFilesInAutoStash.Value;
+        set => AppSettings.IncludeUntrackedFilesInAutoStash.Value = value;
     }
 
     public bool IncludeUntrackedFilesInManualStash
     {
-        get => AppSettings.IncludeUntrackedFilesInManualStash;
-        set => AppSettings.IncludeUntrackedFilesInManualStash = value;
+        get => AppSettings.IncludeUntrackedFilesInManualStash.Value;
+        set => AppSettings.IncludeUntrackedFilesInManualStash.Value = value;
     }
 
     public bool StashKeepIndex
     {
-        get => AppSettings.StashKeepIndex;
-        set => AppSettings.StashKeepIndex = value;
+        get => AppSettings.StashKeepIndex.Value;
+        set => AppSettings.StashKeepIndex.Value = value;
     }
 
     public bool? AutoPopStashAfterCheckoutBranch
     {
-        get => AppSettings.AutoPopStashAfterCheckoutBranch;
-        set => AppSettings.AutoPopStashAfterCheckoutBranch = value;
+        get => AppSettings.AutoPopStashAfterCheckoutBranch.Value;
+        set => AppSettings.AutoPopStashAfterCheckoutBranch.Value = value;
     }
 
     public bool? AutoPopStashAfterPull
     {
-        get => AppSettings.AutoPopStashAfterPull;
-        set => AppSettings.AutoPopStashAfterPull = value;
+        get => AppSettings.AutoPopStashAfterPull.Value;
+        set => AppSettings.AutoPopStashAfterPull.Value = value;
     }
 
     public bool? DontConfirmUpdateSubmodulesOnCheckout
@@ -1363,32 +1375,32 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public bool CreateLocalBranchForRemote
     {
-        get => AppSettings.CreateLocalBranchForRemote;
-        set => AppSettings.CreateLocalBranchForRemote = value;
+        get => AppSettings.CreateLocalBranchForRemote.Value;
+        set => AppSettings.CreateLocalBranchForRemote.Value = value;
     }
 
     public bool DontCommitMerge
     {
-        get => AppSettings.DontCommitMerge;
-        set => AppSettings.DontCommitMerge = value;
+        get => AppSettings.DontCommitMerge.Value;
+        set => AppSettings.DontCommitMerge.Value = value;
     }
 
     public string LastFormatPatchDir
     {
-        get => AppSettings.LastFormatPatchDir;
-        set => AppSettings.LastFormatPatchDir = value;
+        get => AppSettings.LastFormatPatchDir.Value;
+        set => AppSettings.LastFormatPatchDir.Value = value;
     }
 
     public bool ApplyPatchIgnoreWhitespace
     {
-        get => AppSettings.ApplyPatchIgnoreWhitespace;
-        set => AppSettings.ApplyPatchIgnoreWhitespace = value;
+        get => AppSettings.ApplyPatchIgnoreWhitespace.Value;
+        set => AppSettings.ApplyPatchIgnoreWhitespace.Value = value;
     }
 
     public bool ApplyPatchSignOff
     {
-        get => AppSettings.ApplyPatchSignOff;
-        set => AppSettings.ApplyPatchSignOff = value;
+        get => AppSettings.ApplyPatchSignOff.Value;
+        set => AppSettings.ApplyPatchSignOff.Value = value;
     }
 
     public bool CheckoutOtherBranchAfterReset
@@ -1399,98 +1411,98 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public bool CommitAutomaticallyAfterCherryPick
     {
-        get => AppSettings.CommitAutomaticallyAfterCherryPick;
-        set => AppSettings.CommitAutomaticallyAfterCherryPick = value;
+        get => AppSettings.CommitAutomaticallyAfterCherryPick.Value;
+        set => AppSettings.CommitAutomaticallyAfterCherryPick.Value = value;
     }
 
     public bool AddCommitReferenceToCherryPick
     {
-        get => AppSettings.AddCommitReferenceToCherryPick;
-        set => AppSettings.AddCommitReferenceToCherryPick = value;
+        get => AppSettings.AddCommitReferenceToCherryPick.Value;
+        set => AppSettings.AddCommitReferenceToCherryPick.Value = value;
     }
 
     public bool RebaseAutoStash
     {
-        get => AppSettings.RebaseAutoStash;
-        set => AppSettings.RebaseAutoStash = value;
+        get => AppSettings.RebaseAutoStash.Value;
+        set => AppSettings.RebaseAutoStash.Value = value;
     }
 
     public bool? UpdateSubmodulesOnCheckout
     {
-        get => AppSettings.UpdateSubmodulesOnCheckout;
-        set => AppSettings.UpdateSubmodulesOnCheckout = value;
+        get => AppSettings.UpdateSubmodulesOnCheckout.Value;
+        set => AppSettings.UpdateSubmodulesOnCheckout.Value = value;
     }
 
     public bool ShowStashCount
     {
-        get => AppSettings.ShowStashCount;
-        set => AppSettings.ShowStashCount = value;
+        get => AppSettings.ShowStashCount.Value;
+        set => AppSettings.ShowStashCount.Value = value;
     }
 
     public bool ShowAheadBehindData
     {
-        get => AppSettings.ShowAheadBehindData;
-        set => AppSettings.ShowAheadBehindData = value;
+        get => AppSettings.ShowAheadBehindData.Value;
+        set => AppSettings.ShowAheadBehindData.Value = value;
     }
 
     public bool ShowGitStatusForArtificialCommits
     {
-        get => AppSettings.ShowGitStatusForArtificialCommits;
-        set => AppSettings.ShowGitStatusForArtificialCommits = value;
+        get => AppSettings.ShowGitStatusForArtificialCommits.Value;
+        set => AppSettings.ShowGitStatusForArtificialCommits.Value = value;
     }
 
     public int MaxRevisionGraphCommits
     {
-        get => AppSettings.MaxRevisionGraphCommits;
-        set => AppSettings.MaxRevisionGraphCommits = value;
+        get => AppSettings.MaxRevisionGraphCommits.Value;
+        set => AppSettings.MaxRevisionGraphCommits.Value = value;
     }
 
     public int RevisionGridQuickSearchTimeout
     {
-        get => AppSettings.RevisionGridQuickSearchTimeout;
-        set => AppSettings.RevisionGridQuickSearchTimeout = value;
+        get => AppSettings.RevisionGridQuickSearchTimeout.Value;
+        set => AppSettings.RevisionGridQuickSearchTimeout.Value = value;
     }
 
     public GitPullAction DefaultPullAction
     {
-        get => AppSettings.DefaultPullAction;
-        set => AppSettings.DefaultPullAction = value;
+        get => AppSettings.DefaultPullAction.Value;
+        set => AppSettings.DefaultPullAction.Value = value;
     }
 
     public bool AutoStash
     {
-        get => AppSettings.AutoStash;
-        set => AppSettings.AutoStash = value;
+        get => AppSettings.AutoStash.Value;
+        set => AppSettings.AutoStash.Value = value;
     }
 
     public GitPullAction FormPullAction
     {
-        get => AppSettings.FormPullAction;
-        set => AppSettings.FormPullAction = value;
+        get => AppSettings.FormPullAction.Value;
+        set => AppSettings.FormPullAction.Value = value;
     }
 
     public bool AlwaysShowAdvOpt
     {
-        get => AppSettings.AlwaysShowAdvOpt;
-        set => AppSettings.AlwaysShowAdvOpt = value;
+        get => AppSettings.AlwaysShowAdvOpt.Value;
+        set => AppSettings.AlwaysShowAdvOpt.Value = value;
     }
 
     public int RecursiveSubmodules
     {
-        get => AppSettings.RecursiveSubmodules;
-        set => AppSettings.RecursiveSubmodules = value;
+        get => AppSettings.RecursiveSubmodules.Value;
+        set => AppSettings.RecursiveSubmodules.Value = value;
     }
 
     public GitPullAction? AutoPullOnPushRejectedAction
     {
-        get => AppSettings.AutoPullOnPushRejectedAction;
-        set => AppSettings.AutoPullOnPushRejectedAction = value;
+        get => AppSettings.AutoPullOnPushRejectedAction.Value;
+        set => AppSettings.AutoPullOnPushRejectedAction.Value = value;
     }
 
     public bool DontShowHelpImages
     {
-        get => AppSettings.DontShowHelpImages;
-        set => AppSettings.DontShowHelpImages = value;
+        get => AppSettings.DontShowHelpImages.Value;
+        set => AppSettings.DontShowHelpImages.Value = value;
     }
 
     // Upstream's HelpImageDisplayUserControl: shown unless hidden once.
@@ -1512,14 +1524,14 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public bool CheckForUncommittedChangesInCheckoutBranch
     {
-        get => AppSettings.CheckForUncommittedChangesInCheckoutBranch;
-        set => AppSettings.CheckForUncommittedChangesInCheckoutBranch = value;
+        get => AppSettings.CheckForUncommittedChangesInCheckoutBranch.Value;
+        set => AppSettings.CheckForUncommittedChangesInCheckoutBranch.Value = value;
     }
 
     public string Translation
     {
-        get => AppSettings.Translation;
-        set => AppSettings.Translation = value;
+        get => AppSettings.Translation.Value;
+        set => AppSettings.Translation.Value = value;
     }
 
     public bool CheckSettings
@@ -1548,50 +1560,50 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public bool ShowBuildStatusIconColumn
     {
-        get => AppSettings.ShowBuildStatusIconColumn;
-        set => AppSettings.ShowBuildStatusIconColumn = value;
+        get => AppSettings.ShowBuildStatusIconColumn.Value;
+        set => AppSettings.ShowBuildStatusIconColumn.Value = value;
     }
 
     public bool ShowBuildStatusTextColumn
     {
-        get => AppSettings.ShowBuildStatusTextColumn;
-        set => AppSettings.ShowBuildStatusTextColumn = value;
+        get => AppSettings.ShowBuildStatusTextColumn.Value;
+        set => AppSettings.ShowBuildStatusTextColumn.Value = value;
     }
 
     public bool ShowAuthorDate
     {
-        get => AppSettings.ShowAuthorDate;
-        set => AppSettings.ShowAuthorDate = value;
+        get => AppSettings.ShowAuthorDate.Value;
+        set => AppSettings.ShowAuthorDate.Value = value;
     }
 
     public bool StartWithRecentWorkingDir
     {
-        get => AppSettings.StartWithRecentWorkingDir;
-        set => AppSettings.StartWithRecentWorkingDir = value;
+        get => AppSettings.StartWithRecentWorkingDir.Value;
+        set => AppSettings.StartWithRecentWorkingDir.Value = value;
     }
 
     public string? RecentWorkingDir
     {
-        get => AppSettings.RecentWorkingDir;
-        set => AppSettings.RecentWorkingDir = value ?? "";
+        get => AppSettings.RecentWorkingDir.Value;
+        set => AppSettings.RecentWorkingDir.Value = value ?? "";
     }
 
     public string DefaultCloneDestinationPath
     {
-        get => AppSettings.DefaultCloneDestinationPath;
-        set => AppSettings.DefaultCloneDestinationPath = value;
+        get => AppSettings.DefaultCloneDestinationPath.Value;
+        set => AppSettings.DefaultCloneDestinationPath.Value = value;
     }
 
     public bool ShowGitStatusInBrowseToolbar
     {
-        get => AppSettings.ShowGitStatusInBrowseToolbar;
-        set => AppSettings.ShowGitStatusInBrowseToolbar = value;
+        get => AppSettings.ShowGitStatusInBrowseToolbar.Value;
+        set => AppSettings.ShowGitStatusInBrowseToolbar.Value = value;
     }
 
     public bool ShowSubmoduleStatus
     {
-        get => AppSettings.ShowSubmoduleStatus;
-        set => AppSettings.ShowSubmoduleStatus = value;
+        get => AppSettings.ShowSubmoduleStatus.Value;
+        set => AppSettings.ShowSubmoduleStatus.Value = value;
     }
 
     public bool ShowRevisionGridTooltips
@@ -1620,102 +1632,102 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public BlameOptions BlameOptions
     {
-        get => new(AppSettings.IgnoreWhitespaceOnBlame, AppSettings.DetectCopyInFileOnBlame,
-            AppSettings.DetectCopyInAllOnBlame, AppSettings.BlameDisplayAuthorFirst, AppSettings.BlameShowAuthor,
-            AppSettings.BlameShowAuthorDate, AppSettings.BlameShowAuthorTime, AppSettings.BlameShowLineNumbers,
-            AppSettings.BlameShowOriginalFilePath, AppSettings.BlameShowAuthorAvatar);
+        get => new(AppSettings.IgnoreWhitespaceOnBlame.Value, AppSettings.DetectCopyInFileOnBlame.Value,
+            AppSettings.DetectCopyInAllOnBlame.Value, AppSettings.BlameDisplayAuthorFirst.Value, AppSettings.BlameShowAuthor.Value,
+            AppSettings.BlameShowAuthorDate.Value, AppSettings.BlameShowAuthorTime.Value, AppSettings.BlameShowLineNumbers.Value,
+            AppSettings.BlameShowOriginalFilePath.Value, AppSettings.BlameShowAuthorAvatar.Value);
         set
         {
-            AppSettings.IgnoreWhitespaceOnBlame = value.IgnoreWhitespace;
-            AppSettings.DetectCopyInFileOnBlame = value.DetectMoveInFile;
-            AppSettings.DetectCopyInAllOnBlame = value.DetectMoveInAllFiles;
-            AppSettings.BlameDisplayAuthorFirst = value.DisplayAuthorFirst;
-            AppSettings.BlameShowAuthor = value.ShowAuthor;
-            AppSettings.BlameShowAuthorDate = value.ShowAuthorDate;
-            AppSettings.BlameShowAuthorTime = value.ShowAuthorTime;
-            AppSettings.BlameShowLineNumbers = value.ShowLineNumbers;
-            AppSettings.BlameShowOriginalFilePath = value.ShowOriginalFilePath;
-            AppSettings.BlameShowAuthorAvatar = value.ShowAuthorAvatar;
+            AppSettings.IgnoreWhitespaceOnBlame.Value = value.IgnoreWhitespace;
+            AppSettings.DetectCopyInFileOnBlame.Value = value.DetectMoveInFile;
+            AppSettings.DetectCopyInAllOnBlame.Value = value.DetectMoveInAllFiles;
+            AppSettings.BlameDisplayAuthorFirst.Value = value.DisplayAuthorFirst;
+            AppSettings.BlameShowAuthor.Value = value.ShowAuthor;
+            AppSettings.BlameShowAuthorDate.Value = value.ShowAuthorDate;
+            AppSettings.BlameShowAuthorTime.Value = value.ShowAuthorTime;
+            AppSettings.BlameShowLineNumbers.Value = value.ShowLineNumbers;
+            AppSettings.BlameShowOriginalFilePath.Value = value.ShowOriginalFilePath;
+            AppSettings.BlameShowAuthorAvatar.Value = value.ShowAuthorAvatar;
         }
     }
 
     public bool RememberIgnoreWhiteSpacePreference
     {
-        get => AppSettings.RememberIgnoreWhiteSpacePreference;
-        set => AppSettings.RememberIgnoreWhiteSpacePreference = value;
+        get => AppSettings.RememberIgnoreWhiteSpacePreference.Value;
+        set => AppSettings.RememberIgnoreWhiteSpacePreference.Value = value;
     }
 
     public bool RememberShowEntireFilePreference
     {
-        get => AppSettings.RememberShowEntireFilePreference;
-        set => AppSettings.RememberShowEntireFilePreference = value;
+        get => AppSettings.RememberShowEntireFilePreference.Value;
+        set => AppSettings.RememberShowEntireFilePreference.Value = value;
     }
 
     public bool RememberNumberOfContextLines
     {
-        get => AppSettings.RememberNumberOfContextLines;
-        set => AppSettings.RememberNumberOfContextLines = value;
+        get => AppSettings.RememberNumberOfContextLines.Value;
+        set => AppSettings.RememberNumberOfContextLines.Value = value;
     }
 
     public bool RememberShowNonPrintingCharsPreference
     {
-        get => AppSettings.RememberShowNonPrintingCharsPreference;
-        set => AppSettings.RememberShowNonPrintingCharsPreference = value;
+        get => AppSettings.RememberShowNonPrintingCharsPreference.Value;
+        set => AppSettings.RememberShowNonPrintingCharsPreference.Value = value;
     }
 
     public bool RememberShowSyntaxHighlightingInDiff
     {
-        get => AppSettings.RememberShowSyntaxHighlightingInDiff;
-        set => AppSettings.RememberShowSyntaxHighlightingInDiff = value;
+        get => AppSettings.RememberShowSyntaxHighlightingInDiff.Value;
+        set => AppSettings.RememberShowSyntaxHighlightingInDiff.Value = value;
     }
 
     public int DiffVerticalRulerPosition
     {
-        get => AppSettings.DiffVerticalRulerPosition;
-        set => AppSettings.DiffVerticalRulerPosition = value;
+        get => AppSettings.DiffVerticalRulerPosition.Value;
+        set => AppSettings.DiffVerticalRulerPosition.Value = value;
     }
 
     public int MaxDiffFileSizeMb
     {
-        get => AppSettings.MaxDiffFileSizeMb;
-        set => AppSettings.MaxDiffFileSizeMb = value;
+        get => AppSettings.MaxDiffFileSizeMb.Value;
+        set => AppSettings.MaxDiffFileSizeMb.Value = value;
     }
 
     public bool ShowAvailableDiffTools
     {
-        get => AppSettings.ShowAvailableDiffTools;
-        set => AppSettings.ShowAvailableDiffTools = value;
+        get => AppSettings.ShowAvailableDiffTools.Value;
+        set => AppSettings.ShowAvailableDiffTools.Value = value;
     }
 
     public bool ShowDiffForAllParents
     {
-        get => AppSettings.ShowDiffForAllParents;
-        set => AppSettings.ShowDiffForAllParents = value;
+        get => AppSettings.ShowDiffForAllParents.Value;
+        set => AppSettings.ShowDiffForAllParents.Value = value;
     }
 
     public bool OmitUninterestingDiff
     {
-        get => AppSettings.OmitUninterestingDiff;
-        set => AppSettings.OmitUninterestingDiff = value;
+        get => AppSettings.OmitUninterestingDiff.Value;
+        set => AppSettings.OmitUninterestingDiff.Value = value;
     }
 
     public bool AutomaticContinuousScroll
     {
-        get => AppSettings.AutomaticContinuousScroll;
-        set => AppSettings.AutomaticContinuousScroll = value;
+        get => AppSettings.AutomaticContinuousScroll.Value;
+        set => AppSettings.AutomaticContinuousScroll.Value = value;
     }
 
-    public int AutomaticContinuousScrollDelay => AppSettings.AutomaticContinuousScrollDelay;
+    public int AutomaticContinuousScrollDelay => AppSettings.AutomaticContinuousScrollDelay.Value;
 
     // Upstream's runtime settings: the value of this run, read back from the saved default unless remembered.
     public DiffOptions InitialDiffOptions()
-        => new(AppSettings.IgnoreWhitespaceKind.GetValue(reload: !AppSettings.RememberIgnoreWhiteSpacePreference),
+        => new(AppSettings.IgnoreWhitespaceKind.GetValue(reload: !AppSettings.RememberIgnoreWhiteSpacePreference.Value),
             AppSettings.NumberOfContextLines,
-            AppSettings.ShowEntireFile.GetValue(reload: !AppSettings.RememberShowEntireFilePreference),
+            AppSettings.ShowEntireFile.GetValue(reload: !AppSettings.RememberShowEntireFilePreference.Value),
             ShowNonPrintingChars: AppSettings.ShowNonPrintingChars.GetValue(
-                reload: !AppSettings.RememberShowNonPrintingCharsPreference),
+                reload: !AppSettings.RememberShowNonPrintingCharsPreference.Value),
             ShowSyntaxHighlighting: AppSettings.ShowSyntaxHighlightingInDiff.GetValue(
-                reload: !AppSettings.RememberShowSyntaxHighlightingInDiff));
+                reload: !AppSettings.RememberShowSyntaxHighlightingInDiff.Value));
 
     public void SetDiffOptions(DiffOptions options)
     {
@@ -1749,20 +1761,20 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public bool HideMergeCommits
     {
-        get => AppSettings.HideMergeCommits;
-        set => AppSettings.HideMergeCommits = value;
+        get => AppSettings.HideMergeCommits.Value;
+        set => AppSettings.HideMergeCommits.Value = value;
     }
 
     public bool ShowOnlyFirstParent
     {
-        get => AppSettings.ShowOnlyFirstParent;
-        set => AppSettings.ShowOnlyFirstParent = value;
+        get => AppSettings.ShowOnlyFirstParent.Value;
+        set => AppSettings.ShowOnlyFirstParent.Value = value;
     }
 
     public bool ShowSimplifyByDecoration
     {
-        get => AppSettings.ShowSimplifyByDecoration;
-        set => AppSettings.ShowSimplifyByDecoration = value;
+        get => AppSettings.ShowSimplifyByDecoration.Value;
+        set => AppSettings.ShowSimplifyByDecoration.Value = value;
     }
 
     public CommitInfoPosition CommitInfoPosition
@@ -1785,12 +1797,12 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public bool ShowsRepoObjectsTree(RepoObjectKind root) => root switch
     {
-        RepoObjectKind.BranchesRoot => AppSettings.RepoObjectsTreeShowBranches,
-        RepoObjectKind.RemotesRoot => AppSettings.RepoObjectsTreeShowRemotes,
-        RepoObjectKind.WorktreesRoot => AppSettings.RepoObjectsTreeShowWorktrees,
-        RepoObjectKind.TagsRoot => AppSettings.RepoObjectsTreeShowTags,
-        RepoObjectKind.SubmodulesRoot => AppSettings.RepoObjectsTreeShowSubmodules,
-        RepoObjectKind.StashesRoot => AppSettings.RepoObjectsTreeShowStashes,
+        RepoObjectKind.BranchesRoot => AppSettings.RepoObjectsTreeShowBranches.Value,
+        RepoObjectKind.RemotesRoot => AppSettings.RepoObjectsTreeShowRemotes.Value,
+        RepoObjectKind.WorktreesRoot => AppSettings.RepoObjectsTreeShowWorktrees.Value,
+        RepoObjectKind.TagsRoot => AppSettings.RepoObjectsTreeShowTags.Value,
+        RepoObjectKind.SubmodulesRoot => AppSettings.RepoObjectsTreeShowSubmodules.Value,
+        RepoObjectKind.StashesRoot => AppSettings.RepoObjectsTreeShowStashes.Value,
         _ => false,
     };
 
@@ -1799,22 +1811,22 @@ public sealed class SettingsAppPreferences : IAppPreferences
         switch (root)
         {
             case RepoObjectKind.BranchesRoot:
-                AppSettings.RepoObjectsTreeShowBranches = show;
+                AppSettings.RepoObjectsTreeShowBranches.Value = show;
                 break;
             case RepoObjectKind.RemotesRoot:
-                AppSettings.RepoObjectsTreeShowRemotes = show;
+                AppSettings.RepoObjectsTreeShowRemotes.Value = show;
                 break;
             case RepoObjectKind.WorktreesRoot:
-                AppSettings.RepoObjectsTreeShowWorktrees = show;
+                AppSettings.RepoObjectsTreeShowWorktrees.Value = show;
                 break;
             case RepoObjectKind.TagsRoot:
-                AppSettings.RepoObjectsTreeShowTags = show;
+                AppSettings.RepoObjectsTreeShowTags.Value = show;
                 break;
             case RepoObjectKind.SubmodulesRoot:
-                AppSettings.RepoObjectsTreeShowSubmodules = show;
+                AppSettings.RepoObjectsTreeShowSubmodules.Value = show;
                 break;
             case RepoObjectKind.StashesRoot:
-                AppSettings.RepoObjectsTreeShowStashes = show;
+                AppSettings.RepoObjectsTreeShowStashes.Value = show;
                 break;
         }
     }
@@ -1825,86 +1837,86 @@ public sealed class SettingsAppPreferences : IAppPreferences
         [
             .. RepoObjectsTree.Roots.OrderBy(root => root switch
             {
-                RepoObjectKind.BranchesRoot => AppSettings.RepoObjectsTreeBranchesIndex,
-                RepoObjectKind.RemotesRoot => AppSettings.RepoObjectsTreeRemotesIndex,
-                RepoObjectKind.WorktreesRoot => AppSettings.RepoObjectsTreeWorktreesIndex,
-                RepoObjectKind.TagsRoot => AppSettings.RepoObjectsTreeTagsIndex,
-                RepoObjectKind.SubmodulesRoot => AppSettings.RepoObjectsTreeSubmodulesIndex,
-                _ => AppSettings.RepoObjectsTreeStashesIndex,
+                RepoObjectKind.BranchesRoot => AppSettings.RepoObjectsTreeBranchesIndex.Value,
+                RepoObjectKind.RemotesRoot => AppSettings.RepoObjectsTreeRemotesIndex.Value,
+                RepoObjectKind.WorktreesRoot => AppSettings.RepoObjectsTreeWorktreesIndex.Value,
+                RepoObjectKind.TagsRoot => AppSettings.RepoObjectsTreeTagsIndex.Value,
+                RepoObjectKind.SubmodulesRoot => AppSettings.RepoObjectsTreeSubmodulesIndex.Value,
+                _ => AppSettings.RepoObjectsTreeStashesIndex.Value,
             })
         ];
         set
         {
             List<RepoObjectKind> order = [.. value];
-            AppSettings.RepoObjectsTreeBranchesIndex = order.IndexOf(RepoObjectKind.BranchesRoot);
-            AppSettings.RepoObjectsTreeRemotesIndex = order.IndexOf(RepoObjectKind.RemotesRoot);
-            AppSettings.RepoObjectsTreeWorktreesIndex = order.IndexOf(RepoObjectKind.WorktreesRoot);
-            AppSettings.RepoObjectsTreeTagsIndex = order.IndexOf(RepoObjectKind.TagsRoot);
-            AppSettings.RepoObjectsTreeSubmodulesIndex = order.IndexOf(RepoObjectKind.SubmodulesRoot);
-            AppSettings.RepoObjectsTreeStashesIndex = order.IndexOf(RepoObjectKind.StashesRoot);
+            AppSettings.RepoObjectsTreeBranchesIndex.Value = order.IndexOf(RepoObjectKind.BranchesRoot);
+            AppSettings.RepoObjectsTreeRemotesIndex.Value = order.IndexOf(RepoObjectKind.RemotesRoot);
+            AppSettings.RepoObjectsTreeWorktreesIndex.Value = order.IndexOf(RepoObjectKind.WorktreesRoot);
+            AppSettings.RepoObjectsTreeTagsIndex.Value = order.IndexOf(RepoObjectKind.TagsRoot);
+            AppSettings.RepoObjectsTreeSubmodulesIndex.Value = order.IndexOf(RepoObjectKind.SubmodulesRoot);
+            AppSettings.RepoObjectsTreeStashesIndex.Value = order.IndexOf(RepoObjectKind.StashesRoot);
         }
     }
 
     public GridViewOptions GridViewOptions
     {
-        get => new(AppSettings.ShowTags, AppSettings.ShowRemoteBranches, AppSettings.ShowCommitBodyInRevisionGrid,
-            AppSettings.ShowGitNotes, AppSettings.ShowGitNotesColumn.Value, AppSettings.ShowAnnotatedTagsMessages);
+        get => new(AppSettings.ShowTags.Value, AppSettings.ShowRemoteBranches.Value, AppSettings.ShowCommitBodyInRevisionGrid.Value,
+            AppSettings.ShowGitNotes.Value, AppSettings.ShowGitNotesColumn.Value, AppSettings.ShowAnnotatedTagsMessages.Value);
         set
         {
-            AppSettings.ShowTags = value.ShowTags;
-            AppSettings.ShowRemoteBranches = value.ShowRemoteBranches;
-            AppSettings.ShowCommitBodyInRevisionGrid = value.ShowCommitBody;
-            AppSettings.ShowGitNotes = value.ShowGitNotes;
+            AppSettings.ShowTags.Value = value.ShowTags;
+            AppSettings.ShowRemoteBranches.Value = value.ShowRemoteBranches;
+            AppSettings.ShowCommitBodyInRevisionGrid.Value = value.ShowCommitBody;
+            AppSettings.ShowGitNotes.Value = value.ShowGitNotes;
             AppSettings.ShowGitNotesColumn.Value = value.NotesInSeparateColumn;
         }
     }
 
     public GridColumns GridColumns
     {
-        get => new(AppSettings.ShowRevisionGridGraphColumn, AppSettings.ShowAuthorNameColumn,
-            AppSettings.ShowDateColumn,
-            AppSettings.ShowObjectIdColumn);
+        get => new(AppSettings.ShowRevisionGridGraphColumn.Value, AppSettings.ShowAuthorNameColumn.Value,
+            AppSettings.ShowDateColumn.Value,
+            AppSettings.ShowObjectIdColumn.Value);
         set
         {
-            AppSettings.ShowRevisionGridGraphColumn = value.Graph;
-            AppSettings.ShowAuthorNameColumn = value.AuthorName;
-            AppSettings.ShowDateColumn = value.Date;
-            AppSettings.ShowObjectIdColumn = value.ObjectId;
+            AppSettings.ShowRevisionGridGraphColumn.Value = value.Graph;
+            AppSettings.ShowAuthorNameColumn.Value = value.AuthorName;
+            AppSettings.ShowDateColumn.Value = value.Date;
+            AppSettings.ShowObjectIdColumn.Value = value.ObjectId;
         }
     }
 
     public bool HighlightAuthoredRevisions
     {
-        get => AppSettings.HighlightAuthoredRevisions;
-        set => AppSettings.HighlightAuthoredRevisions = value;
+        get => AppSettings.HighlightAuthoredRevisions.Value;
+        set => AppSettings.HighlightAuthoredRevisions.Value = value;
     }
 
     public bool FillRefLabels
     {
-        get => AppSettings.FillRefLabels;
-        set => AppSettings.FillRefLabels = value;
+        get => AppSettings.FillRefLabels.Value;
+        set => AppSettings.FillRefLabels.Value = value;
     }
 
     public bool RevisionGraphDrawAlternateBackColor
     {
-        get => AppSettings.RevisionGraphDrawAlternateBackColor;
-        set => AppSettings.RevisionGraphDrawAlternateBackColor = value;
+        get => AppSettings.RevisionGraphDrawAlternateBackColor.Value;
+        set => AppSettings.RevisionGraphDrawAlternateBackColor.Value = value;
     }
 
     public CommitInfoOptions CommitInfoOptions
     {
-        get => new(AppSettings.CommitInfoShowContainedInBranchesLocal,
-            AppSettings.CommitInfoShowContainedInBranchesRemote,
-            AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal, AppSettings.CommitInfoShowContainedInTags,
-            AppSettings.ShowAnnotatedTagsMessages, AppSettings.CommitInfoShowTagThisCommitDerivesFrom);
+        get => new(AppSettings.CommitInfoShowContainedInBranchesLocal.Value,
+            AppSettings.CommitInfoShowContainedInBranchesRemote.Value,
+            AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal.Value, AppSettings.CommitInfoShowContainedInTags.Value,
+            AppSettings.ShowAnnotatedTagsMessages.Value, AppSettings.CommitInfoShowTagThisCommitDerivesFrom.Value);
         set
         {
-            AppSettings.CommitInfoShowContainedInBranchesLocal = value.BranchesLocal;
-            AppSettings.CommitInfoShowContainedInBranchesRemote = value.BranchesRemote;
-            AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal = value.BranchesRemoteIfNoLocal;
-            AppSettings.CommitInfoShowContainedInTags = value.Tags;
-            AppSettings.ShowAnnotatedTagsMessages = value.AnnotatedTagsMessages;
-            AppSettings.CommitInfoShowTagThisCommitDerivesFrom = value.DerivesFromTag;
+            AppSettings.CommitInfoShowContainedInBranchesLocal.Value = value.BranchesLocal;
+            AppSettings.CommitInfoShowContainedInBranchesRemote.Value = value.BranchesRemote;
+            AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal.Value = value.BranchesRemoteIfNoLocal;
+            AppSettings.CommitInfoShowContainedInTags.Value = value.Tags;
+            AppSettings.ShowAnnotatedTagsMessages.Value = value.AnnotatedTagsMessages;
+            AppSettings.CommitInfoShowTagThisCommitDerivesFrom.Value = value.DerivesFromTag;
         }
     }
 
@@ -1946,8 +1958,8 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public DiffListSortType DiffListSorting
     {
-        get => AppSettings.DiffListSorting;
-        set => AppSettings.DiffListSorting = value;
+        get => AppSettings.DiffListSorting.Value;
+        set => AppSettings.DiffListSorting.Value = value;
     }
 
     public bool FileStatusMergeSingleItemWithFolder
@@ -1994,14 +2006,14 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public bool CloseCommitDialogAfterLastCommit
     {
-        get => AppSettings.CloseCommitDialogAfterLastCommit;
-        set => AppSettings.CloseCommitDialogAfterLastCommit = value;
+        get => AppSettings.CloseCommitDialogAfterLastCommit.Value;
+        set => AppSettings.CloseCommitDialogAfterLastCommit.Value = value;
     }
 
     public bool RefreshCommitDialogOnFocus
     {
-        get => AppSettings.RefreshArtificialCommitOnApplicationActivated;
-        set => AppSettings.RefreshArtificialCommitOnApplicationActivated = value;
+        get => AppSettings.RefreshArtificialCommitOnApplicationActivated.Value;
+        set => AppSettings.RefreshArtificialCommitOnApplicationActivated.Value = value;
     }
 
     public bool CommitDialogSelectStagedOnEnterMessage
@@ -2010,7 +2022,7 @@ public sealed class SettingsAppPreferences : IAppPreferences
         set => AppSettings.CommitDialogSelectStagedOnEnterMessage.Value = value;
     }
 
-    public bool CommitDialogSelectionFilter => AppSettings.CommitDialogSelectionFilter;
+    public bool CommitDialogSelectionFilter => AppSettings.CommitDialogSelectionFilter.Value;
 
     public bool Asks(Confirmation confirmation) => confirmation switch
     {
@@ -2084,14 +2096,14 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public LocalChangesAction CheckoutBranchAction
     {
-        get => AppSettings.CheckoutBranchAction;
-        set => AppSettings.CheckoutBranchAction = value;
+        get => AppSettings.CheckoutBranchAction.Value;
+        set => AppSettings.CheckoutBranchAction.Value = value;
     }
 
     public string? SerializedHotkeys
     {
-        get => AppSettings.SerializedHotkeys;
-        set => AppSettings.SerializedHotkeys = value ?? "";
+        get => AppSettings.SerializedHotkeys.Value;
+        set => AppSettings.SerializedHotkeys.Value = value ?? "";
     }
 
     public ThemeId Theme
@@ -2108,23 +2120,23 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public int RecentRepositoriesHistorySize
     {
-        get => AppSettings.RecentRepositoriesHistorySize;
-        set => AppSettings.RecentRepositoriesHistorySize = value;
+        get => AppSettings.RecentRepositoriesHistorySize.Value;
+        set => AppSettings.RecentRepositoriesHistorySize.Value = value;
     }
 
     public RecentRepositoryMenuSettings RecentRepositoryMenu
     {
-        get => new(AppSettings.MaxTopRepositories, AppSettings.HideTopRepositoriesFromRecentList.Value,
-            AppSettings.ShorteningRecentRepoPathStrategy, AppSettings.SortTopRepos, AppSettings.SortRecentRepos,
-            AppSettings.RecentReposComboMinWidth);
+        get => new(AppSettings.MaxTopRepositories.Value, AppSettings.HideTopRepositoriesFromRecentList.Value,
+            AppSettings.ShorteningRecentRepoPathStrategy.Value, AppSettings.SortTopRepos.Value, AppSettings.SortRecentRepos.Value,
+            AppSettings.RecentReposComboMinWidth.Value);
         set
         {
-            AppSettings.MaxTopRepositories = value.MaxTopRepositories;
+            AppSettings.MaxTopRepositories.Value = value.MaxTopRepositories;
             AppSettings.HideTopRepositoriesFromRecentList.Value = value.HideTopRepositoriesFromRecentList;
-            AppSettings.ShorteningRecentRepoPathStrategy = value.Shortening;
-            AppSettings.SortTopRepos = value.SortTopRepos;
-            AppSettings.SortRecentRepos = value.SortRecentRepos;
-            AppSettings.RecentReposComboMinWidth = value.ComboMinWidth;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = value.Shortening;
+            AppSettings.SortTopRepos.Value = value.SortTopRepos;
+            AppSettings.SortRecentRepos.Value = value.SortRecentRepos;
+            AppSettings.RecentReposComboMinWidth.Value = value.ComboMinWidth;
         }
     }
 
@@ -2142,14 +2154,14 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public string CustomHomeDir
     {
-        get => AppSettings.CustomHomeDir;
-        set => AppSettings.CustomHomeDir = value;
+        get => AppSettings.CustomHomeDir.Value;
+        set => AppSettings.CustomHomeDir.Value = value;
     }
 
     public bool UserProfileHomeDir
     {
-        get => AppSettings.UserProfileHomeDir;
-        set => AppSettings.UserProfileHomeDir = value;
+        get => AppSettings.UserProfileHomeDir.Value;
+        set => AppSettings.UserProfileHomeDir.Value = value;
     }
 
     public string SshPath
@@ -2178,8 +2190,8 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public bool AutoStartPageant
     {
-        get => AppSettings.AutoStartPageant;
-        set => AppSettings.AutoStartPageant = value;
+        get => AppSettings.AutoStartPageant.Value;
+        set => AppSettings.AutoStartPageant.Value = value;
     }
 
     // A runtime setting upstream's page sets and saves at once.
@@ -2195,26 +2207,26 @@ public sealed class SettingsAppPreferences : IAppPreferences
 
     public GitRefsSortBy RefsSortBy
     {
-        get => AppSettings.RefsSortBy;
-        set => AppSettings.RefsSortBy = value;
+        get => AppSettings.RefsSortBy.Value;
+        set => AppSettings.RefsSortBy.Value = value;
     }
 
     public GitRefsSortOrder RefsSortOrder
     {
-        get => AppSettings.RefsSortOrder;
-        set => AppSettings.RefsSortOrder = value;
+        get => AppSettings.RefsSortOrder.Value;
+        set => AppSettings.RefsSortOrder.Value = value;
     }
 
     public string PrioritizedBranchNames
     {
-        get => AppSettings.PrioritizedBranchNames;
-        set => AppSettings.PrioritizedBranchNames = value;
+        get => AppSettings.PrioritizedBranchNames.Value;
+        set => AppSettings.PrioritizedBranchNames.Value = value;
     }
 
     public string PrioritizedRemoteNames
     {
-        get => AppSettings.PrioritizedRemoteNames;
-        set => AppSettings.PrioritizedRemoteNames = value;
+        get => AppSettings.PrioritizedRemoteNames.Value;
+        set => AppSettings.PrioritizedRemoteNames.Value = value;
     }
 
     public FontSetting? GetFont(AppFont font) =>
@@ -2345,6 +2357,8 @@ public sealed class InMemoryAppPreferences : IAppPreferences
     public bool ShowStashes { get; set; }
 
     public bool ShowSessionRefs { get; set; }
+
+    public string SessionRefsFilters { get; set; } = AppSettings.SessionRefsFilters.Default;
 
     public bool ShowSuperprojectBranches { get; set; } = true;
 

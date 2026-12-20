@@ -462,7 +462,7 @@ public sealed class GitCommitHistory : ICommitHistory
             if (!reflog)
             {
                 IReadOnlyDictionary<string, string> untrackedIds =
-                    StashRows.UntrackedCommits(stashRows, AppSettings.MaxStashesWithUntrackedFiles);
+                    StashRows.UntrackedCommits(stashRows, AppSettings.MaxStashesWithUntrackedFiles.Value);
                 Dictionary<string, CommitRow> untrackedRows = reader
                     .GetRevisionsFromList([.. untrackedIds.Values.Distinct().Select(id => ObjectId.Parse(id))], CancellationToken.None)
                     .Select(ToRow)

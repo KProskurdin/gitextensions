@@ -26,7 +26,10 @@ public partial class WorktreesWindow : Window
             new OwnedWorktreeActions(flow, this));
         DataContext = ViewModel;
         InitializeComponent();
-        InitialFocus.Attach(this, () => WorktreeList);
+        InitialFocus.Attach(this, () => WorktreeFilterBox);
+
+        // Upstream 3bc4dfdf9 restores the window's position and size.
+        WindowPlacementTracker.Attach(this, "Xplat.WorktreesWindow");
         WorktreeList.DoubleTapped += (_, _) => ViewModel.OpenCommand.Execute(null);
         Opened += (_, _) => _ = ViewModel.LoadAsync();
     }

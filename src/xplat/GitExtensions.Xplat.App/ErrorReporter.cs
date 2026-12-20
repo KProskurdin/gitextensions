@@ -93,7 +93,7 @@ public static class ErrorReporter
     /// </summary>
     public static async Task ReportAsync(Exception exception, bool isTerminating)
     {
-        if (AppSettings.WriteErrorLog && ErrorReports.LogError(exception, isTerminating, out string? logError) is null)
+        if (AppSettings.WriteErrorLog.Value && ErrorReports.LogError(exception, isTerminating, out string? logError) is null)
         {
             await ShowAsync(new MessageBoxWindow(logError ?? "", "Error writing log", MessageBoxButtons.OK, MessageBoxIcon.Error));
         }

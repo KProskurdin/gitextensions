@@ -177,11 +177,15 @@ public partial class MainWindow
             LeftPanelSearchBox.Focus();
         }
 
-        if (node is null)
+        if (node is not null)
         {
-            return;
+            ShowRepoObject(node);
         }
+    }
 
+    // The node's folders expanded, then the node selected and scrolled into view once the tree has its items.
+    private void ShowRepoObject(RepoObjectNode node)
+    {
         foreach (RepoObjectNode parent in RepoObjectsTree.PathTo(_repoObjects, node).SkipLast(1))
         {
             parent.IsExpanded = true;
@@ -212,7 +216,7 @@ public partial class MainWindow
             case RepoObjectKind.Stash:
                 Run(() => ShowStashWindowAsync(this, initialStash: ((StashInfo)node.Item!).Name));
                 break;
-            case RepoObjectKind.Worktree when !node.IsBold:
+            case RepoObjectKind.Worktree when node is { IsBold: false, Item: WorktreeInfo { IsDeleted: false } }:
                 OpenWorktree((WorktreeInfo)node.Item!);
                 break;
             case RepoObjectKind.Submodule when node.Item is SubmoduleProject project:

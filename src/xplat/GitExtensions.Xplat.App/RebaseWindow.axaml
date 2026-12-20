@@ -51,8 +51,8 @@
           <HyperlinkButton x:Name="ShowOptionsLink" Command="{Binding ShowOptionsCommand}" IsVisible="{Binding !OptionsVisible}" Content="Show options" Padding="0" VerticalAlignment="Center" />
         </StackPanel>
         <WrapPanel x:Name="OptionsTopPanel" IsVisible="{Binding OptionsVisible}" Grid.Row="3" Margin="3">
-          <CheckBox x:Name="InteractiveCheck" IsChecked="{Binding Interactive}" IsEnabled="{Binding CanInteractive}" Content="_Interactive Rebase" Margin="0,0,9,0" />
-          <CheckBox x:Name="PreserveMergesCheck" IsChecked="{Binding PreserveMerges}" IsEnabled="{Binding CanPreserveMerges}" Content="_Preserve Merges" Margin="0,0,9,0" />
+          <CheckBox x:Name="InteractiveCheck" IsChecked="{Binding Interactive}" Content="_Interactive Rebase" Margin="0,0,9,0" />
+          <CheckBox x:Name="PreserveMergesCheck" IsChecked="{Binding PreserveMerges}" Content="_Preserve Merges" Margin="0,0,9,0" />
           <CheckBox x:Name="AutosquashCheck" IsChecked="{Binding AutoSquash}" IsEnabled="{Binding CanAutoSquash}" Content="Autos_quash" Margin="0,0,9,0" />
           <CheckBox x:Name="AutoStashCheck" IsChecked="{Binding AutoStash}" IsEnabled="{Binding Buttons.AutoStash}" Content="A_uto stash" Margin="0,0,9,0" />
           <CheckBox x:Name="IgnoreDateCheck" IsChecked="{Binding IgnoreDate}" IsEnabled="{Binding CanIgnoreDate}" Content="Ignore _date" Margin="0,0,9,0"

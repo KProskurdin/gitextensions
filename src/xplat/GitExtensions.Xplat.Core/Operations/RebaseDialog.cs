@@ -27,6 +27,9 @@ public sealed class RebaseDialog
     /// </summary>
     public string Onto { get; set; } = "";
 
+    private bool? _configuredAutoSquash;
+    private bool _isAutoSquashSettingRead;
+
     /// <summary>
     ///  Upstream's "Specific range": the commits after <see cref="From"/> up to <see cref="To"/> are rebased.
     /// </summary>
@@ -51,16 +54,36 @@ public sealed class RebaseDialog
     public bool UpdateRefs { get; set; }
 
     // Upstream's ToggleDateCheckboxMutualExclusions and chkInteractive_CheckedChanged: either date option rules out the
-    // other and the interactive, merge and autosquash options, and autosquash needs an interactive rebase.
+    // other, and autosquash needs an interactive rebase.
     public bool CanIgnoreDate => !CommitterDateIsAuthorDate;
 
     public bool CanCommitterDateIsAuthorDate => !IgnoreDate;
 
-    public bool CanInteractive => !IgnoreDate && !CommitterDateIsAuthorDate;
+    public bool CanAutoSquash => Interactive;
 
-    public bool CanPreserveMerges => CanInteractive;
+    /// <summary>
+    ///  Upstream's <c>OnShown</c> for "Autosquash": git's <c>rebase.autosquash</c>, and on for an interactive rebase when
+    ///  that is not set (<paramref name="configured"/> is null).
+    /// </summary>
+    public void ApplyAutoSquashSetting(bool? configured)
+    {
+        _configuredAutoSquash = configured;
+        _isAutoSquashSettingRead = true;
+        AutoSquash = configured ?? Interactive;
+    }
 
-    public bool CanAutoSquash => Interactive && CanInteractive;
+    /// <summary>
+    ///  Upstream's <c>chkInteractive_CheckedChanged</c>: turning "Interactive Rebase" on turns "Autosquash" on as well,
+    ///  unless git's setting decides it.
+    /// </summary>
+    public void SetInteractive(bool interactive)
+    {
+        Interactive = interactive;
+        if (interactive && _isAutoSquashSettingRead && _configuredAutoSquash is null)
+        {
+            AutoSquash = true;
+        }
+    }
 
     /// <summary>
     ///  Upstream's <c>OkClick</c> check: a branch to rebase on is given. Returns the error to show, or null.

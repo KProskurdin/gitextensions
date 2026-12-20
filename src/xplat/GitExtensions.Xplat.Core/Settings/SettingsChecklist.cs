@@ -228,10 +228,13 @@ public static class SettingsChecklist
     }
 
     /// <summary>
-    ///  True when every row is set and git has an editor, as upstream's <c>CheckSettings</c> returns.
+    ///  True when every row is set and git has an editor, as upstream's <c>CheckSettings</c> returns. A missing user name
+    ///  or email is shown but does not count (upstream's <c>CheckGlobalUserSettingsValid</c>): the check reads git's global
+    ///  config only, the repository's own may have them, and git says so at the commit when none does.
     /// </summary>
     public static bool IsValid(ChecklistFacts facts, IReadOnlyList<ChecklistEntry> entries)
-        => entries.All(entry => entry.State == ChecklistState.Set) && !string.IsNullOrEmpty(facts.Editor);
+        => entries.All(entry => entry.State == ChecklistState.Set || entry.Item == ChecklistItem.UserName)
+           && !string.IsNullOrEmpty(facts.Editor);
 
     /// <summary>
     ///  Upstream's <c>IsCheckAtStartupChecked</c>: whether the startup check stays on after a check; it turns itself off

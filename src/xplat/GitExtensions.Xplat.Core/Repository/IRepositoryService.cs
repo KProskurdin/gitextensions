@@ -169,6 +169,26 @@ public sealed record WorktreeInfo(string Path, string Display, bool IsMain, bool
     ///  the branch, such as "demo (master)"; <see cref="Display"/> when it is not set.
     /// </summary>
     public string? TreeText { get; init; }
+
+    /// <summary>
+    ///  Upstream's folders of the worktree in the left panel (dd34edf6c, <see cref="WorktreeTreeNames.Split"/>), outermost
+    ///  first; none for a worktree at the top level.
+    /// </summary>
+    public IReadOnlyList<string> TreeFolders { get; init; } = [];
+
+    /// <summary>
+    ///  Upstream's <c>GitWorktree.IsLocked</c> with its <c>LockReason</c>: kept by <c>git worktree lock</c>.
+    /// </summary>
+    public bool IsLocked { get; init; }
+
+    public string? LockReason { get; init; }
+
+    /// <summary>
+    ///  Upstream's <c>GitWorktree.IsPrunable</c> with its <c>PrunableReason</c>: <c>git worktree prune</c> would remove it.
+    /// </summary>
+    public bool IsPrunable { get; init; }
+
+    public string? PrunableReason { get; init; }
 }
 
 /// <summary>

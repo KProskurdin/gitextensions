@@ -53,6 +53,11 @@ public interface IRepoObjectWindow : IBrowseWindow
     void MoveSelectedTree(bool up);
 
     /// <summary>
+    ///  Upstream's <c>RevealNode</c>: the node selected as a click does, its folders expanded and it scrolled into view.
+    /// </summary>
+    void RevealRepoObject(RepoObjectNode node);
+
+    /// <summary>
     ///  Upstream's sort choice: stored and saved, and the repository read again.
     /// </summary>
     void SetRefsSortBy(GitRefsSortBy sortBy);

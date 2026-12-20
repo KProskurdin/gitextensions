@@ -21,7 +21,7 @@ public sealed class GitRepositoryService : IRepositoryService
     /// </summary>
     public GitRepositoryService(Func<RefSorting>? sorting = null)
     {
-        _sorting = sorting ?? (() => new RefSorting(AppSettings.RefsSortBy, AppSettings.RefsSortOrder));
+        _sorting = sorting ?? (() => new RefSorting(AppSettings.RefsSortBy.Value, AppSettings.RefsSortOrder.Value));
     }
 
     public Task<RepositorySnapshot> GetSnapshotAsync(string repositoryPath)
@@ -98,14 +98,19 @@ public sealed class GitRepositoryService : IRepositoryService
     private static IReadOnlyList<WorktreeInfo> GetWorktrees(GitModule module)
     {
         IReadOnlyList<GitWorktree> worktrees = module.GetWorktrees();
-        IReadOnlyList<string> names = WorktreeTreeNames.Of([.. worktrees.Select(worktree => worktree.Path)]);
+        IReadOnlyList<string[]> names = WorktreeTreeNames.Split([.. worktrees.Select(worktree => worktree.Path)]);
         return
         [
             .. worktrees.Select((worktree, index) => new WorktreeInfo(worktree.Path,
                 worktree.GetDisplayName(worktree.Path), IsMain: index == 0, worktree.IsDeleted, worktree.HeadType,
                 worktree.Branch, worktree.Sha1)
             {
-                TreeText = worktree.GetDisplayName(names[index]),
+                TreeText = worktree.GetDisplayName(names[index][^1]),
+                TreeFolders = names[index][..^1],
+                IsLocked = worktree.IsLocked,
+                LockReason = worktree.LockReason,
+                IsPrunable = worktree.IsPrunable,
+                PrunableReason = worktree.PrunableReason,
             })
         ];
     }

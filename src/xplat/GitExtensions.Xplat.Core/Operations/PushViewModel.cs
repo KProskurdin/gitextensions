@@ -109,8 +109,25 @@ public sealed partial class PushViewModel : DialogViewModel
     [ObservableProperty]
     public partial IReadOnlyList<string> UrlHistory { get; private set; } = [];
 
+    /// <summary>
+    ///  The rows of the multiple branches tab, those the filter hides included: a push acts on all of them, as upstream's
+    ///  acts on the whole branch table.
+    /// </summary>
     [ObservableProperty]
     public partial IReadOnlyList<PushBranchRow> MultipleBranches { get; private set; } = [];
+
+    /// <summary>
+    ///  Upstream's "Filter branches" (98dab94a0): text that the local or remote branch's name of a row on show contains.
+    ///  The rows keep their choices while they are hidden.
+    /// </summary>
+    [ObservableProperty]
+    public partial string BranchFilter { get; set; } = "";
+
+    /// <summary>
+    ///  The rows of <see cref="MultipleBranches"/> that match <see cref="BranchFilter"/>.
+    /// </summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<PushBranchRow> ShownBranches { get; private set; } = [];
 
     [ObservableProperty]
     public partial string? Remote { get; set; }
@@ -197,6 +214,10 @@ public sealed partial class PushViewModel : DialogViewModel
         }
     }
 
+    partial void OnMultipleBranchesChanged(IReadOnlyList<PushBranchRow> value) => FilterBranches();
+
+    partial void OnBranchFilterChanged(string value) => FilterBranches();
+
     partial void OnForceWithLeaseChanged(bool value) => Edit(() => Dialog.ForceWithLease = value);
 
     partial void OnForceChanged(bool value) => Edit(() => Dialog.Force = value);
@@ -219,6 +240,11 @@ public sealed partial class PushViewModel : DialogViewModel
         change();
         ShowDialogState();
     }
+
+    private void FilterBranches()
+        => ShownBranches = BranchFilter.Length == 0
+            ? MultipleBranches
+            : [.. MultipleBranches.Where(row => PushDialog.MatchesBranchFilter(row, BranchFilter))];
 
     private void KeepTypedValues()
     {

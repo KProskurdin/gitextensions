@@ -176,6 +176,16 @@ public sealed partial class RepoObjectMenuViewModel : ObservableObject
 
     public MenuItemState ShowWorktreeInFolder { get; } = new();
 
+    /// <summary>
+    ///  Upstream's "Show worktree" of a local branch checked out in a worktree (855bd36c0).
+    /// </summary>
+    public MenuItemState ShowBranchWorktree { get; } = new();
+
+    /// <summary>
+    ///  Upstream's "Show branch" of a worktree, while the Branches tree shows its branch (855bd36c0).
+    /// </summary>
+    public MenuItemState ShowWorktreeBranch { get; } = new();
+
     public MenuItemState Collapse { get; } = new();
 
     public MenuItemState Expand { get; } = new();
@@ -309,6 +319,10 @@ public sealed partial class RepoObjectMenuViewModel : ObservableObject
         ShowWorktreeInFolder.Show(worktree,
             enabled: node?.Item is WorktreeInfo { Path: var worktreePath } && _directoryExists(worktreePath));
 
+        // Upstream's Enable: shown only when there is a node to go to.
+        ShowBranchWorktree.Show(kind == RepoObjectKind.LocalBranch && node?.Worktree is not null);
+        ShowWorktreeBranch.Show(worktree && RepoObjectsTree.Counterpart(input.Roots, node!) is not null);
+
         // Upstream's EnableExpandCollapseContextMenu (the menu's nodes with children: Expand for a collapsed one, Collapse
         // for an expanded one) and EnableMoveTreeUpDownContexMenu.
         RepoObjectNode[] parents = [.. targets.Where(target => target.Children.Count > 0)];
@@ -335,14 +349,14 @@ public sealed partial class RepoObjectMenuViewModel : ObservableObject
     private IEnumerable<MenuItemState> Items
         =>
         [
-            Copy, Filter, Checkout, Merge, Rebase, CreateBranch, Reset, RenameBranch, Delete, DeleteRemoteTag,
+            Copy, Filter, Checkout, Merge, Rebase, CreateBranch, Reset, RenameBranch, Delete, DeleteRemoteTag, ShowBranchWorktree,
             ManageRemotes, FetchAllRemotes, PruneAllRemotes, ManageRemote, ActivateRemote, ActivateAndFetchRemote,
             DeactivateRemote, FetchRemote, PruneRemote, OpenRemoteUrl, OpenSubmodule, OpenSubmoduleNewInstance,
             ManageSubmodules, UpdateSubmodule, SynchronizeSubmodule, ResetSubmodule, StashSubmodule, CommitSubmodule,
             FetchAndCheckout, FetchAndMerge, FetchAndRebase, FetchAndCreateBranch, FetchBranch, CreateBranchInFolder,
             DeleteAllBranches, StashAll, StashStaged, ManageStashes, OpenStash, ApplyStash, PopStash, DropStash,
             CreateWorktree, PruneWorktrees, ManageWorktrees, OpenWorktree, DeleteWorktree, CopyWorktreePath,
-            ShowWorktreeInFolder, Collapse, Expand, MoveUp, MoveDown, SortBy, SortOrder,
+            ShowWorktreeInFolder, ShowWorktreeBranch, Collapse, Expand, MoveUp, MoveDown, SortBy, SortOrder,
         ];
 
     private void SetText(MenuItemState item, string text, string tip)

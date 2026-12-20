@@ -323,7 +323,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     // the upstream project's builds.
     private List<string> OrderedRemoteUrls()
     {
-        string[] prioritizedNames = AppSettings.PrioritizedBuildServerRemoteNames
+        string[] prioritizedNames = AppSettings.PrioritizedBuildServerRemoteNames.Value
             .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         List<string> remoteUrls = [];
         foreach (string remoteName in _module.GetRemoteNames().OrderBy(remote =>

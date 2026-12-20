@@ -77,6 +77,13 @@ public partial class MainWindow : IRepoObjectWindow
 
     void IRepoObjectWindow.MoveSelectedTree(bool up) => MoveSelectedTree(up);
 
+    void IRepoObjectWindow.RevealRepoObject(RepoObjectNode node)
+    {
+        // Upstream's RevealNode selects the node as a click does: only it is marked.
+        RepoObjectSelection.Select(_repoObjects, node, multiple: false, includingDescendants: false);
+        ShowRepoObject(node);
+    }
+
     void IRepoObjectWindow.SetRefsSortBy(GitRefsSortBy sortBy) => SaveRefsSort(() => _preferences.RefsSortBy = sortBy);
 
     void IRepoObjectWindow.SetRefsSortOrder(GitRefsSortOrder order) => SaveRefsSort(() => _preferences.RefsSortOrder = order);

@@ -121,6 +121,7 @@ public partial class LogWindow : Window
         });
         FileListSettingsMenu.Attach(DiffFilesSettingsButton, DiffFilesSettings, preferences, hasDiffForAllParents: true,
             () => ViewModel.IsWorkTreeSelected);
+        FileListDragSelection.Attach(DiffFiles);
     }
 
     private void RefreshFiles()

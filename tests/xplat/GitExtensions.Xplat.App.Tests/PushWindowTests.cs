@@ -41,6 +41,26 @@ internal sealed class PushWindowTests
     }
 
     [AvaloniaTest]
+    public void The_multiple_branches_tab_focuses_upstreams_filter_which_shows_the_matching_branches()
+    {
+        PushWindow push = NewWindow();
+        push.Show();
+
+        Find<TabControl>(push, "PushTabs").SelectedIndex = 2;
+
+        TextBox filter = Find<TextBox>(push, "BranchFilterBox");
+        WaitUntil(() => filter.IsFocused);
+        ListBox rows = Find<ListBox>(push, "BranchRowsList");
+        rows.ItemCount.Should().Be(1);
+        filter.Text = "other";
+        WaitUntil(() => rows.ItemCount == 0);
+        filter.Text = "MAI";
+        WaitUntil(() => rows.ItemCount == 1);
+        Find<Label>(push, "BranchFilterLabel").Target.Should().BeSameAs(filter);
+        push.Close();
+    }
+
+    [AvaloniaTest]
     public async Task Push_of_a_tag_closes_with_upstreams_request()
     {
         Window owner = new();

@@ -7,6 +7,8 @@ using GitCommands.Remotes;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Repository;
+using GitExtensions.Xplat.Core.Settings;
+using NSubstitute;
 using NUnit.Framework;
 
 namespace GitExtensions.Xplat.Core.Tests;
@@ -159,6 +161,35 @@ internal sealed class PushDialogTests
         request.Kind.Should().Be(PushKind.Multiple);
         request.Actions!.Select(action => action.ToString()).Should().Equal(
             "refs/heads/main:refs/heads/trunk", "+refs/heads/topic:refs/heads/topic", ":refs/heads/old");
+    }
+
+    [Test]
+    public void The_branch_filter_shows_the_rows_whose_branch_names_have_its_text_and_keeps_the_hidden_rows_choices()
+    {
+        PushRepository data = Data("origin");
+        PushDialog dialog = new(data with
+        {
+            AheadBehind = new Dictionary<string, AheadBehindData>
+            {
+                ["main"] = new("main", "refs/remotes/origin/trunk", "1", ""),
+            },
+        });
+        PushViewModel viewModel = new(new FakeDialogHost(), dialog, new InMemoryAppPreferences(),
+            Substitute.For<IRemoteUrlHistory>(), "/repo", canCreatePullRequest: false, openPull: null, manageRemotes: null,
+            loadSshKey: null, readRemoteHeads: null, confirmNewBranch: () => Task.FromResult(true), push: null);
+        viewModel.SelectedTab = 2;
+        viewModel.ShownBranches.Should().Equal(viewModel.MultipleBranches);
+        viewModel.MultipleBranches.Single(row => row.Remote == "old").Delete = true;
+
+        viewModel.BranchFilter = "TRUNK";
+
+        viewModel.ShownBranches.Select(row => (row.Local, row.Remote)).Should().Equal(("main", "trunk"), ("", "trunk"));
+        viewModel.ShownBranches[0].Push = true;
+        dialog.Request().Actions!.Select(action => action.ToString()).Should().Equal(
+            ["refs/heads/main:refs/heads/trunk", ":refs/heads/old"], "a push acts on the hidden rows as well, as upstream's");
+        viewModel.BranchFilter = "";
+        viewModel.ShownBranches.Should().HaveCount(viewModel.MultipleBranches.Count);
+        PushDialog.MatchesBranchFilter(new PushBranchRow("a[b]%", "", ""), "[B]%").Should().BeTrue("upstream takes it literally");
     }
 
     private static PushDialog Repository(string? branchRemote) => new(Data(branchRemote));

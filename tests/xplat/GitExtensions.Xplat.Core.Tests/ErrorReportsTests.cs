@@ -72,6 +72,7 @@ internal sealed class ErrorReportsTests
         ErrorReports.Classify(new InvalidOperationException("wrapper", notLoaded)).Kind
             .Should().Be(ErrorReportKind.FailedToLoadAnAssembly);
         ErrorReports.FailedFileName(notLoaded).Should().Be("Foo.Bar");
+        ErrorReports.FailedFileName(new InvalidOperationException("wrapper", notLoaded)).Should().Be("Foo.Bar");
         ErrorReports.CanReportFailedFile("Foo.Bar").Should().BeTrue();
         ErrorReports.CanReportFailedFile("System.Text.Json").Should().BeFalse();
         ErrorReports.CanReportFailedFile("vcruntime140_cor3.dll").Should().BeFalse();

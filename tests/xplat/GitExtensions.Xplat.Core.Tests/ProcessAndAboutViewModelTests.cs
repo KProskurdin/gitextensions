@@ -28,8 +28,13 @@ internal sealed class ProcessAndAboutViewModelTests
         viewModel.AbortCommand.CanExecute(null).Should().BeTrue();
         viewModel.CloseCommand.CanExecute(null).Should().BeFalse();
         viewModel.Title.Should().StartWith($"{FakeDialogHost.TranslatedMark}Process (", "upstream's title");
+        git.OutputAt(0)!.Report(new GitOutputLine("Receiving objects:  45%  ", IsProgress: true));
+        viewModel.Title.Should().Be("Receiving objects:  45%", "upstream's title shows the progress");
+        git.OutputAt(0)!.Report(new GitOutputLine("From origin", IsProgress: false));
+        viewModel.Title.Should().Be("Receiving objects:  45%");
         git.Complete(0);
         await fetch;
+        viewModel.Title.Should().Be($"{FakeDialogHost.TranslatedMark}Done");
         viewModel.StateImage.Should().Be("StatusBadgeSuccess");
         viewModel.OutputLines.TakeLast(3).Should().Equal(EndLines);
         viewModel.CloseCommand.CanExecute(null).Should().BeTrue();

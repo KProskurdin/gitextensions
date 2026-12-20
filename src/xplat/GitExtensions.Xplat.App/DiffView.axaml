@@ -34,10 +34,19 @@
           <MenuItem x:Name="UnstageLinesMenuItem" Header="Unstage selected line(s)" Icon="{local:UpstreamIcon Unstage}"
                     IsVisible="{Binding IsUnstageLinesVisible}" IsEnabled="{Binding HasSelectedLines}"
                     Command="{Binding RequestLinesCommand}" CommandParameter="{x:Static vm:DiffLinesCommand.Unstage}" />
+          <MenuItem x:Name="StageHunkMenuItem" Header="Stage hunk" Icon="{local:UpstreamIcon Stage}"
+                    IsVisible="{Binding IsStageLinesVisible}" IsEnabled="{Binding HasHunkAtCaret}"
+                    Command="{Binding RequestLinesCommand}" CommandParameter="{x:Static vm:DiffLinesCommand.StageHunk}" />
+          <MenuItem x:Name="UnstageHunkMenuItem" Header="Unstage hunk" Icon="{local:UpstreamIcon Unstage}"
+                    IsVisible="{Binding IsUnstageLinesVisible}" IsEnabled="{Binding HasHunkAtCaret}"
+                    Command="{Binding RequestLinesCommand}" CommandParameter="{x:Static vm:DiffLinesCommand.UnstageHunk}" />
           <MenuItem x:Name="ResetLinesMenuItem" Header="Reset selected line(s)"
                     Icon="{local:UpstreamIcon ResetWorkingDirChanges}"
                     IsVisible="{Binding IsResetLinesVisible}" IsEnabled="{Binding HasSelectedLines}"
                     Command="{Binding RequestLinesCommand}" CommandParameter="{x:Static vm:DiffLinesCommand.Reset}" />
+          <MenuItem x:Name="ResetHunkMenuItem" Header="Reset hunk" Icon="{local:UpstreamIcon ResetWorkingDirChanges}"
+                    IsVisible="{Binding IsResetLinesVisible}" IsEnabled="{Binding HasHunkAtCaret}"
+                    Command="{Binding RequestLinesCommand}" CommandParameter="{x:Static vm:DiffLinesCommand.ResetHunk}" />
           <MenuItem x:Name="CopyMenuItem" Header="_Copy" IsEnabled="{Binding HasSelectedText}" Command="{Binding CopyCommand}" />
           <MenuItem x:Name="CopyPatchMenuItem" Header="Copy _patch" IsVisible="{Binding IsCopyPatchVisible}"
                     Command="{Binding CopyPatchCommand}" />

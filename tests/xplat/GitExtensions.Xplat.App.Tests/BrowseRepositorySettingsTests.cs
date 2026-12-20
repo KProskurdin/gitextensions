@@ -26,6 +26,7 @@ internal sealed class BrowseRepositorySettingsTests
     public void TearDown()
     {
         TestAppBuilder.Preferences.ShowRevisionGridTooltips = true;
+        TestAppBuilder.Preferences.SessionRefsFilters = AppSettings.SessionRefsFilters.Default;
         _repo.Dispose();
     }
 
@@ -53,12 +54,16 @@ internal sealed class BrowseRepositorySettingsTests
         WaitUntil(() => settings.IsGitConfigLoaded);
         Find<CheckBox>(settings, "ShowRevisionTooltipsCheck").IsChecked.Should().BeTrue();
         Find<CheckBox>(settings, "ShowRevisionTooltipsCheck").IsChecked = false;
+        TextBox sessionRefs = Find<TextBox>(settings, "txtSessionRefsFilters");
+        sessionRefs.Text.Should().Be(AppSettings.SessionRefsFilters.Default);
+        sessionRefs.Text = "--exclude=refs/mine/**";
         Click(settings, "SaveButton");
         WaitUntil(() => !window.OwnedWindows.OfType<SettingsWindow>().Any());
 
         // The window applies the setting after the settings window has closed.
         WaitUntil(() => !ToolTip.GetServiceEnabled(commits));
         TestAppBuilder.Preferences.ShowRevisionGridTooltips.Should().BeFalse();
+        TestAppBuilder.Preferences.SessionRefsFilters.Should().Be("--exclude=refs/mine/**");
 
         // An open window reads the repository again in the background, which keeps its folder from being deleted.
         window.Close();

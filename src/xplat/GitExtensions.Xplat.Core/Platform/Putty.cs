@@ -23,6 +23,12 @@ public static class Putty
     private const string ConsoleProgram = "cmd.exe";
 
     /// <summary>
+    ///  Upstream's <c>PuttyHelpers.AgentWorkingDirectory</c>: Pageant keeps running, so it must not hold the repository's
+    ///  folder, which may be on a removable drive; the system folder always exists.
+    /// </summary>
+    public static string AgentWorkingDirectory => Environment.SystemDirectory;
+
+    /// <summary>
     ///  Upstream's <c>StartPageantIfConfigured</c>: Pageant started when it is not running, then given the key. Returns
     ///  upstream's error (with its explanation on a second line) or <see langword="null"/>; no key is no error.
     /// </summary>
@@ -40,13 +46,20 @@ public static class Putty
             return $"'{pageant}'{Environment.NewLine}{Environment.NewLine}{translate(NotInstalled)}";
         }
 
-        Executable pageantExecutable = new(pageant);
+        Executable pageantExecutable = new(pageant, AgentWorkingDirectory);
 
         // As upstream: Pageant must be running before it is given a key, or the call waits until Pageant exits.
         if (!IsRunning(pageant))
         {
             IProcess process = pageantExecutable.Start();
-            process.WaitForInputIdle();
+            try
+            {
+                process.WaitForInputIdle();
+            }
+            catch (InvalidOperationException)
+            {
+                // As upstream: Pageant ended before it was idle, so giving it the key tells what is wrong.
+            }
         }
 
         if (string.IsNullOrWhiteSpace(sshKeyFile))

@@ -37,6 +37,7 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     private string _statusMessage = "";
     private string? _errorMessage;
     private IReadOnlyList<string> _outputLines = [];
+    private string? _outputProgress;
     private string _outputTitle = "";
     private string? _outputDirectory;
     private RemoteOperationState _remoteState;
@@ -86,7 +87,7 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     /// <summary>
     ///  Upstream's <c>ShowErrorsWhenStagingFiles</c>, read when staging fails.
     /// </summary>
-    public Func<bool> ShowsStagingErrors { get; set; } = () => AppSettings.ShowErrorsWhenStagingFiles;
+    public Func<bool> ShowsStagingErrors { get; set; } = () => AppSettings.ShowErrorsWhenStagingFiles.Value;
 
     /// <summary>
     ///  Whether git uses PuTTY's plink (upstream's <c>GitSshHelpers.IsPlink</c>), read when an operation fails.
@@ -216,6 +217,16 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     {
         get => _outputLines;
         private set => SetProperty(ref _outputLines, value);
+    }
+
+    /// <summary>
+    ///  The last progress line of the running operation ("Receiving objects:  45%"), which upstream's
+    ///  <c>FormStatus.SetProgressAsync</c> shows in its process dialog's title; null before the first one.
+    /// </summary>
+    public string? OutputProgress
+    {
+        get => _outputProgress;
+        private set => SetProperty(ref _outputProgress, value);
     }
 
     /// <summary>
@@ -964,6 +975,7 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
         }
 
         OutputLines = [];
+        OutputProgress = null;
         OutputTitle = title;
         KeepOutputOpen = keepOutputOpen;
         using CancellationTokenSource cancellation = new();
@@ -1091,6 +1103,7 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
             }
 
             OutputLines = [];
+            OutputProgress = null;
         }
     }
 
@@ -1161,6 +1174,10 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
         }
 
         OutputLines = snapshot;
+        if (line.IsProgress)
+        {
+            OutputProgress = line.Text.TrimEnd();
+        }
     }
 
     // Upstream FormCommit's Stage: what git says goes to a process dialog of its own (FormStatus.ShowErrorDialog), or

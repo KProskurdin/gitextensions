@@ -203,6 +203,22 @@ public partial class DiffView : UserControl
     }
 
     /// <summary>
+    ///  The diff as git printed it and the range of the hunk at the caret (upstream's <c>GetPatchRange</c> for a hunk); null
+    ///  when the caret is not in a hunk.
+    /// </summary>
+    public (string Text, int Start, int Length)? HunkRange()
+    {
+        SyncSelection();
+        return ViewModel.HunkRange();
+    }
+
+    /// <summary>
+    ///  The range a line command acts on: the hunk at the caret for upstream's hunk commands, else the selected lines.
+    /// </summary>
+    public (string Text, int Start, int Length)? RangeFor(DiffCommand command)
+        => DiffLinePatching.IsHunk(command) ? HunkRange() : SelectedRange();
+
+    /// <summary>
     ///  Shows a file's git-grep matches as upstream's viewer does (<c>ViewGrepAsync</c>, <c>GrepHighlightService</c>): each
     ///  line with its number in the file, the matches in git's match color, the function lines and the separators as
     ///  headers; git's error instead when it failed. <paramref name="read"/> reads them again when the context changes.
@@ -252,6 +268,9 @@ public partial class DiffView : UserControl
         Show(StageLinesMenuItem, DiffCommand.StageLines);
         Show(UnstageLinesMenuItem, DiffCommand.UnstageLines);
         Show(ResetLinesMenuItem, DiffCommand.ResetLines);
+        Show(StageHunkMenuItem, DiffCommand.StageHunk);
+        Show(UnstageHunkMenuItem, DiffCommand.UnstageHunk);
+        Show(ResetHunkMenuItem, DiffCommand.ResetHunk);
         Show(IgnoreAllWhitespaceMenuItem, DiffCommand.IgnoreAllWhitespace);
         Show(IncreaseContextMenuItem, DiffCommand.IncreaseContext);
         Show(DecreaseContextMenuItem, DiffCommand.DecreaseContext);
@@ -297,6 +316,9 @@ public partial class DiffView : UserControl
         {
             DiffLinesCommand.Stage => DiffCommand.StageLines,
             DiffLinesCommand.Unstage => DiffCommand.UnstageLines,
+            DiffLinesCommand.StageHunk => DiffCommand.StageHunk,
+            DiffLinesCommand.UnstageHunk => DiffCommand.UnstageHunk,
+            DiffLinesCommand.ResetHunk => DiffCommand.ResetHunk,
             _ => DiffCommand.ResetLines,
         });
 
@@ -682,6 +704,9 @@ public partial class DiffView : UserControl
             case DiffCommand.StageLines:
             case DiffCommand.UnstageLines:
             case DiffCommand.ResetLines:
+            case DiffCommand.StageHunk:
+            case DiffCommand.UnstageHunk:
+            case DiffCommand.ResetHunk:
                 if (LinesHotkey is { } handler)
                 {
                     handler(this, command);

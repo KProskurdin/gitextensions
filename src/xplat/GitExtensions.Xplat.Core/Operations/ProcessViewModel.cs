@@ -104,13 +104,20 @@ public sealed partial class ProcessViewModel : DialogViewModel
     }
 
     /// <summary>
-    ///  Upstream's title, "Process" with the folder the command runs in; what the output is when it is of no command.
+    ///  Upstream's title: "Process" with the folder the command runs in, then the command's last progress line, and "Done"
+    ///  or "Error" once it has ended (<c>FormStatus.SetProgressAsync</c> and <c>Done</c>); what the output is when it is of
+    ///  no command.
     /// </summary>
-    public string Title => _actions.OutputDirectory is { } directory
-        ? PathUtil.GetDisplayPath(directory) is { Length: > 0 } path
-            ? $"{Host.Translate("Process")} ({path})"
-            : Host.Translate("Process")
-        : Host.Translate(_actions.OutputTitle);
+    public string Title => _actions.OutputDirectory is not { } directory ? Host.Translate(_actions.OutputTitle)
+        : _actions.RemoteState switch
+        {
+            RemoteOperationState.Running when _actions.OutputProgress is { Length: > 0 } progress => progress,
+            RemoteOperationState.Succeeded => Host.Translate("Done"),
+            RemoteOperationState.Failed => Host.Translate("Error"),
+            _ => PathUtil.GetDisplayPath(directory) is { Length: > 0 } path
+                ? $"{Host.Translate("Process")} ({path})"
+                : Host.Translate("Process"),
+        };
 
     /// <summary>
     ///  The command's output. Below it, once the command has ended, a failure the output does not tell (git did not start)
@@ -262,6 +269,9 @@ public sealed partial class ProcessViewModel : DialogViewModel
                 OnPropertyChanged(nameof(Title));
                 OnPropertyChanged(nameof(ShowsTerminal));
                 break;
+            case nameof(RepositoryOperationsViewModel.OutputProgress):
+                OnPropertyChanged(nameof(Title));
+                break;
             case nameof(RepositoryOperationsViewModel.KeepOutputOpen):
                 OnPropertyChanged(nameof(ShowsKeepDialogOpen));
                 break;
@@ -270,6 +280,7 @@ public sealed partial class ProcessViewModel : DialogViewModel
                 OnPropertyChanged(nameof(ShowsTerminal));
                 break;
             case nameof(RepositoryOperationsViewModel.RemoteState):
+                OnPropertyChanged(nameof(Title));
                 OnPropertyChanged(nameof(OutputLines));
                 OnPropertyChanged(nameof(ShowsTerminal));
                 OnPropertyChanged(nameof(StateImage));

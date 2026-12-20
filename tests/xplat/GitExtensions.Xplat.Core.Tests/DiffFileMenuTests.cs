@@ -161,6 +161,16 @@ internal sealed class DiffFileMenuTests
     }
 
     [Test]
+    public void For_should_offer_to_stop_tracking_a_submodule_in_the_working_directory_only()
+    {
+        DiffMenuFile submodule = new("M", "sub", null, IsTracked: true) { IsSubmodule = true };
+
+        State(new DiffMenuSelection(ObjectId.IndexId, ObjectId.WorkTreeId, [], [submodule])).StopTracking.Should().BeTrue();
+        State(new DiffMenuSelection(Parent, ObjectId.IndexId, [Parent], [submodule])).StopTracking.Should().BeTrue();
+        State(CommitSelection(submodule)).StopTracking.Should().BeFalse("it would act on the index, not on the commit");
+    }
+
+    [Test]
     public void For_should_not_offer_a_deleted_file_in_the_file_tree()
     {
         DiffFileMenuState state = State(CommitSelection(new DiffMenuFile("D", "gone.txt", null, IsTracked: true)));

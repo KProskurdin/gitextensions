@@ -30,8 +30,14 @@
         </Button>
       </Grid>
     </Border>
-    <Grid RowDefinitions="*,Auto" Margin="9">
-      <Border Classes="table" Margin="3">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="9">
+      <!-- Upstream's filter (3bc4dfdf9), focused when the window opens. -->
+      <Grid ColumnDefinitions="Auto,*" Margin="3,0,3,2">
+        <Label x:Name="WorktreeFilterLabel" Content="F_ilter worktrees:" Target="WorktreeFilterBox" VerticalAlignment="Center"
+               Padding="0,0,6,0" />
+        <TextBox x:Name="WorktreeFilterBox" Grid.Column="1" Text="{Binding Filter}" />
+      </Grid>
+      <Border Grid.Row="1" Classes="table" Margin="3">
         <DockPanel Grid.IsSharedSizeScope="True">
           <local:TableRow DockPanel.Dock="Top">
             <Grid.ColumnDefinitions>
@@ -66,7 +72,7 @@
           </ListBox>
         </DockPanel>
       </Border>
-      <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="3">
+      <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="3">
         <Button x:Name="DeleteButton" MinWidth="112" Command="{Binding DeleteCommand}">
           <StackPanel Orientation="Horizontal" Spacing="4">
             <Image Source="{local:UpstreamImage DeleteFile}" Width="16" Height="16" />

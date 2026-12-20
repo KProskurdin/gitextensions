@@ -709,6 +709,9 @@ public sealed partial class SettingsViewModel : DialogViewModel
     public partial bool ShowFindInCommitFilesGitGrep { get; set; }
 
     [ObservableProperty]
+    public partial string? SessionRefsFilters { get; set; }
+
+    [ObservableProperty]
     public partial bool ShowGpgInformation { get; set; }
 
     [ObservableProperty]
@@ -1117,6 +1120,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
         ShowSubmoduleStatus = p.ShowSubmoduleStatus && CanShowSubmoduleStatus;
         ShowRevisionGridTooltips = p.ShowRevisionGridTooltips;
         ShowFindInCommitFilesGitGrep = p.ShowFindInCommitFilesGitGrep;
+        SessionRefsFilters = p.SessionRefsFilters;
         ShowGpgInformation = p.ShowGpgInformation;
         if (HasConsole)
         {
@@ -1318,6 +1322,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
         p.ShowSubmoduleStatus = ShowSubmoduleStatus;
         p.ShowRevisionGridTooltips = ShowRevisionGridTooltips;
         p.ShowFindInCommitFilesGitGrep = ShowFindInCommitFilesGitGrep;
+        p.SessionRefsFilters = SessionRefsFilters ?? "";
         p.ShowGpgInformation = ShowGpgInformation;
         if (HasConsole)
         {

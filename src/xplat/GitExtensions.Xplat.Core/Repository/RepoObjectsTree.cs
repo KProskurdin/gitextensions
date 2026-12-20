@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using GitCommands;
+using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.CommitHistory;
 
 namespace GitExtensions.Xplat.Core.Repository;
@@ -44,7 +45,18 @@ public enum RepoObjectKind
     ///  Upstream's <c>BisectNode</c>: a ref of the bisect.
     /// </summary>
     Bisect,
+
+    /// <summary>
+    ///  Upstream's <c>WorktreeFolderNode</c> (dd34edf6c): a folder of the worktree paths, shown like a branch folder.
+    /// </summary>
+    WorktreeFolder,
 }
+
+/// <summary>
+///  The item of a <see cref="RepoObjectKind.WorktreeFolder"/> node: upstream's <c>FullPath</c> of the folder in the tree,
+///  its folders joined with "/" as the search matches it, and its <c>Directory</c> on disk, which names it across refreshes.
+/// </summary>
+public sealed record WorktreeFolderInfo(string TreePath, string Directory);
 
 /// <summary>
 ///  A node of the left panel: upstream's <c>Tree</c> and <c>Node</c> classes in one, with the image and font upstream gives
@@ -58,6 +70,8 @@ public sealed class RepoObjectNode : ObservableObject
     private string? _mergedToolTip;
     private bool _isHidden;
     private string? _hiddenToolTip;
+    private WorktreeInfo? _worktree;
+    private string? _worktreeToolTip;
     private bool _isSearchMatch;
     private bool _isMultiSelected;
 
@@ -78,7 +92,21 @@ public sealed class RepoObjectNode : ObservableObject
     ///  Upstream's image name (<c>GitUI.Properties.Images</c>); a hidden node has <c>EyeClosed</c>, else a merged branch
     ///  upstream's merged image (<c>BranchLocalMerged</c>, <c>BranchRemoteMerged</c>).
     /// </summary>
-    public string Image => IsHidden ? HiddenImage : IsMerged ? $"{_image}{MergedImageSuffix}" : _image;
+    public string Image => IsHidden ? HiddenImage
+        : $"{_image}{(IsMerged ? MergedImageSuffix : "")}{(IsInOtherWorktree ? WorktreeImageSuffix : "")}";
+
+    /// <summary>
+    ///  Upstream's <c>LocalBranchNode.Worktree</c> (855bd36c0): the worktree a local branch is checked out in, as
+    ///  <see cref="RepoObjectsTree.Build"/> finds it in the Worktrees tree's list; null for others, and while that tree is
+    ///  hidden.
+    /// </summary>
+    public WorktreeInfo? Worktree => _worktree;
+
+    /// <summary>
+    ///  Upstream's <c>LocalBranchNode.ApplyStyle</c>: a branch checked out in a worktree has the worktree badge on its image
+    ///  and the worktree in its tooltip, but for the current branch, which is bold instead, and a hidden one.
+    /// </summary>
+    public bool IsInOtherWorktree => _worktree is not null && !IsBold && !IsHidden;
 
     /// <summary>
     ///  Upstream's <c>BaseBranchLeafNode.IsMerged</c>: the branch is contained in the commit selected in the grid, as
@@ -126,6 +154,11 @@ public sealed class RepoObjectNode : ObservableObject
     public bool IsItalic { get; init; }
 
     /// <summary>
+    ///  Upstream shows a worktree whose folder is gone, or that git would prune, in gray.
+    /// </summary>
+    public bool IsDimmed { get; init; }
+
+    /// <summary>
     ///  Upstream's <c>AheadBehindData.ToDisplay</c> text after a branch's name.
     /// </summary>
     public string? AheadBehind { get; init; }
@@ -142,7 +175,9 @@ public sealed class RepoObjectNode : ObservableObject
     /// </summary>
     public string? ToolTip
     {
-        get => _hiddenToolTip ?? _mergedToolTip ?? _toolTip;
+        get => _hiddenToolTip ?? (IsInOtherWorktree && _worktreeToolTip is not null
+            ? string.IsNullOrEmpty(_mergedToolTip ?? _toolTip) ? _worktreeToolTip : $"{_mergedToolTip ?? _toolTip}\n{_worktreeToolTip}"
+            : _mergedToolTip ?? _toolTip);
         init => _toolTip = value;
     }
 
@@ -172,6 +207,10 @@ public sealed class RepoObjectNode : ObservableObject
     // Upstream's merged images are the branch images' names with this suffix.
     private const string MergedImageSuffix = "Merged";
 
+    // Upstream's images of a branch checked out in a worktree are its images with this suffix
+    // (LocalBranchNode.BranchLocalWorktreeImageKey, BranchLocalMergedWorktreeImageKey).
+    public const string WorktreeImageSuffix = "Worktree";
+
     // Upstream's image of a node whose commit the grid does not show.
     private const string HiddenImage = "EyeClosed";
 
@@ -191,6 +230,16 @@ public sealed class RepoObjectNode : ObservableObject
             _hiddenToolTip = toolTip;
             OnPropertyChanged(nameof(ToolTip));
         }
+    }
+
+    internal void SetWorktree(WorktreeInfo worktree, string toolTip)
+    {
+        _worktree = worktree;
+        _worktreeToolTip = toolTip;
+        OnPropertyChanged(nameof(Worktree));
+        OnPropertyChanged(nameof(IsInOtherWorktree));
+        OnPropertyChanged(nameof(Image));
+        OnPropertyChanged(nameof(ToolTip));
     }
 
     internal void SetSearchMatch(bool isSearchMatch)
@@ -265,6 +314,13 @@ public static class RepoObjectsTree
     public const string InactiveText = "[ Inactive ]";
     public const string ContainedInCurrentCommitText = "'{0}' is contained in the currently selected commit";
     public const string InvisibleCommitText = "'{0}' is not currently visible";
+    public const string WorktreeLockedText = "Locked";
+    public const string WorktreeLockedWithReasonText = "Locked: {0}";
+    public const string WorktreePrunableText = "Prunable: {0}";
+    public const string BranchCheckedOutInWorktreeText = "Checked out in worktree {0}";
+
+    // Upstream's tooltip shows this many characters of a worktree's HEAD.
+    private const int ShortHashLength = 7;
 
     // What upstream asks about for an artificial commit.
     private const string HeadRevision = "HEAD";
@@ -317,16 +373,7 @@ public static class RepoObjectsTree
                     AddBranches(root, objects, sorting, translate);
                     break;
                 case RepoObjectKind.WorktreesRoot:
-                    foreach (WorktreeInfo worktree in objects.Worktrees.Where(worktree => !worktree.IsDeleted))
-                    {
-                        root.Children.Add(new RepoObjectNode(RepoObjectKind.Worktree, worktree.TreeText ?? worktree.Display,
-                            "WorkTree", worktree)
-                        {
-                            Key = $"{root.Key}/{worktree.Path}",
-                            IsBold = RecentRepositoryPaths.Same(worktree.Path, objects.RepositoryPath),
-                            ToolTip = worktree.Path,
-                        });
-                    }
+                    AddWorktrees(root, objects, translate);
 
                     // Upstream's WorktreeTree expands on its first fill only with more than one worktree.
                     root.IsExpanded = root.Children.Count > 1;
@@ -376,7 +423,100 @@ public static class RepoObjectsTree
             roots.Insert(0, root);
         }
 
+        MarkWorktreeBranches(roots, objects.Worktrees, translate);
         return roots;
+    }
+
+    // Upstream 855bd36c0 (WorktreeTree.BranchWorktreesChanged, LocalBranchTree.SetWorktrees): the local branches checked
+    // out in a worktree are marked from the Worktrees tree's list, without running git, and none while that tree is hidden.
+    // Git checks a branch out in one worktree only, unless forced to: the first one is taken.
+    private static void MarkWorktreeBranches(IReadOnlyList<RepoObjectNode> roots, IReadOnlyList<WorktreeInfo> worktrees,
+        Func<string, string> translate)
+    {
+        if (roots.All(root => root.Kind != RepoObjectKind.WorktreesRoot)
+            || roots.FirstOrDefault(root => root.Kind == RepoObjectKind.BranchesRoot) is not { } branches)
+        {
+            return;
+        }
+
+        Dictionary<string, WorktreeInfo> worktreeByBranch = new(StringComparer.Ordinal);
+        foreach (WorktreeInfo worktree in worktrees)
+        {
+            if (worktree is { HeadType: GitWorktreeHeadType.Branch, Branch: { } branch })
+            {
+                worktreeByBranch.TryAdd(branch, worktree);
+            }
+        }
+
+        foreach (RepoObjectNode node in branches.Descendants())
+        {
+            if (node is { Kind: RepoObjectKind.LocalBranch, Branch: { } branch }
+                && worktreeByBranch.TryGetValue(branch.Name, out WorktreeInfo? worktree))
+            {
+                node.SetWorktree(worktree, string.Format(translate(BranchCheckedOutInWorktreeText), worktree.Path));
+            }
+        }
+    }
+
+    /// <summary>
+    ///  Upstream's <c>FindWorktree</c> and <c>FindBranch</c> (855bd36c0): the Worktrees tree's node of the worktree a branch
+    ///  is checked out in, or the Branches tree's node of the branch a worktree has checked out; null when that tree is
+    ///  hidden or has no such node.
+    /// </summary>
+    public static RepoObjectNode? Counterpart(IReadOnlyList<RepoObjectNode> roots, RepoObjectNode node)
+    {
+        return node switch
+        {
+            { Kind: RepoObjectKind.LocalBranch, Worktree: { } worktree }
+                => Find(RepoObjectKind.WorktreesRoot, candidate => candidate is
+                    { Kind: RepoObjectKind.Worktree, Item: WorktreeInfo { Path: var path } } && path == worktree.Path),
+            { Kind: RepoObjectKind.Worktree, Item: WorktreeInfo { HeadType: GitWorktreeHeadType.Branch, Branch: { } branch } }
+                => Find(RepoObjectKind.BranchesRoot, candidate => candidate is
+                    { Kind: RepoObjectKind.LocalBranch, Branch.Name: var name } && name == branch),
+            _ => null,
+        };
+
+        RepoObjectNode? Find(RepoObjectKind rootKind, Func<RepoObjectNode, bool> match)
+            => roots.FirstOrDefault(root => root.Kind == rootKind)?.Descendants().FirstOrDefault(match);
+    }
+
+    // Upstream's WorktreeNode.ApplyStyle: a locked worktree may be missing on purpose (on a removable drive), so the lock
+    // wins.
+    private static string WorktreeImage(WorktreeInfo worktree)
+        => worktree.IsLocked ? "Lock"
+            : worktree.IsDeleted || worktree.IsPrunable ? "DeleteFile"
+            : "WorkTree";
+
+    // Upstream's WorktreeNode.GetToolTipText, which translates the lock's and the prune's texts only.
+    private static string WorktreeToolTip(WorktreeInfo worktree, bool isCurrent, Func<string, string> translate)
+    {
+        string? shortSha = worktree.Sha1 is { Length: >= ShortHashLength } sha1 ? sha1[..ShortHashLength] : worktree.Sha1;
+        string status = isCurrent ? " (current)" : worktree.IsDeleted ? " (deleted)" : "";
+        string branch = worktree.HeadType switch
+        {
+            GitWorktreeHeadType.Bare => "bare",
+            GitWorktreeHeadType.Detached => $"detached at {shortSha}",
+            _ => worktree.Branch ?? "unknown",
+        };
+        List<string> lines = [$"{worktree.Path}{status}", $"Branch: {branch}"];
+        if (shortSha is not null)
+        {
+            lines.Add($"HEAD: {shortSha}");
+        }
+
+        if (worktree.IsLocked)
+        {
+            lines.Add(worktree.LockReason is { } reason
+                ? string.Format(translate(WorktreeLockedWithReasonText), reason)
+                : translate(WorktreeLockedText));
+        }
+
+        if (worktree.IsPrunable)
+        {
+            lines.Add(string.Format(translate(WorktreePrunableText), worktree.PrunableReason));
+        }
+
+        return string.Join('\n', lines);
     }
 
     /// <summary>
@@ -385,17 +525,35 @@ public static class RepoObjectsTree
     /// </summary>
     public static void KeepExpansion(IEnumerable<RepoObjectNode> previous, IEnumerable<RepoObjectNode> next)
     {
-        Dictionary<string, bool> expanded = previous.SelectMany(root => root.Descendants())
+        RepoObjectNode[] previousNodes = [.. previous.SelectMany(root => root.Descendants())];
+        Dictionary<string, bool> expanded = previousNodes
             .Where(node => node.Children.Count > 0)
             .GroupBy(node => node.Key)
             .ToDictionary(group => group.Key, group => group.First().IsExpanded);
+
+        // Upstream's WorktreeTree.RestoreFolders (dd34edf6c): after a refresh a worktree folder new to the tree is expanded
+        // only when it holds a folder that was expanded, as when an expanded chain "a/b" is split into "a" and "b".
+        bool hadWorktrees = previousNodes.Any(node => node.Kind == RepoObjectKind.WorktreesRoot);
+        string[] expandedFolders =
+        [
+            .. previousNodes.Where(node => node.IsExpanded).Select(node => node.Item).OfType<WorktreeFolderInfo>()
+                .Select(folder => folder.Directory)
+        ];
         foreach (RepoObjectNode node in next.SelectMany(root => root.Descendants()))
         {
             if (expanded.TryGetValue(node.Key, out bool isExpanded))
             {
                 node.IsExpanded = isExpanded;
             }
+            else if (hadWorktrees && node.Item is WorktreeFolderInfo folder)
+            {
+                node.IsExpanded = expandedFolders.Any(directory => IsInDirectory(directory, folder.Directory));
+            }
         }
+
+        static bool IsInDirectory(string path, string directory)
+            => path.Length > directory.Length && path[directory.Length] == Path.DirectorySeparatorChar
+               && path.StartsWith(directory, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -751,6 +909,83 @@ public static class RepoObjectsTree
     }
 
     // Upstream's BaseRefTree: a name with '/' sits in folders.
+    // Upstream's FillWorktreeTree (dd34edf6c): each worktree in its folders, a chain of folders that each hold only the
+    // next one shown as one ("a/b/c"), as the Submodules tree does; the folders of the current worktree are expanded, as
+    // upstream's PostFillTreeViewNode does on the first fill.
+    private static void AddWorktrees(RepoObjectNode root, RepoObjects objects, Func<string, string> translate)
+    {
+        Dictionary<string, HashSet<string>> folderChildren = new(StringComparer.Ordinal);
+        foreach (WorktreeInfo worktree in objects.Worktrees)
+        {
+            IReadOnlyList<string> folders = worktree.TreeFolders;
+            string path = "";
+            for (int i = 0; i < folders.Count; i++)
+            {
+                path = i == 0 ? folders[i] : $"{path}/{folders[i]}";
+                if (!folderChildren.TryGetValue(path, out HashSet<string>? children))
+                {
+                    folderChildren.Add(path, children = new(StringComparer.Ordinal));
+                }
+
+                // A folder's entry ends with "/", which tells it from a worktree of the same name.
+                children.Add(i < folders.Count - 1 ? $"{folders[i + 1]}/" : worktree.Path);
+            }
+        }
+
+        Dictionary<string, RepoObjectNode> folderNodes = new(StringComparer.Ordinal);
+        foreach (WorktreeInfo worktree in objects.Worktrees)
+        {
+            bool isCurrent = RecentRepositoryPaths.Same(worktree.Path, objects.RepositoryPath);
+            IReadOnlyList<string> folders = worktree.TreeFolders;
+            RepoObjectNode parent = root;
+            string path = "";
+            string name = "";
+            for (int i = 0; i < folders.Count; i++)
+            {
+                path = i == 0 ? folders[i] : $"{path}/{folders[i]}";
+                name = name.Length == 0 ? folders[i] : $"{name}/{folders[i]}";
+                if (folderChildren[path] is { Count: 1 } children && children.First().EndsWith('/'))
+                {
+                    continue;
+                }
+
+                if (!folderNodes.TryGetValue(path, out RepoObjectNode? folder))
+                {
+                    // The folders are the last folders of the worktree's path.
+                    string directory = AncestorDirectory(worktree.Path, levels: folders.Count - i);
+                    folder = new RepoObjectNode(RepoObjectKind.WorktreeFolder, name, "BranchFolder",
+                        new WorktreeFolderInfo(path, directory)) { Key = $"{root.Key}/{directory}/" };
+                    folderNodes.Add(path, folder);
+                    parent.Children.Add(folder);
+                }
+
+                folder.IsExpanded |= isCurrent;
+                parent = folder;
+                name = "";
+            }
+
+            parent.Children.Add(new RepoObjectNode(RepoObjectKind.Worktree, worktree.TreeText ?? worktree.Display,
+                WorktreeImage(worktree), worktree)
+            {
+                Key = $"{root.Key}/{worktree.Path}",
+                IsBold = isCurrent,
+                IsDimmed = worktree.IsDeleted || worktree.IsPrunable,
+                ToolTip = WorktreeToolTip(worktree, isCurrent, translate),
+            });
+        }
+
+        static string AncestorDirectory(string path, int levels)
+        {
+            string directory = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            for (int i = 0; i < levels; i++)
+            {
+                directory = Path.GetDirectoryName(directory) ?? directory;
+            }
+
+            return directory;
+        }
+    }
+
     private static void AddInFolders(RepoObjectNode root, string name, object item, RepoObjectKind kind, string image)
     {
         string[] parts = name.Split('/');

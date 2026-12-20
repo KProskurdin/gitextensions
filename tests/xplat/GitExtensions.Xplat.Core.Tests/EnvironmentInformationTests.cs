@@ -10,12 +10,14 @@ internal sealed class EnvironmentInformationTests
     [Test]
     public void Information_should_be_upstreams_lines()
     {
-        string[] lines = EnvironmentInformation.Information("6.0.0", "abc123", dirty: true, "2.53.0", scale: 1.5,
+        // Git's version alone: an older one than upstream recommends is noted (GitVersionInfo below).
+        string gitVersion = GitVersion.LastRecommendedVersion.ToString();
+        string[] lines = EnvironmentInformation.Information("6.0.0", "abc123", dirty: true, gitVersion, scale: 1.5,
             portable: false).Split(Environment.NewLine);
 
         lines[0].Should().Be("- Git Extensions 6.0.0");
         lines[1].Should().Be("- Build abc123 (Dirty)");
-        lines[2].Should().Be("- Git 2.53.0");
+        lines[2].Should().Be($"- Git {gitVersion}");
         lines[5].Should().Be("- DPI 144dpi (150% scaling)");
         lines[6].Should().Be("- Portable: False");
     }

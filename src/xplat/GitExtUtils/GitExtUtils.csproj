@@ -18,6 +18,7 @@
     <Compile Remove="$(UpstreamDir)GitUI\ControlTagExtensions.cs" />
     <Compile Remove="$(UpstreamDir)GitUI\HighDpiMouseCursors.cs" />
     <Compile Remove="$(UpstreamDir)GitUI\TableLayoutPanelExtensions.cs" />
+    <Compile Remove="$(UpstreamDir)GitUI\TextBoxWordBreakExtensions.cs" />
     <Compile Remove="$(UpstreamDir)GitUI\ControlHotkeyExtensions.cs" />
     <Compile Remove="$(UpstreamDir)GitUI\ControlUtil.cs" />
     <Compile Remove="$(UpstreamDir)GitUI\IMenuItemBackgroundFilter.cs" />

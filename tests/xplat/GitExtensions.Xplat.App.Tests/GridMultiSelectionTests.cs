@@ -74,8 +74,8 @@ internal sealed class GridMultiSelectionTests
         GitProcess.RunAllowingFailure(_repo.Path, "merge", "-q", "side", "-m", "merge side").Should().NotBe(0, "a.txt conflicts");
         File.WriteAllText(Path.Combine(_repo.Path, "a.txt"), "merged");
         _repo.Run("commit", "-q", "-am", "merge side");
-        bool allParents = AppSettings.ShowDiffForAllParents;
-        AppSettings.ShowDiffForAllParents = true;
+        bool allParents = AppSettings.ShowDiffForAllParents.Value;
+        AppSettings.ShowDiffForAllParents.Value = true;
         try
         {
             MainWindow window = OpenWindow();
@@ -104,7 +104,7 @@ internal sealed class GridMultiSelectionTests
         }
         finally
         {
-            AppSettings.ShowDiffForAllParents = allParents;
+            AppSettings.ShowDiffForAllParents.Value = allParents;
         }
     }
 
@@ -116,8 +116,8 @@ internal sealed class GridMultiSelectionTests
         File.WriteAllText(Path.Combine(_repo.Path, "c.txt"), "c");
         _repo.Run("add", "c.txt");
         _repo.Run("commit", "-q", "-m", "side");
-        bool allParents = AppSettings.ShowDiffForAllParents;
-        AppSettings.ShowDiffForAllParents = true;
+        bool allParents = AppSettings.ShowDiffForAllParents.Value;
+        AppSettings.ShowDiffForAllParents.Value = true;
         try
         {
             MainWindow window = OpenWindow();
@@ -153,7 +153,7 @@ internal sealed class GridMultiSelectionTests
         }
         finally
         {
-            AppSettings.ShowDiffForAllParents = allParents;
+            AppSettings.ShowDiffForAllParents.Value = allParents;
         }
     }
 
@@ -348,8 +348,8 @@ internal sealed class GridMultiSelectionTests
         File.WriteAllText(Path.Combine(_repo.Path, "c.txt"), "c");
         _repo.Run("add", "c.txt");
         _repo.Run("commit", "-q", "-m", "side");
-        bool allParents = AppSettings.ShowDiffForAllParents;
-        AppSettings.ShowDiffForAllParents = true;
+        bool allParents = AppSettings.ShowDiffForAllParents.Value;
+        AppSettings.ShowDiffForAllParents.Value = true;
         try
         {
             MainWindow window = OpenWindow();
@@ -374,7 +374,7 @@ internal sealed class GridMultiSelectionTests
         }
         finally
         {
-            AppSettings.ShowDiffForAllParents = allParents;
+            AppSettings.ShowDiffForAllParents.Value = allParents;
         }
     }
 
@@ -450,8 +450,8 @@ internal sealed class GridMultiSelectionTests
         File.WriteAllText(Path.Combine(_repo.Path, "c.txt"), "c");
         _repo.Run("add", "c.txt");
         _repo.Run("commit", "-q", "-m", "side");
-        bool allParents = AppSettings.ShowDiffForAllParents;
-        AppSettings.ShowDiffForAllParents = true;
+        bool allParents = AppSettings.ShowDiffForAllParents.Value;
+        AppSettings.ShowDiffForAllParents.Value = true;
         try
         {
             MainWindow window = OpenWindow();
@@ -476,7 +476,7 @@ internal sealed class GridMultiSelectionTests
         }
         finally
         {
-            AppSettings.ShowDiffForAllParents = allParents;
+            AppSettings.ShowDiffForAllParents.Value = allParents;
         }
     }
 

@@ -7,8 +7,8 @@ section numbers are kept, as other documents refer to them.
 ## 1. What is known
 
 The Mac (MacBook Air, Apple Silicon, Homebrew .NET SDK 10.0.x, Apple git) runs every suite: on the tree merged with
-`2d895ad4e`, 2026-11-29, core 1553, app 899 and shadow projects 3965 pass, 0 fail (226 ignored with reasons), and
-`port-drift.sh` and `xplat-drift.sh` report nothing open. The packaged
+`31a52ca31` with the features its merge left open ported, 2026-12-20, core 1858, app 1016 and shadow projects 2889 pass, 0 fail (237 ignored with reasons; upstream
+removed 1116 generated settings cases), and `port-drift.sh` and `xplat-drift.sh` report nothing open. The packaged
 bundle starts through `open`. **CI is off** on purpose until the user sets it up by hand (`PLAN.md` section 9, question 16), so Linux is checked
 only in WSL.
 

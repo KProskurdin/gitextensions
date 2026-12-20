@@ -343,7 +343,23 @@ internal sealed class PluginHostTests
         Open(window, _repo.Path);
         File.WriteAllText(Path.Combine(_repo.Path, "a.txt"), "changed");
 
-        _plugin.Commands!.StashSave(owner: null, includeUntrackedFiles: false, message: "from a plugin").Should().BeTrue();
+        // The call waits until the process window has closed, and that stays open when git fails: closed here, so that a
+        // failure tells git's message instead of stopping the run.
+        string output = "";
+        using IDisposable closer = Window.WindowOpenedEvent.AddClassHandler<ProcessWindow>((process, _) =>
+            process.ViewModel.PropertyChanged += (_, _) =>
+            {
+                if (process.ViewModel.StateImage == "StatusBadgeError" && output.Length == 0)
+                {
+                    output = string.Join(Environment.NewLine, process.ViewModel.OutputLines.Prepend("git failed:"));
+                    Dispatcher.UIThread.Post(process.Close);
+                }
+            });
+
+        bool stashed = _plugin.Commands!.StashSave(owner: null, includeUntrackedFiles: false, message: "from a plugin");
+
+        output.Should().BeEmpty();
+        stashed.Should().BeTrue();
 
         _repo.Run("stash", "list").Should().Contain("from a plugin");
         File.ReadAllText(Path.Combine(_repo.Path, "a.txt")).Should().NotBe("changed");

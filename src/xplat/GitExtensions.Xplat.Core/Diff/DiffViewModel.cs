@@ -5,6 +5,7 @@ using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GitCommands;
+using GitCommands.Patches;
 using GitCommands.Settings;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Repository;
@@ -42,6 +43,7 @@ public sealed partial class DiffViewModel : ObservableObject
     private static readonly string[] _menuProperties =
     [
         nameof(HasSelectedLines), nameof(HasSelectedText), nameof(IsStageLinesVisible), nameof(IsUnstageLinesVisible), nameof(IsResetLinesVisible),
+        nameof(HasHunkAtCaret),
         nameof(IsCopyPatchVisible), nameof(AreCopyVersionsVisible), nameof(IsDiffAppearanceVisible), nameof(IsPatchAppearance),
         nameof(IsGitWordDiffAppearance), nameof(IsDifftasticAppearance), nameof(IsPartialTextView),
         nameof(IsContinuousScrollVisible), nameof(AutomaticContinuousScroll),
@@ -348,6 +350,12 @@ public sealed partial class DiffViewModel : ObservableObject
 
     public bool IsResetLinesVisible => CanPatchLines && LineAction != DiffLineAction.None;
 
+    /// <summary>
+    ///  Upstream's Stage hunk, Unstage hunk and Reset hunk (a0336b6fd) are shown with the line items and act on the hunk at
+    ///  the caret, so they need no selection; outside a hunk, in the file's header, there is none.
+    /// </summary>
+    public bool HasHunkAtCaret => HunkRange() is not null;
+
     // Upstream's isCopyPatch: a file's text is no patch, and a word diff has no + and - to patch with.
     public bool IsCopyPatchVisible => (IsShowingDiff || _textIsDiff) && !IsShowingOtherThanPatch;
 
@@ -608,8 +616,7 @@ public sealed partial class DiffViewModel : ObservableObject
         }
 
         IReadOnlyList<DiffLine> lines = PatchLines;
-        int textStart = _newFileLines.TakeWhile(line => line.Kind != DiffLineKind.Hunk).Count();
-        textStart += textStart < _newFileLines.Count ? 1 : 0;
+        int textStart = NewFileTextStart();
         int first = Math.Min(_selectedIndexes.Min() + textStart, lines.Count - 1);
         int last = Math.Min(_selectedIndexes.Max() + textStart, lines.Count - 1);
         StringBuilder text = new();
@@ -632,6 +639,32 @@ public sealed partial class DiffViewModel : ObservableObject
         }
 
         return (text.ToString(), start, end - start);
+    }
+
+    /// <summary>
+    ///  Upstream's <c>GetPatchRange</c> for a hunk: the diff as git printed it, as <see cref="SelectedRange"/>, and the range
+    ///  of the hunk at the caret (<c>PatchManager.GetHunkRange</c>); for a new file's text every line, as upstream shows a new
+    ///  file as one hunk. Null when the caret is not in a hunk or the view has no lines to patch.
+    /// </summary>
+    public (string Text, int Start, int Length)? HunkRange()
+    {
+        if (_selectedIndex < 0 || !CanPatchLines)
+        {
+            return null;
+        }
+
+        IReadOnlyList<DiffLine> lines = PatchLines;
+        string text = string.Join('\n', lines.Select(line => line.Text)) + "\n";
+        if (_newFileLines.Count > 0)
+        {
+            int firstLine = Math.Min(NewFileTextStart(), lines.Count - 1);
+            int start = lines.Take(firstLine).Sum(line => line.Text.Length + 1);
+            return (text, start, text.Length - 1 - start);
+        }
+
+        int caretLine = Math.Min(_selectedIndex, lines.Count - 1);
+        int caret = lines.Take(caretLine).Sum(line => line.Text.Length + 1);
+        return PatchManager.GetHunkRange(text, caret) is (int position, int length) ? (text, position, length) : null;
     }
 
     /// <summary>
@@ -740,6 +773,13 @@ public sealed partial class DiffViewModel : ObservableObject
     [RelayCommand]
     private void ToggleAppearance(DiffDisplayAppearance appearance)
         => ChangeAppearance(_preferences.DiffDisplayAppearance == appearance ? DiffDisplayAppearance.Patch : appearance);
+
+    // A new file's text starts after its diff's hunk header: the text's first line is the diff's line after it.
+    private int NewFileTextStart()
+    {
+        int textStart = _newFileLines.TakeWhile(line => line.Kind != DiffLineKind.Hunk).Count();
+        return textStart + (textStart < _newFileLines.Count ? 1 : 0);
+    }
 
     [RelayCommand]
     private void RequestLines(DiffLinesCommand command) => LinesRequested?.Invoke(this, command);
@@ -1188,4 +1228,7 @@ public enum DiffLinesCommand
     Stage,
     Unstage,
     Reset,
+    StageHunk,
+    UnstageHunk,
+    ResetHunk,
 }

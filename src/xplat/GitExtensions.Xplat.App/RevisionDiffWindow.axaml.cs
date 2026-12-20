@@ -70,6 +70,7 @@ public partial class RevisionDiffWindow : Window
         lblSecondCommitBack.Background = Brush(AppColor.AnsiTerminalGreenBackNormal);
         ViewModel.PropertyChanged += OnViewModelChanged;
         DiffFiles.SelectionChanged += (_, _) => Run(ShowSelectedFileDiffAsync);
+        FileListDragSelection.Attach(DiffFiles);
 
         // Upstream's FileViewer_TopScrollReached and FileViewer_BottomScrollReached.
         DiffText.TopScrollReached += (_, _) =>

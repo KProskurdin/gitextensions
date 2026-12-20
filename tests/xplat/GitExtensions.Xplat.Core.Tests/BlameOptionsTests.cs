@@ -88,7 +88,8 @@ internal sealed class BlameOptionsTests
     public void The_texts_keys_and_defaults_are_upstreams()
     {
         string root = RepositoryRoot();
-        string settings = File.ReadAllText(Path.Combine(root, "src", "app", "GitCommands", "Settings", "AppSettings.cs"));
+        string settings = string.Concat(Directory.GetFiles(Path.Combine(root, "src", "app", "GitCommands", "Settings"),
+            "AppSettings*.cs").Select(File.ReadAllText));
         string page = File.ReadAllText(Path.Combine(root, "src", "app", "GitUI", "CommandsDialogs", "SettingsDialog",
             "Pages", "BlameViewerSettingsPage.Designer.cs"));
         string pageCode = File.ReadAllText(Path.Combine(root, "src", "app", "GitUI", "CommandsDialogs", "SettingsDialog",
@@ -99,17 +100,18 @@ internal sealed class BlameOptionsTests
         BlameOptions defaults = new();
 
         foreach ((string key, bool value) in (ValueTuple<string, bool>[])[
-                     ("IgnoreWhitespaceOnBlame", defaults.IgnoreWhitespace),
-                     ("DetectCopyInFileOnBlame", defaults.DetectMoveInFile),
-                     ("DetectCopyInAllOnBlame", defaults.DetectMoveInAllFiles),
-                     ("Blame.DisplayAuthorFirst", defaults.DisplayAuthorFirst),
-                     ("Blame.ShowAuthor", defaults.ShowAuthor), ("Blame.ShowAuthorDate", defaults.ShowAuthorDate),
-                     ("Blame.ShowAuthorTime", defaults.ShowAuthorTime),
-                     ("Blame.ShowLineNumbers", defaults.ShowLineNumbers),
-                     ("Blame.ShowOriginalFilePath", defaults.ShowOriginalFilePath),
+                     ("RootSettingsPath, nameof(IgnoreWhitespaceOnBlame)", defaults.IgnoreWhitespace),
+                     ("RootSettingsPath, nameof(DetectCopyInFileOnBlame)", defaults.DetectMoveInFile),
+                     ("RootSettingsPath, nameof(DetectCopyInAllOnBlame)", defaults.DetectMoveInAllFiles),
+                     ("BlameSettingsPath, \"DisplayAuthorFirst\"", defaults.DisplayAuthorFirst),
+                     ("BlameSettingsPath, \"ShowAuthor\"", defaults.ShowAuthor),
+                     ("BlameSettingsPath, \"ShowAuthorDate\"", defaults.ShowAuthorDate),
+                     ("BlameSettingsPath, \"ShowAuthorTime\"", defaults.ShowAuthorTime),
+                     ("BlameSettingsPath, \"ShowLineNumbers\"", defaults.ShowLineNumbers),
+                     ("BlameSettingsPath, \"ShowOriginalFilePath\"", defaults.ShowOriginalFilePath),
                  ])
         {
-            settings.Should().Contain($"GetBool(\"{key}\", {(value ? "true" : "false")})");
+            settings.Should().Contain($"new({key}, defaultValue: {(value ? "true" : "false")})");
         }
 
         gitModule.Should().Contain("{ AppSettings.DetectCopyInFileOnBlame, \"-M\" }")

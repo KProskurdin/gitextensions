@@ -171,6 +171,8 @@ public partial class CommitWindow
         FileListToolbar.Attach(UnstagedSettingsButton, _preferences, (MenuFlyout)UnstagedSettingsButton.Flyout!);
         FileListToolbar.Attach(StagedSettingsButton, _preferences, (MenuFlyout)StagedSettingsButton.Flyout!);
         ((MenuFlyout)UnstagedSettingsButton.Flyout!).Opening += (_, _) => ViewModel.RefreshOptions();
+        FileListDragSelection.Attach(UnstagedList);
+        FileListDragSelection.Attach(StagedList);
     }
 
     // Upstream's FileStatusList.SetSelectionFilter: exactly the matching files are selected, their folders expanded.

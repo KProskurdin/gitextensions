@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -307,6 +308,69 @@ internal sealed class LeftPanelTests
                 "TreeCommitSubmoduleMenuItem"],
             "the shown project is not opened again, and only it is managed and synchronized");
         window.Close();
+    }
+
+    [AvaloniaTest]
+    public void A_branch_in_another_worktree_has_upstreams_badge_and_the_menu_goes_to_the_worktree_and_back()
+    {
+        string worktreePath = Path.Combine(Path.GetTempPath(), "xplat-worktree-" + Guid.NewGuid().ToString("N"));
+        _repo.Run("worktree", "add", "-q", worktreePath, "-b", "topic");
+        try
+        {
+            MainWindow window = OpenWindow();
+            TreeView tree = Find<TreeView>(window, "BranchTreeView");
+            RepoObjectNode topic = BranchNode(tree, "topic")!;
+            topic.Image.Should().Be("BranchLocalWorktree");
+            topic.ToolTip.Should().StartWith("Checked out in worktree ");
+            UpstreamImageConverter.Instance.Convert(topic.Image, typeof(object), null, CultureInfo.InvariantCulture)
+                .Should().BeAssignableTo<Avalonia.Media.Imaging.Bitmap>().And
+                .NotBeSameAs(UpstreamImages.Named("BranchLocal"), "the branch picture gets the worktree badge");
+            tree.SelectedItem = topic;
+            OpenMenu(window);
+
+            Click(window, "TreeShowBranchWorktreeMenuItem");
+
+            WaitUntil(() => tree.SelectedItem is RepoObjectNode { Item: WorktreeInfo worktree }
+                            && Path.GetFileName(worktree.Path) == Path.GetFileName(worktreePath));
+            OpenMenu(window);
+            Find<MenuItem>(window, "TreeShowWorktreeBranchMenuItem").IsVisible.Should().BeTrue();
+
+            Click(window, "TreeShowWorktreeBranchMenuItem");
+
+            WaitUntil(() => tree.SelectedItem is RepoObjectNode { Branch.Name: "topic" });
+            window.Close();
+        }
+        finally
+        {
+            GitProcess.DeleteFolder(worktreePath);
+        }
+    }
+
+    [AvaloniaTest]
+    public void Worktrees_are_grouped_in_upstreams_folders_below_their_shared_folder()
+    {
+        string worktrees = Path.Combine(Path.GetDirectoryName(_repo.Path)!, Path.GetFileName(_repo.Path) + ".worktrees");
+        _repo.Run("worktree", "add", "-q", Path.Combine(worktrees, "agent", "one"), "-b", "one");
+        _repo.Run("worktree", "add", "-q", Path.Combine(worktrees, "agent", "two"), "-b", "two");
+        _repo.Run("worktree", "add", "-q", Path.Combine(worktrees, "release", "v1"), "-b", "v1");
+        try
+        {
+            MainWindow window = OpenWindow();
+            RepoObjectNode root = Roots(Find<TreeView>(window, "BranchTreeView"))
+                .Single(node => node.Kind == RepoObjectKind.WorktreesRoot);
+
+            root.Children.Select(node => node.Kind).Should().Equal(
+                RepoObjectKind.Worktree, RepoObjectKind.WorktreeFolder, RepoObjectKind.WorktreeFolder);
+            root.Children[0].Text.Should().StartWith(Path.GetFileName(_repo.Path) + " (");
+            root.Children.Skip(1).Select(node => node.Text).Should().Equal("agent", "release");
+            root.Children[1].Children.Select(node => node.Text).Should().Equal("one (one)", "two (two)");
+            root.Children[2].Children.Single().Text.Should().Be("v1 (v1)");
+            window.Close();
+        }
+        finally
+        {
+            GitProcess.DeleteFolder(worktrees);
+        }
     }
 
     [AvaloniaTest]

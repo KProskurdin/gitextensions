@@ -21,11 +21,11 @@ public interface IScriptStore
 /// </summary>
 public sealed class UpstreamScriptStore : IScriptStore
 {
-    public IReadOnlyList<ScriptDefinition> Load() => ScriptsXml.Read(AppSettings.OwnScripts);
+    public IReadOnlyList<ScriptDefinition> Load() => ScriptsXml.Read(AppSettings.OwnScripts.Value);
 
     public void Save(IReadOnlyList<ScriptDefinition> scripts)
     {
-        AppSettings.OwnScripts = ScriptsXml.Write(scripts);
+        AppSettings.OwnScripts.Value = ScriptsXml.Write(scripts);
         AppSettings.SaveSettings();
     }
 }

@@ -93,14 +93,14 @@ internal sealed class CommitTemplateFileTests
     public void A_template_in_the_home_folder_is_found_as_git_finds_it()
     {
         string? home = Environment.GetEnvironmentVariable("HOME");
-        string customHome = AppSettings.CustomHomeDir;
+        string customHome = AppSettings.CustomHomeDir.Value;
         string fakeHome = Path.Combine(Path.GetTempPath(), "xplat-home-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(fakeHome);
         try
         {
             // Upstream's own setting for HOME, not the variable: on Windows upstream's EnvironmentConfiguration sets HOME again
             // from the user's profile before git runs, so a changed variable would not last.
-            AppSettings.CustomHomeDir = fakeHome;
+            AppSettings.CustomHomeDir.Value = fakeHome;
             EnvironmentConfiguration.SetEnvironmentVariables();
             File.WriteAllText(Path.Combine(fakeHome, ".gitmessage"), Template);
             _repo.Run("config", "commit.template", "~/.gitmessage");
@@ -113,7 +113,7 @@ internal sealed class CommitTemplateFileTests
         }
         finally
         {
-            AppSettings.CustomHomeDir = customHome;
+            AppSettings.CustomHomeDir.Value = customHome;
             Environment.SetEnvironmentVariable("HOME", home);
             Directory.Delete(fakeHome, recursive: true);
         }

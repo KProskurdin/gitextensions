@@ -102,6 +102,27 @@ internal sealed class WorktreesWindowTests
     }
 
     [AvaloniaTest]
+    public void The_filter_is_focused_and_shows_the_worktrees_whose_path_or_branch_has_its_text()
+    {
+        _repo.Run("worktree", "add", _repo.Path + "_alpha", "-b", "first");
+        _repo.Run("worktree", "add", _repo.Path + "_beta", "-b", "second");
+        WorktreesWindow worktrees = Open();
+        TextBox filter = Find<TextBox>(worktrees, "WorktreeFilterBox");
+        ListBox list = Find<ListBox>(worktrees, "WorktreeList");
+        WaitUntil(() => filter.IsFocused);
+        list.SelectedIndex.Should().Be(0, "the open worktree is selected");
+
+        filter.Text = "SECOND";
+
+        WaitUntil(() => worktrees.Worktrees.Count == 1);
+        worktrees.Worktrees.Single().Path.Should().Be(Path.GetFullPath(_repo.Path + "_beta"));
+        list.SelectedIndex.Should().Be(0);
+        Find<Button>(worktrees, "OpenButton").IsEffectivelyEnabled.Should().BeTrue();
+        Find<Label>(worktrees, "WorktreeFilterLabel").Target.Should().BeSameAs(filter);
+        worktrees.Close();
+    }
+
+    [AvaloniaTest]
     public void A_worktree_whose_folder_is_gone_is_struck_out_and_can_be_pruned()
     {
         string folder = _repo.Path + "_gone";

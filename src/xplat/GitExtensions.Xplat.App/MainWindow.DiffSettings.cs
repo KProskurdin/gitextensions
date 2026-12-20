@@ -50,6 +50,7 @@ public partial class MainWindow
         }
 
         FileListToolbar.Attach(DiffFilesSettingsButton, _preferences, menu);
+        FileListDragSelection.Attach(CommitFilesList);
 
         ToolTip.SetTip(DiffFilesShowDiffForAllParentsMenuItem,
             Ui.UpstreamTranslation.ByText(SettingsWindow.ShowDiffForAllParentsTooltip));

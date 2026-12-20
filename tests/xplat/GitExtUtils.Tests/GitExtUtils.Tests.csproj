@@ -14,6 +14,7 @@
     <Compile Remove="$(UpstreamDir)ComboBoxExtensionsTests.cs" />
     <Compile Remove="$(UpstreamDir)ControlTagExtensionTests.cs" />
     <Compile Remove="$(UpstreamDir)TableLayoutPanelExtensionsTests.cs" />
+    <Compile Remove="$(UpstreamDir)GitUI\TextBoxWordBreakExtensionsTests.cs" />
     <Compile Remove="$(UpstreamDir)Win32ApiTests.cs" />
   </ItemGroup>
 

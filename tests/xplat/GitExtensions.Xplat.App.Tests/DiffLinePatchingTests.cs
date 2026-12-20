@@ -114,6 +114,79 @@ internal sealed class DiffLinePatchingTests
         window.Close();
     }
 
+    [AvaloniaTest]
+    public void Stage_hunk_with_upstreams_hotkey_stages_the_hunk_at_the_caret_only()
+    {
+        File.WriteAllLines(_file, Edited());
+        MainWindow window = OpenWindow();
+        CommitWindow commit = OpenCommitWindow(window);
+        DiffView diff = ShowCommitWindowDiff(commit, "UnstagedList");
+        SelectDiffLines(diff, "+line 19 changed");
+
+        Press(diff.FindControl<DiffTextView>("DiffList")!, Key.S, KeyModifiers.Shift);
+
+        WaitUntil(() => _repo.Run("diff", "--cached", "lines.txt").Contains("+line 19 changed"));
+        _repo.Run("diff", "--cached", "lines.txt").Should().NotContain("line 2 changed", "only the caret's hunk is staged");
+        commit.Close();
+        window.Close();
+    }
+
+    [AvaloniaTest]
+    public void Unstage_hunk_in_the_menu_unstages_the_hunk_at_the_caret_only()
+    {
+        File.WriteAllLines(_file, Edited());
+        _repo.Run("add", "lines.txt");
+        MainWindow window = OpenWindow();
+        CommitWindow commit = OpenCommitWindow(window);
+        DiffView diff = ShowCommitWindowDiff(commit, "StagedList");
+        SelectDiffLines(diff, "+line 2 changed");
+
+        ClickDiffMenuItem(diff, "UnstageHunkMenuItem");
+
+        WaitUntil(() => !_repo.Run("diff", "--cached", "lines.txt").Contains("line 2 changed"));
+        _repo.Run("diff", "--cached", "lines.txt").Should().Contain("+line 19 changed");
+        ReadLines()[1].Should().Be("line 2 changed", "unstaging leaves the working directory");
+        commit.Close();
+        window.Close();
+    }
+
+    [AvaloniaTest]
+    public void Reset_hunk_in_the_commit_window_asks_upstreams_hunk_question_then_undoes_the_hunk()
+    {
+        File.WriteAllLines(_file, Edited());
+        MainWindow window = OpenWindow();
+        CommitWindow commit = OpenCommitWindow(window);
+        DiffView diff = ShowCommitWindowDiff(commit, "UnstagedList");
+        SelectDiffLines(diff, "+line 2 changed");
+
+        ClickDiffMenuItem(diff, "ResetHunkMenuItem");
+
+        WaitUntil(() => commit.OwnedWindows.OfType<ConfirmWindow>().Any());
+        ConfirmWindow question = commit.OwnedWindows.OfType<ConfirmWindow>().Single();
+        Find<TextBlock>(question, "MessageText").Text.Should().Be("Are you sure you want to reset the changes in the hunk?");
+        Click(question, "ConfirmButton");
+        WaitUntil(() => ReadLines().ElementAtOrDefault(1) == "line 2");
+        ReadLines()[18].Should().Be("line 19 changed", "only the caret's hunk is reset");
+        commit.Close();
+        window.Close();
+    }
+
+    [AvaloniaTest]
+    public void Reset_hunk_of_a_commits_diff_undoes_the_hunk_in_the_working_directory()
+    {
+        File.WriteAllLines(_file, Edited());
+        _repo.Run("commit", "-q", "-am", "edit");
+        MainWindow window = OpenWindow();
+        DiffView diff = ShowCommitFile(window, "edit");
+        SelectDiffLines(diff, "+line 19 changed");
+
+        ClickDiffMenuItem(diff, "ResetHunkMenuItem");
+
+        WaitUntil(() => ReadLines().ElementAtOrDefault(18) == "line 19");
+        ReadLines()[1].Should().Be("line 2 changed");
+        window.Close();
+    }
+
     private static string[] Original() => [.. Enumerable.Range(1, 20).Select(i => $"line {i}")];
 
     private static string[] Edited() =>
@@ -154,6 +227,31 @@ internal sealed class DiffLinePatchingTests
         DiffView diff = Find<DiffView>(window, "CommitDiff");
         WaitUntil(() => diff.Lines.Any(line => line.Text == "+line 2 changed"));
         return diff;
+    }
+
+    private static CommitWindow OpenCommitWindow(MainWindow window)
+    {
+        WaitUntil(() => Find<Button>(window, "CommitDialogButton").IsEnabled);
+        Click(window, "CommitDialogButton");
+        WaitUntil(() => window.OwnedWindows.OfType<CommitWindow>().Any());
+        return window.OwnedWindows.OfType<CommitWindow>().Single();
+    }
+
+    // lines.txt's diff in the commit window, from the list of that name.
+    private static DiffView ShowCommitWindowDiff(CommitWindow commit, string listName)
+    {
+        ListBox list = Find<ListBox>(commit, listName);
+        WaitUntil(() => list.ItemCount == 1);
+        list.SelectedIndex = 0;
+        DiffView diff = Find<DiffView>(commit, "Diff");
+        WaitUntil(() => diff.Lines.Any(line => line.Text == "+line 2 changed"));
+        return diff;
+    }
+
+    private static void Press(Control control, Key key, KeyModifiers modifiers)
+    {
+        control.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, KeyModifiers = modifiers });
+        Dispatcher.UIThread.RunJobs();
     }
 
     private static void SelectDiffLines(DiffView diff, params string[] texts)

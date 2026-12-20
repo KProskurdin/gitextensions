@@ -45,7 +45,7 @@ internal sealed class LocalCommandWindowTests
         ProcessWindow process = WaitForOwned<ProcessWindow>(dialog);
         WaitUntil(() => process.ViewModel.StateImage == "StatusBadgeSuccess");
         process.IsDialog.Should().BeTrue();
-        process.Title.Should().StartWith("Process (");
+        process.Title.Should().Be("Done", "upstream's title tells the result once the command has ended");
         process.ViewModel.OutputLines[0].Should().Contain("topic");
         _repo.Run("branch", "--show-current").Trim().Should().Be("topic");
         dialog.IsVisible.Should().BeTrue("the dialog waits for the process window");

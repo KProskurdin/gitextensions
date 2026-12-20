@@ -31,22 +31,40 @@ internal sealed class RebaseDialogTests
     }
 
     [Test]
-    public void A_date_option_rules_out_the_other_and_the_interactive_options()
+    public void A_date_option_rules_out_the_other_only()
     {
         RebaseDialog dialog = new();
-        (dialog.CanInteractive, dialog.CanPreserveMerges, dialog.CanAutoSquash).Should().Be((true, true, false));
+        dialog.CanAutoSquash.Should().BeFalse("autosquash needs an interactive rebase");
 
         dialog.Interactive = true;
-        dialog.CanAutoSquash.Should().BeTrue();
-
         dialog.IgnoreDate = true;
-        (dialog.CanCommitterDateIsAuthorDate, dialog.CanInteractive, dialog.CanPreserveMerges, dialog.CanAutoSquash)
-            .Should().Be((false, false, false, false));
-        dialog.CanIgnoreDate.Should().BeTrue();
+        (dialog.CanIgnoreDate, dialog.CanCommitterDateIsAuthorDate, dialog.CanAutoSquash).Should().Be((true, false, true));
 
         dialog.IgnoreDate = false;
         dialog.CommitterDateIsAuthorDate = true;
-        (dialog.CanIgnoreDate, dialog.CanInteractive).Should().Be((false, false));
+        (dialog.CanIgnoreDate, dialog.CanCommitterDateIsAuthorDate, dialog.CanAutoSquash).Should().Be((false, true, true));
+    }
+
+    [Test]
+    public void Autosquash_is_on_for_an_interactive_rebase_unless_gits_setting_decides_it()
+    {
+        RebaseDialog dialog = new();
+        dialog.ApplyAutoSquashSetting(configured: null);
+        dialog.AutoSquash.Should().BeFalse("the rebase is not interactive");
+        dialog.SetInteractive(true);
+        dialog.AutoSquash.Should().BeTrue();
+
+        dialog = new RebaseDialog { Interactive = true };
+        dialog.ApplyAutoSquashSetting(configured: null);
+        dialog.AutoSquash.Should().BeTrue("the window opened for an interactive rebase");
+
+        dialog = new RebaseDialog();
+        dialog.ApplyAutoSquashSetting(configured: false);
+        dialog.SetInteractive(true);
+        dialog.AutoSquash.Should().BeFalse("git's setting turns it off");
+
+        dialog.ApplyAutoSquashSetting(configured: true);
+        dialog.AutoSquash.Should().BeTrue();
     }
 
     [Test]
@@ -84,7 +102,8 @@ internal sealed class RebaseDialogTests
         dialog.To = "topic";
         dialog.IgnoreDate = true;
         dialog.Interactive = true;
-        dialog.Arguments(false, false).ToString().Should().Be(Rebase + "--ignore-date --onto main \"abc1234\" \"topic\"");
+        dialog.Arguments(false, false).ToString().Should().Be(
+            Rebase + "--ignore-date -i --no-autosquash --onto main \"abc1234\" \"topic\"");
     }
 
     [Test]

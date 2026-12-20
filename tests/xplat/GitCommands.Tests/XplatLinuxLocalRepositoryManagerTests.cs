@@ -26,8 +26,8 @@ internal sealed class XplatLinuxLocalRepositoryManagerTests
     [SetUp]
     public void Setup()
     {
-        _userSetting = AppSettings.RecentRepositoriesHistorySize;
-        AppSettings.RecentRepositoriesHistorySize = 30;
+        _userSetting = AppSettings.RecentRepositoriesHistorySize.Value;
+        AppSettings.RecentRepositoriesHistorySize.Value = 30;
 
         _repositoryStorage = Substitute.For<IRepositoryStorage>();
         _manager = new LocalRepositoryManager(_repositoryStorage, Substitute.For<IRepositoryHistoryMigrator>());
@@ -36,7 +36,7 @@ internal sealed class XplatLinuxLocalRepositoryManagerTests
     [TearDown]
     public void TearDown()
     {
-        AppSettings.RecentRepositoriesHistorySize = _userSetting;
+        AppSettings.RecentRepositoriesHistorySize.Value = _userSetting;
     }
 
     [Test]

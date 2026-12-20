@@ -39,6 +39,9 @@ internal sealed class RebaseWindowTests
     {
         _repo.Run("branch", "other");
 
+        // The computer's own git config must not decide the test; RebaseDialogTests has upstream's default without it.
+        _repo.Run("config", "rebase.autosquash", "true");
+
         RebaseWindow rebase = Open(onto: "other");
 
         Find<TextBlock>(rebase, "CurrentBranchText").Text.Should().Be(_base);
@@ -54,8 +57,13 @@ internal sealed class RebaseWindowTests
 
         Find<CheckBox>(rebase, "IgnoreDateCheck").IsChecked = true;
 
-        Find<CheckBox>(rebase, "InteractiveCheck").IsEnabled.Should().BeFalse();
         Find<CheckBox>(rebase, "CommitterDateCheck").IsEnabled.Should().BeFalse();
+        Find<CheckBox>(rebase, "InteractiveCheck").IsEnabled.Should().BeTrue("git takes the date options with -i");
+
+        Find<CheckBox>(rebase, "InteractiveCheck").IsChecked = true;
+
+        Find<CheckBox>(rebase, "AutosquashCheck").IsEnabled.Should().BeTrue();
+        Find<CheckBox>(rebase, "AutosquashCheck").IsChecked.Should().BeTrue("git's setting is on");
         rebase.Close();
     }
 

@@ -63,6 +63,6 @@ internal sealed class RealPathTests
         WorktreeInfo main = new(Path.Combine(_root, "main"), "main", IsMain: true, IsDeleted: false);
         WorktreeInfo other = new(RealPath.Resolve(_real), "repo", IsMain: false, IsDeleted: false);
 
-        ManageWorktreeDialog.CanDelete([main, other], 1, Path.Combine(_link, "repo")).Should().BeFalse();
+        ManageWorktreeDialog.CanDelete([main, other], other, Path.Combine(_link, "repo")).Should().BeFalse();
     }
 }

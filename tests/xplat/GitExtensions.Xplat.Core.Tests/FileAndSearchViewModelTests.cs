@@ -150,4 +150,29 @@ internal sealed class FileAndSearchViewModelTests
         viewModel.ShouldRefresh.Should().BeTrue();
         await service.Received(2).GetWorktreesAsync(RepositoryPath);
     }
+
+    [Test]
+    public async Task WorktreesViewModel_should_show_the_worktrees_that_match_the_filter_the_open_one_selected_first()
+    {
+        IRepositoryService service = Substitute.For<IRepositoryService>();
+        WorktreeInfo main = new("/work/main", "main", IsMain: true, IsDeleted: false, Branch: "master");
+        WorktreeInfo open = new(RepositoryPath, RepositoryPath, IsMain: false, IsDeleted: false, Branch: "topic");
+        WorktreeInfo other = new("/work/other", "other", IsMain: false, IsDeleted: true, Branch: "old");
+        service.GetWorktreesAsync(RepositoryPath).Returns([main, open, other]);
+        WorktreesViewModel viewModel = new(new FakeDialogHost(), RepositoryPath, service, Substitute.For<IWorktreeActions>());
+
+        await viewModel.LoadAsync();
+
+        viewModel.SelectedIndex.Should().Be(1, "upstream selects the open worktree");
+        viewModel.Filter = "MAIN";
+        viewModel.Worktrees.Should().Equal(main);
+        (viewModel.SelectedIndex, viewModel.OpenCommand.CanExecute(null), viewModel.DeleteCommand.CanExecute(null)).Should()
+            .Be((0, true, false), "the main worktree is told by itself, not by its row");
+        viewModel.PruneCommand.CanExecute(null).Should().BeTrue("the worktree not shown lost its folder");
+        viewModel.Filter = "er";
+        viewModel.Worktrees.Should().Equal(main, other);
+        viewModel.SelectedIndex.Should().Be(0, "the selected worktree is still shown");
+        viewModel.Filter = "none";
+        (viewModel.Worktrees.Count, viewModel.SelectedIndex).Should().Be((0, -1));
+    }
 }

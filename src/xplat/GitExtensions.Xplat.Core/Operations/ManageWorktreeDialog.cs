@@ -25,24 +25,48 @@ public static class ManageWorktreeDialog
     public const string Error = "Error";
 
     /// <summary>
-    ///  Upstream enables "Prune deleted worktrees" only when a worktree other than the main one has lost its folder.
+    ///  Upstream enables "Prune deleted worktrees" only when a worktree other than the main one has lost its folder
+    ///  or git itself finds one to prune.
     /// </summary>
-    public static bool CanPrune(IReadOnlyList<WorktreeInfo> worktrees) => worktrees.Skip(1).Any(worktree => worktree.IsDeleted);
+    public static bool CanPrune(IReadOnlyList<WorktreeInfo> worktrees)
+        => worktrees.Skip(1).Any(worktree => worktree.IsDeleted || worktree.IsPrunable);
 
     /// <summary>
-    ///  Upstream's <c>CanActOnSelectedWorkspace</c>: another worktree than the one open, whose folder still exists, when
-    ///  there is more than one.
+    ///  Upstream's <c>CanActOnSelectedWorkspace</c>: the <paramref name="selected"/> worktree when it is another one than
+    ///  the one open and its folder still exists, and the repository has more than one of <paramref name="worktrees"/>.
     /// </summary>
-    public static bool CanOpen(IReadOnlyList<WorktreeInfo> worktrees, int index, string workingDirectory)
-        => worktrees.Count > 1 && index >= 0 && index < worktrees.Count && !worktrees[index].IsDeleted
-           && !IsCurrent(worktrees[index], workingDirectory);
+    public static bool CanOpen(IReadOnlyList<WorktreeInfo> worktrees, WorktreeInfo? selected, string workingDirectory)
+        => worktrees.Count > 1 && selected is { IsDeleted: false } && !IsCurrent(selected, workingDirectory);
 
     /// <summary>
-    ///  Upstream's <c>CanDeleteSelectedWorkspace</c>: as <see cref="CanOpen"/>, but never the main worktree, which holds
-    ///  the repository.
+    ///  Upstream's <c>CanDeleteSelectedWorkspace</c>: as <see cref="CanOpen"/>, but never the main worktree, the first one,
+    ///  which holds the repository; it is told by the worktree, not its row, which the filter moves (3bc4dfdf9).
     /// </summary>
-    public static bool CanDelete(IReadOnlyList<WorktreeInfo> worktrees, int index, string workingDirectory)
-        => CanOpen(worktrees, index, workingDirectory) && index != 0;
+    public static bool CanDelete(IReadOnlyList<WorktreeInfo> worktrees, WorktreeInfo? selected, string workingDirectory)
+        => CanOpen(worktrees, selected, workingDirectory) && !ReferenceEquals(selected, worktrees[0]);
+
+    /// <summary>
+    ///  Upstream's <c>MatchesFilter</c> (3bc4dfdf9): the filter's text in the worktree's path or branch, case ignored.
+    /// </summary>
+    public static bool Matches(WorktreeInfo worktree, string filter)
+        => worktree.Path.Contains(filter, StringComparison.OrdinalIgnoreCase)
+           || worktree.Branch?.Contains(filter, StringComparison.OrdinalIgnoreCase) is true;
+
+    /// <summary>
+    ///  Upstream's <c>ShowWorktrees</c> (3bc4dfdf9): the row to select among the <paramref name="shown"/> worktrees, that
+    ///  of <paramref name="selected"/> while it is shown, else the open worktree's, else the first; -1 for none. A reload
+    ///  reads new worktrees, so it selects the open one again, as upstream does.
+    /// </summary>
+    public static int RowToSelect(IReadOnlyList<WorktreeInfo> shown, WorktreeInfo? selected, string workingDirectory)
+    {
+        int row = shown.ToList().FindIndex(worktree => ReferenceEquals(worktree, selected));
+        if (row < 0)
+        {
+            row = shown.ToList().FindIndex(worktree => IsCurrent(worktree, workingDirectory));
+        }
+
+        return row < 0 && shown.Count > 0 ? 0 : row;
+    }
 
     /// <summary>
     ///  Upstream's guard in <c>WorktreeDelete</c> (065da3680): only the main worktree keeps the repository in a ".git"

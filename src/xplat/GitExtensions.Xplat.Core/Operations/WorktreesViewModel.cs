@@ -43,6 +43,7 @@ public sealed partial class WorktreesViewModel : DialogViewModel
     private readonly IRepositoryService _repositoryService;
     private readonly IWorktreeActions _actions;
     private readonly TaskCompletionSource _loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private IReadOnlyList<WorktreeInfo> _allWorktrees = [];
 
     public WorktreesViewModel(IDialogHost host, string repositoryPath, IRepositoryService repositoryService,
         IWorktreeActions actions)
@@ -54,7 +55,7 @@ public sealed partial class WorktreesViewModel : DialogViewModel
     }
 
     /// <summary>
-    ///  The worktrees on show.
+    ///  The worktrees on show: those that match <see cref="Filter"/>.
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(OpenCommand))]
@@ -68,6 +69,12 @@ public sealed partial class WorktreesViewModel : DialogViewModel
     public partial int SelectedIndex { get; set; } = -1;
 
     /// <summary>
+    ///  Upstream's "Filter worktrees" (3bc4dfdf9): text that the path or the branch of a worktree on show contains.
+    /// </summary>
+    [ObservableProperty]
+    public partial string Filter { get; set; } = "";
+
+    /// <summary>
     ///  Upstream's <c>ShouldRefreshRevisionGrid</c>: a worktree was created, so its new branch shows in the grid.
     /// </summary>
     public bool ShouldRefresh { get; private set; }
@@ -77,12 +84,14 @@ public sealed partial class WorktreesViewModel : DialogViewModel
     /// </summary>
     public Task Loaded => _loaded.Task;
 
-    private bool CanOpen => ManageWorktreeDialog.CanOpen(Worktrees, SelectedIndex, _repositoryPath);
+    private WorktreeInfo? Selected => SelectedIndex >= 0 && SelectedIndex < Worktrees.Count ? Worktrees[SelectedIndex] : null;
 
-    private bool CanDelete => ManageWorktreeDialog.CanDelete(Worktrees, SelectedIndex, _repositoryPath);
+    private bool CanOpen => ManageWorktreeDialog.CanOpen(_allWorktrees, Selected, _repositoryPath);
 
-    // Upstream's Initialize: Prune only when one other than the main worktree lost its folder.
-    private bool CanPrune => ManageWorktreeDialog.CanPrune(Worktrees);
+    private bool CanDelete => ManageWorktreeDialog.CanDelete(_allWorktrees, Selected, _repositoryPath);
+
+    // Upstream's Initialize: Prune only when one other than the main worktree lost its folder, shown or not.
+    private bool CanPrune => ManageWorktreeDialog.CanPrune(_allWorktrees);
 
     /// <summary>
     ///  Upstream's <c>Initialize</c>: reads the worktrees. The window calls it when it opens.
@@ -92,7 +101,7 @@ public sealed partial class WorktreesViewModel : DialogViewModel
     [RelayCommand(CanExecute = nameof(CanOpen))]
     private Task OpenAsync() => GuardAsync(async () =>
     {
-        if (CanOpen && await _actions.SwitchAsync(Worktrees[SelectedIndex].Path))
+        if (CanOpen && await _actions.SwitchAsync(Selected!.Path))
         {
             Host.Close(null);
         }
@@ -101,7 +110,7 @@ public sealed partial class WorktreesViewModel : DialogViewModel
     [RelayCommand(CanExecute = nameof(CanDelete))]
     private Task DeleteAsync() => GuardAsync(async () =>
     {
-        if (CanDelete && await _actions.DeleteAsync(_repositoryPath, Worktrees[SelectedIndex].Path))
+        if (CanDelete && await _actions.DeleteAsync(_repositoryPath, Selected!.Path))
         {
             await ReloadAsync();
         }
@@ -118,19 +127,29 @@ public sealed partial class WorktreesViewModel : DialogViewModel
     private Task CreateAsync() => GuardAsync(async () =>
     {
         if (await _actions.CreateAsync(_repositoryPath,
-                ManageWorktreeDialog.MainWorktreePath(Worktrees, _repositoryPath)))
+                ManageWorktreeDialog.MainWorktreePath(_allWorktrees, _repositoryPath)))
         {
             ShouldRefresh = true;
             await ReloadAsync();
         }
     });
 
+    partial void OnFilterChanged(string value) => ShowWorktrees();
+
     private async Task ReloadAsync()
     {
-        Worktrees = await _repositoryService.GetWorktreesAsync(_repositoryPath);
-
-        // As upstream's DataGridView, which has its first row selected.
-        SelectedIndex = Worktrees.Count > 0 ? 0 : -1;
+        _allWorktrees = await _repositoryService.GetWorktreesAsync(_repositoryPath);
+        ShowWorktrees();
         _loaded.TrySetResult();
+    }
+
+    // Upstream's ShowWorktrees (3bc4dfdf9).
+    private void ShowWorktrees()
+    {
+        WorktreeInfo? selected = Selected;
+        Worktrees = Filter.Length == 0
+            ? _allWorktrees
+            : [.. _allWorktrees.Where(worktree => ManageWorktreeDialog.Matches(worktree, Filter))];
+        SelectedIndex = ManageWorktreeDialog.RowToSelect(Worktrees, selected, _repositoryPath);
     }
 }

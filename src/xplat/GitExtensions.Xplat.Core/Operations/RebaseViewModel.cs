@@ -162,12 +162,6 @@ public sealed partial class RebaseViewModel : DialogViewModel
     public partial bool SpecificRange { get; set; }
 
     [ObservableProperty]
-    public partial bool CanInteractive { get; private set; }
-
-    [ObservableProperty]
-    public partial bool CanPreserveMerges { get; private set; }
-
-    [ObservableProperty]
     public partial bool CanAutoSquash { get; private set; }
 
     [ObservableProperty]
@@ -216,7 +210,7 @@ public sealed partial class RebaseViewModel : DialogViewModel
     public Task LoadAsync() => GuardAsync(async () =>
     {
         bool immediately = _startRebaseImmediately;
-        (string head, IReadOnlyList<string> refs, IReadOnlyList<string> heads, bool inRebase, bool autosquash,
+        (string head, IReadOnlyList<string> refs, IReadOnlyList<string> heads, bool inRebase, bool? autosquash,
             bool supportUpdateRefs, bool? updateRefs) = await Task.Run(() =>
         {
             IReadOnlyList<IGitRef> gitRefs = immediately
@@ -225,7 +219,7 @@ public sealed partial class RebaseViewModel : DialogViewModel
             bool support = _module.GitVersion.SupportUpdateRefs;
             return (_module.GetSelectedBranch(), (IReadOnlyList<string>)[.. gitRefs.Select(gitRef => gitRef.Name)],
                 (IReadOnlyList<string>)[.. gitRefs.Where(gitRef => gitRef.IsHead).Select(gitRef => gitRef.Name)],
-                _module.InTheMiddleOfRebase(), _module.GetEffectiveSetting<bool>(AutosquashSetting) is true, support,
+                _module.InTheMiddleOfRebase(), _module.GetEffectiveSetting<bool>(AutosquashSetting), support,
                 support ? _module.GetEffectiveSetting<bool>(UpdateRefsSetting) : null);
         });
         _supportUpdateRefs = supportUpdateRefs;
@@ -242,7 +236,7 @@ public sealed partial class RebaseViewModel : DialogViewModel
         To = _defaultTo ?? head;
         RebasePanelVisible = !inRebase;
         await RefreshStateAsync();
-        Dialog.AutoSquash = autosquash;
+        Dialog.ApplyAutoSquashSetting(autosquash);
         Dialog.UpdateRefs = updateRefs is true;
         Dialog.AutoStash = _preferences.RebaseAutoStash;
         ShowOptionsState();
@@ -269,7 +263,7 @@ public sealed partial class RebaseViewModel : DialogViewModel
         }
     }
 
-    partial void OnInteractiveChanged(bool value) => Edit(() => Dialog.Interactive = value);
+    partial void OnInteractiveChanged(bool value) => Edit(() => Dialog.SetInteractive(value));
 
     partial void OnPreserveMergesChanged(bool value) => Edit(() => Dialog.PreserveMerges = value);
 
@@ -300,9 +294,7 @@ public sealed partial class RebaseViewModel : DialogViewModel
     {
         _showing = true;
         Interactive = Dialog.Interactive;
-        CanInteractive = Dialog.CanInteractive;
         PreserveMerges = Dialog.PreserveMerges;
-        CanPreserveMerges = Dialog.CanPreserveMerges;
         AutoSquash = Dialog.AutoSquash;
         CanAutoSquash = Dialog.CanAutoSquash;
         AutoStash = Dialog.AutoStash;

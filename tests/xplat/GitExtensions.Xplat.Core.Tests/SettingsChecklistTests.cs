@@ -86,6 +86,17 @@ internal sealed class SettingsChecklistTests
     }
 
     [Test]
+    public void A_missing_user_name_or_email_is_shown_but_does_not_open_the_settings()
+    {
+        ChecklistFacts facts = _good with { UserEmail = null };
+
+        IReadOnlyList<ChecklistEntry> entries = SettingsChecklist.Check(facts);
+
+        entries.Single(entry => entry.State == ChecklistState.Unset).Item.Should().Be(ChecklistItem.UserName);
+        SettingsChecklist.IsValid(facts, entries).Should().BeTrue();
+    }
+
+    [Test]
     public void Check_should_take_a_tool_git_starts_itself_as_configured()
     {
         ChecklistFacts facts = _good with

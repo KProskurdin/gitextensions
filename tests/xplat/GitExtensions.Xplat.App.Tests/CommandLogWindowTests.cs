@@ -21,7 +21,7 @@ internal sealed class CommandLogWindowTests
     [SetUp]
     public void SetUp()
     {
-        _captureCallStacks = AppSettings.LogCaptureCallStacks;
+        _captureCallStacks = AppSettings.LogCaptureCallStacks.Value;
         CommandLog.Clear();
         GitModule.GitCommandCache.Clear();
     }
@@ -29,7 +29,7 @@ internal sealed class CommandLogWindowTests
     [TearDown]
     public void TearDown()
     {
-        AppSettings.LogCaptureCallStacks = _captureCallStacks;
+        AppSettings.LogCaptureCallStacks.Value = _captureCallStacks;
         GitModule.GitCommandCache.Clear();
     }
 
@@ -101,7 +101,7 @@ internal sealed class CommandLogWindowTests
         Find<TextBox>(window, "LogOutput").TextWrapping.Should().Be(TextWrapping.NoWrap);
         Find<TextBox>(window, "commandCacheOutput").TextWrapping.Should().Be(TextWrapping.NoWrap);
         window.Topmost.Should().BeTrue();
-        AppSettings.LogCaptureCallStacks.Should().BeTrue();
+        AppSettings.LogCaptureCallStacks.Value.Should().BeTrue();
         window.Close();
     }
 

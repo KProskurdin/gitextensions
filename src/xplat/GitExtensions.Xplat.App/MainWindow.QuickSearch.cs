@@ -60,8 +60,14 @@ public partial class MainWindow
                 }
 
                 break;
-            case Key.Escape or Key.Enter or Key.Tab:
-                // Upstream: Escape, and a control character typed into the grid, end the search; the key keeps its meaning.
+            case Key.Escape:
+                // Upstream's ProcessCmdKey: Escape that closes the search does nothing else; without a search it returns
+                // above and reaches the hotkeys.
+                EndQuickSearch();
+                e.Handled = true;
+                break;
+            case Key.Enter or Key.Tab:
+                // Upstream: a control character typed into the grid ends the search; the key keeps its meaning.
                 EndQuickSearch();
                 break;
         }

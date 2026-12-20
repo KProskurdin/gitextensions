@@ -372,6 +372,8 @@
               <!-- The new shell's: upstream deletes a remote tag from its push dialog, which the new shell does not have. -->
               <MenuItem x:Name="TreeDeleteRemoteTagMenuItem" Command="{Binding TreeMenu.RunDeleteRemoteTagCommand}" IsVisible="{Binding TreeMenu.DeleteRemoteTag.IsVisible}" IsEnabled="{Binding TreeMenu.DeleteRemoteTag.IsEnabled}" Header="Delete on _remote..." Icon="{local:UpstreamIcon BranchDelete}" />
               <Separator />
+              <MenuItem x:Name="TreeShowBranchWorktreeMenuItem" Command="{Binding TreeMenu.RunShowBranchWorktreeCommand}" IsVisible="{Binding TreeMenu.ShowBranchWorktree.IsVisible}" IsEnabled="{Binding TreeMenu.ShowBranchWorktree.IsEnabled}" Header="Show _worktree" Icon="{local:UpstreamIcon WorkTree}"
+                        ToolTip.Tip="Select the worktree in which this branch is checked out" />
               <MenuItem x:Name="TreeManageRemotesMenuItem" Command="{Binding TreeMenu.RunManageRemotesCommand}" IsVisible="{Binding TreeMenu.ManageRemotes.IsVisible}" IsEnabled="{Binding TreeMenu.ManageRemotes.IsEnabled}" Header="_Manage..." Icon="{local:UpstreamIcon Remotes}" ToolTip.Tip="Manage remotes" />
               <MenuItem x:Name="TreeFetchAllRemotesMenuItem" Command="{Binding TreeMenu.RunFetchAllRemotesCommand}" IsVisible="{Binding TreeMenu.FetchAllRemotes.IsVisible}" IsEnabled="{Binding TreeMenu.FetchAllRemotes.IsEnabled}" Header="Fetch all remotes" Icon="{local:UpstreamIcon PullFetchAll}" />
               <MenuItem x:Name="TreePruneAllRemotesMenuItem" Command="{Binding TreeMenu.RunPruneAllRemotesCommand}" IsVisible="{Binding TreeMenu.PruneAllRemotes.IsVisible}" IsEnabled="{Binding TreeMenu.PruneAllRemotes.IsEnabled}" Header="Fetch and prune all remotes" Icon="{local:UpstreamIcon PullFetchPruneAll}" />
@@ -439,6 +441,8 @@
                         ToolTip.Tip="Copy the worktree path to clipboard" />
               <MenuItem x:Name="TreeShowWorktreeInFolderMenuItem" Command="{Binding TreeMenu.RunShowWorktreeInFolderCommand}" IsVisible="{Binding TreeMenu.ShowWorktreeInFolder.IsVisible}" IsEnabled="{Binding TreeMenu.ShowWorktreeInFolder.IsEnabled}" Header="Show _in folder" Icon="{local:UpstreamIcon BrowseFileExplorer}"
                         ToolTip.Tip="Show the worktree in File Explorer" />
+              <MenuItem x:Name="TreeShowWorktreeBranchMenuItem" Command="{Binding TreeMenu.RunShowWorktreeBranchCommand}" IsVisible="{Binding TreeMenu.ShowWorktreeBranch.IsVisible}" IsEnabled="{Binding TreeMenu.ShowWorktreeBranch.IsEnabled}" Header="Show _branch" Icon="{local:UpstreamIcon BranchLocal}"
+                        ToolTip.Tip="Select the branch checked out in this worktree" />
               <Separator />
               <MenuItem x:Name="TreeCollapseMenuItem" Command="{Binding TreeMenu.RunCollapseNodesCommand}" IsVisible="{Binding TreeMenu.Collapse.IsVisible}" IsEnabled="{Binding TreeMenu.Collapse.IsEnabled}" Header="Collapse" Icon="{local:UpstreamIcon CollapseAll}" ToolTip.Tip="Collapse all subnodes" />
               <MenuItem x:Name="TreeExpandMenuItem" Command="{Binding TreeMenu.RunExpandNodesCommand}" IsVisible="{Binding TreeMenu.Expand.IsVisible}" IsEnabled="{Binding TreeMenu.Expand.IsEnabled}" Header="Expand" Icon="{local:UpstreamIcon ExpandAll}" ToolTip.Tip="Expand all subnodes" />
@@ -467,7 +471,8 @@
             <Style Selector="TextBlock.italic">
               <Setter Property="FontStyle" Value="Italic" />
             </Style>
-            <Style Selector="TextBlock.hiddenRef">
+            <!-- Upstream's WorktreeNode.ApplyStyle: a worktree that is gone, or that git would prune, in gray text. -->
+            <Style Selector="TextBlock.hiddenRef, TextBlock.dimmed">
               <Setter Property="Foreground" Value="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
             </Style>
             <!-- Transparent, not null, so that the whole row takes the pointer for its tooltip; a local value would beat the
@@ -490,6 +495,7 @@
                 <Image Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" Width="16" Height="16"
                        VerticalAlignment="Center" />
                 <TextBlock Text="{Binding Text}" VerticalAlignment="Center" Classes.hiddenRef="{Binding IsHidden}"
+                           Classes.dimmed="{Binding IsDimmed}"
                            Classes.multiSelected="{Binding IsMultiSelected}" Classes.italic="{Binding IsItalic}"
                            FontWeight="{Binding IsBold, Converter={x:Static local:BoldConverter.Instance}}" />
               </StackPanel>

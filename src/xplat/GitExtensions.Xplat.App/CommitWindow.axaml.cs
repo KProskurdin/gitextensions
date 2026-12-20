@@ -173,28 +173,11 @@ public partial class CommitWindow : Window
         };
         Diff.LinesHotkey += (_, command) =>
         {
-            // Upstream's ResetSelectedLines, after its question; here for an edited file's lines.
-            if (command == DiffCommand.ResetLines)
+            // Upstream's hunk commands act on the hunk at the caret as the line commands on the selected lines.
+            bool hunk = DiffLinePatching.IsHunk(command);
+            if (ViewModel.IsIdle && Diff.RangeFor(command) is { } range)
             {
-                if (ViewModel.IsIdle && Diff.SelectedRange() is { } range &&
-                    _diffChange is { Kind: ChangeKind.Modified } change)
-                {
-                    Run(async () =>
-                    {
-                        if (await DiffLinePatching.ResetAsync(this, _actions, _repositoryPath, range, _diffStaged))
-                        {
-                            await ShowDiffAsync(change);
-                        }
-                    });
-                }
-
-                return;
-            }
-
-            bool unstage = command == DiffCommand.UnstageLines;
-            if (unstage ? CanUnstageLines : CanStageLines)
-            {
-                Run(() => StageSelectedLinesAsync(unstage));
+                RunLinesCommand(DiffLinePatching.LinesCommand(command), range, hunk);
             }
         };
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
@@ -453,11 +436,36 @@ public partial class CommitWindow : Window
             FileStatusList.IsNew(FileStatusList.StatusLetter(change.Kind)));
 
     // As upstream, lines can be staged from an edited or untracked file and unstaged from an edited or added one.
-    private bool CanStageLines => ViewModel.IsIdle && Diff.SelectedRange() is not null && !_diffStaged
-                                  && _diffChange is { Kind: ChangeKind.Modified or ChangeKind.Untracked };
+    private bool CanStageLines => !_diffStaged && _diffChange is { Kind: ChangeKind.Modified or ChangeKind.Untracked };
 
-    private bool CanUnstageLines => ViewModel.IsIdle && Diff.SelectedRange() is not null && _diffStaged
-                                    && _diffChange is { Kind: ChangeKind.Modified or ChangeKind.Added };
+    private bool CanUnstageLines => _diffStaged && _diffChange is { Kind: ChangeKind.Modified or ChangeKind.Added };
+
+    // Upstream's StageSelectedLines, UnstageSelectedLines and ResetSelectedLines (reset after its question; here for an
+    // edited file's lines), on the selected lines or the hunk at the caret.
+    private void RunLinesCommand(DiffCommand command, (string Text, int Start, int Length) range, bool hunk)
+    {
+        if (command == DiffCommand.ResetLines)
+        {
+            if (_diffChange is { Kind: ChangeKind.Modified } change)
+            {
+                Run(async () =>
+                {
+                    if (await DiffLinePatching.ResetAsync(this, _actions, _repositoryPath, range, _diffStaged, hunk))
+                    {
+                        await ShowDiffAsync(change);
+                    }
+                });
+            }
+
+            return;
+        }
+
+        bool unstage = command == DiffCommand.UnstageLines;
+        if (unstage ? CanUnstageLines : CanStageLines)
+        {
+            Run(() => StageLinesAsync(unstage, range));
+        }
+    }
 
     private bool CanOpenDiffTool
         => ViewModel.IsIdle && _diffChange is { Kind: not (ChangeKind.Untracked or ChangeKind.Conflict) };
@@ -475,9 +483,9 @@ public partial class CommitWindow : Window
         }
     }
 
-    private async Task StageSelectedLinesAsync(bool unstage)
+    private async Task StageLinesAsync(bool unstage, (string Text, int Start, int Length) range)
     {
-        if (_diffChange is not { } change || Diff.SelectedRange() is not { } range)
+        if (_diffChange is not { } change)
         {
             return;
         }

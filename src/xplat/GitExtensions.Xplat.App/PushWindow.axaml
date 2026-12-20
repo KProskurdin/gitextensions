@@ -68,43 +68,51 @@
         </Grid>
       </TabItem>
       <TabItem x:Name="MultipleBranchTab" Header="Push multiple branches">
-        <!-- Upstream's BranchGrid: its columns, and the selection menu on the Push column's header. -->
-        <Border Classes="table" Margin="2">
-          <DockPanel>
-            <local:TableRow DockPanel.Dock="Top" ColumnDefinitions="*,*,97,36,101,108">
-              <TextBlock Text="Local Branch" />
-              <TextBlock Grid.Column="1" Text="Remote Branch" />
-              <TextBlock Grid.Column="2" Text="Ahead/Behind" />
-              <Button x:Name="PushColumnHeader" Grid.Column="3" Classes="columnHeader" Content="Push">
-                <Button.Flyout>
-                  <MenuFlyout>
-                    <MenuItem x:Name="UnselectAllMenuItem" Command="{Binding UnselectAllCommand}" Header="Unselect all" />
-                    <MenuItem x:Name="SelectTrackedMenuItem" Command="{Binding SelectTrackedCommand}" Header="Select tracked" />
-                    <MenuItem x:Name="SelectAllMenuItem" Command="{Binding SelectAllCommand}" Header="Select all" />
-                  </MenuFlyout>
-                </Button.Flyout>
-              </Button>
-              <TextBlock Grid.Column="4" Text="Force" />
-              <TextBlock Grid.Column="5" Text="Delete Remote Branch" TextTrimming="CharacterEllipsis" />
-            </local:TableRow>
-            <ListBox x:Name="BranchRowsList" ItemsSource="{Binding MultipleBranches}">
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="ops:PushBranchRow">
-                  <local:TableRow ColumnDefinitions="*,*,97,36,101,108">
-                    <TextBlock Text="{Binding Local}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Grid.Column="1" Text="{Binding Remote}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Grid.Column="2" Text="{Binding AheadBehind}" VerticalAlignment="Center" />
-                    <CheckBox Grid.Column="3" IsChecked="{Binding Push}" MinWidth="0"
-                              IsVisible="{Binding Local, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <CheckBox Grid.Column="4" IsChecked="{Binding Force}" MinWidth="0"
-                              IsVisible="{Binding Local, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <CheckBox Grid.Column="5" IsChecked="{Binding Delete}" MinWidth="0" />
-                  </local:TableRow>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-          </DockPanel>
-        </Border>
+        <!-- Upstream's filter (98dab94a0) above its BranchGrid: the grid's columns, and the selection menu on the Push
+             column's header. -->
+        <DockPanel Margin="2">
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="0,0,0,2">
+            <Label x:Name="BranchFilterLabel" Content="F_ilter branches:" Target="BranchFilterBox" VerticalAlignment="Center"
+                   Padding="0,0,6,0" />
+            <TextBox x:Name="BranchFilterBox" Grid.Column="1" Text="{Binding BranchFilter}" />
+          </Grid>
+          <Border Classes="table">
+            <DockPanel>
+              <local:TableRow DockPanel.Dock="Top" ColumnDefinitions="*,*,97,36,101,108">
+                <TextBlock Text="Local Branch" />
+                <TextBlock Grid.Column="1" Text="Remote Branch" />
+                <TextBlock Grid.Column="2" Text="Ahead/Behind" />
+                <Button x:Name="PushColumnHeader" Grid.Column="3" Classes="columnHeader" Content="Push">
+                  <Button.Flyout>
+                    <MenuFlyout>
+                      <MenuItem x:Name="UnselectAllMenuItem" Command="{Binding UnselectAllCommand}" Header="Unselect all" />
+                      <MenuItem x:Name="SelectTrackedMenuItem" Command="{Binding SelectTrackedCommand}" Header="Select tracked" />
+                      <MenuItem x:Name="SelectAllMenuItem" Command="{Binding SelectAllCommand}" Header="Select all" />
+                    </MenuFlyout>
+                  </Button.Flyout>
+                </Button>
+                <TextBlock Grid.Column="4" Text="Force" />
+                <TextBlock Grid.Column="5" Text="Delete Remote Branch" TextTrimming="CharacterEllipsis" />
+              </local:TableRow>
+              <ListBox x:Name="BranchRowsList" ItemsSource="{Binding ShownBranches}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="ops:PushBranchRow">
+                    <local:TableRow ColumnDefinitions="*,*,97,36,101,108">
+                      <TextBlock Text="{Binding Local}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="1" Text="{Binding Remote}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="2" Text="{Binding AheadBehind}" VerticalAlignment="Center" />
+                      <CheckBox Grid.Column="3" IsChecked="{Binding Push}" MinWidth="0"
+                                IsVisible="{Binding Local, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      <CheckBox Grid.Column="4" IsChecked="{Binding Force}" MinWidth="0"
+                                IsVisible="{Binding Local, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      <CheckBox Grid.Column="5" IsChecked="{Binding Delete}" MinWidth="0" />
+                    </local:TableRow>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+        </DockPanel>
       </TabItem>
     </TabControl>
     <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,6,0,0">

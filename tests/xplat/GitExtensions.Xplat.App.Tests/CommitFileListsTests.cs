@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
@@ -418,6 +420,72 @@ internal sealed class CommitFileListsTests
         _repo.Run("diff", "--cached", "--name-only").Trim().Should().BeEmpty("the removal of the old name must not stay staged");
         commit.Close();
     }
+
+    [AvaloniaTest]
+    public void Dragging_from_a_file_selects_upstreams_range_to_the_file_under_the_pointer()
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            File.WriteAllText(Path.Combine(_repo.Path, $"f{i}.txt"), "new");
+        }
+
+        CommitWindow commit = OpenCommitWindow();
+        ListBox unstaged = Find<ListBox>(commit, "UnstagedList");
+        WaitUntil(() => unstaged.ItemCount == 6);
+        RawInputModifiers toggle = Application.Current!.PlatformSettings!.HotkeyConfiguration.CommandModifiers == KeyModifiers.Meta
+            ? RawInputModifiers.Meta
+            : RawInputModifiers.Control;
+
+        // The window selects the first file when it opens; a press on a selected file would leave the drag alone.
+        Selected(unstaged).Should().NotContain(2);
+        commit.MouseDown(Row(unstaged, 2), MouseButton.Left);
+
+        // A refresh (on the window's activation, say) can fill the list again with equal rows while the button is down.
+        unstaged.ItemsSource = unstaged.Items.Cast<object>().Select(item => item is FileChange change ? change with { } : item).ToList();
+        unstaged.SelectedIndex = 2;
+        Dispatcher.UIThread.RunJobs();
+        Move(commit, Row(unstaged, 4));
+        Selected(unstaged).Should().Equal(2, 3, 4);
+        Move(commit, Row(unstaged, 2));
+        Selected(unstaged).Should().Equal([2], "on the pressed file the selection is the press's");
+        Move(commit, Row(unstaged, 0));
+        Selected(unstaged).Should().Equal([0, 1, 2], "upwards the range ends at the anchor as well");
+        Point lastRowBottom = unstaged.ContainerFromIndex(5)!.TranslatePoint(
+            new Point(4, unstaged.ContainerFromIndex(5)!.Bounds.Height + 4), commit)!.Value;
+        Move(commit, lastRowBottom);
+        Selected(unstaged).Should().Equal([2, 3, 4, 5], "below the last row the drag selects up to it");
+        commit.MouseUp(lastRowBottom, MouseButton.Left);
+        Move(commit, Row(unstaged, 0), RawInputModifiers.None);
+        Selected(unstaged).Should().Equal([2, 3, 4, 5], "the drag ended with the release");
+
+        commit.MouseDown(Row(unstaged, 0), MouseButton.Left);
+        commit.MouseUp(Row(unstaged, 0), MouseButton.Left);
+        commit.MouseDown(Row(unstaged, 3), MouseButton.Left, toggle);
+        Move(commit, Row(unstaged, 5), toggle);
+        Selected(unstaged).Should().Equal([0, 3, 4, 5], "with the toggle key the range adds to the files selected before");
+        commit.MouseUp(Row(unstaged, 5), MouseButton.Left, toggle);
+
+        commit.MouseDown(Row(unstaged, 4), MouseButton.Left);
+        Move(commit, Row(unstaged, 1));
+        Selected(unstaged).Should().NotContain(2, "upstream leaves a drag from a selected file to drag and drop");
+        commit.MouseUp(Row(unstaged, 1), MouseButton.Left);
+        commit.Close();
+    }
+
+    private static void Move(Window window, Point point, RawInputModifiers modifiers = RawInputModifiers.LeftMouseButton)
+    {
+        window.MouseMove(point, modifiers == RawInputModifiers.None ? modifiers : modifiers | RawInputModifiers.LeftMouseButton);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    // The middle of the list's row, in the window.
+    private static Point Row(ListBox list, int index)
+    {
+        Control row = list.ContainerFromIndex(index)!;
+        return row.TranslatePoint(new Point(row.Bounds.Width / 2, row.Bounds.Height / 2), TopLevel.GetTopLevel(list)!)!.Value;
+    }
+
+    private static IEnumerable<int> Selected(ListBox list) => list.Selection.SelectedIndexes.Order();
 
     private static void OpenMenu(ListBox list)
     {

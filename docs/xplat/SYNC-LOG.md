@@ -11,8 +11,8 @@ and the items still open; the full entries before that are in git history.
 
 | Item | Value |
 |---|---|
-| Fork base (last upstream commit the fork contains) | `2d895ad4e` fix(RevisionReader): skip additional gitlog record (merged 2026-11-29, `373c7f3f8`) |
-| Upstream `master` at last check | `2d895ad4e` (2026-11-29, the fork base) |
+| Fork base (last upstream commit the fork contains) | `31a52ca31` fix(ssh): do not pin repo dir as PuTTY pageant wdir (merged 2026-12-20, `57e8e5cae`) |
+| Upstream `master` at last check | `31a52ca31` (2026-12-20, the fork base) |
 | Fork changes in upstream folders (`src/app`, `src/plugins`, `tests/app`, `setup`, `eng`) | 0 |
 | Changes at other upstream paths | `.gitignore` (one line) and `CLAUDE.md`; `PLAN.md` section 5 |
 | Seams (PLAN.md section 5) | 9 |
@@ -21,10 +21,16 @@ and the items still open; the full entries before that are in git history.
 
 ## Open from the last merge
 
-Kept in `PLAN.md` section 12.2 (items 3, 4, 6 and 7): the reference pictures of the two forms the
-merge of `2d895ad4e` changed (the Diff viewer settings page, the Delete obsolete branches plugin's page); and the ported features at the
-screen, among them this merge's: "Max file size for diff view", difftastic's width, the blame splitter kept, and "Include
-agentic session refs". Every suite passes on the merged tree: macOS 2026-11-29, Windows and Linux (WSL) 2026-12-03.
+None. The 7 features of the merge of `31a52ca31` that were not ported at the merge were ported on 2026-12-20 (macOS),
+with their rows in `PORTING-MAP.md` back to `ported`: the left panel's worktrees in folders (`dd34edf6c`) and the
+badge, tooltip, "Show worktree" and "Show branch" of a branch checked out in another worktree (`855bd36c0`); the worktrees
+dialog's filter (`3bc4dfdf9`); the push dialog's filter of the multiple branches tab (`98dab94a0`); "Stage hunk",
+"Unstage hunk" and "Reset hunk" (`a0336b6fd`); a range of files selected by dragging the mouse (`d0384b083`); and the
+word keys and triple click of text boxes (`78e16775d`, with a new row, as its upstream code hooks WinForms and is left out
+of the shadow `GitExtUtils`).
+
+Also open, in `PLAN.md` section 12.2 (items 3, 4, 6, 7 and 8): the reference pictures of the forms the merges of `2d895ad4e`
+and `31a52ca31` changed, and the ported features at the screen.
 
 ## Checks
 
@@ -43,3 +49,5 @@ agentic session refs". Every suite passes on the merged tree: macOS 2026-11-29, 
 | 2026-11-29 | `2d895ad4e` (8 ahead; not merged) | macOS | `xplat-drift.sh` made to run on bash 3.2 and macOS's regular expressions (no `\b`, which had made every class look missing), and to check every file of a partial class (it took the first one found). 23 mirrored classes: 0 need review on `2d895ad4e`; with an earlier base it lists the three the merge of 2026-11-24 reviewed (`CommandsTests` through `CommandsTests.TryRemoveWorktree.cs`, `ExecutableTests`, `GitModuleTests`) | None |
 | 2026-11-29 | `2d895ad4e` (8 ahead; not merged) | macOS | `verify-upstream.sh` pass: 12 of 12 projects build and pass, 3961 passed, 226 ignored with reasons (`GitCommands.Tests` 3442 and 174); every seam anchor found, also in the `AppSettings.cs` that `ce67fe93a` split | None |
 | 2026-11-29 | `2d895ad4e` merged into `feature/cross-os-ui` (`373c7f3f8`) | macOS | Core 1553, app 899, shadow 12 of 12 projects 3965 passed (226 ignored with reasons), all passing. `port-drift.sh`: 23 rows had upstream changes, now 0; `xplat-drift.sh`: 0 of 23 mirrored classes. Every seam anchor found | Fork code follows upstream's API: `CommitInfoPosition` and `ShowSplitViewLayout` are `Setting<T>` (`.Value`). The 5 commits decided, the 23 rows rebased to `2d895ad4e`: ported `6b4f8bd55` ("Max file size for diff view"), `90c14ca0b` (difftastic's width from the font), `b1fba546b` (the blame and file history windows keep the blame splitter; `SplitterTracker` got upstream's default distance), `f00065009` ("Include agentic session refs"; the window moved to MVVM, `DeleteUnusedBranchesViewModel`); refactor only `ce67fe93a` (AppSettings in files by category; a fork test that read `AppSettings.cs` reads every part). A blame test took its mouse point before the splitter's first layout and now waits for it |
+| 2026-12-20 | `31a52ca31` merged into `feature/cross-os-ui` (`57e8e5cae`, 42 commits, no conflicts) | macOS | Core 1795, app 1004, shadow 12 of 12 projects 2889 passed (237 ignored with reasons; `GitCommands.Tests` 2366 and 185: upstream's `daca5e886` removed 1116 generated `AppSettingsTests` cases), all passing; `verify-upstream.sh` pass. `port-drift.sh`: 94 rows had upstream changes, now 0; `xplat-drift.sh`: 7 mirrored classes reviewed, now 0. Every seam anchor found. The app started on a scratch repository shows the locked and deleted worktrees and the new setting. In runs with eight test hosts at a time three hosts stood still (`GitExtensions.Extensibility.Tests` and `GitExtUtils.Tests` with no test running, and `PluginHostTests.A_plugins_stash_save_...`); none did with four, nor in 15, 6 and 24 repeats; cause not known | Fork code follows upstream's API (`Setting<T>.Value` in about 18 files). The 42 commits decided, the 94 rows rebased to `31a52ca31`. Ported: `a78b72405` and `849f6a45e` (rebase options), `a794a0324`, `99e19fa29`, `d4ad695fd`, `31a52ca31`, `dd8f1aee1`, `8c8b66879`, `d5f66d004` (locked and prunable worktrees), `2da8958d1`. Through the shadow projects: `34a82562b`, `d8df7c855`, `ae0413a85`, `0f323b85a`, `db76a85cb`, `595460bab`, `998c91250`, `f8f9a97cf`, `d688f55e5`, `ae47bb2a6`. Not applicable: `073054980`, `c7ea7bf47`, `d8f1cf433` (no index watcher; WinForms' grid and banner), `439f6353c`, `238989d92` (mintty), `f22cecc07` (WinForms layout), `4b5ff2f89` (no separate BugReporter program), and the CI, test and refactoring commits. Open: `dd34edf6c`, `855bd36c0`, `3bc4dfdf9`, `98dab94a0`, `a0336b6fd`, `d0384b083`, `78e16775d` ("Open from the last merge"). Windows-only tests skipped with POSIX counterparts (6 `ExecutableTests`, 1 `GitModuleWorktreeTests`); 2 skips removed, as upstream marks those tests itself. `port-drift.sh` follows a path inside a submodule to the submodule's commit. The stash plugin test tells git's error instead of waiting for ever |
+| 2026-12-20 | `31a52ca31` (the 7 features its merge left open ported) | macOS | Core 1858, app 1016, shadow 12 of 12 projects 2889 passed (237 ignored with reasons), all passing, four test hosts at a time. `port-drift.sh`: 152 rows, 397 files, 0 open; `xplat-drift.sh`: 0 of 24. The new drag test failed once under load: a refill of the list during the drag (the commit window refreshes on activation) lost its rows, which the drag found by reference; it now finds them by equality (the rows are records), proven by a test that refills the list during the drag | The 5 `partial` rows `ported`; a new row for upstream's `TextBoxWordBreakExtensions.cs` |

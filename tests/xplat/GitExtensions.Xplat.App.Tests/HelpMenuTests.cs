@@ -3,6 +3,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using GitCommands;
+using GitCommands.Git;
 using NUnit.Framework;
 
 namespace GitExtensions.Xplat.App.Tests;
@@ -49,14 +50,16 @@ internal sealed class HelpMenuTests
     {
         Window owner = new();
         owner.Show();
-        AboutWindow about = new("2.53.0");
+        // Git's version alone: an older one than upstream recommends is noted after it.
+        string gitVersion = GitVersion.LastRecommendedVersion.ToString();
+        AboutWindow about = new(gitVersion);
         _ = about.ShowDialog(owner);
         WaitUntil(() => !string.IsNullOrEmpty(about.FindControl<SelectableTextBlock>("environmentIssueInfo")!.Text));
 
         string[] lines = about.FindControl<SelectableTextBlock>("environmentIssueInfo")!.Text!.Split(Environment.NewLine);
         lines[0].Should().StartWith("Git Extensions ");
         lines[1].Should().StartWith("Build ");
-        lines[2].Should().Be("Git 2.53.0");
+        lines[2].Should().Be($"Git {gitVersion}");
         lines.Should().Contain(line => line.StartsWith("Portable: ", StringComparison.Ordinal));
         about.ThanksText.Should().StartWith("Thanks to over ");
         about.FindControl<HyperlinkButton>("_NO_TRANSLATE_labelProductName")!.Content.Should().Be("Git Extensions");

@@ -161,7 +161,7 @@ public static class DiffFileMenu
         bool isSubmodule = info.SelectedGitItemCount == 1 && info.IsAnySubmodule;
         bool isSingleFile = info.SelectedGitItemCount == 1 && !isSubmodule;
         bool canIgnoreFiles = info.IsAnyItemWorkTree && !isSubmodule;
-        bool canStopTracking = isSingleFile && info.IsAnyTracked;
+        bool canStopTracking = rules.ShouldShowMenuStopTracking(info);
         bool canOpenFile = info.SelectedGitItemCount == 1 && info.AllFilesExist;
         bool showToLocal = !diffTools.ShouldHideToLocal(diffToolInfo);
 

@@ -1492,7 +1492,7 @@ internal sealed class MainWindowTests
             Find<ListBox>(process, "OutputList").ItemCount.Should().BeGreaterThan(0);
             Find<Button>(process, "OkButton").IsEffectivelyEnabled.Should().BeTrue();
             Find<Button>(process, "AbortButton").IsEffectivelyEnabled.Should().BeFalse();
-            process.Title.Should().StartWith("Process (", "upstream's title names the folder");
+            process.Title.Should().Be("Done", "upstream's title tells the result once the command has ended");
             process.Close();
         }
         finally

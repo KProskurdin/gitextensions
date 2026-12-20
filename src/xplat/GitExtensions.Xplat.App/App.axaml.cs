@@ -18,6 +18,9 @@ public partial class App : Application
     {
         AvaloniaXamlLoader.Load(this);
         AttachMacOSMenus();
+
+        // Upstream 78e16775d: the text boxes' words stop at punctuation.
+        TextBoxWordBoundaries.Register();
     }
 
     public override void OnFrameworkInitializationCompleted()

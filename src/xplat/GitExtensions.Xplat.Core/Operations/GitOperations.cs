@@ -30,7 +30,7 @@ public sealed class GitOperations : IGitOperations
     /// </summary>
     public GitOperations(string? askPassExecutable = null, Func<bool>? showStagingErrors = null)
     {
-        _showStagingErrors = showStagingErrors ?? (() => AppSettings.ShowErrorsWhenStagingFiles);
+        _showStagingErrors = showStagingErrors ?? (() => AppSettings.ShowErrorsWhenStagingFiles.Value);
         _remoteEnvironment = askPassExecutable is null ? null : GitAskPass.Environment(askPassExecutable);
     }
 
@@ -207,7 +207,7 @@ public sealed class GitOperations : IGitOperations
             }
 
             await ExecuteAsync(module,
-                Commands.StashSave(AppSettings.IncludeUntrackedFilesInAutoStash, keepIndex: false,
+                Commands.StashSave(AppSettings.IncludeUntrackedFilesInAutoStash.Value, keepIndex: false,
                     message: $"Checkout of {branch}", selectedFiles: null));
             await ExecuteAsync(module, Commands.Checkout(branch, LocalChangesAction.DontChange));
             await ExecuteAsync(module, new GitArgumentBuilder("stash") { "pop", "-q" });

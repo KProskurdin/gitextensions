@@ -18,7 +18,27 @@ internal static class DiffLinePatching
     public const string ResetSelectedLinesConfirmation =
         "Are you sure you want to reset the changes to the selected lines?";
 
+    public const string ResetHunkConfirmation = "Are you sure you want to reset the changes in the hunk?";
+
     public const string ResetChangesCaption = "Reset changes";
+
+    /// <summary>
+    ///  Upstream's hunk commands (a0336b6fd), which act on the hunk at the caret as their line command does on the selected
+    ///  lines.
+    /// </summary>
+    public static bool IsHunk(DiffCommand command)
+        => command is DiffCommand.StageHunk or DiffCommand.UnstageHunk or DiffCommand.ResetHunk;
+
+    /// <summary>
+    ///  The line command a hunk command runs, on the hunk's range; a line command itself.
+    /// </summary>
+    public static DiffCommand LinesCommand(DiffCommand command) => command switch
+    {
+        DiffCommand.StageHunk => DiffCommand.StageLines,
+        DiffCommand.UnstageHunk => DiffCommand.UnstageLines,
+        DiffCommand.ResetHunk => DiffCommand.ResetLines,
+        _ => command,
+    };
 
     /// <summary>
     ///  Upstream's <c>SupportLinePatching</c> for a file shown between two revisions (<paramref name="second"/> the working
@@ -55,12 +75,14 @@ internal static class DiffLinePatching
         FileListMenuServices services,
         string repositoryPath, string status, Func<Task> reload)
     {
-        if (view.SelectedRange() is not { } range)
+        if (view.RangeFor(command) is not { } range)
         {
             return false;
         }
 
         RepositoryOperationsViewModel actions = services.Actions;
+        bool hunk = IsHunk(command);
+        command = LinesCommand(command);
         switch (view.LineAction, command)
         {
             case (DiffLineAction.Stage, DiffCommand.StageLines):
@@ -81,7 +103,7 @@ internal static class DiffLinePatching
                 return true;
             case (DiffLineAction.Stage or DiffLineAction.Unstage, DiffCommand.ResetLines):
                 if (await ResetAsync(owner, actions, repositoryPath, range,
-                        staged: view.LineAction == DiffLineAction.Unstage))
+                        staged: view.LineAction == DiffLineAction.Unstage, hunk))
                 {
                     await reload();
                 }
@@ -97,13 +119,13 @@ internal static class DiffLinePatching
     }
 
     /// <summary>
-    ///  Upstream's <c>ResetNoncommittedSelectedLines</c>: after upstream's question, the lines are undone; false when the
-    ///  user declined or git failed.
+    ///  Upstream's <c>ResetNoncommittedSelectedLines</c>: after upstream's question (its hunk text for a hunk), the lines are
+    ///  undone; false when the user declined or git failed.
     /// </summary>
     public static async Task<bool> ResetAsync(Window owner, RepositoryOperationsViewModel actions,
         string repositoryPath,
-        (string Text, int Start, int Length) range, bool staged)
-        => await new ConfirmWindow(UpstreamTranslation.ByText(ResetSelectedLinesConfirmation),
+        (string Text, int Start, int Length) range, bool staged, bool hunk = false)
+        => await new ConfirmWindow(UpstreamTranslation.ByText(hunk ? ResetHunkConfirmation : ResetSelectedLinesConfirmation),
                    UpstreamTranslation.ByText(ResetChangesCaption))
                .ShowDialog<bool>(owner)
            && await actions.ResetLinesAsync(repositoryPath, range.Text, range.Start, range.Length, staged);

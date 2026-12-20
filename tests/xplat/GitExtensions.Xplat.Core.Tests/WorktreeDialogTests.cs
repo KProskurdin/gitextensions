@@ -75,14 +75,34 @@ internal sealed class WorktreeDialogTests
             new(Path.Combine(_root, "gone"), "gone", IsMain: false, IsDeleted: true),
         ];
 
-        ManageWorktreeDialog.CanOpen(worktrees, 0, main + Path.DirectorySeparatorChar).Should().BeFalse("it is open");
-        ManageWorktreeDialog.CanOpen(worktrees, 1, main).Should().BeTrue();
-        ManageWorktreeDialog.CanOpen(worktrees, 2, main).Should().BeFalse("its folder is gone");
-        ManageWorktreeDialog.CanOpen(worktrees, -1, main).Should().BeFalse();
-        ManageWorktreeDialog.CanDelete(worktrees, 1, main).Should().BeTrue();
-        ManageWorktreeDialog.CanOpen(worktrees, 0, other).Should().BeTrue();
-        ManageWorktreeDialog.CanDelete(worktrees, 0, other).Should().BeFalse("the main worktree holds the repository");
-        ManageWorktreeDialog.CanOpen([worktrees[0]], 0, other).Should().BeFalse("upstream needs more than one");
+        ManageWorktreeDialog.CanOpen(worktrees, worktrees[0], main + Path.DirectorySeparatorChar).Should().BeFalse("it is open");
+        ManageWorktreeDialog.CanOpen(worktrees, worktrees[1], main).Should().BeTrue();
+        ManageWorktreeDialog.CanOpen(worktrees, worktrees[2], main).Should().BeFalse("its folder is gone");
+        ManageWorktreeDialog.CanOpen(worktrees, null, main).Should().BeFalse();
+        ManageWorktreeDialog.CanDelete(worktrees, worktrees[1], main).Should().BeTrue();
+        ManageWorktreeDialog.CanOpen(worktrees, worktrees[0], other).Should().BeTrue();
+        ManageWorktreeDialog.CanDelete(worktrees, worktrees[0], other).Should().BeFalse("the main worktree holds the repository");
+        ManageWorktreeDialog.CanOpen([worktrees[0]], worktrees[0], other).Should().BeFalse("upstream needs more than one");
+    }
+
+    [Test]
+    public void The_filter_should_match_the_path_or_the_branch_and_keep_the_selection_else_select_the_open_worktree()
+    {
+        string main = Path.Combine(_root, "repo");
+        WorktreeInfo[] worktrees =
+        [
+            new(main, "repo", IsMain: true, IsDeleted: false, Branch: "master"),
+            new(Path.Combine(_root, "repo_feature"), "feature", IsMain: false, IsDeleted: false, Branch: "topic/Login"),
+            new(Path.Combine(_root, "repo_fix"), "fix", IsMain: false, IsDeleted: false, GitWorktreeHeadType.Detached),
+        ];
+
+        worktrees.Where(worktree => ManageWorktreeDialog.Matches(worktree, "LOGIN")).Should().Equal(worktrees[1]);
+        worktrees.Where(worktree => ManageWorktreeDialog.Matches(worktree, "repo_f")).Should().Equal(worktrees[1], worktrees[2]);
+        ManageWorktreeDialog.RowToSelect(worktrees, worktrees[2], worktrees[1].Path).Should().Be(2, "it stays selected");
+        ManageWorktreeDialog.RowToSelect(worktrees, worktrees[2] with { }, worktrees[1].Path)
+            .Should().Be(1, "a reloaded worktree is another one, so the open one is selected");
+        ManageWorktreeDialog.RowToSelect([worktrees[2]], worktrees[0], main).Should().Be(0, "else the first shown");
+        ManageWorktreeDialog.RowToSelect([], worktrees[0], main).Should().Be(-1);
     }
 
     [Test]
@@ -94,6 +114,8 @@ internal sealed class WorktreeDialogTests
         ManageWorktreeDialog.CanPrune([main]).Should().BeFalse();
         ManageWorktreeDialog.CanPrune([main with { IsDeleted = true }]).Should().BeFalse();
         ManageWorktreeDialog.CanPrune([main, gone]).Should().BeTrue();
+        ManageWorktreeDialog.CanPrune([main, gone with { IsDeleted = false, IsPrunable = true }]).Should()
+            .BeTrue("git finds it prunable");
         ManageWorktreeDialog.MainWorktreePath([main, gone], "/elsewhere").Should().Be("/work/repo");
         ManageWorktreeDialog.MainWorktreePath([], "/elsewhere").Should().Be("/elsewhere");
     }

@@ -343,6 +343,14 @@ public sealed class PushDialog
     /// <summary>
     ///  Upstream's command for the remote's branches when <c>GetRemoteBranchesDirectlyFromRemote</c> is on.
     /// </summary>
+    /// <summary>
+    ///  Upstream's <c>ApplyBranchFilter</c> (98dab94a0): the filter's text, taken literally, in the local or the remote
+    ///  branch's name, case ignored as the branch table's <c>LIKE</c> ignores it; every row for an empty filter.
+    /// </summary>
+    public static bool MatchesBranchFilter(PushBranchRow row, string filter)
+        => row.Local.Contains(filter, StringComparison.OrdinalIgnoreCase)
+           || row.Remote.Contains(filter, StringComparison.OrdinalIgnoreCase);
+
     public static string LsRemoteArguments(string remote) => $"ls-remote --heads \"{remote}\"";
 
     /// <summary>

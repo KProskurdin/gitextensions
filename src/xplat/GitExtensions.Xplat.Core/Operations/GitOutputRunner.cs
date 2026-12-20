@@ -83,11 +83,11 @@ public static class GitOutputRunner
         // Upstream's executable writes quotes inside arguments as this marker (see Executable.Start).
         string args = (arguments.Arguments ?? "").Replace("$QUOTE$", "\\\"");
         string fileName = program ?? AppSettings.GitCommand;
-        if (program is null && AppSettings.WslGitEnabled && PathUtil.GetWslDistro(workingDirectory) is { Length: > 0 } distro)
+        if (program is null && AppSettings.WslGitEnabled.Value && PathUtil.GetWslDistro(workingDirectory) is { Length: > 0 } distro)
         {
             // As upstream's FormProcess: git of the distro, started without its login shell.
-            fileName = AppSettings.WslCommand;
-            args = $"-d {distro} --cd {workingDirectory.RemoveTrailingPathSeparator().Quote()} --exec {AppSettings.WslGitCommand} {args}";
+            fileName = AppSettings.WslCommand.Value;
+            args = $"-d {distro} --cd {workingDirectory.RemoveTrailingPathSeparator().Quote()} --exec {AppSettings.WslGitCommand.Value} {args}";
         }
 
         List<string> errorLines = [];
@@ -115,7 +115,7 @@ public static class GitOutputRunner
         CancellationToken cancellationToken)
     {
         IGitInputTarget? inputTarget = output as IGitInputTarget;
-        ProcessStartInfo info = StartInfo(fileName, args, workingDirectory, environment, AppSettings.ShowGitCommandLine,
+        ProcessStartInfo info = StartInfo(fileName, args, workingDirectory, environment, AppSettings.ShowGitCommandLine.Value,
             redirectInput: inputTarget is not null);
         ProcessOperation log = CommandLog.LogProcessStart(fileName, args, workingDirectory);
         using Process process = Process.Start(info) ?? throw new GitOperationException($"Could not start {fileName}");
