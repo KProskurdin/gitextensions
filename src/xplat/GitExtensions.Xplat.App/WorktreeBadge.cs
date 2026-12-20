@@ -123,7 +123,10 @@ public static class WorktreeBadge
         return sum;
     }
 
-    private static byte[] Pixels(Bitmap bitmap)
+    /// <summary>
+    ///  The pixels of a 32-bit <paramref name="bitmap"/>, row by row, in its own format.
+    /// </summary>
+    internal static byte[] Pixels(Bitmap bitmap)
     {
         PixelSize size = bitmap.PixelSize;
         int stride = size.Width * BytesPerPixel;

@@ -1,11 +1,14 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using GitExtensions.Xplat.Core.Platform;
 using GitExtensions.Xplat.Core.Repository;
 
@@ -42,7 +45,8 @@ public partial class App
     ///  Shows the logo in the Dock on macOS outside a bundle, where the windows' icon (the style in App.axaml) does nothing;
     ///  see <see cref="MacApplicationIcon"/>. Every mode of the app, as git's editor and password prompt are in the Dock
     ///  too. A bundle keeps its .icns: macOS draws that on its own tile, and a picture set here replaced it while the app
-    ///  ran, so the Dock showed one icon pinned and another running.
+    ///  ran, so the Dock showed one icon pinned and another running. Outside a bundle the logo goes on the same tile
+    ///  (<see cref="DockIconPicture"/>): alone it has no margin and filled the whole Dock tile.
     /// </summary>
     public static void ShowMacOSDockIcon()
     {
@@ -51,12 +55,60 @@ public partial class App
             return;
         }
 
-        using Stream logo = AssetLoader.Open(new Uri(DockIconAsset));
-        using MemoryStream png = new();
-        logo.CopyTo(png);
-        if (!MacApplicationIcon.Set(png.ToArray()))
+        // Drawing the tile takes about 150 ms, so it is done away from the first window; macOS takes the picture on the
+        // main thread.
+        _ = Task.Run(() =>
         {
-            Trace.WriteLine("macOS could not read the Dock icon.");
+            try
+            {
+                using Stream logo = AssetLoader.Open(new Uri(DockIconAsset));
+                byte[] picture = DockPicture(logo);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (!MacApplicationIcon.Set(picture))
+                    {
+                        Trace.WriteLine("macOS could not read the Dock icon.");
+                    }
+                });
+            }
+            catch (Exception exception)
+            {
+                Trace.WriteLine($"The Dock icon could not be drawn: {exception.Message}");
+            }
+        });
+    }
+
+    /// <summary>
+    ///  The PNG of <paramref name="logo"/> on macOS' tile (<see cref="DockIconPicture"/>); the logo as it is when its pixels
+    ///  are not 32 bits.
+    /// </summary>
+    public static byte[] DockPicture(Stream logo)
+    {
+        using MemoryStream original = new();
+        logo.CopyTo(original);
+        original.Position = 0;
+        using Bitmap bitmap = new(original);
+        if (bitmap.Format is not { BitsPerPixel: 32 } format || bitmap.PixelSize.Width != bitmap.PixelSize.Height)
+        {
+            return original.ToArray();
+        }
+
+        AlphaFormat alphaFormat = bitmap.AlphaFormat ?? AlphaFormat.Premul;
+        byte[] pixels = DockIconPicture.Compose(WorktreeBadge.Pixels(bitmap), bitmap.PixelSize.Width,
+            premultiplied: alphaFormat != AlphaFormat.Unpremul);
+        GCHandle pinned = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+        try
+        {
+            using Bitmap picture = new(format, alphaFormat, pinned.AddrOfPinnedObject(),
+                new PixelSize(DockIconPicture.Size, DockIconPicture.Size), bitmap.Dpi,
+                DockIconPicture.Size * DockIconPicture.BytesPerPixel);
+            using MemoryStream png = new();
+            picture.Save(png, PngBitmapEncoderOptions.Default);
+            return png.ToArray();
+        }
+        finally
+        {
+            pinned.Free();
         }
     }
 

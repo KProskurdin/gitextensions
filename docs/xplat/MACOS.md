@@ -214,7 +214,8 @@ Done 2026-11-08 and 2026-11-20, but for the checks at the screen (section 10, ro
   "About Avalonia" stayed until 2026-12-10), and items added later came after Quit.
 - **Dock icon:** a bundle's comes from its `.icns`, pinned and running alike (macOS draws it on its own tile); only
   outside a bundle (`dotnet run`) the app sets `NSApplication.applicationIconImage` itself (`MacApplicationIcon`,
-  `AppBundle`).
+  `AppBundle`), with the logo on the tile macOS draws around the bundle's (`DockIconPicture`, 2026-12-20): the logo alone
+  has no margin and filled the whole Dock tile, larger than the other icons.
 - **Several windows, one process** (2026-12-10): macOS keeps one instance of an app, so the browse windows live in one
   process (`BrowseWindows`, rules in core `BrowseWindowsViewModel`). New Window (Option+Cmd+N: Cmd+N and Shift+Cmd+N are
   upstream's "Go to child" and "Add notes") is first in the menu bar's Start menu and in the Dock menu, which also lists
@@ -295,7 +296,7 @@ bundle is the `Git Extensions.app` in the zip whose path `publish-app.sh` printe
 | 10 | Paths with a space (MAC2) | From the bundle: "New instance" (Cmd+click a recent repository in the working directory drop-down) opens a second window of the same app, one Dock icon | |
 | 11 | Real keys (MAC3) | Cmd+A in the commit list; Ctrl+click opens the grid's menu; Cmd+Return opens the commit window; Cmd+Option+M merge; Option+Space in the left panel; Option as Alt in a text box types the character; F5 (Fn+F5) refreshes; trackpad scrolling in the grid and diff; menu mnemonics show no stray underscores | |
 | 12 | Application menu (MAC4) | The app menu has the name, About, Settings (Cmd+,), Hide and Quit, and each works | |
-| 13 | Dock icon (MAC4) | Both `dotnet run` and the bundle show the Git Extensions logo in the Dock, not the generic icon; the bundle's icon is the same pinned and running | |
+| 13 | Dock icon (MAC4) | Both `dotnet run` and the bundle show the Git Extensions logo in the Dock, not the generic icon, on the same light tile and as large as the other icons; the bundle's icon is the same pinned and running | |
 | 14 | Interactive add (MAC4) | On `a.txt`, "Interactive add": Terminal opens with `git add -p`, and the app refreshes after it is closed | |
 | 15 | Dark mode (MAC4) | Choose "follow the operating system" in Settings, Colors, then switch macOS to dark: the app follows, and the title bar matches the theme (upstream's theme setting is kept, decided 2026-11-22) | |
 | 16 | Font (MAC4) | Inter in the grid, lists and dialogs reads well on the Retina screen (Inter is kept, decided 2026-11-22) | |
