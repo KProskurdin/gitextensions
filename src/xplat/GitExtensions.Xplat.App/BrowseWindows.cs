@@ -6,8 +6,10 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using GitCommands;
+using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Platform;
 using GitExtensions.Xplat.Core.Repository;
+using GitExtensions.Xplat.Core.Settings;
 
 namespace GitExtensions.Xplat.App;
 
@@ -115,6 +117,35 @@ public static class BrowseWindows
         else
         {
             NewInstanceCommand.Start(launcher, repositoryPath);
+        }
+    }
+
+    /// <summary>
+    ///  Upstream's <c>StartFileHistoryDialog</c>: the history of <paramref name="file"/> on <paramref name="revision"/> in a
+    ///  browse window filtered by the file, the app started again but on macOS, or with the setting off in
+    ///  <paramref name="newWindow"/>'s file history window.
+    /// </summary>
+    /// <param name="newWindow">Makes the file history window on a commit, or on the first one for null.</param>
+    public static void ShowFileHistory(Window owner, IAppPreferences preferences, IProcessLauncher launcher,
+        string repositoryPath, string file, string? revision, Func<string?, FileHistoryWindow> newWindow)
+    {
+        if (!preferences.UseBrowseForFileHistory)
+        {
+            newWindow(revision is null || ArtificialCommits.IsArtificial(revision) ? null : revision).Show(owner);
+        }
+        else if (InProcess)
+        {
+            new MainWindow(Git)
+            {
+                StartRepository = repositoryPath,
+                StartFilters = new BrowseFilters("", file, revision, FirstCommit: null, FileHistoryMode: true),
+                IsAdditional = true,
+            }.Show();
+        }
+        else
+        {
+            NewInstanceCommand.Start(launcher, repositoryPath,
+                NewInstanceCommand.FileHistoryArguments(repositoryPath, file, revision));
         }
     }
 

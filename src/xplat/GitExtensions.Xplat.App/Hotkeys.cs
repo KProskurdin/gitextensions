@@ -41,6 +41,7 @@ public enum BrowseCommand
     FocusDiff,
     FocusFileTree,
     FocusGpgInfo,
+    FocusGitConsole,
     FocusBuildServerStatus,
     FocusNextTab,
     FocusPrevTab,
@@ -52,6 +53,16 @@ public enum BrowseCommand
     StashStaged,
     GoToSuperproject,
     GoToSubmodule,
+    EditFile,
+    GoToChild,
+    GoToParent,
+    OpenAsTempFile,
+    OpenAsTempFileWith,
+    OpenCommitsWithDifftool,
+    OpenWithDifftool,
+    OpenWithDifftoolFirstToLocal,
+    OpenWithDifftoolSelectedToLocal,
+    ToggleBetweenArtificialAndHeadCommits,
 }
 
 /// <summary>
@@ -76,6 +87,7 @@ public enum CommitCommand
     ConventionalCommitPrefixMessageWithScope,
     ToggleSelectionFilter,
     AddSelectionToCommitMessage,
+    CreateBranch,
 }
 
 /// <summary>
@@ -190,29 +202,34 @@ public sealed class HotkeyTable<TCommand>
     private readonly IReadOnlyDictionary<TCommand, WinFormsKeys> _upstreamDefaults;
     private readonly IReadOnlyDictionary<TCommand, WinFormsKeys> _macOSDefaults;
     private readonly IReadOnlyDictionary<TCommand, WinFormsKeys> _defaults;
-    private readonly Func<TCommand, string>? _describe;
     private Dictionary<TCommand, WinFormsKeys> _current;
 
     /// <param name="section">Upstream's <c>HotkeySettingsName</c> of the window.</param>
     /// <param name="upstreamCommands">Upstream's command code and name of each command the user can change.</param>
     /// <param name="defaults">Upstream's default keys; a command missing from <paramref name="upstreamCommands"/> keeps its key.</param>
-    /// <param name="describe">The command's label in Settings; by default its enum name in words.</param>
     /// <param name="macOSDefaults">The keys that differ on macOS, because the system or its conventions take upstream's.</param>
+    /// <param name="windowsOnly">The commands whose feature only Windows has: elsewhere the page does not list them.</param>
     public HotkeyTable(string section, IReadOnlyDictionary<TCommand, (int Code, string Name)> upstreamCommands,
-        IReadOnlyDictionary<TCommand, WinFormsKeys> defaults, Func<TCommand, string>? describe = null,
-        IReadOnlyDictionary<TCommand, WinFormsKeys>? macOSDefaults = null)
+        IReadOnlyDictionary<TCommand, WinFormsKeys> defaults,
+        IReadOnlyDictionary<TCommand, WinFormsKeys>? macOSDefaults = null, IReadOnlyList<TCommand>? windowsOnly = null)
     {
         _section = section;
-        _upstreamCommands = upstreamCommands;
+        _upstreamCommands = windowsOnly is null || OperatingSystem.IsWindows()
+            ? upstreamCommands
+            : upstreamCommands.Where(command => !windowsOnly.Contains(command.Key)).ToDictionary();
         _upstreamDefaults = defaults;
         _macOSDefaults = macOSDefaults ?? new Dictionary<TCommand, WinFormsKeys>();
         _defaults = Defaults(OperatingSystem.IsMacOS());
-        _describe = describe;
         _current = new Dictionary<TCommand, WinFormsKeys>(_defaults);
     }
 
     /// <summary>
-    ///  The commands whose hotkey can be changed, i.e. those upstream stores.
+    ///  Upstream's <c>HotkeySettingsName</c> of the window, which its Hotkeys page lists.
+    /// </summary>
+    public string Section => _section;
+
+    /// <summary>
+    ///  The commands whose hotkey can be changed, i.e. those upstream stores, in upstream's order.
     /// </summary>
     public IReadOnlyList<TCommand> Configurable => [.. _upstreamCommands.Keys];
 
@@ -236,24 +253,15 @@ public sealed class HotkeyTable<TCommand>
     }
 
     /// <summary>
-    ///  The command's label in Settings: "QuickFetch" reads as "Quick fetch".
+    ///  Upstream's name of the command, which its Hotkeys page shows; a script's is its display name.
     /// </summary>
-    public string Describe(TCommand command)
-    {
-        if (_describe is not null)
-        {
-            return _describe(command);
-        }
+    public string NameOf(TCommand command) => _upstreamCommands[command].Name;
 
-        string name = command.ToString() ?? "";
-        StringBuilder text = new(name.Length + 4);
-        for (int i = 0; i < name.Length; i++)
-        {
-            text.Append(i > 0 && char.IsUpper(name[i]) ? " " + char.ToLowerInvariant(name[i]) : name[i]);
-        }
-
-        return text.ToString();
-    }
+    /// <summary>
+    ///  Upstream's keys of the command, also one this OS's shell cannot be pressed with; none for a command without keys.
+    /// </summary>
+    public WinFormsKeys KeysOf(TCommand command, bool byDefault = false)
+        => (byDefault ? _defaults : _current).GetValueOrDefault(command);
 
     /// <summary>
     ///  Uses upstream's defaults, replaced by this section's hotkeys in <paramref name="serializedHotkeys"/>. A stored hotkey
@@ -326,44 +334,55 @@ public static class Hotkeys
     public static HotkeyTable<BrowseCommand> Browse { get; } = new(UpstreamHotkeys.BrowseFormName,
         new Dictionary<BrowseCommand, (int, string)>
         {
-            [BrowseCommand.OpenRepository] = (45, "OpenRepo"),
+            [BrowseCommand.AddNotes] = (8, "AddNotes"),
+            [BrowseCommand.CheckoutBranch] = (10, "CheckoutBranch"),
             [BrowseCommand.CloseRepository] = (15, "CloseRepository"),
             [BrowseCommand.Commit] = (7, "Commit"),
-            [BrowseCommand.Pull] = (39, "PullOrFetch"),
-            [BrowseCommand.Push] = (40, "Push"),
-            [BrowseCommand.QuickPull] = (12, "QuickPull"),
-            [BrowseCommand.QuickPush] = (13, "QuickPush"),
-            [BrowseCommand.QuickFetch] = (11, "QuickFetch"),
-            [BrowseCommand.Terminal] = (0, "GitBash"),
-            [BrowseCommand.Settings] = (20, "OpenSettings"),
-            [BrowseCommand.FocusFilter] = (18, "FocusFilter"),
-            [BrowseCommand.FocusRevisionGrid] = (3, "FocusRevisionGrid"),
-            [BrowseCommand.FocusLeftPanel] = (25, "FocusLeftPanel"),
             [BrowseCommand.CreateBranch] = (41, "CreateBranch"),
-            [BrowseCommand.CheckoutBranch] = (10, "CheckoutBranch"),
             [BrowseCommand.CreateTag] = (43, "CreateTag"),
-            [BrowseCommand.Merge] = (42, "MergeBranches"),
-            [BrowseCommand.Rebase] = (44, "Rebase"),
-            [BrowseCommand.Stash] = (16, "Stash"),
-            [BrowseCommand.StashPop] = (17, "StashPop"),
+            [BrowseCommand.EditFile] = (22, "EditFile"),
             [BrowseCommand.FindFileInSelectedCommit] = (9, "FindFileInSelectedCommit"),
-            [BrowseCommand.AddNotes] = (8, "AddNotes"),
-            [BrowseCommand.FocusOutputHistoryAndToggleIfPanel] = (47, "FocusOutputHistoryAndToggleIfPanel"),
+            [BrowseCommand.FocusLeftPanel] = (25, "FocusLeftPanel"),
+            [BrowseCommand.FocusRevisionGrid] = (3, "FocusRevisionGrid"),
             [BrowseCommand.FocusCommitInfo] = (4, "FocusCommitInfo"),
             [BrowseCommand.FocusDiff] = (5, "FocusDiff"),
             [BrowseCommand.FocusFileTree] = (6, "FocusFileTree"),
             [BrowseCommand.FocusGpgInfo] = (26, "FocusGpgInfo"),
+            [BrowseCommand.FocusGitConsole] = (29, "FocusGitConsole"),
             [BrowseCommand.FocusBuildServerStatus] = (30, "FocusBuildServerStatus"),
+            [BrowseCommand.FocusOutputHistoryAndToggleIfPanel] = (47, "FocusOutputHistoryAndToggleIfPanel"),
             [BrowseCommand.FocusNextTab] = (31, "FocusNextTab"),
             [BrowseCommand.FocusPrevTab] = (32, "FocusPrevTab"),
-            [BrowseCommand.ToggleLeftPanel] = (21, "ToggleLeftPanel"),
-            [BrowseCommand.ManageWorkTrees] = (49, "ManageWorkTrees"),
+            [BrowseCommand.FocusFilter] = (18, "FocusFilter"),
+            [BrowseCommand.Terminal] = (0, "GitBash"),
             [BrowseCommand.GitGui] = (1, "GitGui"),
             [BrowseCommand.GitGitK] = (2, "GitGitK"),
-            [BrowseCommand.QuickPullOrFetch] = (48, "QuickPullOrFetch"),
-            [BrowseCommand.StashStaged] = (46, "StashStaged"),
-            [BrowseCommand.GoToSuperproject] = (27, "GoToSuperproject"),
+            [BrowseCommand.GoToChild] = (37, "GoToChild"),
+            [BrowseCommand.GoToParent] = (38, "GoToParent"),
             [BrowseCommand.GoToSubmodule] = (28, "GoToSubmodule"),
+            [BrowseCommand.GoToSuperproject] = (27, "GoToSuperproject"),
+            [BrowseCommand.ManageWorkTrees] = (49, "ManageWorkTrees"),
+            [BrowseCommand.Merge] = (42, "MergeBranches"),
+            [BrowseCommand.OpenAsTempFile] = (23, "OpenAsTempFile"),
+            [BrowseCommand.OpenAsTempFileWith] = (24, "OpenAsTempFileWith"),
+            [BrowseCommand.OpenCommitsWithDifftool] = (35, "OpenCommitsWithDifftool"),
+            [BrowseCommand.OpenRepository] = (45, "OpenRepo"),
+            [BrowseCommand.Settings] = (20, "OpenSettings"),
+            [BrowseCommand.OpenWithDifftool] = (19, "OpenWithDifftool"),
+            [BrowseCommand.OpenWithDifftoolFirstToLocal] = (33, "OpenWithDifftoolFirstToLocal"),
+            [BrowseCommand.OpenWithDifftoolSelectedToLocal] = (34, "OpenWithDifftoolSelectedToLocal"),
+            [BrowseCommand.Pull] = (39, "PullOrFetch"),
+            [BrowseCommand.Push] = (40, "Push"),
+            [BrowseCommand.QuickFetch] = (11, "QuickFetch"),
+            [BrowseCommand.QuickPull] = (12, "QuickPull"),
+            [BrowseCommand.QuickPullOrFetch] = (48, "QuickPullOrFetch"),
+            [BrowseCommand.QuickPush] = (13, "QuickPush"),
+            [BrowseCommand.Rebase] = (44, "Rebase"),
+            [BrowseCommand.Stash] = (16, "Stash"),
+            [BrowseCommand.StashPop] = (17, "StashPop"),
+            [BrowseCommand.StashStaged] = (46, "StashStaged"),
+            [BrowseCommand.ToggleBetweenArtificialAndHeadCommits] = (36, "ToggleBetweenArtificialAndHeadCommits"),
+            [BrowseCommand.ToggleLeftPanel] = (21, "ToggleLeftPanel"),
         },
         new Dictionary<BrowseCommand, WinFormsKeys>
         {
@@ -395,6 +414,7 @@ public static class Hotkeys
             [BrowseCommand.FocusDiff] = WinFormsKeys.Control | WinFormsKeys.D3,
             [BrowseCommand.FocusFileTree] = WinFormsKeys.Control | WinFormsKeys.D4,
             [BrowseCommand.FocusGpgInfo] = WinFormsKeys.Control | WinFormsKeys.D5,
+            [BrowseCommand.FocusGitConsole] = WinFormsKeys.Control | WinFormsKeys.D6,
             [BrowseCommand.FocusBuildServerStatus] = WinFormsKeys.Control | WinFormsKeys.D7,
             [BrowseCommand.FocusNextTab] = WinFormsKeys.Control | WinFormsKeys.Tab,
             [BrowseCommand.FocusPrevTab] = WinFormsKeys.Control | WinFormsKeys.Shift | WinFormsKeys.Tab,
@@ -402,6 +422,15 @@ public static class Hotkeys
             [BrowseCommand.ManageWorkTrees] = WinFormsKeys.Control | WinFormsKeys.Alt | WinFormsKeys.W,
             [BrowseCommand.QuickPullOrFetch] = WinFormsKeys.F8,
             [BrowseCommand.StashStaged] = WinFormsKeys.Control | WinFormsKeys.Shift | WinFormsKeys.Alt | WinFormsKeys.Up,
+            [BrowseCommand.EditFile] = WinFormsKeys.F4,
+            [BrowseCommand.GoToChild] = WinFormsKeys.Control | WinFormsKeys.N,
+            [BrowseCommand.GoToParent] = WinFormsKeys.Control | WinFormsKeys.P,
+            [BrowseCommand.OpenAsTempFile] = WinFormsKeys.Control | WinFormsKeys.F3,
+            [BrowseCommand.OpenAsTempFileWith] = WinFormsKeys.Shift | WinFormsKeys.Control | WinFormsKeys.F3,
+            [BrowseCommand.OpenWithDifftool] = WinFormsKeys.F3,
+            [BrowseCommand.OpenWithDifftoolFirstToLocal] = WinFormsKeys.Alt | WinFormsKeys.F3,
+            [BrowseCommand.OpenWithDifftoolSelectedToLocal] = WinFormsKeys.Shift | WinFormsKeys.Alt | WinFormsKeys.F3,
+            [BrowseCommand.ToggleBetweenArtificialAndHeadCommits] = WinFormsKeys.Control | WinFormsKeys.OemBackslash,
         },
         macOSDefaults: new Dictionary<BrowseCommand, WinFormsKeys>
         {
@@ -414,20 +443,25 @@ public static class Hotkeys
             // The application switcher's keys; Cmd+Shift+] and Cmd+Shift+[ switch tabs in macOS apps.
             [BrowseCommand.FocusNextTab] = WinFormsKeys.Control | WinFormsKeys.Shift | WinFormsKeys.OemCloseBrackets,
             [BrowseCommand.FocusPrevTab] = WinFormsKeys.Control | WinFormsKeys.Shift | WinFormsKeys.OemOpenBrackets,
-        });
+        },
+        windowsOnly: [BrowseCommand.FocusGitConsole]);
 
     /// <summary>
     ///  The commit window (upstream FormCommit): the commands the new shell's commit window has, with upstream's codes and
-    ///  defaults. Upstream's alternative keys (Alt+arrows for next and previous) are not ported.
+    ///  defaults.
     /// </summary>
     public static HotkeyTable<CommitCommand> Commit { get; } = new(UpstreamHotkeys.CommitFormName,
         new Dictionary<CommitCommand, (int, string)>
         {
+            [CommitCommand.AddSelectionToCommitMessage] = (16, "AddSelectionToCommitMessage"),
+            [CommitCommand.ConventionalCommitPrefixMessage] = (25, "ConventionalCommit_PrefixMessage"),
+            [CommitCommand.ConventionalCommitPrefixMessageWithScope] =
+                (26, "ConventionalCommit_PrefixMessageWithScope"),
+            [CommitCommand.CreateBranch] = (17, "CreateBranch"),
             [CommitCommand.FocusUnstagedFiles] = (2, "FocusUnstagedFiles"),
             [CommitCommand.FocusSelectedDiff] = (3, "FocusSelectedDiff"),
             [CommitCommand.FocusStagedFiles] = (4, "FocusStagedFiles"),
             [CommitCommand.FocusCommitMessage] = (5, "FocusCommitMessage"),
-            [CommitCommand.StageAll] = (11, "StageAll"),
             [CommitCommand.OpenWithDifftool] = (12, "OpenWithDifftool"),
             [CommitCommand.Refresh] = (18, "Refresh"),
             [CommitCommand.SelectNext] = (19, "SelectNext"),
@@ -436,11 +470,8 @@ public static class Hotkeys
             [CommitCommand.SelectPrevious] = (22, "SelectPrevious"),
             [CommitCommand.SelectPreviousAlternativeHotkey1] = (23, "SelectPrevious_AlternativeHotkey1"),
             [CommitCommand.SelectPreviousAlternativeHotkey2] = (24, "SelectPrevious_AlternativeHotkey2"),
-            [CommitCommand.ConventionalCommitPrefixMessage] = (25, "ConventionalCommit_PrefixMessage"),
-            [CommitCommand.ConventionalCommitPrefixMessageWithScope] =
-                (26, "ConventionalCommit_PrefixMessageWithScope"),
+            [CommitCommand.StageAll] = (11, "StageAll"),
             [CommitCommand.ToggleSelectionFilter] = (10, "ToggleSelectionFilter"),
-            [CommitCommand.AddSelectionToCommitMessage] = (16, "AddSelectionToCommitMessage"),
         },
         new Dictionary<CommitCommand, WinFormsKeys>
         {
@@ -462,6 +493,7 @@ public static class Hotkeys
                 WinFormsKeys.Control | WinFormsKeys.Shift | WinFormsKeys.T,
             [CommitCommand.ToggleSelectionFilter] = WinFormsKeys.Control | WinFormsKeys.F,
             [CommitCommand.AddSelectionToCommitMessage] = WinFormsKeys.C,
+            [CommitCommand.CreateBranch] = WinFormsKeys.Control | WinFormsKeys.B,
         });
 
     /// <summary>
@@ -470,52 +502,52 @@ public static class Hotkeys
     public static HotkeyTable<GridCommand> Grid { get; } = new(UpstreamHotkeys.RevisionGridName,
         new Dictionary<GridCommand, (int, string)>
         {
-            [GridCommand.GoToParent] = (14, "GoToParent"),
-            [GridCommand.GoToChild] = (15, "GoToChild"),
-            [GridCommand.SelectCurrentRevision] = (19, "SelectCurrentRevision"),
-            [GridCommand.RevisionFilter] = (1, "RevisionFilter"),
-            [GridCommand.ResetRevisionFilter] = (36, "ResetRevisionFilter"),
-            [GridCommand.ResetRevisionPathFilter] = (37, "ResetRevisionPathFilter"),
-            [GridCommand.ShowAllBranches] = (9, "ShowAllBranches"),
-            [GridCommand.ShowCurrentBranchOnly] = (10, "ShowCurrentBranchOnly"),
-            [GridCommand.ToggleHideMergeCommits] = (8, "ToggleHideMergeCommits"),
-            [GridCommand.ShowFirstParent] = (13, "ShowFirstParent"),
-            [GridCommand.ToggleHighlightSelectedBranch] = (16, "ToggleHighlightSelectedBranch"),
-            [GridCommand.NextQuickSearch] = (17, "NextQuickSearch"),
-            [GridCommand.PrevQuickSearch] = (18, "PrevQuickSearch"),
-            [GridCommand.GoToFirstParent] = (45, "GoToFirstParent"),
-            [GridCommand.GoToLastParent] = (46, "GoToLastParent"),
-            [GridCommand.ToggleBetweenArtificialAndHeadCommits] = (33, "ToggleBetweenArtificialAndHeadCommits"),
-            [GridCommand.NavigateBackward] = (21, "NavigateBackward"),
-            [GridCommand.NavigateForward] = (22, "NavigateForward"),
-            [GridCommand.GoToCommit] = (20, "GoToCommit"),
-            [GridCommand.GoToMergeBase] = (31, "GoToMergeBase"),
+            [GridCommand.CompareSelectedCommits] = (30, "CompareSelectedCommits"),
+            [GridCommand.CompareToBase] = (24, "CompareToBase"),
+            [GridCommand.CompareToBranch] = (29, "CompareToBranch"),
+            [GridCommand.CompareToCurrentBranch] = (28, "CompareToCurrentBranch"),
+            [GridCommand.CompareToWorkingDirectory] = (27, "CompareToWorkingDirectory"),
+            [GridCommand.CreateAmendCommit] = (44, "CreateAmendCommit"),
             [GridCommand.CreateFixupCommit] = (25, "CreateFixupCommit"),
             [GridCommand.CreateSquashCommit] = (43, "CreateSquashCommit"),
-            [GridCommand.CreateAmendCommit] = (44, "CreateAmendCommit"),
-            [GridCommand.SelectAsBaseToCompare] = (23, "SelectAsBaseToCompare"),
-            [GridCommand.CompareToBase] = (24, "CompareToBase"),
-            [GridCommand.CompareToWorkingDirectory] = (27, "CompareToWorkingDirectory"),
-            [GridCommand.CompareToCurrentBranch] = (28, "CompareToCurrentBranch"),
-            [GridCommand.CompareToBranch] = (29, "CompareToBranch"),
-            [GridCommand.CompareSelectedCommits] = (30, "CompareSelectedCommits"),
+            [GridCommand.DeleteRef] = (41, "DeleteRef"),
+            [GridCommand.GoToChild] = (15, "GoToChild"),
+            [GridCommand.GoToCommit] = (20, "GoToCommit"),
+            [GridCommand.GoToFirstParent] = (45, "GoToFirstParent"),
+            [GridCommand.GoToLastParent] = (46, "GoToLastParent"),
+            [GridCommand.GoToMergeBase] = (31, "GoToMergeBase"),
+            [GridCommand.GoToParent] = (14, "GoToParent"),
+            [GridCommand.NavigateBackward] = (21, "NavigateBackward"),
+            [GridCommand.NavigateBackwardAlternativeHotkey] = (39, "NavigateBackward_AlternativeHotkey"),
+            [GridCommand.NavigateForward] = (22, "NavigateForward"),
+            [GridCommand.NavigateForwardAlternativeHotkey] = (40, "NavigateForward_AlternativeHotkey"),
+            [GridCommand.NextQuickSearch] = (17, "NextQuickSearch"),
             [GridCommand.OpenCommitsWithDifftool] = (32, "OpenCommitsWithDifftool"),
-            [GridCommand.ToggleRevisionGraph] = (0, "ToggleRevisionGraph"),
+            [GridCommand.PrevQuickSearch] = (18, "PrevQuickSearch"),
+            [GridCommand.RenameRef] = (42, "RenameRef"),
+            [GridCommand.ResetRevisionPathFilter] = (37, "ResetRevisionPathFilter"),
+            [GridCommand.ResetRevisionFilter] = (36, "ResetRevisionFilter"),
+            [GridCommand.RevisionFilter] = (1, "RevisionFilter"),
+            [GridCommand.SelectAsBaseToCompare] = (23, "SelectAsBaseToCompare"),
+            [GridCommand.SelectCurrentRevision] = (19, "SelectCurrentRevision"),
+            [GridCommand.SelectNextForkPointAsDiffBase] = (38, "SelectNextForkPointAsDiffBase"),
+            [GridCommand.ShowAllBranches] = (9, "ShowAllBranches"),
+            [GridCommand.ShowCurrentBranchOnly] = (10, "ShowCurrentBranchOnly"),
+            [GridCommand.ShowFilteredBranches] = (11, "ShowFilteredBranches"),
+            [GridCommand.ShowFirstParent] = (13, "ShowFirstParent"),
+            [GridCommand.ShowReflogReferences] = (34, "ShowReflogReferences"),
+            [GridCommand.ShowRemoteBranches] = (12, "ShowRemoteBranches"),
             [GridCommand.ToggleAuthorDateCommitDate] = (2, "ToggleAuthorDateCommitDate"),
-            [GridCommand.ToggleOrderRevisionsByDate] = (3, "ToggleOrderRevisionsByDate"),
-            [GridCommand.ToggleShowRelativeDate] = (4, "ToggleShowRelativeDate"),
+            [GridCommand.ToggleBetweenArtificialAndHeadCommits] = (33, "ToggleBetweenArtificialAndHeadCommits"),
             [GridCommand.ToggleDrawNonRelativesGray] = (5, "ToggleDrawNonRelativesGray"),
+            [GridCommand.ToggleHighlightSelectedBranch] = (16, "ToggleHighlightSelectedBranch"),
+            [GridCommand.ToggleOrderRevisionsByDate] = (3, "ToggleOrderRevisionsByDate"),
+            [GridCommand.ToggleRevisionGraph] = (0, "ToggleRevisionGraph"),
             [GridCommand.ToggleShowGitNotes] = (6, "ToggleShowGitNotes"),
             [GridCommand.ToggleShowGitNotesColumn] = (47, "ToggleShowGitNotesColumn"),
-            [GridCommand.ShowFilteredBranches] = (11, "ShowFilteredBranches"),
-            [GridCommand.ShowRemoteBranches] = (12, "ShowRemoteBranches"),
+            [GridCommand.ToggleHideMergeCommits] = (8, "ToggleHideMergeCommits"),
+            [GridCommand.ToggleShowRelativeDate] = (4, "ToggleShowRelativeDate"),
             [GridCommand.ToggleShowTags] = (26, "ToggleShowTags"),
-            [GridCommand.ShowReflogReferences] = (34, "ShowReflogReferences"),
-            [GridCommand.SelectNextForkPointAsDiffBase] = (38, "SelectNextForkPointAsDiffBase"),
-            [GridCommand.NavigateBackwardAlternativeHotkey] = (39, "NavigateBackward_AlternativeHotkey"),
-            [GridCommand.NavigateForwardAlternativeHotkey] = (40, "NavigateForward_AlternativeHotkey"),
-            [GridCommand.DeleteRef] = (41, "DeleteRef"),
-            [GridCommand.RenameRef] = (42, "RenameRef"),
         },
         new Dictionary<GridCommand, WinFormsKeys>
         {
@@ -561,26 +593,26 @@ public static class Hotkeys
     public static HotkeyTable<DiffCommand> Diff { get; } = new(UpstreamHotkeys.FileViewerName,
         new Dictionary<DiffCommand, (int, string)>
         {
-            [DiffCommand.NextChange] = (6, "NextChange"),
-            [DiffCommand.PreviousChange] = (7, "PreviousChange"),
-            [DiffCommand.StageLines] = (12, "StageLines"),
-            [DiffCommand.UnstageLines] = (13, "UnstageLines"),
-            [DiffCommand.ResetLines] = (14, "ResetLines"),
-            [DiffCommand.IgnoreAllWhitespace] = (15, "IgnoreAllWhitespace"),
-            [DiffCommand.IncreaseContext] = (2, "IncreaseNumberOfVisibleLines"),
-            [DiffCommand.DecreaseContext] = (3, "DecreaseNumberOfVisibleLines"),
-            [DiffCommand.ShowEntireFile] = (4, "ShowEntireFile"),
             [DiffCommand.Find] = (0, "Find"),
             [DiffCommand.Replace] = (16, "Replace"),
             [DiffCommand.FindNextOrOpenWithDifftool] = (8, "FindNextOrOpenWithDifftool"),
             [DiffCommand.FindPrevious] = (9, "FindPrevious"),
             [DiffCommand.GoToLine] = (1, "GoToLine"),
+            [DiffCommand.IncreaseContext] = (2, "IncreaseNumberOfVisibleLines"),
+            [DiffCommand.DecreaseContext] = (3, "DecreaseNumberOfVisibleLines"),
+            [DiffCommand.NextChange] = (6, "NextChange"),
+            [DiffCommand.PreviousChange] = (7, "PreviousChange"),
+            [DiffCommand.ShowEntireFile] = (4, "ShowEntireFile"),
             [DiffCommand.ShowSyntaxHighlighting] = (17, "ShowSyntaxHighlighting"),
             [DiffCommand.ShowGitWordColoring] = (18, "ShowGitWordColoring"),
             [DiffCommand.ShowDifftastic] = (19, "ShowDifftastic"),
             [DiffCommand.TreatFileAsText] = (5, "TreatFileAsText"),
             [DiffCommand.NextOccurrence] = (10, "NextOccurrence"),
             [DiffCommand.PreviousOccurrence] = (11, "PreviousOccurrence"),
+            [DiffCommand.StageLines] = (12, "StageLines"),
+            [DiffCommand.UnstageLines] = (13, "UnstageLines"),
+            [DiffCommand.ResetLines] = (14, "ResetLines"),
+            [DiffCommand.IgnoreAllWhitespace] = (15, "IgnoreAllWhitespace"),
         },
         new Dictionary<DiffCommand, WinFormsKeys>
         {
@@ -617,10 +649,10 @@ public static class Hotkeys
         new Dictionary<LeftPanelCommand, (int, string)>
         {
             [LeftPanelCommand.Delete] = (0, "Delete"),
-            [LeftPanelCommand.Rename] = (1, "Rename"),
-            [LeftPanelCommand.Search] = (2, "Search"),
             [LeftPanelCommand.MultiSelect] = (3, "MultiSelect"),
             [LeftPanelCommand.MultiSelectWithChildren] = (4, "MultiSelectWithChildren"),
+            [LeftPanelCommand.Rename] = (1, "Rename"),
+            [LeftPanelCommand.Search] = (2, "Search"),
         },
         new Dictionary<LeftPanelCommand, WinFormsKeys>
         {
@@ -643,31 +675,31 @@ public static class Hotkeys
     public static HotkeyTable<BrowseDiffCommand> BrowseDiff { get; } = new(UpstreamHotkeys.BrowseDiffName,
         new Dictionary<BrowseDiffCommand, (int, string)>
         {
-            [BrowseDiffCommand.DeleteSelectedFiles] = (0, "DeleteSelectedFiles"),
-            [BrowseDiffCommand.ShowHistory] = (1, "ShowHistory"),
+            [BrowseDiffCommand.AddFileToGitIgnore] = (22, "AddFileToGitIgnore"),
             [BrowseDiffCommand.Blame] = (2, "Blame"),
-            [BrowseDiffCommand.OpenWithDifftool] = (3, "OpenWithDifftool"),
+            [BrowseDiffCommand.DeleteSelectedFiles] = (0, "DeleteSelectedFiles"),
             [BrowseDiffCommand.EditFile] = (4, "EditFile"),
-            [BrowseDiffCommand.ResetSelectedFiles] = (9, "ResetSelectedFiles"),
-            [BrowseDiffCommand.StageSelectedFile] = (10, "StageSelectedFile"),
-            [BrowseDiffCommand.UnStageSelectedFile] = (11, "UnStageSelectedFile"),
-            [BrowseDiffCommand.ShowFileTree] = (12, "ShowFileTree"),
-            [BrowseDiffCommand.GoToFirstParent] = (18, "GoToFirstParent"),
-            [BrowseDiffCommand.GoToLastParent] = (19, "GoToLastParent"),
-            [BrowseDiffCommand.OpenWorkingDirectoryFile] = (20, "OpenWorkingDirectoryFile"),
-            [BrowseDiffCommand.RenameMove] = (23, "RenameMove"),
+            [BrowseDiffCommand.FilterFileInGrid] = (13, "FilterFileInGrid"),
             [BrowseDiffCommand.FindFile] = (15, "FindFile"),
             [BrowseDiffCommand.FindInCommitFilesUsingGitGrepDiffTab] = (17, "FindInCommitFilesUsingGitGrep_DiffTab"),
             [BrowseDiffCommand.FindInCommitFilesUsingGitGrepFileTreeTab] = (24, "FindInCommitFilesUsingGitGrep_FileTreeTab"),
+            [BrowseDiffCommand.GoToFirstParent] = (18, "GoToFirstParent"),
+            [BrowseDiffCommand.GoToLastParent] = (19, "GoToLastParent"),
             [BrowseDiffCommand.OpenAsTempFile] = (5, "OpenAsTempFile"),
             [BrowseDiffCommand.OpenAsTempFileWith] = (6, "OpenAsTempFileWith"),
+            [BrowseDiffCommand.OpenInVisualStudio] = (21, "OpenInVisualStudio"),
+            [BrowseDiffCommand.OpenWithDifftool] = (3, "OpenWithDifftool"),
             [BrowseDiffCommand.OpenWithDifftoolFirstToLocal] = (7, "OpenWithDifftoolFirstToLocal"),
             [BrowseDiffCommand.OpenWithDifftoolSelectedToLocal] = (8, "OpenWithDifftoolSelectedToLocal"),
-            [BrowseDiffCommand.FilterFileInGrid] = (13, "FilterFileInGrid"),
+            [BrowseDiffCommand.OpenWorkingDirectoryFile] = (20, "OpenWorkingDirectoryFile"),
             [BrowseDiffCommand.OpenWorkingDirectoryFileWith] = (16, "OpenWorkingDirectoryFileWith"),
-            [BrowseDiffCommand.AddFileToGitIgnore] = (22, "AddFileToGitIgnore"),
+            [BrowseDiffCommand.RenameMove] = (23, "RenameMove"),
+            [BrowseDiffCommand.ResetSelectedFiles] = (9, "ResetSelectedFiles"),
             [BrowseDiffCommand.SelectFirstGroupChanges] = (14, "SelectFirstGroupChanges"),
-            [BrowseDiffCommand.OpenInVisualStudio] = (21, "OpenInVisualStudio"),
+            [BrowseDiffCommand.ShowFileTree] = (12, "ShowFileTree"),
+            [BrowseDiffCommand.ShowHistory] = (1, "ShowHistory"),
+            [BrowseDiffCommand.StageSelectedFile] = (10, "StageSelectedFile"),
+            [BrowseDiffCommand.UnStageSelectedFile] = (11, "UnStageSelectedFile"),
         },
         new Dictionary<BrowseDiffCommand, WinFormsKeys>
         {
@@ -719,11 +751,11 @@ public static class Hotkeys
     public static HotkeyTable<ConflictsCommand> Conflicts { get; } = new(UpstreamHotkeys.ResolveConflictsName,
         new Dictionary<ConflictsCommand, (int, string)>
         {
+            [ConflictsCommand.ChooseBase] = (4, "ChooseBase"),
+            [ConflictsCommand.ChooseLocal] = (3, "ChooseLocal"),
+            [ConflictsCommand.ChooseRemote] = (2, "ChooseRemote"),
             [ConflictsCommand.Merge] = (0, "Merge"),
             [ConflictsCommand.Rescan] = (1, "Rescan"),
-            [ConflictsCommand.ChooseRemote] = (2, "ChooseRemote"),
-            [ConflictsCommand.ChooseLocal] = (3, "ChooseLocal"),
-            [ConflictsCommand.ChooseBase] = (4, "ChooseBase"),
         },
         new Dictionary<ConflictsCommand, WinFormsKeys>
         {
@@ -812,10 +844,7 @@ public static class Hotkeys
             defaults[script.HotkeyCommandIdentifier] = WinFormsKeys.None;
         }
 
-        return new HotkeyTable<int>(UpstreamHotkeys.ScriptsName, commands, defaults,
-            id => commands.TryGetValue(id, out (int, string Name) command)
-                ? command.Name
-                : id.ToString(CultureInfo.InvariantCulture));
+        return new HotkeyTable<int>(UpstreamHotkeys.ScriptsName, commands, defaults);
     }
 
     /// <summary>

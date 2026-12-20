@@ -425,7 +425,7 @@ public static class DiffFileMenu
     /// <summary>
     ///  The file and revision of "File history" and "Blame" (upstream's <c>StartFileHistoryDialog</c>): a selected folder
     ///  (not the root) from the current checkout (<paramref name="currentCheckout"/>), else the first selected tracked file
-    ///  from its second revision (null for the working directory and the index); null for neither.
+    ///  from its second revision, also the working directory's or the index's; null for neither.
     /// </summary>
     public static (string Path, string? Revision)? FileHistoryTarget(DiffMenuSelection selection, string? currentCheckout)
     {
@@ -439,8 +439,7 @@ public static class DiffFileMenu
             return null;
         }
 
-        ObjectId second = RevisionsOf(selection, file).Second;
-        return (file.Path, second.IsArtificial ? null : second.ToString());
+        return (file.Path, RevisionsOf(selection, file).Second.ToString());
     }
 
     /// <summary>

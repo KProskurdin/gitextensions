@@ -104,6 +104,12 @@ public static class Confirmations
     };
 
     /// <summary>
+    ///  The footnote upstream's question of <paramref name="confirmation"/> has, in English; null for none.
+    /// </summary>
+    public static string? FootnoteOf(Confirmation confirmation)
+        => confirmation == Confirmation.DeleteUnmergedBranch ? ReflogHint : null;
+
+    /// <summary>
     ///  The page's check boxes, grouped and labeled as upstream's.
     /// </summary>
     public static IReadOnlyList<ConfirmationOption> Options { get; } =
@@ -237,12 +243,12 @@ public static class Confirmations
         + "Are you sure you want to push this branch?";
 
     /// <summary>
-    ///  Upstream FormDeleteBranch's question, with its reflog hint.
+    ///  Upstream FormDeleteBranch's question, and its footnote.
     /// </summary>
     public static string DeleteUnmergedBranchQuestion { get; } =
-        "The selected branch(es) have not been merged into HEAD." + Environment.NewLine + "Proceed?"
-        + Environment.NewLine + Environment.NewLine
-        + "Did you know you can use reflog to restore deleted branches?";
+        "The selected branch(es) have not been merged into HEAD." + Environment.NewLine + "Proceed?";
+
+    public const string ReflogHint = "Did you know you can use reflog to restore deleted branches?";
 
     public const string BranchCheckoutQuestion = "Are you sure you want to check out branch \"{0}\"?";
 

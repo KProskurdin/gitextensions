@@ -74,7 +74,7 @@ internal sealed class SmallDialogViewModels3Tests
     public void ConfirmViewModel_should_close_with_the_answer_and_keep_the_check_box()
     {
         FakeDialogHost host = new();
-        ConfirmViewModel viewModel = new(host, "Delete?", "Delete", offerDontShowAgain: true) { DontShowAgain = true };
+        ConfirmViewModel viewModel = new(host, "Delete?", offerDontShowAgain: true) { DontShowAgain = true };
 
         viewModel.ConfirmCommand.Execute(null);
 

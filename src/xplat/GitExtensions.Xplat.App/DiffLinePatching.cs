@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Diff;
 using GitExtensions.Xplat.Core.Operations;
+using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Ui;
 
 namespace GitExtensions.Xplat.App;
@@ -23,7 +24,7 @@ internal static class DiffLinePatching
     ///  Upstream's <c>SupportLinePatching</c> for a file shown between two revisions (<paramref name="second"/> the working
     ///  directory's or the index's id for those) with git's status letter: lines of an edited or untracked working directory
     ///  file are staged, of an edited or added index file unstaged; a commit's lines are applied when the file is in the
-    ///  working directory, or the commit adds it.
+    ///  working directory, those of a file the commit adds when it is not.
     /// </summary>
     public static DiffLineAction For(string repositoryPath, string path, string status, ObjectId second)
     {
@@ -39,7 +40,7 @@ internal static class DiffLinePatching
 
         return second.IsArtificial || status == "D"
             ? DiffLineAction.None
-            : status == "A" || File.Exists(Path.Combine(repositoryPath, path))
+            : FileStatusList.IsNew(status) != File.Exists(Path.Combine(repositoryPath, path))
                 ? DiffLineAction.Apply
                 : DiffLineAction.None;
     }
@@ -102,8 +103,8 @@ internal static class DiffLinePatching
     public static async Task<bool> ResetAsync(Window owner, RepositoryOperationsViewModel actions,
         string repositoryPath,
         (string Text, int Start, int Length) range, bool staged)
-        => await new ConfirmWindow(UpstreamTranslation.ByText(ResetSelectedLinesConfirmation), "Yes",
-                   UpstreamTranslation.ByText(ResetChangesCaption), cancelText: "No")
+        => await new ConfirmWindow(UpstreamTranslation.ByText(ResetSelectedLinesConfirmation),
+                   UpstreamTranslation.ByText(ResetChangesCaption))
                .ShowDialog<bool>(owner)
            && await actions.ResetLinesAsync(repositoryPath, range.Text, range.Start, range.Length, staged);
 

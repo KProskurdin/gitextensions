@@ -51,6 +51,11 @@ public sealed record ViewedFile
     public string? Text { get; init; }
 
     /// <summary>
+    ///  True when <see cref="Text"/> describes a submodule's commit instead.
+    /// </summary>
+    public bool IsSubmodule { get; init; }
+
+    /// <summary>
     ///  A binary file's bytes, one character per byte (<see cref="FileContent.HexDump"/>).
     /// </summary>
     public string? BinaryData { get; init; }
@@ -121,7 +126,7 @@ public static partial class FileContent
                 {
                     // Upstream's ViewItemAsync: a tree's entry for a submodule is a commit, which is in the submodule.
                     return revision.Hash is { } hash && SubmoduleCommit(module, hash, path) is { } commit
-                        ? new ViewedFile { Text = SubmoduleDiff.EntryText(module, path, commit) }
+                        ? new ViewedFile { Text = SubmoduleDiff.EntryText(module, path, commit), IsSubmodule = true }
                         : new ViewedFile { Error = exists.StandardError.Trim() };
                 }
 

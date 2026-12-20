@@ -30,7 +30,7 @@ internal sealed class SettingsTreeUiTests
             .. OperatingSystem.IsWindows() ? (string[])["Shell extension"] : [], "Advanced", "Detailed", "SSH",
         ]);
         Child(settings, 0, "Appearance").Children.Select(node => node.Title).Should()
-            .Equal("Sorting", "Colors", "Fonts");
+            .Equal(["Sorting", "Colors", "Fonts", .. OperatingSystem.IsWindows() ? (string[])["Console style"] : []]);
         Child(settings, 0, "Advanced").Children.Select(node => node.Title).Should().Equal("Confirmations");
         Child(settings, 0, "Detailed").Children.Select(node => node.Title).Should()
             .Equal("Browse repository window", "Commit dialog", "Diff viewer", "Blame viewer");

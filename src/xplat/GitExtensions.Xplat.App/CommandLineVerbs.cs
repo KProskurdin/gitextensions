@@ -124,9 +124,21 @@ public static class CommandLineVerbs
                 request.Argument(0) ?? currentDirectory), Caption, CommandLine.FailedExitCode, exit);
         }
 
+        // Upstream's RunFileHistoryCommand with the file history in the main window.
+        if (AppServices.Preferences.UseBrowseForFileHistory && MainWindow.IsFileHistoryRequest(request))
+        {
+            string? revision = request.Argument(1);
+            return Closing(new MainWindow(git)
+            {
+                StartRepository = repository,
+                StartFilters = new BrowseFilters(RevisionFilter: request.Argument(2) is null ? "" : revision ?? "",
+                    MainWindow.RepositoryFile(repository, request.Arguments[0], currentDirectory), revision,
+                    FirstCommit: null, FileHistoryMode: true),
+            }, exit);
+        }
+
         return request.Verb switch
         {
-
             "formatpatch" => Closing(new FormatPatchWindow(repository, AppServices.Preferences), exit),
             "gitignore" => Closing(new GitIgnoreWindow(repository), exit),
             "remotes" => Closing(new RemotesWindow(repository, AppServices.Preferences), exit),

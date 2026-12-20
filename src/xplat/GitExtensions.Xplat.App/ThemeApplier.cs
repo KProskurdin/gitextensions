@@ -192,6 +192,9 @@ public static class ThemeApplier
         // A problem shown on a window or panel (the "errorText" class): the red the windows used, readable on the panel.
         SetBrush(app, ErrorTextKey, System.Drawing.Color.Firebrick.AdaptForeColor(panel));
 
+        // Upstream TextboxHotkey's keys that are in use already.
+        SetBrush(app, KeyInUseTextKey, System.Drawing.Color.Red.AdaptForeColor(window));
+
         // Upstream's left panel search matches: on the Info color in the InfoText color.
         SetBrush(app, InfoSystemTextKey, SystemColor(colors, System.Drawing.KnownColor.InfoText));
 
@@ -239,6 +242,7 @@ public static class ThemeApplier
     public const string InfoErrorTextKey = "InfoErrorTextBrush";
     public const string InfoSystemTextKey = "InfoSystemTextBrush";
     public const string ErrorTextKey = "ErrorTextBrush";
+    public const string KeyInUseTextKey = "KeyInUseTextBrush";
     public const string WarningPanelKey = "WarningPanelBrush";
     public const string WarningPanelTextKey = "WarningPanelTextBrush";
     public const string DefaultButtonBorderKey = "DefaultButtonBorderBrush";

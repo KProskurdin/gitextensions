@@ -126,6 +126,10 @@ public partial class FilterToolBar : UserControl
     /// </summary>
     public void ShowHotkeys()
     {
+        // Upstream's tooltip of "Show only first parent" names the hotkey of "Show current branch only" by mistake.
+        ToolTipKeys.Show(ShowReflogButton, Hotkeys.Grid.GestureFor(GridCommand.ShowReflogReferences));
+        ToolTipKeys.Show(ShowFirstParentButton, Hotkeys.Grid.GestureFor(GridCommand.ShowFirstParent));
+        ToolTipKeys.Show(RevisionFilterLabel, Hotkeys.GestureFor(BrowseCommand.FocusFilter));
         ShowBranchesAllMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.ShowAllBranches);
         ShowBranchesCurrentMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.ShowCurrentBranchOnly);
         ShowBranchesFilteredMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.ShowFilteredBranches);

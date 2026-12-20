@@ -69,7 +69,7 @@ public partial class StashWindow : Window
         _filesToolbar = new FileListToolbarViewModel(preferences);
         ViewModel = new StashViewModel(new WindowDialogHost(this), repositoryPath, actions, preferences, manageStashes,
             initialStash, () => ConfirmWindow.AskAsync(this, preferences, Confirmation.StashDrop,
-                Confirmations.StashDropQuestion, "Drop", StashDialog.DropConfirmTitle));
+                Confirmations.StashDropQuestion, StashDialog.DropConfirmTitle));
         DataContext = ViewModel;
         InitializeComponent();
         InitialFocus.Attach(this);
@@ -335,11 +335,10 @@ public partial class StashWindow : Window
         ViewModel.SelectedFiles = files;
         if (files is [{ } file])
         {
-            Diff.LineAction = DiffLinePatching.For(_repositoryPath, file.Change.Path,
-                FileStatusList.StatusLetter(file.Change.Kind),
-                SecondOf(file));
+            string status = FileStatusList.StatusLetter(file.Change.Kind);
+            Diff.LineAction = DiffLinePatching.For(_repositoryPath, file.Change.Path, status, SecondOf(file));
             Run(() => Diff.ShowAsync(_repositoryPath, file.Commit, file.Change.Path, file.Change.Staged,
-                file.Change.Path));
+                file.Change.Path, FileStatusList.IsNew(status)));
         }
     }
 

@@ -103,6 +103,8 @@ public partial class MainWindow
         branches.ReportError = ex => ShowError(ex.Message);
 
         FillSetDefaultPullActionMenu();
+        WireToolbarMenus();
+        ShowHotkeysInToolTips();
     }
 
     // Upstream's FillNextPullActionAsDefaultToolStripMenuItems: the pull menu's actions again, as check items.
@@ -297,8 +299,6 @@ public partial class MainWindow
             ToolTip.SetTip(TerminalButton, terminal.Name);
             TerminalButton.Tag = terminal;
         }
-
-        TerminalButton.IsVisible = choices.Count > 0;
     }
 
     // Upstream's userShell_Click: the terminal opens in the working directory.

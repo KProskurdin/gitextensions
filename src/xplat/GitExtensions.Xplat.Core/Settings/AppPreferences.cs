@@ -31,6 +31,12 @@ public interface IAppPreferences
     bool ShowEolMarkerAsGlyph { get; set; }
 
     /// <summary>
+    ///  Upstream <c>UseBrowseForFileHistory</c>: a file's history shows in a browse window filtered by the file, not in the
+    ///  file history window.
+    /// </summary>
+    bool UseBrowseForFileHistory { get; set; }
+
+    /// <summary>
     ///  Upstream <c>UseDiffViewerForBlame</c>: Blame in the Diff tab shows there, not in the File tree tab.
     /// </summary>
     bool UseDiffViewerForBlame { get; set; }
@@ -446,6 +452,16 @@ public interface IAppPreferences
     /// </summary>
     void SetFileListToolbarItemVisible(string itemName, bool visible);
 
+    /// <summary>
+    ///  Upstream's setting of whether the browse window's toolbars show the item, or the group of items, of that name.
+    /// </summary>
+    bool IsBrowseToolbarItemVisible(string itemName, bool byDefault);
+
+    /// <summary>
+    ///  Stores <see cref="IsBrowseToolbarItemVisible"/>; as upstream, only what is not the default is written.
+    /// </summary>
+    void SetBrowseToolbarItemVisible(string itemName, bool visible, bool byDefault);
+
     bool CheckForUncommittedChangesInCheckoutBranch { get; set; }
 
     /// <summary>
@@ -719,6 +735,26 @@ public interface IAppPreferences
     bool ShowGpgInformation { get; set; }
 
     /// <summary>
+    ///  Upstream's <c>ShowConEmuTab</c>: the Console tab beside the commit info (Windows only).
+    /// </summary>
+    bool ShowConsoleTab { get; set; }
+
+    /// <summary>
+    ///  Upstream's <c>ConsoleEmulatorName</c>: the terminal program of the Console tab.
+    /// </summary>
+    string ConsoleEmulatorName { get; set; }
+
+    /// <summary>
+    ///  Upstream's <c>ConEmuStyle</c>: the Console tab's theme, or "Default".
+    /// </summary>
+    string ConsoleTheme { get; set; }
+
+    /// <summary>
+    ///  Upstream's <c>ConEmuTerminal</c>: the shell the Console tab runs.
+    /// </summary>
+    string ConsoleShellName { get; set; }
+
+    /// <summary>
     ///  Upstream's <c>DiffListSortType</c>: how its file lists group their files (path, extension or status).
     /// </summary>
     DiffListSortType DiffListSorting { get; set; }
@@ -921,6 +957,9 @@ public sealed class SettingsAppPreferences : IAppPreferences
     // Upstream's FileStatusList.UpdateToolbar builds this from its class and control names.
     private const string FileListToolbarVisibilityKey = "FileStatusList.Toolbar.Visibility.";
 
+    // Upstream's FormBrowseMenus.
+    private const string BrowseToolbarVisibilityKey = "formbrowse_toolbar_visibility_";
+
     // The fork's own key, named so an upstream key cannot collide with it.
     private const string TerminalCommandKey = "xplat.TerminalCommand";
 
@@ -940,6 +979,12 @@ public sealed class SettingsAppPreferences : IAppPreferences
     {
         get => AppSettings.ShowEolMarkerAsGlyph;
         set => AppSettings.ShowEolMarkerAsGlyph = value;
+    }
+
+    public bool UseBrowseForFileHistory
+    {
+        get => AppSettings.UseBrowseForFileHistory.Value;
+        set => AppSettings.UseBrowseForFileHistory.Value = value;
     }
 
     public bool UseDiffViewerForBlame
@@ -1454,6 +1499,12 @@ public sealed class SettingsAppPreferences : IAppPreferences
     public void SetFileListToolbarItemVisible(string itemName, bool visible) =>
         AppSettings.SetBool(FileListToolbarVisibilityKey + itemName, visible ? null : false);
 
+    public bool IsBrowseToolbarItemVisible(string itemName, bool byDefault)
+        => AppSettings.GetBool(BrowseToolbarVisibilityKey + itemName, byDefault);
+
+    public void SetBrowseToolbarItemVisible(string itemName, bool visible, bool byDefault)
+        => AppSettings.SetBool(BrowseToolbarVisibilityKey + itemName, visible == byDefault ? null : visible);
+
     public bool CheckForUncommittedChangesInCheckoutBranch
     {
         get => AppSettings.CheckForUncommittedChangesInCheckoutBranch;
@@ -1858,6 +1909,30 @@ public sealed class SettingsAppPreferences : IAppPreferences
         set => AppSettings.ShowGpgInformation.Value = value;
     }
 
+    public bool ShowConsoleTab
+    {
+        get => AppSettings.ShowConEmuTab.Value;
+        set => AppSettings.ShowConEmuTab.Value = value;
+    }
+
+    public string ConsoleEmulatorName
+    {
+        get => AppSettings.ConsoleEmulatorName.Value;
+        set => AppSettings.ConsoleEmulatorName.Value = value;
+    }
+
+    public string ConsoleTheme
+    {
+        get => AppSettings.ConEmuStyle.Value;
+        set => AppSettings.ConEmuStyle.Value = value;
+    }
+
+    public string ConsoleShellName
+    {
+        get => AppSettings.ConEmuTerminal.Value;
+        set => AppSettings.ConEmuTerminal.Value = value;
+    }
+
     public DiffListSortType DiffListSorting
     {
         get => AppSettings.DiffListSorting;
@@ -2151,6 +2226,8 @@ public sealed class InMemoryAppPreferences : IAppPreferences
 
     public bool ShowEolMarkerAsGlyph { get; set; }
 
+    public bool UseBrowseForFileHistory { get; set; } = true;
+
     public bool UseDiffViewerForBlame { get; set; }
 
     public bool OpenSubmoduleDiffInSeparateWindow { get; set; }
@@ -2325,6 +2402,7 @@ public sealed class InMemoryAppPreferences : IAppPreferences
 
     private readonly Dictionary<string, bool> _helpExpanded = [];
     private readonly HashSet<string> _hiddenFileListToolbarItems = [];
+    private readonly Dictionary<string, bool> _browseToolbarItems = [];
 
     public bool IsHelpExpanded(string dialog) => _helpExpanded.GetValueOrDefault(dialog, true);
 
@@ -2343,6 +2421,12 @@ public sealed class InMemoryAppPreferences : IAppPreferences
             _hiddenFileListToolbarItems.Add(itemName);
         }
     }
+
+    public bool IsBrowseToolbarItemVisible(string itemName, bool byDefault)
+        => _browseToolbarItems.GetValueOrDefault(itemName, byDefault);
+
+    public void SetBrowseToolbarItemVisible(string itemName, bool visible, bool byDefault)
+        => _browseToolbarItems[itemName] = visible;
 
     public bool CheckForUncommittedChangesInCheckoutBranch { get; set; } = true;
 
@@ -2514,6 +2598,14 @@ public sealed class InMemoryAppPreferences : IAppPreferences
     public CommitInfoOptions CommitInfoOptions { get; set; } = new();
 
     public bool ShowGpgInformation { get; set; } = true;
+
+    public bool ShowConsoleTab { get; set; } = true;
+
+    public string ConsoleEmulatorName { get; set; } = "ConEmu";
+
+    public string ConsoleTheme { get; set; } = "Default";
+
+    public string ConsoleShellName { get; set; } = "bash";
 
     public DiffListSortType DiffListSorting { get; set; } = DiffListSortType.FilePath;
 

@@ -69,12 +69,13 @@ public partial class CommitWindow : Window
         ViewModel = new CommitViewModel(new WindowDialogHost(this), repositoryPath, repository, actions,
             repositoryService, preferences, refresh, messages, new CommitViewModelServices
             {
-                ConfirmSuppressible = (confirmation, text, confirmText, caption)
-                    => ConfirmWindow.AskAsync(this, preferences, confirmation, text, confirmText, caption),
+                ConfirmSuppressible = (confirmation, text, caption)
+                    => ConfirmWindow.AskAsync(this, preferences, confirmation, text, caption),
                 AskValidation = (question, caption)
-                    => new ConfirmWindow(question, "Yes", caption, cancelText: "No", icon: MessageBoxIcon.Information)
-                        .ShowDialog<bool>(this),
+                    => new ConfirmWindow(question, caption, icon: MessageBoxIcon.Information).ShowDialog<bool>(this),
                 AskNothingStaged = AskNothingStagedAsync,
+                AskNotOnBranch = AskNotOnBranchAsync,
+                CheckoutBranch = editedCommit => CheckoutBranch?.Invoke(this, editedCommit) ?? Task.FromResult(false),
                 RunScripts = scriptEvent
                     => new ScriptHost(this, actions, runPlugin: runPlugin).RunEventAsync(scriptEvent,
                         repositoryPath, []),
@@ -82,7 +83,8 @@ public partial class CommitWindow : Window
                                          ?? Task.FromResult(false),
                 AskResetChanges = (hasExistingFiles, hasNewFiles)
                     => ResetChangesWindow.ShowResetDialogAsync(this, hasExistingFiles, hasNewFiles),
-                CreateBranch = () => new CreateBranchWindow(repositoryPath, actions, preferences).ShowDialog<bool>(this),
+                CreateBranch = commit
+                    => new CreateBranchWindow(repositoryPath, actions, preferences, commit).ShowDialog<bool>(this),
                 ShowError = (message, caption) => _ = new ErrorWindow(message) { Title = caption }.ShowDialog(this),
                 ReadModule = ReadModuleAsync,
                 StageInSuperproject = StageInSuperprojectAsync,
@@ -181,8 +183,7 @@ public partial class CommitWindow : Window
                     {
                         if (await DiffLinePatching.ResetAsync(this, _actions, _repositoryPath, range, _diffStaged))
                         {
-                            await Diff.ShowAsync(_repositoryPath, commitHash: null, change.Path, _diffStaged,
-                                change.Label);
+                            await ShowDiffAsync(change);
                         }
                     });
                 }
@@ -242,14 +243,20 @@ public partial class CommitWindow : Window
     ///  window makes a <paramref name="kind"/> commit for the commit whose <paramref name="subject"/> and
     ///  <paramref name="fullMessage"/> are given, starting from upstream's message for it instead of the draft.
     /// </summary>
-    public void StartSpecialCommit(CommitKind kind, string subject, string fullMessage)
-        => ViewModel.StartSpecialCommit(kind, subject, fullMessage);
+    public void StartSpecialCommit(CommitKind kind, string editedCommit, string subject, string fullMessage)
+        => ViewModel.StartSpecialCommit(kind, editedCommit, subject, fullMessage);
 
     /// <summary>
     ///  The browse window's push at once for "Commit &amp; push" (the owner, the repository, the branch or null for the
     ///  current one, force with lease); true once pushed.
     /// </summary>
     internal Func<Window, string, string?, bool, Task<bool>>? Push { get; init; }
+
+    /// <summary>
+    ///  Upstream's <c>StartCheckoutBranch</c> (the owner, and the commit the branches must contain or null); true once a
+    ///  branch is checked out.
+    /// </summary>
+    internal Func<Window, string?, Task<bool>>? CheckoutBranch { get; init; }
 
     private void Run(Func<Task> action) => UiActions.Run(action, ex => ShowError(ex.Message));
 
@@ -320,6 +327,10 @@ public partial class CommitWindow : Window
                 return true;
             case CommitCommand.Refresh:
                 ViewModel.RefreshCommand.Execute(null);
+                return true;
+            case CommitCommand.CreateBranch:
+                // Upstream's createBranchToolStripButton.PerformClick.
+                ViewModel.CreateBranchCommand.Execute(null);
                 return true;
             case CommitCommand.SelectNext:
             case CommitCommand.SelectNextAlternativeHotkey1:
@@ -434,8 +445,12 @@ public partial class CommitWindow : Window
 
         // Upstream FileViewer's menu stages lines of the working directory's diff and unstages lines of the index's.
         Diff.LineAction = staged ? DiffLineAction.Unstage : DiffLineAction.Stage;
-        Run(() => Diff.ShowAsync(_repositoryPath, commitHash: null, change.Path, staged, change.Label));
+        Run(() => ShowDiffAsync(change));
     }
+
+    private Task ShowDiffAsync(FileChange change)
+        => Diff.ShowAsync(_repositoryPath, commitHash: null, change.Path, _diffStaged, change.Label,
+            FileStatusList.IsNew(FileStatusList.StatusLetter(change.Kind)));
 
     // As upstream, lines can be staged from an edited or untracked file and unstaged from an edited or added one.
     private bool CanStageLines => ViewModel.IsIdle && Diff.SelectedRange() is not null && !_diffStaged
@@ -471,7 +486,7 @@ public partial class CommitWindow : Window
                 isNewFile: change.Kind == ChangeKind.Added))
         {
             // The same file's diff, read again, now without the lines that moved.
-            await Diff.ShowAsync(_repositoryPath, commitHash: null, change.Path, _diffStaged, change.Label);
+            await ShowDiffAsync(change);
         }
     }
 
@@ -578,6 +593,29 @@ public partial class CommitWindow : Window
         return box.ChosenButton == stageAll ? NothingStagedChoice.StageAllAndCommit
             : box.ChosenButton == emptyCommit ? NothingStagedChoice.MakeEmptyCommit
             : NothingStagedChoice.Cancel;
+    }
+
+    // Upstream's question before a commit that no branch has: check out or create a branch first, go on, or cancel.
+    private async Task<NotOnBranchChoice> AskNotOnBranchAsync()
+    {
+        TaskDialogCommandLinkButton checkout = new(UpstreamTranslation.ByText(PullDialog.CheckoutBranchText));
+        TaskDialogCommandLinkButton create = new(UpstreamTranslation.ByText(CommitViewModel.CreateBranchText));
+        TaskDialogCommandLinkButton goOn = new(UpstreamTranslation.ByText(PullDialog.ContinueText));
+        MessageBoxWindow box = new(new TaskDialogPage
+        {
+            Text = UpstreamTranslation.ByText(Confirmations.NotOnBranchQuestion),
+            Heading = UpstreamTranslation.ByText(PullDialog.NotOnBranchHeading),
+            Caption = UpstreamTranslation.ByText(PullDialog.NotOnBranchCaption),
+            Icon = TaskDialogIcon.Error,
+            Buttons = { TaskDialogButton.Cancel, checkout, create, goOn },
+            AllowCancel = true,
+            SizeToContent = true,
+        });
+        await box.ShowDialog(this);
+        return box.ChosenButton == checkout ? NotOnBranchChoice.CheckoutBranch
+            : box.ChosenButton == create ? NotOnBranchChoice.CreateBranch
+            : box.ChosenButton == goOn ? NotOnBranchChoice.Continue
+            : NotOnBranchChoice.Cancel;
     }
 
     // Upstream's message box menu, made each time it opens (see FillMessageMenu), before the flyout starts to open: items

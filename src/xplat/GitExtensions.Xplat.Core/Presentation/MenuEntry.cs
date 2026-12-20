@@ -71,6 +71,11 @@ public sealed partial class MenuEntry : ObservableObject
     public bool IsRadio { get; init; }
 
     /// <summary>
+    ///  The menu stays open when the item is clicked, to choose more of its items.
+    /// </summary>
+    public bool StaysOpen { get; init; }
+
+    /// <summary>
     ///  The hotkey shown on the right, as the view's key gesture.
     /// </summary>
     public object? Gesture { get; init; }

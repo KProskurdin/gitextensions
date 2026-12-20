@@ -132,7 +132,7 @@ public static class FileListToolbar
 
     private static string TipOf(Control control) => ToolTip.GetTip(control) as string ?? "";
 
-    private static string? ImageOf(Control control) => control switch
+    internal static string? ImageOf(Control control) => control switch
     {
         ToolButton button => button.Image,
         ToolToggleButton button => button.Image,

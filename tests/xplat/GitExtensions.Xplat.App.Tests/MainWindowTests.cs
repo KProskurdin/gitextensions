@@ -333,7 +333,7 @@ internal sealed class MainWindowTests
             WaitUntil(() => files.Items.OfType<CommitFile>().Any(file => file.Path == "staged.txt"));
             files.SelectedIndex = 0;
             DiffView diff = Find<DiffView>(window, "CommitDiff");
-            WaitUntil(() => diff.Lines.Any(line => line.Text == "+staged"));
+            WaitUntil(() => diff.Lines.Any(line => line.Text == "staged"));
         }
         finally
         {
@@ -1337,9 +1337,9 @@ internal sealed class MainWindowTests
         WaitUntil(() => unstaged.ItemCount == 1);
         unstaged.SelectedIndex = 0;
         DiffView diff = Find<DiffView>(commit, "Diff");
-        WaitUntil(() => diff.Lines.Any(line => line.Text == "+line 5"));
+        WaitUntil(() => diff.Lines.Any(line => line.Text == "line 5"));
 
-        SelectDiffLines(diff, "+line 2", "+line 3");
+        SelectDiffLines(diff, "line 2", "line 3");
         ClickDiffMenuItem(diff, "StageLinesMenuItem");
 
         WaitUntil(() => window.Toolbar.OperationStatusText == "Staged selected lines");
@@ -1361,9 +1361,9 @@ internal sealed class MainWindowTests
         WaitUntil(() => staged.ItemCount == 1);
         staged.SelectedIndex = 0;
         DiffView diff = Find<DiffView>(commit, "Diff");
-        WaitUntil(() => diff.Lines.Any(line => line.Text == "+line 5"));
+        WaitUntil(() => diff.Lines.Any(line => line.Text == "line 5"));
 
-        SelectDiffLines(diff, "+line 3");
+        SelectDiffLines(diff, "line 3");
         ClickDiffMenuItem(diff, "UnstageLinesMenuItem");
 
         WaitUntil(() => window.Toolbar.OperationStatusText == "Unstaged selected lines");
@@ -1992,10 +1992,7 @@ internal sealed class MainWindowTests
         WaitUntil(() => settings.IsGitConfigLoaded);
         ShowHotkeysPage(settings);
 
-        settings.HotkeyBoxes[BrowseCommand.Commit].RaiseEvent(new KeyEventArgs
-        {
-            RoutedEvent = InputElement.KeyDownEvent, Key = Key.K, KeyModifiers = Hotkeys.CommandModifier
-        });
+        SetHotkey(settings, BrowseCommand.Commit, Key.K, Hotkeys.CommandModifier);
         Click(settings, "SaveButton");
         WaitUntil(() => !window.OwnedWindows.OfType<SettingsWindow>().Any());
 
@@ -2028,11 +2025,13 @@ internal sealed class MainWindowTests
             SettingsWindow settings = window.OwnedWindows.OfType<SettingsWindow>().Single();
             WaitUntil(() => settings.IsGitConfigLoaded);
             ShowHotkeysPage(settings);
-            settings.HotkeyBoxes[BrowseCommand.Commit].Text.Should().Contain("K");
+            HotkeyRow commit = SelectHotkey(settings, BrowseCommand.Commit);
+            commit.Text.Should().Contain("K");
+            Find<TextBox>(settings, "txtHotkey").Text.Should().Be(commit.Text);
 
             Click(settings, "bResetToDefaults");
 
-            settings.HotkeyBoxes[BrowseCommand.Commit].Text.Should().NotContain("K", "the default is not the stored key");
+            commit.Text.Should().NotContain("K", "the default is not the stored key");
             TestAppBuilder.Preferences.SerializedHotkeys.Should().Contain("KeyData=\"K Control\"", "only Save stores it");
             Click(settings, "SaveButton");
             WaitUntil(() => !window.OwnedWindows.OfType<SettingsWindow>().Any());
@@ -2059,10 +2058,7 @@ internal sealed class MainWindowTests
         WaitUntil(() => settings.IsGitConfigLoaded);
         ShowHotkeysPage(settings);
 
-        settings.CommitHotkeyBoxes[CommitCommand.StageAll].RaiseEvent(new KeyEventArgs
-        {
-            RoutedEvent = InputElement.KeyDownEvent, Key = Key.J, KeyModifiers = Hotkeys.CommandModifier
-        });
+        SetHotkey(settings, CommitCommand.StageAll, Key.J, Hotkeys.CommandModifier);
         Click(settings, "SaveButton");
         WaitUntil(() => !window.OwnedWindows.OfType<SettingsWindow>().Any());
 
@@ -2099,6 +2095,53 @@ internal sealed class MainWindowTests
     }
 
     [AvaloniaTest]
+    public void The_toolbars_menu_shows_and_hides_a_toolbars_items_under_upstreams_settings()
+    {
+        MainWindow window = NewWindow();
+        window.Show();
+        Open(window, _repo.Path);
+        ToolButton fetch = Find<ToolButton>(window, "FetchShortcutButton");
+        fetch.IsVisible.Should().BeFalse("upstream's buttons for one pull action are hidden until chosen");
+        ToolTip.GetTip(Find<ToolButton>(window, "RefreshButton")).Should().Be("Refresh\u00A0(F5)");
+
+        MenuItem standard = Find<MenuItem>(window, "StandardToolbarMenuItem");
+        try
+        {
+            ClickItem("Fetch");
+            fetch.IsVisible.Should().BeTrue();
+
+            ClickItem("Settings");
+            Find<ToolButton>(window, "EditSettingsButton").IsVisible.Should().BeFalse();
+            TestAppBuilder.Preferences.IsBrowseToolbarItemVisible("EditSettings", byDefault: true).Should().BeFalse();
+
+            // The toolbar row's own menu lists the toolbars with the same items; it opens on the row's free room.
+            Find<Border>(window, "ToolStripPanel").Background.Should().NotBeNull("a row without one gets no clicks");
+            ContextMenu menu = window.ShowToolbarsContextMenu();
+            MenuItem[] toolbars = [.. menu.Items.OfType<MenuItem>()];
+            toolbars.Select(item => item.Header).Should().Equal("Standard", "Filters", "Scripts");
+            toolbars[0].Items.OfType<MenuItem>().Single(item => TextOf(item).Split('\u00A0')[0] == "Fetch").IsChecked.Should().BeTrue();
+            toolbars[1].Items.OfType<MenuItem>().Select(TextOf).Should()
+                .ContainInOrder("Branch filter", "Text filter\u00A0(Ctrl+E)").And.HaveCount(6);
+            menu.Close();
+        }
+        finally
+        {
+            ClickItem("Fetch");
+            ClickItem("Settings");
+        }
+
+        fetch.IsVisible.Should().BeFalse();
+        window.Close();
+        return;
+
+        static string TextOf(MenuItem item) => ((TextBlock)item.Header!).Text!;
+
+        void ClickItem(string tip)
+            => UiClicks.Raise(standard.Items.OfType<MenuItem>().Single(item => TextOf(item).Split('\u00A0')[0] == tip),
+                MenuItem.ClickEvent);
+    }
+
+    [AvaloniaTest]
     public void Pressing_S_in_the_commit_windows_diff_stages_the_selected_lines()
     {
         string file = Path.Combine(_repo.Path, "lines.txt");
@@ -2111,8 +2154,8 @@ internal sealed class MainWindowTests
         WaitUntil(() => unstaged.ItemCount == 1);
         unstaged.SelectedIndex = 0;
         DiffView diff = Find<DiffView>(commit, "Diff");
-        WaitUntil(() => diff.Lines.Any(line => line.Text == "+line 5"));
-        SelectDiffLines(diff, "+line 1");
+        WaitUntil(() => diff.Lines.Any(line => line.Text == "line 5"));
+        SelectDiffLines(diff, "line 1");
         Dispatcher.UIThread.RunJobs();
 
         PressIn(diff.FindControl<DiffTextView>("DiffList")!, Key.S, KeyModifiers.None);
@@ -2414,8 +2457,7 @@ internal sealed class MainWindowTests
         SettingsWindow settings = OpenSettings(window);
         ShowHotkeysPage(settings);
 
-        settings.ScriptHotkeyBoxes[9003]
-            .RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.F7 });
+        SetHotkey(settings, 9003, Key.F7, KeyModifiers.None);
         Click(settings, "SaveButton");
         WaitUntil(() => !window.OwnedWindows.OfType<SettingsWindow>().Any());
 
@@ -2566,6 +2608,9 @@ internal sealed class MainWindowTests
         List<DiffLineItem> lines = [.. diff.Lines];
         List<int> indexes = [.. texts.Select(text => lines.FindIndex(line => line.Text == text))];
         diffList.SelectLines(indexes.Min(), indexes.Max());
+
+        // A new file's text shows before the diff its lines are staged from is read.
+        WaitUntil(() => diff.SelectedRange() is not null);
     }
 
     private static void PressQuickPush(MainWindow window) => UiClicks.Press(window, BrowseCommand.QuickPush);
@@ -2675,15 +2720,34 @@ internal sealed class MainWindowTests
         return settings;
     }
 
-    // The hotkey rows are made by templates, for the page shown.
+    // A command-bound button is clicked only on the page shown.
     private static void ShowHotkeysPage(SettingsWindow settings)
     {
         settings.GoToPage("HotkeysSettingsPage");
-        WaitUntil(() =>
+        Dispatcher.UIThread.RunJobs();
+        settings.UpdateLayout();
+    }
+
+    // Selects the window, then the command, as the page's two lists do.
+    private static HotkeyRow SelectHotkey(SettingsWindow settings, object command)
+    {
+        HotkeyGroup group = settings.ViewModel.Hotkeys.Groups.Single(group => group.Rows.Any(row => row.Command.Equals(command)));
+        Find<ListBox>(settings, "cmbSettings").SelectedItem = group;
+        Dispatcher.UIThread.RunJobs();
+        HotkeyRow row = group.Rows.Single(row => row.Command.Equals(command));
+        Find<ListBox>(settings, "listMappings").SelectedItem = row;
+        settings.ViewModel.Hotkeys.SelectedRow.Should().Be(row);
+        return row;
+    }
+
+    private static void SetHotkey(SettingsWindow settings, object command, Key key, KeyModifiers modifiers)
+    {
+        SelectHotkey(settings, command);
+        Find<TextBox>(settings, "txtHotkey").RaiseEvent(new KeyEventArgs
         {
-            settings.UpdateLayout();
-            return settings.HotkeyBoxes.Count > 0;
+            RoutedEvent = InputElement.KeyDownEvent, Key = key, KeyModifiers = modifiers
         });
+        Click(settings, "bApply");
     }
 
     private static T Find<T>(Window window, string name) where T : Control

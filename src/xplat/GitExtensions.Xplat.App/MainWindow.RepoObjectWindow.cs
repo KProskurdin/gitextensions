@@ -66,7 +66,7 @@ public partial class MainWindow : IRepoObjectWindow
     Task IRepoObjectWindow.ShowStashAsync(string stash) => ShowStashWindowAsync(this, initialStash: stash);
 
     Task<bool> IBrowseWindow.ConfirmDropStashAsync()
-        => ConfirmAsync(Confirmation.StashDrop, Confirmations.StashDropQuestion, "Drop", "Drop Stash Confirmation");
+        => ConfirmAsync(Confirmation.StashDrop, Confirmations.StashDropQuestion, "Drop Stash Confirmation");
 
     void IRepoObjectWindow.OpenWorktree(string worktreePath) => Run(() => WorktreeFlow().SwitchAsync(this, worktreePath));
 

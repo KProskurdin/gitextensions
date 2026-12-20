@@ -1,8 +1,11 @@
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
+using AwesomeAssertions;
 using GitCommands;
+using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Platform;
+using GitExtensions.Xplat.Core.Settings;
 using NSubstitute;
 using NUnit.Framework;
 
@@ -107,6 +110,41 @@ internal sealed class BrowseWindowsTests
         WaitUntil(() => added is { IsBusy: false, OpenRepositoryPath: not null });
         added.OpenRepositoryPath.Should().StartWith(other.Path);
         launcher.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [AvaloniaTest]
+    public void File_history_opens_a_browse_window_filtered_by_the_file_unless_the_setting_is_off()
+    {
+        MainWindow first = OpenWindow(_repo.Path);
+        IProcessLauncher launcher = Substitute.For<IProcessLauncher>();
+        InMemoryAppPreferences preferences = new() { UseBrowseForFileHistory = true };
+
+        ShowHistory();
+
+        launcher.Received(1).Start(Arg.Any<string>(), Arg.Is<IReadOnlyList<string>>(arguments =>
+                arguments.SequenceEqual(new[] { "browse", _repo.Path, "--pathFilter=a.txt", "-commit=abc" })),
+            _repo.Path);
+
+        BrowseWindows.InProcess = true;
+        ShowHistory();
+
+        MainWindow added = WaitForAnother(first);
+        added.StartFilters.Should().Be(new BrowseFilters("", "a.txt", "abc", FirstCommit: null, FileHistoryMode: true));
+
+        preferences.UseBrowseForFileHistory = false;
+        string? shown = null;
+        BrowseWindows.ShowFileHistory(first, preferences, launcher, _repo.Path, "a.txt", ArtificialCommits.WorkTreeHash,
+            commit =>
+            {
+                shown = commit ?? "the first commit";
+                return new FileHistoryWindow(_repo.Path, preferences, "a.txt", commit, showBlame: false,
+                    (_, _) => Task.CompletedTask, (_, _) => Task.CompletedTask);
+            });
+        shown.Should().Be("the first commit", "as upstream's window, which a working directory row would race");
+        first.OwnedWindows.OfType<FileHistoryWindow>().Should().ContainSingle();
+
+        void ShowHistory() => BrowseWindows.ShowFileHistory(first, preferences, launcher, _repo.Path, "a.txt", "abc",
+            _ => throw new InvalidOperationException("the file history window is turned off"));
     }
 
     [AvaloniaTest]

@@ -45,6 +45,7 @@ internal static class MenuEntries
             Command = entry.Command,
             CommandParameter = entry.CommandParameter,
             Tag = entry.SearchText,
+            StaysOpenOnClick = entry.StaysOpen,
             InputGesture = entry.Gesture as KeyGesture,
             DataContext = entry,
         };

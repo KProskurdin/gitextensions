@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
@@ -14,6 +15,7 @@ using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.Xplat.Core.CommitHistory;
+using GitExtensions.Xplat.Core.ConsoleEmulation;
 using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Plugins;
 using GitExtensions.Xplat.Core.Repository;
@@ -94,12 +96,11 @@ public partial class SettingsWindow : Window
                 return await Task.Run(() => CloneDialog.DestinationsFromRecent(recent));
             },
             Dictionaries = CommitSpellChecker.Dictionaries(AppServices.DictionaryFolder),
-            FontFamilies =
-            [
-                .. FontManager.Current.SystemFonts.Select(family => family.Name).Distinct()
-                    .Order(StringComparer.CurrentCultureIgnoreCase),
-            ],
             DefaultFontFamilies = FontApplier.DefaultFamilyNames(),
+            ChooseFont = font => new FontWindow(font).ShowDialog<FontSetting?>(this),
+            ConsoleEmulators = AppServices.ConsoleEmulators,
+            ConsoleShells = () => ConsoleShell.All(PathUtil.TryFindShellPath),
+            ShowFixHome = () => new HomeWindow(preferences, HomeLookup.System, PickFolderAsync).ShowDialog(this),
             Scripts = AppServices.Scripts.Load(),
             RevisionLinkEditorAt = level => DistributedSettingsAt(level).Editor,
             LoadRemotes = () => RevisionLinkTemplates.LoadRemotesAsync(repositoryPath),
@@ -120,17 +121,19 @@ public partial class SettingsWindow : Window
             SavePagesBeforeStore = SavePagesBeforeStore,
             SavePagesAfterStore = SavePagesAfterStoreAsync,
             PageTree = PageTreeServices(PageTexts),
+
+            // In the order of upstream's CreateDefaultSettings.
             Hotkeys =
             [
-                HotkeyEditor.Group(Hotkeys.Browse, "Browse window"),
-                HotkeyEditor.Group(Hotkeys.Commit, "Commit window"),
-                HotkeyEditor.Group(Hotkeys.Grid, "Revision grid"),
-                HotkeyEditor.Group(Hotkeys.Diff, "Diff viewer"),
-                HotkeyEditor.Group(Hotkeys.LeftPanel, "Left panel"),
-                HotkeyEditor.Group(Hotkeys.Conflicts, "Resolve conflicts"),
-                HotkeyEditor.Group(Hotkeys.BrowseDiff, "Diff tab files"),
-                HotkeyEditor.Group(Hotkeys.Stash, "Stashes"),
-                HotkeyEditor.Group(Hotkeys.Scripts, "Scripts"),
+                HotkeyEditor.Group(Hotkeys.Commit),
+                HotkeyEditor.Group(Hotkeys.Browse),
+                HotkeyEditor.Group(Hotkeys.LeftPanel),
+                HotkeyEditor.Group(Hotkeys.Grid),
+                HotkeyEditor.Group(Hotkeys.Diff),
+                HotkeyEditor.Group(Hotkeys.Conflicts),
+                HotkeyEditor.Group(Hotkeys.BrowseDiff),
+                HotkeyEditor.Group(Hotkeys.Stash),
+                HotkeyEditor.Group(Hotkeys.Scripts),
             ],
             ChooseLanguage = ChooseLanguageAsync,
             OpenUri = uri => Launcher.LaunchUriAsync(uri),
@@ -180,27 +183,13 @@ public partial class SettingsWindow : Window
         ShowGitConfigPage();
 
         ShowScripts();
+        ListenToHotkeyBox();
         ShowRevisionLinks();
         ShowBuildServerPage();
         ShowPageTree(pluginsPage, selectedPlugin);
     }
 
     public SettingsViewModel ViewModel { get; }
-
-    /// <summary>
-    ///  The browse window's hotkey boxes by command, for tests; the Hotkeys page must be shown.
-    /// </summary>
-    public IReadOnlyDictionary<BrowseCommand, TextBox> HotkeyBoxes => HotkeyBoxesOf<BrowseCommand>();
-
-    /// <summary>
-    ///  The commit window's hotkey boxes by command; the Hotkeys page must be shown.
-    /// </summary>
-    public IReadOnlyDictionary<CommitCommand, TextBox> CommitHotkeyBoxes => HotkeyBoxesOf<CommitCommand>();
-
-    /// <summary>
-    ///  The scripts' hotkey boxes by the scripts' hotkey identifiers; the Hotkeys page must be shown.
-    /// </summary>
-    public IReadOnlyDictionary<int, TextBox> ScriptHotkeyBoxes => HotkeyBoxesOf<int>();
 
     /// <summary>
     ///  The script list being edited; stored on OK.
@@ -212,11 +201,6 @@ public partial class SettingsWindow : Window
     /// </summary>
     public IReadOnlyDictionary<Confirmation, ConfirmationChoice> ConfirmationChecks
         => ViewModel.ConfirmationChoices.ToDictionary(choice => choice.Confirmation);
-
-    /// <summary>
-    ///  The text of a font list's first choice: no font stored, so the app's own applies.
-    /// </summary>
-    public const string DefaultFontChoice = FontChoice.DefaultChoice;
 
     // Upstream's TranslatedStrings.ShowDiffForAllParentsTooltip.
     internal const string ShowDiffForAllParentsTooltip =
@@ -301,15 +285,6 @@ public partial class SettingsWindow : Window
         ToolTip.SetTip(PrioritizedRemotesBox, SortingTexts.PrioritizedRemoteNames);
     }
 
-    // Upstream's Git page. Its "Change HOME" choices (FormFixHome) are offered on Windows only, where upstream checks HOME:
-    // elsewhere HOME is always set, and changing it in the app would also move the app's own settings folders. The Linux
-    // tools folder is Git for Windows' sh; upstream clears it on other OSes.
-
-    /// <summary>
-    ///  The HOME choice on the Git tab.
-    /// </summary>
-    public HomeChoice SelectedHomeChoice => ViewModel.SelectedHomeChoice;
-
     // Upstream's SSH page. PuTTY is offered on Windows, where upstream looks for it and recognises plink.exe; elsewhere
     // plink is an "other ssh client" (upstream's rule would read a stored "/usr/bin/plink" back as one anyway).
 
@@ -337,24 +312,32 @@ public partial class SettingsWindow : Window
         return folders is [var folder, ..] ? folder.TryGetLocalPath() : null;
     }
 
-    // The keys pressed in a hotkey row's box.
-    private void HotkeyBox_KeyDown(object? sender, KeyEventArgs e)
-    {
-        if (sender is TextBox { DataContext: HotkeyRow row })
-        {
-            HotkeyEditor.Capture(row, e);
-        }
-    }
+    // The keys pressed in the Hotkeys page's box, before the box moves its caret with them.
+    private void ListenToHotkeyBox()
+        => txtHotkey.AddHandler(KeyDownEvent, (_, e) => HotkeyEditor.Capture(ViewModel.Hotkeys, e), RoutingStrategies.Tunnel);
 
-    private Dictionary<TCommand, TextBox> HotkeyBoxesOf<TCommand>()
-        where TCommand : struct
-        => HotkeysPanel.GetLogicalDescendants().OfType<TextBox>()
-            .Where(box => box.DataContext is HotkeyRow { Command: TCommand })
-            .ToDictionary(box => (TCommand)((HotkeyRow)box.DataContext!).Command);
+    // As WinForms' PropertyGrid lists them, by their names ("False", "True").
+    private static readonly bool[] _booleans = [false, true];
 
     private void ShowScripts()
     {
         ScriptEventBox.ItemsSource = Enum.GetValues<ScriptEvent>();
+        foreach (ComboBox box in ScriptDetails.GetLogicalDescendants().OfType<ComboBox>()
+                     .Where(box => box.Classes.Contains("boolean")))
+        {
+            box.ItemsSource = _booleans;
+        }
+
+        // WinForms' PropertyGrid tells about the property the focus is on.
+        ScriptDetails.AddHandler(GotFocusEvent, (_, e) =>
+        {
+            if ((e.Source as Control)?.GetLogicalAncestors().OfType<Grid>()
+                .FirstOrDefault(grid => grid.Classes.Contains("propertyRow")) is { } row)
+            {
+                ScriptPropertyName.Text = row.Children.OfType<TextBlock>().First().Text;
+                ScriptPropertyHelp.Text = row.Tag as string;
+            }
+        });
 
         // Upstream's icon list: no icon, then its images by name, each shown with its picture.
         IEnumerable<ScriptIconChoice> icons =

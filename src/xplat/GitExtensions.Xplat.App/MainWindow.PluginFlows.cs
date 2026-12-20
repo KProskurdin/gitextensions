@@ -211,10 +211,7 @@ public partial class MainWindow : IPluginFlows
         // Upstream's browse and openrepo: StartBrowseDialog, another browse window.
         if (CommandLineVerbs.OpensBrowseWindow(request, currentDirectory, out string? repository))
         {
-            string[] commits = CommandLine.Parameter(request, "-commit").Split(',');
-            ShowAnotherBrowseWindow(repository, new BrowseFilters(CommandLine.Parameter(request, "-filter"),
-                CommandLine.Parameter(request, "--pathFilter"), commits[0], commits.Length > 1 ? commits[1] : null,
-                request.Arguments.Any(argument => argument.StartsWith("--pathFilter", StringComparison.Ordinal))));
+            ShowAnotherBrowseWindow(repository, BrowseFilters.Of(request));
             return true;
         }
 
@@ -255,7 +252,7 @@ public partial class MainWindow : IPluginFlows
     Task<bool> IPluginFlows.ShowFileHistoryAsync(Window owner, string path, string file, string? revision,
         bool showBlame, bool filterByRevision)
     {
-        NewFileHistoryWindow(path, file, revision, showBlame, filterByRevision).Show(owner);
+        ShowFileHistory(owner, path, file, revision, showBlame, filterByRevision);
         return Task.FromResult(true);
     }
 

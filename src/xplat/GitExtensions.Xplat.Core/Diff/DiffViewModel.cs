@@ -79,6 +79,10 @@ public sealed partial class DiffViewModel : ObservableObject
     private Func<Task>? _showLargeFile;
 
     private string? _selectedEncoding;
+
+    // The file whose text shows, which is read again in another encoding, and a new file's diff (ReadNewFileLinesAsync).
+    private FileRequest? _file;
+    private IReadOnlyList<DiffLine> _newFileLines = [];
     private bool _toolbarShown;
     private Func<string, Task>? _openSettings;
     private IReadOnlyList<int> _selectedIndexes = [];
@@ -163,6 +167,12 @@ public sealed partial class DiffViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial bool HasOptions { get; private set; } = true;
+
+    /// <summary>
+    ///  Upstream's toolbar for a file's text: only nonprinting characters, the encoding and the settings.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool HasFileOptions { get; private set; }
 
     /// <summary>
     ///  Set by the view: as upstream, the toolbar shows while the pointer is on the viewer.
@@ -327,7 +337,7 @@ public sealed partial class DiffViewModel : ObservableObject
     }
 
     // Upstream's contextMenu_Opening: the line items only where the window can stage, the options only for a diff.
-    public bool HasSelectedLines => _selectedIndexes.Count > 0 && IsShowingDiff;
+    public bool HasSelectedLines => _selectedIndexes.Count > 0 && (IsShowingDiff || _newFileLines.Count > 0);
 
     // Upstream's contextMenu_Opening: Copy needs a selection; Ctrl+C without one copies everything.
     public bool HasSelectedText => SelectedText.Length > 0;
@@ -369,7 +379,11 @@ public sealed partial class DiffViewModel : ObservableObject
     // Upstream's SupportLinePatching: a diff on show, as a patch with hunks, which a binary file's or a submodule's change
     // has not; the lines of the last diff read do not count while a file's text shows.
     private bool CanPatchLines
-        => IsShowingDiff && !IsShowingOtherThanPatch && Lines.Any(line => line.Kind == DiffLineKind.Hunk);
+        => _newFileLines.Any(line => line.Kind == DiffLineKind.Hunk)
+           || (IsShowingDiff && !IsShowingOtherThanPatch && Lines.Any(line => line.Kind == DiffLineKind.Hunk));
+
+    // The diff the line actions take their patch from: the one on show, or the new file's whose text shows.
+    private IReadOnlyList<DiffLine> PatchLines => _newFileLines.Count > 0 ? _newFileLines : Lines;
 
     private bool IsShowingOtherThanPatch
         => IsShowingDiff && _preferences.DiffDisplayAppearance != DiffDisplayAppearance.Patch;
@@ -417,17 +431,19 @@ public sealed partial class DiffViewModel : ObservableObject
     ///  Shows the diff of <paramref name="filePath"/> in <paramref name="commitHash"/>, or of the working tree (staged or
     ///  unstaged) when no commit is given. A null file shows the whole commit.
     /// </summary>
-    public async Task ShowAsync(string repositoryPath, string? commitHash, string? filePath, bool staged, string title)
+    /// <param name="isNew">The change adds the file: its content shows instead, as upstream's <c>ViewChangesAsync</c>.</param>
+    public async Task ShowAsync(string repositoryPath, string? commitHash, string? filePath, bool staged, string title,
+        bool isNew = false)
     {
         int version = ResetContent();
         FileRevision revision = FileRevision.Of(commitHash, staged);
-        if (filePath is not null && FileHelper.IsImage(filePath)
-            && await ShowImageInsteadOfDiffAsync(version, repositoryPath, revision, filePath, title))
+        DiffRequest request = new(repositoryPath, commitHash, filePath, staged);
+        if (filePath is not null && (isNew || FileHelper.IsImage(filePath))
+            && await ShowFileInsteadOfDiffAsync(version, request, revision, filePath, title))
         {
             return;
         }
 
-        DiffRequest request = new(repositoryPath, commitHash, filePath, staged);
         StartDiff(request, title);
         await LoadDiffAsync(request);
         await ShowNewBinaryFileAsync(version, request, revision, title);
@@ -437,19 +453,20 @@ public sealed partial class DiffViewModel : ObservableObject
     ///  Shows the diff <paramref name="read"/> returns for the view's options (upstream's <c>FormDiff</c>, a file between
     ///  two revisions); it is read again when the options change.
     /// </summary>
-    /// <param name="revision">The revision the diff goes to, whose image or new binary file is shown instead, as upstream's
+    /// <param name="revision">The revision the diff goes to, whose image or new file is shown instead, as upstream's
     ///  <c>ViewChangesAsync</c>.</param>
+    /// <param name="isNew">The change adds the file to <paramref name="revision"/>.</param>
     public async Task ShowDiffAsync(string repositoryPath, string? filePath, string title,
-        Func<DiffOptions, Task<IReadOnlyList<DiffLine>>> read, FileRevision? revision = null)
+        Func<DiffOptions, Task<IReadOnlyList<DiffLine>>> read, FileRevision? revision = null, bool isNew = false)
     {
         int version = ResetContent();
-        if (revision is not null && filePath is not null && FileHelper.IsImage(filePath)
-            && await ShowImageInsteadOfDiffAsync(version, repositoryPath, revision, filePath, title))
+        DiffRequest request = new(repositoryPath, CommitHash: null, filePath, Staged: false, read);
+        if (revision is not null && filePath is not null && (isNew || FileHelper.IsImage(filePath))
+            && await ShowFileInsteadOfDiffAsync(version, request, revision, filePath, title))
         {
             return;
         }
 
-        DiffRequest request = new(repositoryPath, CommitHash: null, filePath, Staged: false, read);
         StartDiff(request, title);
         await LoadDiffAsync(request);
         if (revision is not null)
@@ -509,8 +526,7 @@ public sealed partial class DiffViewModel : ObservableObject
     ///  or a hex dump.
     /// </summary>
     public Task ShowFileAsync(string repositoryPath, string? commitHash, bool staged, string filePath, string? title = null)
-        => LoadFileAsync(ResetContent(), repositoryPath, FileRevision.Of(commitHash, staged), filePath, title ?? filePath,
-            showLarge: false);
+        => LoadFileAsync(new FileRequest(repositoryPath, FileRevision.Of(commitHash, staged), filePath, title ?? filePath));
 
     public void Clear()
     {
@@ -565,33 +581,37 @@ public sealed partial class DiffViewModel : ObservableObject
     }
 
     /// <summary>
-    ///  The whole diff as git printed it, as upstream's <c>CherryPickAllChanges</c> applies it; null while no diff is shown.
+    ///  The whole diff as git printed it, as upstream's <c>CherryPickAllChanges</c> applies it; null while neither a diff nor
+    ///  a new file is shown.
     /// </summary>
     public (string Text, int Start, int Length)? WholeRange()
     {
-        if (!IsShowingDiff || Lines.Count == 0 || !CanPatchLines)
+        if (!CanPatchLines)
         {
             return null;
         }
 
-        string text = string.Join('\n', Lines.Select(line => line.Text)) + "\n";
+        string text = string.Join('\n', PatchLines.Select(line => line.Text)) + "\n";
         return (text, 0, text.Length);
     }
 
     /// <summary>
     ///  The diff as git printed it and the character range of the selected lines in it, as upstream's <c>PatchManager</c>
-    ///  takes them; null when no line is selected or a file's content is shown instead of a diff.
+    ///  takes them, for a new file's text the lines of its diff; null when no line is selected or another file's content is
+    ///  shown instead of a diff.
     /// </summary>
     public (string Text, int Start, int Length)? SelectedRange()
     {
-        IReadOnlyList<DiffLine> lines = Lines;
-        if (!IsShowingDiff || _selectedIndexes.Count == 0 || lines.Count == 0 || !CanPatchLines)
+        if (_selectedIndexes.Count == 0 || !CanPatchLines)
         {
             return null;
         }
 
-        int first = _selectedIndexes.Min();
-        int last = Math.Min(_selectedIndexes.Max(), lines.Count - 1);
+        IReadOnlyList<DiffLine> lines = PatchLines;
+        int textStart = _newFileLines.TakeWhile(line => line.Kind != DiffLineKind.Hunk).Count();
+        textStart += textStart < _newFileLines.Count ? 1 : 0;
+        int first = Math.Min(_selectedIndexes.Min() + textStart, lines.Count - 1);
+        int last = Math.Min(_selectedIndexes.Max() + textStart, lines.Count - 1);
         StringBuilder text = new();
         int start = 0;
         int end = 0;
@@ -751,9 +771,11 @@ public sealed partial class DiffViewModel : ObservableObject
 
     partial void OnHasOptionsChanged(bool value) => UpdateToolbar();
 
+    partial void OnHasFileOptionsChanged(bool value) => UpdateToolbar();
+
     private void UpdateToolbar()
     {
-        bool visible = HasOptions && IsPointerOver;
+        bool visible = (HasOptions || HasFileOptions) && IsPointerOver;
 
         // Upstream's fileviewerToolbar_VisibleChanged: the encoding box shows the viewer's encoding.
         if (visible && !_toolbarShown)
@@ -768,7 +790,9 @@ public sealed partial class DiffViewModel : ObservableObject
     private void ShowEncoding()
     {
         Encoding? encoding = _options.Encoding
-                             ?? (_request?.RepositoryPath is { } path ? _services.FilesEncoding(path) : null);
+                             ?? ((_request?.RepositoryPath ?? _file?.RepositoryPath) is { } path
+                                 ? _services.FilesEncoding(path)
+                                 : null);
         _selectedEncoding = encoding?.EncodingName is { } name && Encodings.Contains(name) ? name : null;
         OnPropertyChanged(nameof(SelectedEncoding));
     }
@@ -816,6 +840,12 @@ public sealed partial class DiffViewModel : ObservableObject
             return;
         }
 
+        if (_file is { } file)
+        {
+            Run(() => LoadFileAsync(file));
+            return;
+        }
+
         if (_request is { } request)
         {
             Run(() => LoadDiffAsync(request));
@@ -824,6 +854,7 @@ public sealed partial class DiffViewModel : ObservableObject
 
     private void StartDiff(DiffRequest request, string title)
     {
+        HasFileOptions = false;
         _request = request;
         _text = null;
         _grep = null;
@@ -874,6 +905,7 @@ public sealed partial class DiffViewModel : ObservableObject
         _grepRead = null;
         Title = title;
         HasOptions = false;
+        HasFileOptions = false;
         ShowError(error);
         _syntaxPath = syntaxPath;
         _textIsDiff = isDiff;
@@ -922,6 +954,8 @@ public sealed partial class DiffViewModel : ObservableObject
     private int ResetContent()
     {
         _showLargeFile = null;
+        _file = null;
+        _newFileLines = [];
         LargeFileText = null;
         object? shown = Picture;
         Picture = null;
@@ -932,55 +966,80 @@ public sealed partial class DiffViewModel : ObservableObject
     // The viewer's options with upstream's MaxDiffFileSizeMb as it is set now (6b4f8bd55).
     private DiffOptions FileOptions() => _options with { MaxFileSizeMb = _preferences.MaxDiffFileSizeMb };
 
-    private async Task LoadFileAsync(int version, string repositoryPath, FileRevision revision, string filePath, string title,
-        bool showLarge)
+    private async Task LoadFileAsync(FileRequest request, bool showLarge = false)
     {
-        ViewedFile file = await _services.ReadFile(repositoryPath, revision, filePath, FileOptions(), showLarge);
+        int version = ResetContent();
+        ViewedFile file = await _services.ReadFile(request.RepositoryPath, request.Revision, request.FilePath, FileOptions(),
+            showLarge);
         if (version == _contentVersion)
         {
-            await ShowViewedFileAsync(version, file, repositoryPath, revision, filePath, title);
+            await ShowViewedFileAsync(version, file, request);
+            await ReadNewFileLinesAsync(version, file, request);
         }
     }
 
-    // Upstream's ViewChangesAsync: an image that the revision has shows as a picture, not as a diff. False when it has none,
-    // as for a deleted image, which keeps its diff.
-    private async Task<bool> ShowImageInsteadOfDiffAsync(int version, string repositoryPath, FileRevision revision,
+    // Upstream's ViewChangesAsync: an image that the revision has shows as a picture and a new file as its content, not as a
+    // diff. False when it has none, as for a deleted image, or is a submodule: those keep their diff.
+    private async Task<bool> ShowFileInsteadOfDiffAsync(int version, DiffRequest diff, FileRevision revision,
         string filePath, string title)
     {
-        ViewedFile file = await _services.ReadFile(repositoryPath, revision, filePath, FileOptions(), false);
+        ViewedFile file = await _services.ReadFile(diff.RepositoryPath, revision, filePath, FileOptions(), false);
         if (version != _contentVersion)
         {
             return true;
         }
 
-        if (file.Error is not null)
+        if (file.Error is not null || file.IsSubmodule)
         {
             return false;
         }
 
-        await ShowViewedFileAsync(version, file, repositoryPath, revision, filePath, title);
+        FileRequest request = new(diff.RepositoryPath, revision, filePath, title, diff);
+        await ShowViewedFileAsync(version, file, request);
+        await ReadNewFileLinesAsync(version, file, request);
         return true;
     }
 
-    // Upstream's ViewChangesAsync for a new file, here only a binary one: its hex dump, not git's one line about it.
+    // Upstream stages, unstages, resets and applies lines of a new file from its text (GetSelectedLinesAsNewPatch); here
+    // they are taken from the file's diff, whose lines after its one hunk header are those of the text.
+    private async Task ReadNewFileLinesAsync(int version, ViewedFile file, FileRequest request)
+    {
+        if (request.Diff is not { } diff || file.Text is null || LineAction == DiffLineAction.None)
+        {
+            return;
+        }
+
+        DiffOptions options = new(Encoding: _options.Encoding);
+        IReadOnlyList<DiffLine> lines = await (diff.Read is { } read
+            ? read(options)
+            : _diff.GetDiffAsync(diff.RepositoryPath, diff.CommitHash, diff.FilePath, diff.Staged, options));
+        if (version == _contentVersion)
+        {
+            _newFileLines = lines;
+        }
+    }
+
+    // A change whose file is not known to be new (the file history's): a new binary file shows its hex dump, not git's one
+    // line about it.
     private async Task ShowNewBinaryFileAsync(int version, DiffRequest request, FileRevision revision, string title)
     {
         if (version == _contentVersion && _request == request && request.FilePath is { } filePath
             && Lines.Any(line => line.Text.StartsWith(NewBinaryFilePrefix, StringComparison.Ordinal)))
         {
-            await LoadFileAsync(ResetContent(), request.RepositoryPath, revision, filePath, title, showLarge: false);
+            await LoadFileAsync(new FileRequest(request.RepositoryPath, revision, filePath, title));
         }
     }
 
-    private async Task ShowViewedFileAsync(int version, ViewedFile file, string repositoryPath, FileRevision revision,
-        string filePath, string title)
+    private async Task ShowViewedFileAsync(int version, ViewedFile file, FileRequest request)
     {
+        string title = request.Title;
+        string filePath = request.FilePath;
         if (file.TooLarge is { } length)
         {
             ShowContentText(title, "", syntaxPath: null);
             LargeFileText = string.Format(CultureInfo.CurrentCulture, _services.Translate(FileContent.LargeFileSizeWarning),
                 length / BytesPerMb);
-            _showLargeFile = () => LoadFileAsync(ResetContent(), repositoryPath, revision, filePath, title, showLarge: true);
+            _showLargeFile = () => LoadFileAsync(request, showLarge: true);
         }
         else if (file.Image is { } image)
         {
@@ -994,6 +1053,8 @@ public sealed partial class DiffViewModel : ObservableObject
         else if (file.Text is { } text)
         {
             ShowContentText(title, text, filePath);
+            _file = request;
+            HasFileOptions = true;
         }
         else
         {
@@ -1057,6 +1118,10 @@ public sealed partial class DiffViewModel : ObservableObject
 
     private sealed record DiffRequest(string RepositoryPath, string? CommitHash, string? FilePath, bool Staged,
         Func<DiffOptions, Task<IReadOnlyList<DiffLine>>>? Read = null);
+
+    // A file's content on show, with the diff it shows instead of for a new file.
+    private sealed record FileRequest(string RepositoryPath, FileRevision Revision, string FilePath, string Title,
+        DiffRequest? Diff = null);
 }
 
 /// <summary>

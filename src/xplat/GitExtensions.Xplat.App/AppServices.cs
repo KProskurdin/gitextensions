@@ -1,6 +1,8 @@
 using System.Reflection;
+using GitCommands;
 using GitExtensions.Xplat.Core.Avatars;
 using GitExtensions.Xplat.Core.BuildServer;
+using GitExtensions.Xplat.Core.ConsoleEmulation;
 using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Platform;
 using GitExtensions.Xplat.Core.Plugins;
@@ -25,6 +27,7 @@ public static class AppServices
     private static IThemePathProvider? _themePaths;
     private static string? _dictionaryFolder;
     private static OutputHistory? _outputHistory;
+    private static IReadOnlyList<ConsoleEmulator>? _consoleEmulators;
     private static IScriptStore? _scripts;
     private static AvatarService? _avatars;
 
@@ -141,6 +144,16 @@ public static class AppServices
     /// </summary>
     public static IWindowsInstallation WindowsInstallation { get; set; } =
         OperatingSystem.IsWindows() ? new WindowsInstallation() : new InMemoryWindowsInstallation();
+
+    /// <summary>
+    ///  The terminal programs the browse window's Console tab can run, found once as upstream's registry finds them: none
+    ///  off Windows. Tests replace it.
+    /// </summary>
+    public static IReadOnlyList<ConsoleEmulator> ConsoleEmulators
+    {
+        get => _consoleEmulators ??= ConsoleEmulator.Available(OperatingSystem.IsWindows(), AppContext.BaseDirectory, PathUtil.TryFindShellPath);
+        set => _consoleEmulators = value;
+    }
 
     /// <summary>
     ///  Upstream's CSS themes: the built-in ones next to the app and the user's own. Created on first use, because finding

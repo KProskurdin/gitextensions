@@ -9,16 +9,20 @@
         WindowStartupLocation="CenterOwner">
   <!-- A question before an action that cannot be undone, bound to ConfirmViewModel (PLAN.md principle 6). -->
   <DockPanel MaxWidth="640">
-    <!-- As WinForms' task dialog: the check box and the buttons in the gray strip at the bottom. -->
+    <!-- As WinForms' task dialog: the check box and the buttons in the gray strip at the bottom, the footnote under it. -->
+    <Border DockPanel.Dock="Bottom" Classes="dialogFooter" Padding="12,9"
+            IsVisible="{Binding Footnote, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <TextBlock x:Name="FootnoteText" TextWrapping="Wrap" Text="{Binding Footnote}" />
+    </Border>
     <Border DockPanel.Dock="Bottom" Classes="dialogFooter" Padding="12,9">
       <DockPanel>
         <CheckBox x:Name="DontShowAgainCheck" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,24,0"
                   Content="{Binding DontShowAgainText}" IsVisible="{Binding OfferDontShowAgain}"
                   IsChecked="{Binding DontShowAgain}" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-          <Button x:Name="ConfirmButton" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}"
+          <Button x:Name="ConfirmButton" Content="Yes" Command="{Binding ConfirmCommand}"
                   IsDefault="{Binding !DefaultIsCancel}" MinWidth="75" HorizontalContentAlignment="Center" />
-          <Button x:Name="CancelButton" Content="{Binding CancelText}" Command="{Binding CancelCommand}"
+          <Button x:Name="CancelButton" Content="No" Command="{Binding CancelCommand}"
                   IsDefault="{Binding DefaultIsCancel}" IsCancel="True" MinWidth="75" HorizontalContentAlignment="Center" />
         </StackPanel>
       </DockPanel>

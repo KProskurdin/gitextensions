@@ -52,12 +52,12 @@ public class MessageBoxIconTests
     [TestCase(true)]
     public void A_question_should_have_one_default_button_and_escape_should_decline(bool defaultIsCancel)
     {
-        ConfirmWindow question = new("Sure?", "Yes", "Caption", cancelText: "No", defaultIsCancel: defaultIsCancel);
+        ConfirmWindow question = new("Sure?", "Caption", defaultIsCancel: defaultIsCancel);
         question.Show();
 
         question.FindControl<Button>("ConfirmButton")!.IsDefault.Should().Be(!defaultIsCancel);
         Button cancel = question.FindControl<Button>("CancelButton")!;
-        (cancel.IsDefault, cancel.IsCancel).Should().Be((defaultIsCancel, true));
+        (cancel.IsDefault, cancel.IsCancel, cancel.Content).Should().Be((defaultIsCancel, true, "No"));
         question.Close();
     }
 }

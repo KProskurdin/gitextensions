@@ -1,6 +1,7 @@
 <Window CanMaximize="False" CanMinimize="False" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:scripts="using:GitExtensions.Xplat.Core.Scripts"
+        xmlns:console="using:GitExtensions.Xplat.Core.ConsoleEmulation"
         xmlns:settings="using:GitExtensions.Xplat.Core.Settings"
         xmlns:plugins="using:GitExtensions.Xplat.Core.Plugins"
         xmlns:local="using:GitExtensions.Xplat.App"
@@ -27,6 +28,91 @@
     </Style>
     <Style Selector="StackPanel.found > TextBlock">
       <Setter Property="Foreground" Value="White" />
+    </Style>
+    <!-- WinForms' ListView and ListBox rows: light lines between the columns only. -->
+    <Style Selector="Border.list ListBoxItem">
+      <Setter Property="MinHeight" Value="17" />
+    </Style>
+    <Style Selector="Border.list local|TableRow">
+      <Setter Property="LineBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="HasRowLine" Value="False" />
+      <Setter Property="MinHeight" Value="19" />
+    </Style>
+    <!-- Upstream's scripts list (NativeListView) has Explorer's look, as its trees. -->
+    <Style Selector="Border.explorer ListBox:focus-within ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource TreeViewItemBackgroundSelected}" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <Style Selector="local|TableRow.disabledScript TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
+    </Style>
+    <Style Selector="Button.scriptButton">
+      <Setter Property="Width" Value="26" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.keyInUse">
+      <Setter Property="Foreground" Value="{DynamicResource KeyInUseTextBrush}" />
+    </Style>
+    <!-- WinForms' PropertyGrid: a gutter, the property's name and its value, which is edited in place; the arrow and the
+         "..." button show for the property the focus or the pointer is on. Values that are not the default are bold. -->
+    <Style Selector="ToggleButton.propertyCategory">
+      <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Height" Value="18" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid Background="{TemplateBinding Background}" ColumnDefinitions="22,*">
+            <Path x:Name="arrow" Data="M0,0 L4,4 L8,0" Stroke="{DynamicResource SystemControlForegroundBaseMediumHighBrush}"
+                  StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" VerticalAlignment="Center" Margin="3,0" />
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ToggleButton.propertyCategory:not(:checked) /template/ Path#arrow">
+      <Setter Property="RenderTransform" Value="rotate(-90deg)" />
+    </Style>
+    <Style Selector="Grid.propertyRow">
+      <Setter Property="Height" Value="18" />
+    </Style>
+    <Style Selector="Grid.propertyRow > TextBlock.propertyName">
+      <Setter Property="Margin" Value="22,0,0,1" />
+      <Setter Property="Padding" Value="3,0" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="Grid.propertyRow:focus-within > TextBlock.propertyName">
+      <Setter Property="Background" Value="{DynamicResource GridSelectionBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource GridSelectionTextBrush}" />
+    </Style>
+    <Style Selector="Grid.propertyRow > TextBox, Grid.propertyRow > ComboBox">
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="3,0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Grid.propertyRow > ComboBox:not(:focus-within):not(:pointerover) /template/ PathIcon">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Grid.propertyRow > :is(TemplatedControl).changed">
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Grid.propertyRow > Button.propertyButton">
+      <Setter Property="IsVisible" Value="False" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="Padding" Value="5,0" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="Grid.propertyRow:focus-within > Button.propertyButton, Grid.propertyRow:pointerover > Button.propertyButton">
+      <Setter Property="IsVisible" Value="True" />
     </Style>
   </Window.Styles>
   <!-- Upstream's FormSettings: the page tree (SettingsTreeViewUserControl, 200 pixels wide, its search box above it) beside
@@ -193,43 +279,70 @@
           </HeaderedContentControl>
         </StackPanel>
       </TabItem>
-      <!-- Upstream's "Fonts" page. Avalonia has no font dialog: the family is chosen from the installed ones and the size
-           typed in points, as upstream stores it. Upstream needs a restart; here the fonts change when OK is pressed. -->
+      <!-- Upstream's "Fonts" page: each font's button names it and opens the font dialog. Upstream's caption says "restart
+           required"; here the fonts change when OK is pressed. -->
       <TabItem x:Name="FontsTab" Header="Fonts">
-        <StackPanel Spacing="8" Margin="4,8">
-          <HeaderedContentControl Classes="groupBox" Header="Fonts">
-          <StackPanel Spacing="8">
-          <!-- Each font: its family ("(default)" for the app's own), then size and styles, which apply to a chosen family. -->
-          <ItemsControl x:Name="FontsList" ItemsSource="{Binding Fonts}" Grid.IsSharedSizeScope="True">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="settings:FontChoice">
-                <Grid Margin="0,0,0,6">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" SharedSizeGroup="FontLabel" />
-                    <ColumnDefinition Width="8" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="8" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="8" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="8" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
-                  <ComboBox Grid.Column="2" MinWidth="220" ItemsSource="{Binding Families}" SelectedItem="{Binding Family}" />
-                  <NumericUpDown Grid.Column="4" Minimum="1" Maximum="200" Increment="1" FormatString="0.##" Width="130"
-                                 Value="{Binding Size}" IsEnabled="{Binding IsChosen}" />
-                  <CheckBox Grid.Column="6" Content="Bold" IsChecked="{Binding Bold}" IsEnabled="{Binding IsChosen}" />
-                  <CheckBox Grid.Column="8" Content="Italic" IsChecked="{Binding Italic}" IsEnabled="{Binding IsChosen}" />
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <CheckBox x:Name="ShowEolMarkerAsGlyph" IsChecked="{Binding ShowEolMarkerAsGlyph}" Content="Show end-of-line markers as glyph instead of &quot;\r\n&quot; etc." />
-          <TextBlock Text="Sizes are in points. The family marked &quot;(default)&quot; is this app's own font." Opacity="0.7" TextWrapping="Wrap" />
-          </StackPanel>
-          </HeaderedContentControl>
-        </StackPanel>
+        <HeaderedContentControl Classes="groupBox" Header="Fonts" Margin="8,14,8,8" VerticalAlignment="Top">
+          <Grid ColumnDefinitions="Auto,Auto">
+            <ItemsControl x:Name="FontsList" ItemsSource="{Binding Fonts}" Grid.IsSharedSizeScope="True">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="settings:FontChoice">
+                  <Grid Height="28">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="FontLabel" />
+                      <ColumnDefinition Width="Auto" MinWidth="106" SharedSizeGroup="FontButton" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Margin="3,0" />
+                    <Button Grid.Column="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="3"
+                            Padding="5,0" MinHeight="0" VerticalAlignment="Stretch" VerticalContentAlignment="Center"
+                            Content="{Binding Current}"
+                            AutomationProperties.Name="{Binding Label}"
+                            FontFamily="{Binding Current, Converter={x:Static local:FontSettingConverters.Family}}"
+                            FontSize="{Binding Current, Converter={x:Static local:FontSettingConverters.Size}}"
+                            FontWeight="{Binding Current, Converter={x:Static local:FontSettingConverters.Weight}}"
+                            FontStyle="{Binding Current, Converter={x:Static local:FontSettingConverters.Style}}"
+                            Command="{Binding $parent[Window].((settings:SettingsViewModel)DataContext).ChooseFontCommand}"
+                            CommandParameter="{Binding}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <!-- Beside the first font, the code font. -->
+            <CheckBox x:Name="ShowEolMarkerAsGlyph" Grid.Column="1" VerticalAlignment="Top" Height="28" Margin="11,0,0,0"
+                      IsChecked="{Binding ShowEolMarkerAsGlyph}"
+                      Content="Show end-of-line markers as glyph instead of &quot;\r\n&quot; etc." />
+          </Grid>
+        </HeaderedContentControl>
+      </TabItem>
+      <!-- Upstream's ConsoleStyleSettingsPage (Windows only): the Console tab's terminal program, theme and font. A new terminal
+           uses them, so "(restart required)" is left out. -->
+      <TabItem x:Name="ConsoleStyleTab" Header="Console style">
+        <HeaderedContentControl Classes="groupBox" Header="Console settings" Margin="8,10" VerticalAlignment="Top"
+                                DataContext="{Binding ConsoleStylePage}" x:DataType="settings:ConsoleStylePageViewModel">
+          <Grid ColumnDefinitions="113,262,32" RowDefinitions="30,30,30" HorizontalAlignment="Left">
+            <TextBlock Text="Console emulator" VerticalAlignment="Center" />
+            <ComboBox x:Name="cboConsoleEmulator" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                      ItemsSource="{Binding Emulators}" SelectedItem="{Binding SelectedEmulator}"
+                      DisplayMemberBinding="{Binding DisplayName, DataType={x:Type console:ConsoleEmulator}}" />
+            <TextBlock Grid.Row="1" Text="Console style" VerticalAlignment="Center" />
+            <ComboBox x:Name="cboStyle" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                      IsEnabled="{Binding CanChooseTheme}" ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" />
+            <TextBlock Grid.Row="2" Text="Font" VerticalAlignment="Center" />
+            <Button x:Name="consoleFontChangeButton" Grid.Row="2" Grid.Column="1" Height="23" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Padding="5,0" MinHeight="0"
+                    Content="{Binding FontText}"
+                    FontFamily="{Binding Font, Converter={x:Static local:FontSettingConverters.Family}}"
+                    FontSize="{Binding Font, Converter={x:Static local:FontSettingConverters.Size}}"
+                    FontWeight="{Binding Font, Converter={x:Static local:FontSettingConverters.Weight}}"
+                    FontStyle="{Binding Font, Converter={x:Static local:FontSettingConverters.Style}}"
+                    Command="{Binding ChooseFontCommand}" />
+            <Button x:Name="consoleFontResetButton" Grid.Row="2" Grid.Column="2" Classes="tool" Width="26" Height="26" Padding="0"
+                    HorizontalAlignment="Right" ToolTip.Tip="Reset to default" IsVisible="{Binding HasFont}"
+                    Command="{Binding ResetFontCommand}">
+              <Image Source="{local:UpstreamImage ResetWorkingDirChanges}" Width="16" Height="16" />
+            </Button>
+          </Grid>
+        </HeaderedContentControl>
       </TabItem>
       <!-- Upstream's "General" page in its groups and order. The window's other settings that upstream keeps elsewhere
            (the commit window's "close after commit", the recent repositories' count) end its "Behaviour" group. -->
@@ -282,48 +395,49 @@
           </HeaderedContentControl>
         </StackPanel>
       </TabItem>
-      <!-- Upstream's "Paths" page (GitSettingsPage: paths and environment) with its "Change HOME" choices (FormFixHome)
-           on the page. -->
+      <!-- Upstream's "Paths" page (GitSettingsPage: paths and environment). -->
       <TabItem x:Name="GitTab" Header="Paths">
-        <StackPanel Spacing="8" Margin="4,8">
+        <StackPanel Spacing="6" Margin="8,14,8,8">
           <HeaderedContentControl Classes="groupBox" Header="Paths">
-          <StackPanel Spacing="8">
-          <TextBlock Text="Command used to run git (empty: look it up on PATH)" />
-          <DockPanel>
-            <Button x:Name="BrowseGitCommandButton" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.GitCommand}" DockPanel.Dock="Right" Content="Browse" Margin="8,0,0,0" />
-            <TextBox x:Name="GitCommandBox" Text="{Binding GitCommand}" />
-          </DockPanel>
-          <StackPanel x:Name="LinuxToolsPanel" IsVisible="{Binding IsWindows}" Spacing="8">
-            <TextBlock Text="Path to linux tools (sh). Leave empty when it is in the path." />
-            <DockPanel>
-              <Button x:Name="BrowseLinuxToolsButton" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.LinuxToolsDir}" DockPanel.Dock="Right" Content="Browse" Margin="8,0,0,0" />
-              <TextBox x:Name="LinuxToolsDirBox" Text="{Binding LinuxToolsDir}" />
-            </DockPanel>
-            <HyperlinkButton x:Name="downloadGitForWindows" Content="Download Git" Padding="0" Command="{Binding OpenUrlCommand}"
-                             CommandParameter="{x:Static settings:SettingsViewModel.DownloadGitUrl}" />
-          </StackPanel>
-          <!-- The fork's own setting (decided 2026-11-22): upstream's shells are Windows only. -->
-          <StackPanel x:Name="TerminalCommandPanel" IsVisible="{Binding !IsWindows}" Spacing="8">
-            <TextBlock Text="Terminal command (empty: the system's terminal; {folder} is the repository's folder)" TextWrapping="Wrap" />
-            <TextBox x:Name="TerminalCommandBox" Text="{Binding TerminalCommand}" PlaceholderText="{Binding DefaultTerminalCommand}" />
-          </StackPanel>
-          </StackPanel>
+            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+              <TextBlock x:Name="label50" Grid.ColumnSpan="3" IsVisible="{Binding IsWindows}" Margin="3,0" TextWrapping="Wrap"
+                         Text="Set the correct paths to Git for Windows. (WSL Git will automatically be used for WSL repositories.)" />
+              <TextBlock Grid.Row="1" IsVisible="{Binding IsWindows}" VerticalAlignment="Center" Margin="3,0"
+                         Text="Command used to run git (git.cmd or git.exe)" />
+              <TextBlock Grid.Row="1" IsVisible="{Binding !IsWindows}" VerticalAlignment="Center" Margin="3,0"
+                         Text="Command used to run git" />
+              <TextBox x:Name="GitCommandBox" Grid.Row="1" Grid.Column="1" Margin="3" VerticalAlignment="Center"
+                       Text="{Binding GitCommand}" />
+              <Button x:Name="BrowseGitCommandButton" Grid.Row="1" Grid.Column="2" Margin="3" Content="Browse"
+                      Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.GitCommand}" />
+              <TextBlock Grid.Row="2" IsVisible="{Binding IsWindows}" VerticalAlignment="Center" Margin="3,0"
+                         Text="Path to linux tools (sh). Leave empty when it is in the path." />
+              <TextBox x:Name="LinuxToolsDirBox" Grid.Row="2" Grid.Column="1" IsVisible="{Binding IsWindows}" Margin="3"
+                       VerticalAlignment="Center" Text="{Binding LinuxToolsDir}" />
+              <Button x:Name="BrowseLinuxToolsButton" Grid.Row="2" Grid.Column="2" IsVisible="{Binding IsWindows}" Margin="3"
+                      Content="Browse" Command="{Binding BrowsePathCommand}"
+                      CommandParameter="{x:Static settings:SettingsPathField.LinuxToolsDir}" />
+              <HyperlinkButton x:Name="downloadGitForWindows" Grid.Row="3" IsVisible="{Binding IsWindows}"
+                               HorizontalAlignment="Right" Content="Download Git" Padding="0" Margin="3,0"
+                               Command="{Binding OpenUrlCommand}"
+                               CommandParameter="{x:Static settings:SettingsViewModel.DownloadGitUrl}" />
+              <!-- The fork's own setting (decided 2026-11-22): upstream's shells are Windows only. -->
+              <StackPanel x:Name="TerminalCommandPanel" Grid.Row="3" Grid.ColumnSpan="3" IsVisible="{Binding !IsWindows}"
+                          Spacing="6" Margin="3,6,3,3">
+                <TextBlock Text="Terminal command (empty: the system's terminal; {folder} is the repository's folder)" TextWrapping="Wrap" />
+                <TextBox x:Name="TerminalCommandBox" Text="{Binding TerminalCommand}" PlaceholderText="{Binding DefaultTerminalCommand}" />
+              </StackPanel>
+            </Grid>
           </HeaderedContentControl>
           <HeaderedContentControl Classes="groupBox" Header="Environment">
-          <StackPanel Spacing="8">
-          <TextBlock x:Name="HomeText" Text="{Binding HomeText}" TextWrapping="Wrap" />
-          <TextBlock Text="By default, the global config file is located in the folder HOME names. (This can be overridden by setting GIT_CONFIG_GLOBAL.)" Opacity="0.7" TextWrapping="Wrap" />
-          <StackPanel x:Name="HomeChoicePanel" IsVisible="{Binding IsWindows}" Spacing="6">
-            <TextBlock Text="HOME" FontWeight="SemiBold" />
-            <RadioButton x:Name="DefaultHomeRadio" Content="{Binding DefaultHomeText}" IsChecked="{Binding SelectedHomeChoice, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static settings:HomeChoice.Default}}" GroupName="Home" />
-            <RadioButton x:Name="UserProfileHomeRadio" Content="{Binding UserProfileHomeText}" IsChecked="{Binding SelectedHomeChoice, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static settings:HomeChoice.UserProfile}}" GroupName="Home" />
-            <RadioButton x:Name="OtherHomeRadio" IsChecked="{Binding SelectedHomeChoice, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static settings:HomeChoice.Other}}" GroupName="Home" Content="Other" />
-            <DockPanel Margin="24,0,0,0">
-              <Button x:Name="BrowseHomeButton" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.OtherHome}" IsEnabled="{Binding IsOtherHome}" DockPanel.Dock="Right" Content="Browse" Margin="8,0,0,0" />
-              <TextBox x:Name="OtherHomeBox" Text="{Binding OtherHome}" IsEnabled="{Binding IsOtherHome}" />
-            </DockPanel>
-          </StackPanel>
-          </StackPanel>
+            <StackPanel>
+              <TextBlock x:Name="GlobalConfigText" Text="{Binding GlobalConfigText}" Margin="3,0" TextWrapping="Wrap" />
+              <TextBlock x:Name="HomeText" Text="{Binding HomeText}" TextWrapping="Wrap" Margin="3,20,3,9" />
+              <!-- Elsewhere HOME is always set, and changing it in the app would also move the app's own settings folders. -->
+              <Button x:Name="ChangeHomeButton" IsVisible="{Binding IsWindows}" Content="Change HOME" Width="138" Height="34"
+                      VerticalContentAlignment="Center"
+                      Command="{Binding ChangeHomeCommand}" />
+            </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
       </TabItem>
@@ -374,6 +488,16 @@
         <StackPanel Spacing="8" Margin="4,8">
           <HeaderedContentControl Classes="groupBox" Header="General">
             <StackPanel Spacing="8">
+              <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasConsole}">
+                <TextBlock x:Name="lblDefaultShell" Text="Default shell" VerticalAlignment="Center" Width="280" />
+                <ComboBox x:Name="cboTerminal" Width="220" ItemsSource="{Binding ConsoleShells}"
+                          SelectedItem="{Binding SelectedConsoleShell}"
+                          DisplayMemberBinding="{Binding Name, DataType={x:Type console:ConsoleShell}}" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <CheckBox x:Name="chkUseBrowseForFileHistory" IsChecked="{Binding UseBrowseForFileHistory}" Content="Show file history in the main window" ToolTip.Tip="View help" />
+                <local:SettingsToolTipIcon For="{Binding #chkUseBrowseForFileHistory}" ManualAnchor="general-show-file-history-in-the-main-window" />
+              </StackPanel>
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <CheckBox x:Name="chkUseDiffViewerForBlame" IsChecked="{Binding UseDiffViewerForBlame}" Content="Show blame in diff viewer" ToolTip.Tip="View help" />
                 <local:SettingsToolTipIcon For="{Binding #chkUseDiffViewerForBlame}" ManualAnchor="general-show-blame-in-diff-view" />
@@ -384,6 +508,10 @@
           </HeaderedContentControl>
           <HeaderedContentControl Classes="groupBox" Header="Tabs">
             <StackPanel Spacing="8">
+              <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasConsole}">
+                <CheckBox x:Name="chkShowConsoleTab" IsChecked="{Binding ShowConsoleTab}" Content="Show the Console tab" ToolTip.Tip="View help" />
+                <local:SettingsToolTipIcon For="{Binding #chkShowConsoleTab}" ManualAnchor="general-show-blame-in-diff-view" />
+              </StackPanel>
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <CheckBox x:Name="chkShowGpgInformation" IsChecked="{Binding ShowGpgInformation}" Content="Show GPG information" ToolTip.Tip="View help" />
                 <local:SettingsToolTipIcon For="{Binding #chkShowGpgInformation}" ManualAnchor="tabs-show-gpg-information" />
@@ -812,126 +940,190 @@
         </HeaderedContentControl>
       </TabItem>
       <TabItem x:Name="ScriptsTab" Header="Scripts">
-        <!-- As upstream's scripts settings page: the scripts in the order they run, and the selected script's values. -->
-        <Grid RowDefinitions="*,Auto" ColumnDefinitions="*,8,Auto" Margin="4,8">
-          <DockPanel Grid.Row="0" Grid.Column="0">
-          <!-- Upstream's column headers; the check box and the script's picture stand before its name. -->
-          <Grid DockPanel.Dock="Top" ColumnDefinitions="220,150,*" Margin="4,0,0,2">
-            <TextBlock Text="Name" />
-            <TextBlock Grid.Column="1" Text="Event" Margin="6,0" />
-            <TextBlock Grid.Column="2" Text="Command" />
-          </Grid>
-          <ListBox x:Name="ScriptsList" MinHeight="120" ItemsSource="{Binding ScriptsPage.Items}"
-                   SelectedItem="{Binding ScriptsPage.Selected}">
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="scripts:ScriptListItem">
-                <Grid ColumnDefinitions="Auto,Auto,170,150,*" ToolTip.Tip="{Binding CommandLine}">
-                  <CheckBox Grid.Column="0" IsChecked="{Binding Enabled}" MinWidth="0" Margin="0,0,6,0" />
-                  <Image Grid.Column="1" Width="16" Height="16" Margin="0,0,6,0">
-                    <Image.Source>
-                      <MultiBinding Converter="{x:Static local:ScriptIconConverter.Instance}">
-                        <Binding Path="Icon" />
-                        <Binding Path="IconFilePath" />
-                      </MultiBinding>
-                    </Image.Source>
-                  </Image>
-                  <TextBlock Grid.Column="2" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="3" Text="{Binding EventText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="6,0" />
-                  <TextBlock Grid.Column="4" Text="{Binding CommandLine}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Opacity="0.7" />
-                </Grid>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-          </DockPanel>
-          <StackPanel Grid.Row="0" Grid.Column="2" Spacing="6">
+        <!-- As upstream's scripts settings page: the scripts in the order they run, and under them the selected script's
+             values in what looks and works as its PropertyGrid. -->
+        <Grid RowDefinitions="259*,14,285*,3,58" ColumnDefinitions="*,36" Margin="3,8,3,3">
+          <Border Classes="table list explorer">
+            <DockPanel>
+              <local:TableRow DockPanel.Dock="Top" ColumnDefinitions="200,130,*">
+                <TextBlock Text="Name" />
+                <TextBlock Grid.Column="1" Text="Event" />
+                <TextBlock Grid.Column="2" Text="Command" />
+              </local:TableRow>
+              <ListBox x:Name="ScriptsList" ItemsSource="{Binding ScriptsPage.Items}" SelectedItem="{Binding ScriptsPage.Selected}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="scripts:ScriptListItem">
+                    <local:TableRow ColumnDefinitions="200,130,*" ToolTip.Tip="{Binding CommandLine}"
+                                    Classes.disabledScript="{Binding !Enabled}">
+                      <DockPanel>
+                        <CheckBox IsChecked="{Binding Enabled}" MinWidth="0" MinHeight="0" Height="17" Margin="4,0,0,0"
+                                  VerticalAlignment="Center" />
+                        <Image Width="16" Height="16" Margin="0,0,2,0" VerticalAlignment="Center">
+                          <Image.Source>
+                            <MultiBinding Converter="{x:Static local:ScriptIconConverter.Instance}">
+                              <Binding Path="Icon" />
+                              <Binding Path="IconFilePath" />
+                            </MultiBinding>
+                          </Image.Source>
+                        </Image>
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      </DockPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding EventText}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="2" Text="{Binding CommandLine}" TextTrimming="CharacterEllipsis" />
+                    </local:TableRow>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="6" Margin="7,3,3,0">
             <!-- Upstream's btnAdd, btnDelete, btnMoveUp and btnMoveDown show only their pictures; the names are for screen
                  readers and the tooltip. -->
-            <Button x:Name="AddScriptButton" Command="{Binding ScriptsPage.AddCommand}" HorizontalAlignment="Stretch"
+            <Button x:Name="AddScriptButton" Classes="scriptButton" Command="{Binding ScriptsPage.AddCommand}"
                     ToolTip.Tip="Add" AutomationProperties.Name="Add">
               <Image Source="{local:UpstreamImage RemoteAdd}" Width="16" Height="16" />
             </Button>
-            <Button x:Name="DeleteScriptButton" Command="{Binding ScriptsPage.DeleteCommand}" HorizontalAlignment="Stretch"
+            <Button x:Name="DeleteScriptButton" Classes="scriptButton" Command="{Binding ScriptsPage.DeleteCommand}"
                     ToolTip.Tip="Delete" AutomationProperties.Name="Delete">
               <Image Source="{local:UpstreamImage RemoteDelete}" Width="16" Height="16" />
             </Button>
-            <Button x:Name="MoveScriptUpButton" Command="{Binding ScriptsPage.MoveUpCommand}" HorizontalAlignment="Stretch"
+            <Button x:Name="MoveScriptUpButton" Classes="scriptButton" Command="{Binding ScriptsPage.MoveUpCommand}"
                     ToolTip.Tip="Move up" AutomationProperties.Name="Move up">
               <Image Source="{local:UpstreamImage ArrowUp}" Width="16" Height="16" />
             </Button>
-            <Button x:Name="MoveScriptDownButton" Command="{Binding ScriptsPage.MoveDownCommand}" HorizontalAlignment="Stretch"
+            <Button x:Name="MoveScriptDownButton" Classes="scriptButton" Command="{Binding ScriptsPage.MoveDownCommand}"
                     ToolTip.Tip="Move down" AutomationProperties.Name="Move down">
               <Image Source="{local:UpstreamImage ArrowDown}" Width="16" Height="16" />
             </Button>
-            <Button x:Name="ScriptHelpButton" Command="{Binding ShowScriptHelpCommand}" Content="?" HorizontalAlignment="Stretch" ToolTip.Tip="Arguments help" />
+            <Button x:Name="ScriptHelpButton" Classes="scriptButton" Command="{Binding ShowScriptHelpCommand}" Content="?"
+                    ToolTip.Tip="Arguments help" />
           </StackPanel>
-          <Grid x:Name="ScriptDetails" DataContext="{x:Null}" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" x:DataType="scripts:ScriptListItem"
-                ColumnDefinitions="Auto,8,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,8,0,0">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="Name" VerticalAlignment="Center" />
-            <TextBox x:Name="ScriptNameBox" Grid.Row="0" Grid.Column="2" Text="{Binding Name}" Margin="0,0,0,6"
-                     ToolTip.Tip="An &amp; before a letter makes it the menu's access key" />
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Command" VerticalAlignment="Center" />
-            <TextBox x:Name="ScriptCommandBox" Grid.Row="1" Grid.Column="2" Text="{Binding Command}" Margin="0,0,0,6"
-                     PlaceholderText="A program, {openurl} or navigateTo:program" />
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Arguments" VerticalAlignment="Center" />
-            <TextBox x:Name="ScriptArgumentsBox" Grid.Row="2" Grid.Column="2" Text="{Binding Arguments}" Margin="0,0,0,6" />
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="On event" VerticalAlignment="Center" />
-            <ComboBox x:Name="ScriptEventBox" Grid.Row="3" Grid.Column="2" SelectedItem="{Binding OnEvent}" MinWidth="200" Margin="0,0,0,6" />
-            <!-- Upstream's Icon (one of its images) and "Icon or associated file path". -->
-            <TextBlock Grid.Row="4" Grid.Column="0" Text="Icon" VerticalAlignment="Center" />
-            <Grid Grid.Row="4" Grid.Column="2" ColumnDefinitions="Auto,8,*,4,Auto" Margin="0,0,0,6">
-              <ComboBox x:Name="ScriptIconBox" Grid.Column="0" MinWidth="200" SelectedValue="{Binding Icon}" MaxDropDownHeight="300" />
-              <TextBox x:Name="ScriptIconFileBox" Grid.Column="2" Text="{Binding IconFilePath}"
-                       PlaceholderText="Icon or associated file path (an image file)" />
-              <Button x:Name="ScriptIconFileButton" Grid.Column="4" Content="Browse..."
-                      Command="{Binding $parent[Window].((settings:SettingsViewModel)DataContext).PickScriptIconFileCommand}" />
-            </Grid>
-            <WrapPanel Grid.Row="5" Grid.Column="2">
-              <CheckBox x:Name="ScriptEnabledCheck" Content="Enabled" IsChecked="{Binding Enabled}" Margin="0,0,12,0" />
-              <CheckBox x:Name="ScriptGridMenuCheck" Content="In the revision grid menu" IsChecked="{Binding AddToRevisionGridContextMenu}" Margin="0,0,12,0" />
-              <CheckBox x:Name="ScriptAskCheck" Content="Ask for confirmation" IsChecked="{Binding AskConfirmation}" Margin="0,0,12,0" />
-              <CheckBox x:Name="ScriptBackgroundCheck" Content="Run in background" IsChecked="{Binding RunInBackground}" Margin="0,0,12,0" />
-              <CheckBox x:Name="ScriptPowerShellCheck" Content="PowerShell" IsChecked="{Binding IsPowerShell}"
-                        ToolTip.Tip="Run with PowerShell (pwsh outside Windows)" />
-            </WrapPanel>
-          </Grid>
+          <Border Grid.Row="2" Classes="table" Margin="0,0,33,0">
+            <ScrollViewer>
+              <StackPanel x:Name="ScriptDetails" DataContext="{x:Null}" x:DataType="scripts:ScriptListItem">
+                <ToggleButton x:Name="ScriptCategory" Classes="propertyCategory" Content="Script" IsChecked="True" />
+                <StackPanel IsVisible="{Binding #ScriptCategory.IsChecked}">
+                  <Grid Classes="propertyRow" ColumnDefinitions="240,*">
+                    <TextBlock Classes="propertyName" Text="Name" />
+                    <TextBox x:Name="ScriptNameBox" Grid.Column="1" Classes="changed" Text="{Binding Name}" />
+                  </Grid>
+                  <Grid Classes="propertyRow" ColumnDefinitions="240,*">
+                    <TextBlock Classes="propertyName" Text="Enabled" />
+                    <ComboBox x:Name="ScriptEnabledBox" Grid.Column="1" Classes="boolean" SelectedItem="{Binding Enabled}"
+                              Classes.changed="{Binding !Enabled}" />
+                  </Grid>
+                  <Grid Classes="propertyRow" ColumnDefinitions="240,*">
+                    <TextBlock Classes="propertyName" Text="Command" />
+                    <TextBox x:Name="ScriptCommandBox" Grid.Column="1" Classes="changed" Text="{Binding Command}" />
+                    <Button x:Name="ScriptCommandButton" Grid.Column="1" Classes="propertyButton" Content="..."
+                            Command="{Binding $parent[Window].((settings:SettingsViewModel)DataContext).PickScriptCommandCommand}" />
+                  </Grid>
+                  <Grid Classes="propertyRow" ColumnDefinitions="240,*">
+                    <TextBlock Classes="propertyName" Text="Arguments" />
+                    <TextBox x:Name="ScriptArgumentsBox" Grid.Column="1" Classes="changed" Text="{Binding Arguments}" />
+                  </Grid>
+                  <Grid Classes="propertyRow" ColumnDefinitions="240,*">
+                    <TextBlock Classes="propertyName" Text="Execute on event" />
+                    <ComboBox x:Name="ScriptEventBox" Grid.Column="1" SelectedItem="{Binding OnEvent}"
+                              Classes.changed="{Binding HasEvent}" />
+                  </Grid>
+                  <Grid Classes="propertyRow" ColumnDefinitions="240,*">
+                    <TextBlock Classes="propertyName" Text="Icon" />
+                    <ComboBox x:Name="ScriptIconBox" Grid.Column="1" Classes="changed" SelectedValue="{Binding Icon}"
+                              MaxDropDownHeight="300" />
+                  </Grid>
+                  <Grid Classes="propertyRow" ColumnDefinitions="240,*"
+                        Tag="This can either be a path to an .ico file or to any other file in which case its &quot;associated icon&quot; is used.">
+                    <TextBlock Classes="propertyName" Text="Icon or associated file path" />
+                    <TextBox x:Name="ScriptIconFileBox" Grid.Column="1" Classes="changed" Text="{Binding IconFilePath}" />
+                    <Button x:Name="ScriptIconFileButton" Grid.Column="1" Classes="propertyButton" Content="..."
+                            Command="{Binding $parent[Window].((settings:SettingsViewModel)DataContext).PickScriptIconFileCommand}" />
+                  </Grid>
+                </StackPanel>
+                <ToggleButton x:Name="ScriptBehaviourCategory" Classes="propertyCategory" Content="Script behaviour" IsChecked="True" />
+                <StackPanel IsVisible="{Binding #ScriptBehaviourCategory.IsChecked}">
+                  <Grid Classes="propertyRow" ColumnDefinitions="240,*">
+                    <TextBlock Classes="propertyName" Text="Ask confirmation" />
+                    <ComboBox x:Name="ScriptAskBox" Grid.Column="1" Classes="boolean" SelectedItem="{Binding AskConfirmation}"
+                              Classes.changed="{Binding AskConfirmation}" />
+                  </Grid>
+                  <Grid Classes="propertyRow" ColumnDefinitions="240,*">
+                    <TextBlock Classes="propertyName" Text="Run in background" />
+                    <ComboBox x:Name="ScriptBackgroundBox" Grid.Column="1" Classes="boolean"
+                              SelectedItem="{Binding RunInBackground}" Classes.changed="{Binding RunInBackground}" />
+                  </Grid>
+                  <Grid Classes="propertyRow" ColumnDefinitions="240,*">
+                    <TextBlock Classes="propertyName" Text="Is PowerShell script" />
+                    <ComboBox x:Name="ScriptPowerShellBox" Grid.Column="1" Classes="boolean" SelectedItem="{Binding IsPowerShell}"
+                              Classes.changed="{Binding IsPowerShell}" />
+                  </Grid>
+                </StackPanel>
+                <ToggleButton x:Name="ScriptContextCategory" Classes="propertyCategory" Content="Script context" IsChecked="True" />
+                <StackPanel IsVisible="{Binding #ScriptContextCategory.IsChecked}">
+                  <Grid Classes="propertyRow" ColumnDefinitions="240,*">
+                    <TextBlock Classes="propertyName" Text="Show in RevisionGrid" />
+                    <ComboBox x:Name="ScriptGridMenuBox" Grid.Column="1" Classes="boolean"
+                              SelectedItem="{Binding AddToRevisionGridContextMenu}"
+                              Classes.changed="{Binding AddToRevisionGridContextMenu}" />
+                  </Grid>
+                </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+          <!-- The PropertyGrid's help: the property the focus is on, with its description. -->
+          <Border Grid.Row="4" Classes="table" Background="Transparent" Margin="0,0,33,0">
+            <StackPanel Margin="5,3">
+              <TextBlock x:Name="ScriptPropertyName" FontWeight="Bold" Text="Name" />
+              <TextBlock x:Name="ScriptPropertyHelp" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
         </Grid>
       </TabItem>
       <TabItem x:Name="HotkeysTab" Header="Hotkeys">
-        <DockPanel Margin="4,8" LastChildFill="True">
-          <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Opacity="0.7" Margin="0,0,0,8"
-                     Text="Click a box and press the new key combination. Shared with Git Extensions for Windows; Ctrl is Cmd on macOS. Script hotkeys list the saved scripts." />
-          <Button x:Name="bResetToDefaults" DockPanel.Dock="Bottom" Margin="0,8,0,0" Content="Reset all Hotkeys to defaults"
-                  Command="{Binding Hotkeys.ResetToDefaultsCommand}" />
-          <!-- Per window its name, then per command its name, the keys (press a new combination in the box) and a button
-               that removes them. -->
-          <ScrollViewer>
-            <ItemsControl x:Name="HotkeysPanel" ItemsSource="{Binding Hotkeys.Groups}">
-              <ItemsControl.ItemTemplate>
+        <!-- Upstream's ControlHotkeys: the windows, the selected one's commands with their keys, and under them the box the
+             selected command's new keys are pressed in. -->
+        <Grid ColumnDefinitions="234,6,*" RowDefinitions="Auto,*,Auto,Auto" Margin="3,12,3,0">
+          <TextBlock x:Name="lHotkeyableItems" Text="Hotkeyable Items" Margin="3,0,0,6" />
+          <Border Grid.Row="1" Classes="table list" Margin="3,0,0,0">
+            <ListBox x:Name="cmbSettings" ItemsSource="{Binding Hotkeys.Groups}" SelectedItem="{Binding Hotkeys.SelectedGroup}">
+              <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="settings:HotkeyGroup">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,8,0,2" />
-                    <ItemsControl ItemsSource="{Binding Rows}">
-                      <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                          <StackPanel Spacing="4" />
-                        </ItemsPanelTemplate>
-                      </ItemsControl.ItemsPanel>
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="settings:HotkeyRow">
-                          <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding Description}" Width="200" VerticalAlignment="Center" />
-                            <TextBox Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" Width="220" KeyDown="HotkeyBox_KeyDown" />
-                            <Button Content="None" Margin="6,0,0,0" Command="{Binding ClearCommand}" />
-                          </StackPanel>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
+                  <TextBlock Text="{Binding Title}" Margin="2,0" />
                 </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </ScrollViewer>
-        </DockPanel>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Border>
+          <Border Grid.Row="1" Grid.Column="2" Classes="table list explorer" Margin="0,0,3,0">
+            <DockPanel>
+              <local:TableRow DockPanel.Dock="Top" ColumnDefinitions="148,*">
+                <TextBlock Text="Command" />
+                <TextBlock Grid.Column="1" Text="Key" />
+              </local:TableRow>
+              <ListBox x:Name="listMappings" ItemsSource="{Binding Hotkeys.SelectedGroup.Rows, FallbackValue={x:Null}}"
+                       SelectedItem="{Binding Hotkeys.SelectedRow}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="settings:HotkeyRow">
+                    <local:TableRow ColumnDefinitions="148,*" ToolTip.Tip="{Binding Name}">
+                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="1" Text="{Binding Text}" />
+                    </local:TableRow>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+          <Grid Grid.Row="2" Grid.ColumnSpan="3" ColumnDefinitions="126,*,6,100,6,100" Margin="3,11,3,0">
+            <TextBlock x:Name="lHotkey" Text="Hotkey" VerticalAlignment="Center" />
+            <TextBox x:Name="txtHotkey" Grid.Column="1" IsReadOnly="True" VerticalAlignment="Center"
+                     Text="{Binding Hotkeys.KeysText, Mode=OneWay}" Classes.keyInUse="{Binding Hotkeys.AreKeysInUse}" />
+            <Button x:Name="bApply" Grid.Column="3" Content="Apply" HorizontalAlignment="Stretch"
+                    Command="{Binding Hotkeys.ApplyKeysCommand}" />
+            <Button x:Name="bClear" Grid.Column="5" Content="Clear" HorizontalAlignment="Stretch"
+                    Command="{Binding Hotkeys.ClearKeysCommand}" />
+          </Grid>
+          <Button x:Name="bResetToDefaults" Grid.Row="3" Grid.ColumnSpan="3" Margin="0,2,0,0" Width="209"
+                  Content="Reset all Hotkeys to defaults" Command="{Binding Hotkeys.ResetToDefaultsCommand}" />
+        </Grid>
       </TabItem>
       <!-- A plugin's page (upstream's PluginSettingsPage); the tree's plugin nodes choose the plugin. -->
       <!-- Upstream's ShellExtensionSettingsPage (Windows only): registering the Explorer shell extension, and where each of

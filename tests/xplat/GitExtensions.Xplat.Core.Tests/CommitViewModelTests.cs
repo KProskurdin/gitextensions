@@ -19,6 +19,7 @@ internal sealed class CommitViewModelTests
 
     private readonly List<Confirmation> _confirmations = [];
     private readonly List<ScriptEvent> _scripts = [];
+    private readonly List<string> _branchFlows = [];
     private FakeGitOperations _operations = null!;
     private ICommitMessageStore _messages = null!;
     private IRepositoryService _service = null!;
@@ -26,12 +27,17 @@ internal sealed class CommitViewModelTests
     private bool _beforeCommitPasses;
     private bool _confirms;
     private NothingStagedChoice _nothingStaged;
+    private NotOnBranchChoice _notOnBranch;
+    private bool _getsBranch;
 
     [SetUp]
     public void SetUp()
     {
         _confirmations.Clear();
         _scripts.Clear();
+        _branchFlows.Clear();
+        _notOnBranch = NotOnBranchChoice.Continue;
+        _getsBranch = true;
         _operations = new FakeGitOperations();
         _messages = Substitute.For<ICommitMessageStore>();
         _service = Substitute.For<IRepositoryService>();
@@ -84,7 +90,6 @@ internal sealed class CommitViewModelTests
         _operations.Complete(0);
         await commit;
 
-        _confirmations.Should().Equal(Confirmation.CommitWithoutBranch);
         _operations.NameAt(0).Should().Be("Commit");
         _operations.ArgumentsAt(0).Should().StartWith($"{RepositoryPath} subject")
             .And.Contain("amend=False signOff=True");
@@ -149,12 +154,60 @@ internal sealed class CommitViewModelTests
         host.IsClosed.Should().BeFalse();
     }
 
+    [TestCase(NotOnBranchChoice.Cancel, true, null, false)]
+    [TestCase(NotOnBranchChoice.Continue, true, null, true)]
+    [TestCase(NotOnBranchChoice.CheckoutBranch, true, "checkout abc", true)]
+    [TestCase(NotOnBranchChoice.CheckoutBranch, false, "checkout abc", false)]
+    [TestCase(NotOnBranchChoice.CreateBranch, true, "create abc", true)]
+    [TestCase(NotOnBranchChoice.CreateBranch, false, "create abc", false)]
+    public void Commit_without_a_branch_should_go_on_as_answered(NotOnBranchChoice choice, bool getsBranch, string? flow,
+        bool commits)
+    {
+        _notOnBranch = choice;
+        _getsBranch = getsBranch;
+        CommitViewModel viewModel = New(new FakeDialogHost());
+        viewModel.StartSpecialCommit(CommitKind.Fixup, "abc", "subject", "subject");
+
+        _ = viewModel.CommitCommand.ExecuteAsync(null);
+
+        _branchFlows.Should().Equal(flow is null ? [] : [flow]);
+        _operations.Count.Should().Be(commits ? 1 : 0);
+    }
+
+    [Test]
+    public void Commit_without_a_branch_should_not_ask_when_turned_off()
+    {
+        _notOnBranch = NotOnBranchChoice.Cancel;
+        _preferences.SetAsks(Confirmation.CommitWithoutBranch, false);
+        CommitViewModel viewModel = New(new FakeDialogHost());
+        viewModel.Message = "subject";
+
+        _ = viewModel.CommitCommand.ExecuteAsync(null);
+
+        _operations.Count.Should().Be(1);
+    }
+
+    [Test]
+    public void LoadAsync_should_read_the_files_again_and_leave_the_window_usable()
+    {
+        FakeRepositoryService repository = new();
+        CommitViewModel viewModel = New(new FakeDialogHost(), repository: repository);
+
+        _ = viewModel.LoadAsync();
+
+        viewModel.IsIdle.Should().BeTrue();
+
+        repository.CompleteChanges(0, [new FileChange("a.txt", ChangeKind.Modified, Staged: true)]);
+
+        viewModel.CanUnstageAll.Should().BeTrue("the file is listed");
+    }
+
     [Test]
     public void A_fixup_message_should_be_read_only_until_modified()
     {
         CommitViewModel viewModel = New(new FakeDialogHost());
 
-        viewModel.StartSpecialCommit(CommitKind.Fixup, "subject", "subject\n\nbody");
+        viewModel.StartSpecialCommit(CommitKind.Fixup, "abc", "subject", "subject\n\nbody");
 
         viewModel.Message.Should().StartWith("fixup! subject");
         (viewModel.CanChangeMessage, viewModel.IsModifyMessageVisible, viewModel.KeepsDraft).Should()
@@ -395,11 +448,12 @@ internal sealed class CommitViewModelTests
         raised.Should().Equal(nameof(CommitViewModel.MarkIllFormedLines), nameof(CommitViewModel.ProvideAutoCompletion));
     }
 
-    private CommitViewModel New(FakeDialogHost host, Func<CommitViewModelServices, CommitViewModelServices>? with = null)
+    private CommitViewModel New(FakeDialogHost host, Func<CommitViewModelServices, CommitViewModelServices>? with = null,
+        FakeRepositoryService? repository = null)
     {
         CommitViewModelServices services = new()
         {
-            ConfirmSuppressible = (confirmation, _, _, _) =>
+            ConfirmSuppressible = (confirmation, _, _) =>
             {
                 _confirmations.Add(confirmation);
                 return Task.FromResult(_confirms);
@@ -413,11 +467,21 @@ internal sealed class CommitViewModelTests
             },
             Push = _ => Task.FromResult(true),
             AskResetChanges = (_, _) => Task.FromResult(ResetChangesAction.Cancel),
-            CreateBranch = () => Task.CompletedTask,
+            AskNotOnBranch = () => Task.FromResult(_notOnBranch),
+            CheckoutBranch = commit =>
+            {
+                _branchFlows.Add($"checkout {commit}");
+                return Task.FromResult(_getsBranch);
+            },
+            CreateBranch = commit =>
+            {
+                _branchFlows.Add($"create {commit}");
+                return Task.FromResult(_getsBranch);
+            },
             ShowError = (_, _) => { },
             ResolveCommit = _ => Task.FromResult<string?>("parent"),
         };
-        return new CommitViewModel(host, RepositoryPath, new RepositoryViewModel(new FakeRepositoryService()),
+        return new CommitViewModel(host, RepositoryPath, new RepositoryViewModel(repository ?? new FakeRepositoryService()),
             new RepositoryOperationsViewModel(_operations), _service, _preferences, () => Task.CompletedTask, _messages,
             with is null ? services : with(services));
     }

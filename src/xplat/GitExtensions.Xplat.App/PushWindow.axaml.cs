@@ -46,7 +46,7 @@ public partial class PushWindow : Window
             loadSshKey, readRemoteHeads,
             () => ConfirmWindow.AskAsync(IsVisible ? this : _host.HiddenOwner ?? this, preferences,
                 Confirmation.PushNewBranch, UpstreamTranslation.ByText(Confirmations.PushNewBranchQuestion),
-                UpstreamTranslation.ByText("Push"), UpstreamTranslation.ByText(PushDialog.PushCaption)),
+                UpstreamTranslation.ByText(PushDialog.PushCaption)),
             push is null ? null : request => push(dialog, request))
         {
             PickDestination = PickDestinationAsync,

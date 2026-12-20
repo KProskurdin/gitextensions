@@ -13,6 +13,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Ui;
 
 namespace GitExtensions.Xplat.App;
@@ -408,7 +409,9 @@ public sealed class UpstreamImageConverter : IValueConverter
 
     // Upstream's lists and trees adapt some pictures in their image lists.
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => ThemedImages.Named(value as string, ThemedImages.ListPictures);
+        => value is string name && FileTypeImage.ExtensionOf(name) is { } extension
+            ? FileTypeIcons.Get(extension) ?? UpstreamImages.Named(FileTypeImage.Default)
+            : ThemedImages.Named(value as string, ThemedImages.ListPictures);
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();

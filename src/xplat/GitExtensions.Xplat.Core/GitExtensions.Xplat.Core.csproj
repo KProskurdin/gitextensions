@@ -37,6 +37,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Upstream's configuration of ConEmu in the Console tab, read by ConsoleEmulation/ConEmuStart.cs. The library it comes
+         from (ConEmuWinForms) is WinForms. -->
+    <EmbeddedResource Include="..\..\..\externals\conemu-inside\ConEmuWinForms\ConEmu.xml" LogicalName="ConEmu.xml"
+                      Link="Upstream\ConEmu\ConEmu.xml" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Upstream's word wrapping of commit message lines (no WinForms code), used as upstream's commit window uses it. -->
     <Compile Include="..\..\app\GitUI\CommandsDialogs\CommitDialog\WordWrapper.cs" Link="Upstream\CommitDialog\WordWrapper.cs" />
   </ItemGroup>

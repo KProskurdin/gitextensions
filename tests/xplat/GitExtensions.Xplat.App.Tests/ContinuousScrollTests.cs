@@ -86,14 +86,14 @@ internal sealed class ContinuousScrollTests
         WaitUntil(() => files.Items.OfType<CommitFile>().Count() == 2);
         files.SelectedItem = files.Items.OfType<CommitFile>().Single(file => file.Path == "first.txt");
         DiffView diff = Find<DiffView>(window, "CommitDiff");
-        WaitUntil(() => diff.Lines.Any(line => line.Text == "+one"));
+        WaitUntil(() => diff.Lines.Any(line => line.Text == "one"));
 
         Wheel(window, diff, down: true, RawInputModifiers.Alt);
-        WaitUntil(() => diff.Lines.Any(line => line.Text == "+two"));
+        WaitUntil(() => diff.Lines.Any(line => line.Text == "two"));
         files.SelectedItem.Should().BeOfType<CommitFile>().Which.Path.Should().Be("second.txt");
 
         Wheel(window, diff, down: false, RawInputModifiers.Alt);
-        WaitUntil(() => diff.Lines.Any(line => line.Text == "+one"));
+        WaitUntil(() => diff.Lines.Any(line => line.Text == "one"));
         files.SelectedItem.Should().BeOfType<CommitFile>().Which.Path.Should().Be("first.txt");
         window.Close();
     }
@@ -128,11 +128,11 @@ internal sealed class ContinuousScrollTests
         WaitUntil(() => files.Items.OfType<CommitFile>().Count() == 2);
         DiffView diff = Find<DiffView>(window, "DiffText");
         files.SelectedItem = files.Items.OfType<CommitFile>().Single(file => file.Path == "first.txt");
-        WaitUntil(() => diff.Lines.Any(line => line.Text == "+one"));
+        WaitUntil(() => diff.Lines.Any(line => line.Text == "one"));
 
         Wheel(window, diff, down: true, RawInputModifiers.Alt);
 
-        WaitUntil(() => diff.Lines.Any(line => line.Text == "+two"));
+        WaitUntil(() => diff.Lines.Any(line => line.Text == "two"));
         files.SelectedItem.Should().BeOfType<CommitFile>().Which.Path.Should().Be("second.txt");
         window.Close();
     }

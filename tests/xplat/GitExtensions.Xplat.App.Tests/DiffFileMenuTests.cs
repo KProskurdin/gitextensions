@@ -58,8 +58,8 @@ internal sealed class DiffFileMenuTests
             files.SelectedItem = files.Items.OfType<CommitFile>().Single(file => file.Path == "one.txt");
             DiffView diff = Find<DiffView>(window, "CommitDiff");
             BlameView blame = Find<BlameView>(window, "DiffTabBlame");
-            WaitUntil(() => diff.Lines.Any(line => line.Text == "+three"));
-            diff.FindControl<DiffTextView>("DiffList")!.SelectedIndex = diff.Lines.ToList().FindIndex(line => line.Text == "+three");
+            WaitUntil(() => diff.Lines.Any(line => line.Text == "three"));
+            diff.FindControl<DiffTextView>("DiffList")!.SelectedIndex = diff.Lines.ToList().FindIndex(line => line.Text == "three");
 
             UiClicks.Raise(Find<MenuItem>(files.ContextMenu!, "tsmiBlame"), MenuItem.ClickEvent);
 
@@ -75,7 +75,7 @@ internal sealed class DiffFileMenuTests
             WaitUntil(() => blame.IsVisible);
             files.SelectedItem = files.Items.OfType<CommitFile>().Single(file => file.Path == "other.txt");
 
-            WaitUntil(() => diff.IsVisible && !blame.IsVisible && diff.Lines.Any(line => line.Text == "+other"));
+            WaitUntil(() => diff.IsVisible && !blame.IsVisible && diff.Lines.Any(line => line.Text == "other"));
             window.Close();
         }
         finally

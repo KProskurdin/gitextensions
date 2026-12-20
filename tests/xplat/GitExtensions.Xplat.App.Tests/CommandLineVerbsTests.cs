@@ -232,21 +232,22 @@ internal sealed class CommandLineVerbsTests
     }
 
     [AvaloniaTest]
-    public async Task Browse_selects_both_commits_of_commit_and_a_path_filter_is_upstreams_file_history_mode()
+    public void Browse_selects_both_commits_of_commit_and_a_path_filter_is_upstreams_file_history_mode()
     {
         string first = _repo.Run("rev-parse", "HEAD~1").Trim();
         string second = _repo.Run("rev-parse", "HEAD").Trim();
-        MainWindow window = new(new GitDiscoveryResult(GitDiscoveryStatus.Found, "git", Version: null));
-        window.Show();
-        window.OpenRepository(_repo.Path);
-        WaitUntil(() => !window.IsBusy);
+        MainWindow window = Browse("--pathFilter=a.txt", $"-commit={second},{first}");
         ListBox commits = window.FindControl<ListBox>("CommitList")!;
-
-        await window.ApplyBrowseArgumentsAsync(Request("browse", "--pathFilter=a.txt", $"-commit={second},{first}"));
 
         WaitUntil(() => !window.IsBusy && commits.SelectedItems!.Count == 2);
         commits.SelectedItems!.OfType<CommitListItem>().Select(item => item.Row.Hash).Should().BeEquivalentTo([first, second]);
         window.FindControl<ToggleButton>("ToggleLeftPanelButton")!.IsChecked.Should().BeFalse("the left panel collapses");
+        window.FindControl<TabItem>("DiffTab")!.IsSelected.Should().BeTrue();
+
+        window.Close();
+
+        window.FindControl<ToggleButton>("ToggleLeftPanelButton")!.IsChecked.Should()
+            .BeTrue("the next window has the left panel again");
     }
 
     [AvaloniaTest]
@@ -276,22 +277,50 @@ internal sealed class CommandLineVerbsTests
     }
 
     [AvaloniaTest]
-    public async Task Browse_applies_its_path_filter_and_selects_its_commit()
+    public void Browse_applies_its_path_filter_and_selects_its_commit()
     {
         File.WriteAllText(Path.Combine(_repo.Path, "b.txt"), "b");
         _repo.Run("add", "b.txt");
         _repo.Run("commit", "-q", "-m", "third");
         string first = _repo.Run("rev-parse", "HEAD~2").Trim();
-        MainWindow window = new(new GitDiscoveryResult(GitDiscoveryStatus.Found, "git", Version: null));
-        window.Show();
-        window.OpenRepository(_repo.Path);
-        WaitUntil(() => !window.IsBusy);
-        ListBox commits = window.FindControl<ListBox>("CommitList")!;
+        ListBox commits = Browse("--pathFilter=a.txt", $"-commit={first[..10]}").FindControl<ListBox>("CommitList")!;
 
-        await window.ApplyBrowseArgumentsAsync(Request("browse", "--pathFilter=a.txt", $"-commit={first[..10]}"));
-
-        WaitUntil(() => !window.IsBusy && commits.SelectedItem is CommitListItem { Row.Subject: "first" });
+        WaitUntil(() => commits.SelectedItem is CommitListItem { Row.Subject: "first" });
         commits.Items.OfType<CommitListItem>().Select(item => item.Row.Subject).Should().NotContain("third");
+    }
+
+    [AvaloniaTest]
+    public void File_history_in_the_main_window_is_a_browse_window_on_the_file_and_the_nearest_commit_that_changed_it()
+    {
+        File.WriteAllText(Path.Combine(_repo.Path, "b.txt"), "b");
+        _repo.Run("add", "b.txt");
+        _repo.Run("commit", "-q", "-m", "third");
+        string third = _repo.Run("rev-parse", "HEAD").Trim();
+        TestAppBuilder.Preferences.UseBrowseForFileHistory = true;
+        try
+        {
+            MainWindow window = Open<MainWindow>(Request("filehistory", Path.Combine(_repo.Path, "a.txt"), third), _outside);
+
+            ListBox commits = window.FindControl<ListBox>("CommitList")!;
+            WaitUntil(() => commits.SelectedItem is CommitListItem { Row.Subject: "second" });
+            window.FindControl<TabItem>("DiffTab")!.IsSelected.Should().BeTrue();
+            CloseAndExitCode(window).Should().Be(0);
+        }
+        finally
+        {
+            TestAppBuilder.Preferences.UseBrowseForFileHistory = false;
+        }
+    }
+
+    private MainWindow Browse(params string[] arguments)
+    {
+        MainWindow window = new(new GitDiscoveryResult(GitDiscoveryStatus.Found, "git", Version: null))
+        {
+            StartRepository = _repo.Path, StartFilters = BrowseFilters.Of(Request(["browse", .. arguments])),
+        };
+        window.Show();
+        WaitUntil(() => window is { OpenRepositoryPath: not null, IsBusy: false });
+        return window;
     }
 
     [AvaloniaTest]

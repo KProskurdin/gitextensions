@@ -29,12 +29,19 @@ public sealed partial class LogViewModel : DialogViewModel
     /// <param name="repositoryPath">The repository whose commits are listed.</param>
     /// <param name="history">The grid's commits, as the browse window reads them.</param>
     /// <param name="filter">The grid's filter, as upstream's grid starts from the stored one.</param>
-    public LogViewModel(IDialogHost host, string repositoryPath, ICommitHistory history, RevisionFilter filter)
+    /// <param name="showGitStatus">Upstream's <c>ShowGitStatusForArtificialCommits</c>: the artificial rows have the image of
+    ///  a state that was not read, as only the browse window reads it.</param>
+    public LogViewModel(IDialogHost host, string repositoryPath, ICommitHistory history, RevisionFilter filter,
+        bool showGitStatus = false)
         : base(host)
     {
         _repositoryPath = repositoryPath;
         _filter = filter;
         Commits = new CommitListViewModel(history);
+        if (showGitStatus)
+        {
+            Commits.SetArtificialChangeCounts(ArtificialChanges.Unknown, ArtificialChanges.Unknown);
+        }
     }
 
     /// <summary>

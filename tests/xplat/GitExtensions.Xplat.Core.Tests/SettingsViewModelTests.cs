@@ -3,6 +3,7 @@ using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Xplat.Core.BuildServer;
+using GitExtensions.Xplat.Core.ConsoleEmulation;
 using GitExtensions.Xplat.Core.Scripts;
 using GitExtensions.Xplat.Core.Settings;
 using GitExtUtils.GitUI.Theming;
@@ -16,11 +17,13 @@ internal sealed class SettingsViewModelTests
 {
     private readonly List<string> _steps = [];
     private InMemoryAppPreferences _preferences = null!;
+    private FontSetting? _chosenFont;
 
     [SetUp]
     public void SetUp()
     {
         _steps.Clear();
+        _chosenFont = null;
         _preferences = new InMemoryAppPreferences();
     }
 
@@ -116,19 +119,18 @@ internal sealed class SettingsViewModelTests
     }
 
     [Test]
-    public async Task Another_HOME_without_a_folder_should_show_the_Git_page_and_store_nothing()
+    public async Task Change_HOME_should_save_the_settings_then_open_upstreams_dialog()
     {
-        SettingsViewModel viewModel = New(new FakeDialogHost(), isWindows: true);
-        viewModel.PageTree.GoToPage("GeneralSettingsPage");
+        FakeDialogHost host = new();
+        SettingsViewModel viewModel = New(host, isWindows: true,
+            services => services with { HomeLookup = ProfileHasTheGlobalConfig() });
+        _steps.Clear();
 
-        viewModel.SelectedHomeChoice = HomeChoice.Other;
-        viewModel.OtherHome = "";
-        await viewModel.OkCommand.ExecuteAsync(null);
+        await viewModel.ChangeHomeCommand.ExecuteAsync(null);
 
-        viewModel.PageTree.ShownNode!.Page.Should().Be(SettingsViewModel.GitPage);
-        viewModel.ErrorText.Should().NotBeEmpty();
-        _steps.Should().BeEmpty();
-        _preferences.SaveCount.Should().Be(0);
+        _steps.Should().Equal("before", "environment", "after close=False", "fix home", "environment");
+        host.Questions.Should().BeEmpty("the dialog that the question offers is opened anyway");
+        host.IsClosed.Should().BeFalse();
     }
 
     [Test]
@@ -141,25 +143,21 @@ internal sealed class SettingsViewModelTests
         await viewModel.OkCommand.ExecuteAsync(null);
 
         host.Questions.Should().ContainSingle().Which.Should().Contain(Path.Join("root", "home"));
-        _steps.Should().Contain("after close=True");
+        _steps.Should().Contain("after close=True").And.NotContain("fix home");
         host.IsClosed.Should().BeTrue();
     }
 
     [Test]
-    public async Task Yes_to_the_HOME_question_should_keep_the_window_on_the_Git_page_with_the_folder_found()
+    public async Task Yes_to_the_HOME_question_should_open_upstreams_dialog_before_the_window_closes()
     {
         FakeDialogHost host = new() { Answer = true };
         SettingsViewModel viewModel = New(host, isWindows: true,
             services => services with { HomeLookup = ProfileHasTheGlobalConfig() });
-        viewModel.PageTree.GoToPage("GeneralSettingsPage");
 
         await viewModel.OkCommand.ExecuteAsync(null);
 
-        (viewModel.Saved, host.IsClosed).Should().Be((true, false), "upstream's FormFixHome is the Git page here");
-        _steps.Should().Contain("after close=False");
-        viewModel.PageTree.ShownNode!.Page.Should().Be(SettingsViewModel.GitPage);
-        viewModel.SelectedHomeChoice.Should().Be(HomeChoice.UserProfile);
-        host.Messages.Should().ContainSingle().Which.Should().Contain(Path.Join("root", "profile"));
+        (viewModel.Saved, host.IsClosed).Should().Be((true, true));
+        _steps.Should().ContainInOrder("fix home", "after close=True");
     }
 
     [Test]
@@ -192,12 +190,17 @@ internal sealed class SettingsViewModelTests
         _preferences.SetFont(AppFont.Code, new FontSetting("Missing Font", 11, Bold: true));
         SettingsViewModel viewModel = New(new FakeDialogHost());
         FontChoice code = viewModel.Fonts.Single(font => font.Font == AppFont.Code);
-        code.Families.Should().Equal(FontChoice.DefaultChoice, "Missing Font", "Arial", "Courier New");
+        code.Current.ToString().Should().Be("Missing Font, 11");
         FontChoice commit = viewModel.Fonts.Single(font => font.Font == AppFont.Commit);
-        (commit.IsChosen, code.IsChosen).Should().Be((false, true));
+        commit.Current.ToString().Should().Be("App Font, 9");
+        _chosenFont = commit.Current;
+        await viewModel.ChooseFontCommand.ExecuteAsync(commit);
+        commit.Chosen.Should().BeNull("the app's own font stays the app's own");
 
-        commit.Family = "Arial";
-        commit.Italic = true;
+        _chosenFont = new FontSetting("Arial", 9, Italic: true);
+        await viewModel.ChooseFontCommand.ExecuteAsync(commit);
+        _chosenFont = null;
+        await viewModel.ChooseFontCommand.ExecuteAsync(code);
         viewModel.ConfirmationChoices.First(choice => choice.Confirmation == Confirmation.StashDrop).Asks = false;
         await viewModel.ApplyCommand.ExecuteAsync(null);
 
@@ -311,8 +314,8 @@ internal sealed class SettingsViewModelTests
         });
 
         await viewModel.BrowsePathCommand.ExecuteAsync(SettingsPathField.GitCommand);
-        chosen = "/opt/home";
-        await viewModel.BrowsePathCommand.ExecuteAsync(SettingsPathField.OtherHome);
+        chosen = "/opt/tools";
+        await viewModel.BrowsePathCommand.ExecuteAsync(SettingsPathField.LinuxToolsDir);
         chosen = null;
         await viewModel.BrowsePathCommand.ExecuteAsync(SettingsPathField.GitCommand);
         viewModel.GitConfigPage.DiffTool = "meld";
@@ -320,9 +323,9 @@ internal sealed class SettingsViewModelTests
         await viewModel.BrowsePathCommand.ExecuteAsync(SettingsPathField.DiffToolPath);
 
         viewModel.GitCommand.Should().Be("/usr/bin/git", "a cancelled picker leaves the box");
-        viewModel.OtherHome.Should().Be("/opt/home");
+        viewModel.LinuxToolsDir.Should().Be("/opt/tools");
         viewModel.GitConfigPage.DiffToolPath.Should().Be("/usr/bin/meld");
-        titles.Should().Equal(SettingsViewModel.GitCommandTitle, SettingsViewModel.HomeTitle,
+        titles.Should().Equal(SettingsViewModel.GitCommandTitle, SettingsViewModel.LinuxToolsTitle,
             SettingsViewModel.GitCommandTitle, "meld");
     }
 
@@ -395,6 +398,25 @@ internal sealed class SettingsViewModelTests
         images.Should().BeTrue("upstream's picker offers images first");
     }
 
+    [Test]
+    public void SelectedConsoleShell_should_refuse_a_shell_that_is_not_installed()
+    {
+        ConsoleShell bash = new("bash", true, "bash");
+        ConsoleShell pwsh = new("pwsh", false, null);
+        FakeDialogHost host = new();
+        SettingsViewModel viewModel = New(host, isWindows: true, services => services with
+        {
+            ConsoleEmulators = [new ConEmuEmulator("ConEmu.exe")],
+            ConsoleShells = () => [bash, pwsh],
+        });
+        viewModel.SelectedConsoleShell.Should().BeSameAs(bash);
+
+        viewModel.SelectedConsoleShell = pwsh;
+
+        host.Messages.Should().ContainSingle().Which.Should().Contain("The selected shell is not installed");
+        viewModel.SelectedConsoleShell.Should().BeSameAs(bash);
+    }
+
     private SettingsViewModel New(FakeDialogHost host, bool isWindows = false,
         Func<SettingsViewModelServices, SettingsViewModelServices>? services = null)
     {
@@ -402,7 +424,13 @@ internal sealed class SettingsViewModelTests
         {
             Themes = [ThemeId.DefaultLight],
             Dictionaries = ["en-US"],
-            FontFamilies = ["Arial", "Courier New"],
+            DefaultFontFamilies = Enum.GetValues<AppFont>().ToDictionary(font => font, _ => "App Font"),
+            ChooseFont = _ => Task.FromResult(_chosenFont),
+            ShowFixHome = () =>
+            {
+                _steps.Add("fix home");
+                return Task.CompletedTask;
+            },
             Scripts = [new ScriptDefinition { Name = "First" }, new ScriptDefinition { Name = "Second" }],
             RevisionLinkEditorAt = _ => new RevisionLinkEditor(
                 new FileRevisionLinkStore(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".settings")).Open(null)),

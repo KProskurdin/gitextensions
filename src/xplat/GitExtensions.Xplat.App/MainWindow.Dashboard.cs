@@ -232,7 +232,7 @@ public partial class MainWindow : IDashboardWindow
     }
 
     Task<bool> IDashboardWindow.AskAsync(string question, string caption)
-        => new ConfirmWindow(question, "Yes", caption, cancelText: "No").ShowDialog<bool>(this);
+        => new ConfirmWindow(question, caption).ShowDialog<bool>(this);
 
     // A change of the history shows in the Start menu's recent repositories too.
     async Task IDashboardWindow.RepositoriesChangedAsync()

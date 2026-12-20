@@ -368,7 +368,7 @@ public partial class FileStatusListMenu : ContextMenu
                 .ShowDialog<PromptResult?>(Owner))?.Value;
 
         public Task<bool> ConfirmAsync(string text, string caption)
-            => new ConfirmWindow(text, "Yes", caption, cancelText: "No", icon: MessageBoxIcon.Warning).ShowDialog<bool>(Owner);
+            => new ConfirmWindow(text, caption, icon: MessageBoxIcon.Warning).ShowDialog<bool>(Owner);
 
         public async Task<string?> PickSaveFileAsync(string suggestion)
         {
@@ -425,7 +425,7 @@ public partial class FileStatusListMenu : ContextMenu
         public void OpenFolder(string folder) => FileManager.OpenFolder(folder);
 
         public void ShowFileHistory(string repositoryPath, string file, string? revision, bool showBlame)
-            => binding.Services()?.FileHistory?.Invoke(repositoryPath, file, revision, showBlame).Show(Owner);
+            => binding.Services()?.FileHistory?.Invoke(Owner, repositoryPath, file, revision, showBlame);
 
         public Task<string?> FindFileAsync(Func<string, IEnumerable<string>> candidates)
             => new SearchWindow(candidates).ShowAsync(Owner);
@@ -608,10 +608,10 @@ internal sealed class FileStatusListMenuBinding
 ///  The git actions and windows of the browse window that file list menus use (upstream's <c>UICommands</c>).
 /// </summary>
 /// <param name="Actions">Stage, unstage and stop tracking.</param>
-/// <param name="FileHistory">A file history window: repository, file, revision (null for the working directory),
+/// <param name="FileHistory">Shows a file's history: the owner, repository, file, revision (null for the first one) and
 /// whether to show its blame; null leaves out File history and Blame.</param>
 /// <param name="OfferConflicts">Upstream's <c>HandleMergeConflicts</c> over a window, after a patch left conflicts.</param>
 internal sealed record FileListMenuServices(
     RepositoryOperationsViewModel Actions,
-    Func<string, string, string?, bool, Window>? FileHistory = null,
+    Action<Window, string, string, string?, bool>? FileHistory = null,
     Func<Window, string, Task>? OfferConflicts = null);

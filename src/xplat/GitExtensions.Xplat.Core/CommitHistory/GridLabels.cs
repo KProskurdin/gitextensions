@@ -56,6 +56,12 @@ public sealed record GridLabel(string Text, RefKind Kind, GridLabelShape Shape =
     ///  side of a conflict on the submodule.
     /// </summary>
     public bool IsSuperprojectCommit { get; init; }
+
+    /// <summary>
+    ///  Upstream's <c>DrawArtificialRevision</c>: the texts of both artificial rows' labels, whose wider one sets where the
+    ///  change counts start in both; null for other labels.
+    /// </summary>
+    public IReadOnlyList<string>? AlignedTexts { get; init; }
 }
 
 /// <summary>

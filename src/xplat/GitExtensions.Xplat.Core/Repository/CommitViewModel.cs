@@ -24,16 +24,27 @@ public enum NothingStagedChoice
 }
 
 /// <summary>
+///  The answers to upstream's question before a commit while no branch is checked out.
+/// </summary>
+public enum NotOnBranchChoice
+{
+    Cancel,
+    CheckoutBranch,
+    CreateBranch,
+    Continue,
+}
+
+/// <summary>
 ///  What <see cref="CommitViewModel"/> asks of its window and the app besides <see cref="IDialogHost"/>: the questions and
 ///  windows upstream's FormCommit opens, the scripts and the push.
 /// </summary>
 public sealed record CommitViewModelServices
 {
     /// <summary>
-    ///  Upstream's <c>MessageBoxes.ConfirmSuppressible</c>: the confirmation, its question, the confirm button's text and the
-    ///  caption; true at once when the question is turned off.
+    ///  Upstream's <c>MessageBoxes.ConfirmSuppressible</c>: the confirmation, its question and the caption; true at once when
+    ///  the question is turned off.
     /// </summary>
-    public required Func<Confirmation, string, string, string, Task<bool>> ConfirmSuppressible { get; init; }
+    public required Func<Confirmation, string, string, Task<bool>> ConfirmSuppressible { get; init; }
 
     /// <summary>
     ///  A question of the commit message checks (Yes, No): the question and the caption.
@@ -45,6 +56,17 @@ public sealed record CommitViewModelServices
     ///  filtered, and whether it has files to stage.
     /// </summary>
     public required Func<bool, bool, Task<NothingStagedChoice>> AskNothingStaged { get; init; }
+
+    /// <summary>
+    ///  Upstream's question before a commit while no branch is checked out.
+    /// </summary>
+    public required Func<Task<NotOnBranchChoice>> AskNotOnBranch { get; init; }
+
+    /// <summary>
+    ///  Upstream's <c>StartCheckoutBranch</c> on the branches that contain the commit being fixed up, squashed or amended,
+    ///  or on every branch when null; true once one is checked out.
+    /// </summary>
+    public required Func<string?, Task<bool>> CheckoutBranch { get; init; }
 
     /// <summary>
     ///  Runs the "before commit" or "after commit" scripts; false when one stopped the commit.
@@ -63,9 +85,9 @@ public sealed record CommitViewModelServices
     public required Func<bool, bool, Task<ResetChangesAction>> AskResetChanges { get; init; }
 
     /// <summary>
-    ///  The create branch dialog at HEAD.
+    ///  The create branch dialog at the commit given, or at HEAD when null; true once the branch is created.
     /// </summary>
-    public required Func<Task> CreateBranch { get; init; }
+    public required Func<string?, Task<bool>> CreateBranch { get; init; }
 
     /// <summary>
     ///  Shows an error with its caption (upstream's commit template errors).
@@ -190,6 +212,11 @@ public sealed partial class CommitViewModel : DialogViewModel
     // Whether the commit being made leaves unstaged changes.
     private bool _unstagedLeft;
 
+    /// <summary>
+    ///  Upstream's <c>TranslatedStrings.ButtonCreateBranch</c>.
+    /// </summary>
+    public const string CreateBranchText = "Create branch";
+
     // Upstream refreshes on activation; here at most every 2 seconds, as the browse window does.
     private static readonly TimeSpan _activationRefreshInterval = TimeSpan.FromSeconds(2);
 
@@ -212,6 +239,9 @@ public sealed partial class CommitViewModel : DialogViewModel
     // True while Amend is turned off after a commit or a failed read, which puts back no message.
     private bool _clearingAmend;
     private DateTime _lastActivationRefresh;
+
+    // Upstream's _editedCommit: the commit a fixup, squash or amend commit is for.
+    private string? _editedCommit;
 
     public CommitViewModel(IDialogHost host, string repositoryPath, RepositoryViewModel repository,
         RepositoryOperationsViewModel actions, IRepositoryService repositoryService, IAppPreferences preferences,
@@ -475,10 +505,12 @@ public sealed partial class CommitViewModel : DialogViewModel
     /// <summary>
     ///  Like upstream, the window starts from the prepared message: git's merge message while a merge is stopped, otherwise
     ///  the draft left last time (in this app or the WinForms one), otherwise git's commit.template. A message typed before
-    ///  the read finished is kept. The window calls it when it opens.
+    ///  the read finished is kept. The changed files are read again, as the browse window's can be older. The window calls it
+    ///  when it opens.
     /// </summary>
     public Task LoadAsync() => GuardAsync(async () =>
     {
+        Run(() => _repository.RefreshChangesAsync(_repositoryPath));
         _ = ReadModuleAsync();
         Run(ReadShowUntrackedAsync);
         Run(LoadDictionaryAsync);
@@ -507,12 +539,13 @@ public sealed partial class CommitViewModel : DialogViewModel
 
     /// <summary>
     ///  Upstream's <c>StartFixupCommitDialog</c>, <c>StartSquashCommitDialog</c> and <c>StartAmendCommitDialog</c>: the
-    ///  window makes a <paramref name="kind"/> commit for the commit whose <paramref name="subject"/> and
-    ///  <paramref name="fullMessage"/> are given, starting from upstream's message for it instead of the draft.
+    ///  window makes a <paramref name="kind"/> commit for <paramref name="editedCommit"/>, whose <paramref name="subject"/>
+    ///  and <paramref name="fullMessage"/> are given, starting from upstream's message for it instead of the draft.
     /// </summary>
-    public void StartSpecialCommit(CommitKind kind, string subject, string fullMessage)
+    public void StartSpecialCommit(CommitKind kind, string editedCommit, string subject, string fullMessage)
     {
         Kind = kind;
+        _editedCommit = editedCommit;
         if (UseFormCommitMessage && CommitKinds.Message(kind, subject, fullMessage) is { Length: > 0 } message)
         {
             Message = message;
@@ -735,7 +768,7 @@ public sealed partial class CommitViewModel : DialogViewModel
     [RelayCommand]
     private Task ResetSoftAsync() => GuardAsync(async () =>
     {
-        if (!await _services.ConfirmSuppressible(Confirmation.Amend, Host.Translate(AmendResetSoftQuestion), "Yes",
+        if (!await _services.ConfirmSuppressible(Confirmation.Amend, Host.Translate(AmendResetSoftQuestion),
                 Host.Translate(AmendCommitCaption)))
         {
             return;
@@ -754,7 +787,7 @@ public sealed partial class CommitViewModel : DialogViewModel
 
     // Upstream's createBranchToolStripButton_Click: the create branch dialog at HEAD.
     [RelayCommand]
-    private Task CreateBranchAsync() => GuardAsync(_services.CreateBranch);
+    private Task CreateBranchAsync() => GuardAsync(() => _services.CreateBranch(null));
 
     // Upstream's modifyCommitMessageButton: the fixup or squash commit becomes a normal one, and the message is next.
     [RelayCommand]
@@ -853,8 +886,8 @@ public sealed partial class CommitViewModel : DialogViewModel
         bool allowEmpty = !_repository.Changes.Any(change => change.Staged);
         if (Amend)
         {
-            if (!await _services.ConfirmSuppressible(Confirmation.Amend, Confirmations.AmendQuestion, "Amend",
-                    "Amend commit"))
+            if (!await _services.ConfirmSuppressible(Confirmation.Amend, Confirmations.AmendQuestion,
+                    Host.Translate(AmendCommitCaption)))
             {
                 return false;
             }
@@ -902,8 +935,8 @@ public sealed partial class CommitViewModel : DialogViewModel
         }
 
         bool detached = _repository.CurrentBranch.Length == 0 && !_repository.IsRebasing;
-        if (detached && !await _services.ConfirmSuppressible(Confirmation.CommitWithoutBranch,
-                Confirmations.NotOnBranchQuestion, "Continue", "Not on a branch"))
+        if (detached && _preferences.Asks(Confirmation.CommitWithoutBranch)
+            && !await GetOnBranchAsync())
         {
             return false;
         }
@@ -950,6 +983,7 @@ public sealed partial class CommitViewModel : DialogViewModel
             ClearAmend();
             NoVerify = false;
             Kind = CommitKind.Normal;
+            _editedCommit = null;
             await _messages.ResetAsync(_repositoryPath);
             CommitCreated?.Invoke(this, EventArgs.Empty);
             await _services.RunScripts(ScriptEvent.AfterCommit);
@@ -957,6 +991,15 @@ public sealed partial class CommitViewModel : DialogViewModel
 
         return committed;
     }
+
+    // Upstream's question before a commit that no branch has; true when the commit goes on, on a branch now or not.
+    private async Task<bool> GetOnBranchAsync() => await _services.AskNotOnBranch() switch
+    {
+        NotOnBranchChoice.CheckoutBranch => await _services.CheckoutBranch(_editedCommit),
+        NotOnBranchChoice.CreateBranch => await _services.CreateBranch(_editedCommit),
+        NotOnBranchChoice.Continue => true,
+        _ => false,
+    };
 
     // The files upstream's StageAllAccordingToFilter takes: those a filtered unstaged list shows, or all.
     private IReadOnlyList<FileChange> UnstagedToStage()

@@ -97,27 +97,27 @@
     <!-- Upstream FileViewer's toolbar: at the top right over the lines, shown while the pointer is on the viewer. -->
     <StackPanel x:Name="DiffToolbar" Classes="toolStrip" HorizontalAlignment="Right" VerticalAlignment="Top"
                 Margin="0,0,40,0" IsVisible="{Binding IsToolbarVisible}" Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
-      <local:ToolButton x:Name="NextChangeButton" Image="ArrowDown" ToolTip.Tip="Next change"
+      <local:ToolButton x:Name="NextChangeButton" IsVisible="{Binding HasOptions}" Image="ArrowDown" ToolTip.Tip="Next change"
                         Command="{Binding GoToChangeCommand}" CommandParameter="{x:True}" />
-      <local:ToolButton x:Name="PreviousChangeButton" Image="ArrowUp" ToolTip.Tip="Previous change"
+      <local:ToolButton x:Name="PreviousChangeButton" IsVisible="{Binding HasOptions}" Image="ArrowUp" ToolTip.Tip="Previous change"
                         Command="{Binding GoToChangeCommand}" CommandParameter="{x:False}" />
-      <Rectangle Classes="toolSeparator" />
-      <local:ToolButton x:Name="IncreaseContextButton" Image="NumberOfLinesIncrease" ToolTip.Tip="{Binding IncreaseContextTip}"
+      <Rectangle Classes="toolSeparator" IsVisible="{Binding HasOptions}" />
+      <local:ToolButton x:Name="IncreaseContextButton" IsVisible="{Binding HasOptions}" Image="NumberOfLinesIncrease" ToolTip.Tip="{Binding IncreaseContextTip}"
                         IsEnabled="{Binding CanIncreaseContext}" Command="{Binding IncreaseContextCommand}" />
-      <local:ToolButton x:Name="DecreaseContextButton" Image="NumberOfLinesDecrease" ToolTip.Tip="Decrease the number of lines of context"
+      <local:ToolButton x:Name="DecreaseContextButton" IsVisible="{Binding HasOptions}" Image="NumberOfLinesDecrease" ToolTip.Tip="Decrease the number of lines of context"
                         IsEnabled="{Binding CanDecreaseContext}" Command="{Binding DecreaseContextCommand}" />
-      <Rectangle Classes="toolSeparator" />
-      <local:ToolToggleButton x:Name="EntireFileToggle" Image="ShowEntireFile" ToolTip.Tip="Show entire file"
+      <Rectangle Classes="toolSeparator" IsVisible="{Binding HasOptions}" />
+      <local:ToolToggleButton x:Name="EntireFileToggle" IsVisible="{Binding HasOptions}" Image="ShowEntireFile" ToolTip.Tip="Show entire file"
                               IsChecked="{Binding ShowEntireFile, Mode=TwoWay}" />
       <local:ToolToggleButton x:Name="NonPrintingToggle" Image="ShowWhitespace" ToolTip.Tip="Show nonprinting characters"
                               IsChecked="{Binding ShowNonPrintingChars, Mode=TwoWay}" />
-      <local:ToolToggleButton x:Name="SyntaxHighlightingToggle" Image="SyntaxHighlighting" ToolTip.Tip="Show syntax highlighting"
+      <local:ToolToggleButton x:Name="SyntaxHighlightingToggle" IsVisible="{Binding HasOptions}" Image="SyntaxHighlighting" ToolTip.Tip="Show syntax highlighting"
                               IsChecked="{Binding ShowSyntaxHighlighting, Mode=TwoWay}" />
-      <local:ToolToggleButton x:Name="IgnoreWhitespaceEolToggle" Image="WhitespaceIgnoreEol" ToolTip.Tip="Ignore whitespace changes at end of line"
+      <local:ToolToggleButton x:Name="IgnoreWhitespaceEolToggle" IsVisible="{Binding HasOptions}" Image="WhitespaceIgnoreEol" ToolTip.Tip="Ignore whitespace changes at end of line"
                               IsChecked="{Binding IgnoreWhitespaceEol, Mode=TwoWay}" />
-      <local:ToolToggleButton x:Name="IgnoreWhitespaceChangeToggle" Image="WhitespaceIgnore" ToolTip.Tip="Ignore changes in amount of whitespace"
+      <local:ToolToggleButton x:Name="IgnoreWhitespaceChangeToggle" IsVisible="{Binding HasOptions}" Image="WhitespaceIgnore" ToolTip.Tip="Ignore changes in amount of whitespace"
                               IsChecked="{Binding IgnoreWhitespaceChange, Mode=TwoWay}" />
-      <local:ToolToggleButton x:Name="IgnoreAllWhitespaceToggle" Image="WhitespaceIgnoreAll" ToolTip.Tip="Ignore all whitespace changes"
+      <local:ToolToggleButton x:Name="IgnoreAllWhitespaceToggle" IsVisible="{Binding HasOptions}" Image="WhitespaceIgnoreAll" ToolTip.Tip="Ignore all whitespace changes"
                               IsChecked="{Binding IgnoreAllWhitespace, Mode=TwoWay}" />
       <ComboBox x:Name="EncodingBox" Width="140" VerticalAlignment="Center" ItemsSource="{Binding Encodings}"
                 SelectedItem="{Binding SelectedEncoding, Mode=TwoWay}" />

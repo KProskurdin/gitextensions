@@ -163,8 +163,18 @@ public sealed class RefLabelView : Control
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        double cellHeight = double.IsFinite(availableSize.Height) ? availableSize.Height : TextHeight() + 6;
-        return new Size(Parts(cellHeight).Select(part => part.End).DefaultIfEmpty(0).Max(), cellHeight);
+        double cellHeight = double.IsFinite(availableSize.Height)
+            ? availableSize.Height
+            : FontApplier.GridRowHeight(TextElement.GetFontFamily(this), TextElement.GetFontSize(this));
+        double width = Parts(cellHeight).Select(part => part.End).DefaultIfEmpty(0).Max();
+
+        // Upstream's DrawArtificialRevision: both artificial rows' counts start after the wider label.
+        if (Label?.AlignedTexts is { } texts)
+        {
+            width = Math.Max(width, texts.Max(text => Shape(new GridLabel(text, RefKind.Head), 0, cellHeight, dashed: false).End));
+        }
+
+        return new Size(width, cellHeight);
     }
 
     /// <summary>

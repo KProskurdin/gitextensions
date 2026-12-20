@@ -120,6 +120,23 @@ public static class HomeSettings
     public const string GitConfigGlobalVariable = "GIT_CONFIG_GLOBAL";
 
     /// <summary>
+    ///  Upstream's Git page text (<c>lblGlobalConfigPath</c>). HOMEDRIVE and HOMEPATH are Windows', where HOME can be empty
+    ///  and the page can change it.
+    /// </summary>
+    public static string GlobalConfigText(bool windows)
+        => windows
+            ? """
+              By default, the global config file is located in the location stored in the environment variable %HOME%.
+              (This can be overridden by setting %GIT_CONFIG_GLOBAL%.)
+              If empty, %HOME% will be set to %HOMEDRIVE%%HOMEPATH% by default.
+              Change the default behaviour only if you experience problems.
+              """
+            : """
+              By default, the global config file is located in the location stored in the environment variable $HOME.
+              (This can be overridden by setting $GIT_CONFIG_GLOBAL.)
+              """;
+
+    /// <summary>
     ///  Upstream's message when no HOME folder is typed.
     /// </summary>
     public const string NoHomeDirectorySpecified = "Please enter a HOME directory.";
@@ -181,17 +198,6 @@ public static class HomeSettings
               $"\"{resultingHome}\""
             : null;
     }
-
-    /// <summary>
-    ///  The HOME a choice gives, as upstream's <c>EnvironmentConfiguration</c> computes it.
-    /// </summary>
-    public static string? HomeFor(HomeChoice choice, string otherFolder, Func<string, string?> environment)
-        => choice switch
-        {
-            HomeChoice.Other => otherFolder,
-            HomeChoice.UserProfile => environment("USERPROFILE"),
-            _ => EnvironmentConfiguration.GetDefaultHomeDir(),
-        };
 
     /// <summary>
     ///  Upstream FormFixHome's <c>HasGlobalGitConfig</c>: <paramref name="path"/> is a folder with a readable

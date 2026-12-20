@@ -466,7 +466,7 @@ public partial class MainWindow
         }
 
         if (unmerged && !await ConfirmWindow.AskAsync(owner ?? this, _preferences, Confirmation.DeleteUnmergedBranch,
-                Confirmations.DeleteUnmergedBranchQuestion, "Delete", "Delete Confirmation"))
+                Confirmations.DeleteUnmergedBranchQuestion, "Delete Confirmation"))
         {
             return false;
         }

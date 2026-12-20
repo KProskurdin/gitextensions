@@ -248,7 +248,8 @@ public partial class RevisionDiffWindow : Window
         return DiffText.ShowDiffAsync(_repositoryPath, file.Path, file.Path,
             options => file.Group is { } group
                 ? DiffGroups.DiffAsync(_module, group, file, options)
-                : RevisionDiff.DiffAsync(_module, fromId, toId, file, options), FileRevision.Of(toId));
+                : RevisionDiff.DiffAsync(_module, fromId, toId, file, options), FileRevision.Of(toId),
+            FileStatusList.IsNew(file.Status));
     }
 
     // The selected files between the shown revisions (BASE or its merge base, and the compared one), for the menu.

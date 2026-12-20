@@ -142,18 +142,21 @@ public partial class DiffView : UserControl
     ///  Shows the diff of <paramref name="filePath"/> in <paramref name="commitHash"/>, or of the working tree (staged or
     ///  unstaged) when no commit is given. A null file shows the whole commit.
     /// </summary>
-    public Task ShowAsync(string repositoryPath, string? commitHash, string? filePath, bool staged, string title)
-        => ViewModel.ShowAsync(repositoryPath, commitHash, filePath, staged, title);
+    /// <param name="isNew">The change adds the file: its content shows instead, as upstream's <c>ViewChangesAsync</c>.</param>
+    public Task ShowAsync(string repositoryPath, string? commitHash, string? filePath, bool staged, string title,
+        bool isNew = false)
+        => ViewModel.ShowAsync(repositoryPath, commitHash, filePath, staged, title, isNew);
 
     /// <summary>
     ///  Shows the diff <paramref name="read"/> returns for the view's options (upstream's <c>FormDiff</c>, a file between
     ///  two revisions); it is read again when the options change.
     /// </summary>
-    /// <param name="revision">The revision the diff goes to, whose image or new binary file is shown instead, as upstream's
+    /// <param name="revision">The revision the diff goes to, whose image or new file is shown instead, as upstream's
     ///  <c>ViewChangesAsync</c>.</param>
+    /// <param name="isNew">The change adds the file to <paramref name="revision"/>.</param>
     public Task ShowDiffAsync(string repositoryPath, string? filePath, string title,
-        Func<DiffOptions, Task<IReadOnlyList<DiffLine>>> read, FileRevision? revision = null)
-        => ViewModel.ShowDiffAsync(repositoryPath, filePath, title, read, revision);
+        Func<DiffOptions, Task<IReadOnlyList<DiffLine>>> read, FileRevision? revision = null, bool isNew = false)
+        => ViewModel.ShowDiffAsync(repositoryPath, filePath, title, read, revision, isNew);
 
     /// <summary>
     ///  Shows a file's content with line numbers instead of a diff, as upstream's file viewer does for the File tree tab. A

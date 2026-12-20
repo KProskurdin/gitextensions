@@ -47,7 +47,7 @@ public partial class ConflictsWindow : Window
             {
                 RefreshRepository = () => repository.RefreshAsync(repositoryPath),
                 ConfirmSuppressible = (confirmation, text, caption)
-                    => ConfirmWindow.AskAsync(this, preferences, confirmation, text, "Yes", caption),
+                    => ConfirmWindow.AskAsync(this, preferences, confirmation, text, caption),
                 ShowTaskDialog = async page =>
                 {
                     MessageBoxWindow dialog = new(page);

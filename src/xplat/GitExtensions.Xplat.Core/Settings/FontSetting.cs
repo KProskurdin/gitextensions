@@ -18,6 +18,9 @@ public enum AppFont
 
     /// <summary>Upstream <c>monospacefont</c>: "Monospace font", commit hashes and lists of them.</summary>
     Monospace,
+
+    /// <summary>Upstream <c>conemuconsolefont</c>: the Console tab's font, on the Console style page.</summary>
+    Console,
 }
 
 /// <summary>
@@ -38,6 +41,7 @@ public sealed record FontSetting(string Family, float Size, bool Bold = false, b
             AppFont.Application => "font",
             AppFont.Commit => "commitfont",
             AppFont.Code => "difffont",
+            AppFont.Console => "conemuconsolefont",
             _ => "monospacefont",
         };
 

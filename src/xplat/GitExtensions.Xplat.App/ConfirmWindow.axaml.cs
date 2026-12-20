@@ -20,12 +20,12 @@ public partial class ConfirmWindow : Window
     public ConfirmWindow() => InitializeComponent();
 #pragma warning restore CS8618
 
-    public ConfirmWindow(string message, string confirmText, string? caption = null, bool offerDontShowAgain = false,
-        string? cancelText = null, string? dontShowAgainText = null, MessageBoxIcon icon = MessageBoxIcon.Question,
-        bool defaultIsCancel = false, string? heading = null)
+    public ConfirmWindow(string message, string? caption = null, bool offerDontShowAgain = false,
+        string? dontShowAgainText = null, MessageBoxIcon icon = MessageBoxIcon.Question, bool defaultIsCancel = false,
+        string? heading = null, string? footnote = null)
     {
-        ViewModel = new ConfirmViewModel(new WindowDialogHost(this), message, confirmText, caption, offerDontShowAgain,
-            cancelText, dontShowAgainText, icon, defaultIsCancel, heading);
+        ViewModel = new ConfirmViewModel(new WindowDialogHost(this), message, caption, offerDontShowAgain,
+            dontShowAgainText, icon, defaultIsCancel, heading, footnote);
         DataContext = ViewModel;
         InitializeComponent();
     }
@@ -44,7 +44,7 @@ public partial class ConfirmWindow : Window
     /// </summary>
     /// <param name="heading">The heading in English, when it is not the one upstream's question always has.</param>
     public static async Task<bool> AskAsync(Window owner, IAppPreferences preferences, Confirmation confirmation,
-        string message, string confirmText, string caption, string? heading = null)
+        string message, string caption, string? heading = null)
     {
         if (!preferences.Asks(confirmation))
         {
@@ -52,10 +52,12 @@ public partial class ConfirmWindow : Window
         }
 
         heading ??= Confirmations.HeadingOf(confirmation);
-        ConfirmWindow window = new(message, confirmText, caption,
+        string? footnote = Confirmations.FootnoteOf(confirmation);
+        ConfirmWindow window = new(message, caption,
             offerDontShowAgain: confirmation != Confirmation.BranchCheckout, icon: Confirmations.IconOf(confirmation),
             defaultIsCancel: confirmation == Confirmation.DeleteUnmergedBranch,
-            heading: heading is null ? null : UpstreamTranslation.ByText(heading));
+            heading: heading is null ? null : UpstreamTranslation.ByText(heading),
+            footnote: footnote is null ? null : UpstreamTranslation.ByText(footnote));
         bool confirmed = await window.ShowDialog<bool>(owner);
         if (window.DontShowAgain)
         {

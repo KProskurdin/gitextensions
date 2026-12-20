@@ -5,8 +5,8 @@ using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 namespace GitExtensions.Xplat.Core.Presentation;
 
 /// <summary>
-///  The view model of a question with a confirm and a cancel button and, as upstream's <c>ConfirmSuppressible</c>, an
-///  optional "Don't show me this message again". Closes its window with true when confirmed.
+///  The view model of a Yes or No question with, as upstream's <c>ConfirmSuppressible</c>, an optional "Don't show me this
+///  message again" and a footnote. Closes its window with true for Yes.
 /// </summary>
 public sealed partial class ConfirmViewModel : DialogViewModel
 {
@@ -16,18 +16,18 @@ public sealed partial class ConfirmViewModel : DialogViewModel
     /// <param name="offerDontShowAgain">Shows the check box that turns the question off.</param>
     /// <param name="dontShowAgainText">The check box's text; upstream's "Don't show me this message again" when null.</param>
     /// <param name="heading">A task dialog's heading, shown larger above the message; null for none.</param>
-    public ConfirmViewModel(IDialogHost host, string message, string confirmText, string? caption = null,
-        bool offerDontShowAgain = false, string? cancelText = null, string? dontShowAgainText = null,
-        MessageBoxIcon icon = MessageBoxIcon.Question, bool defaultIsCancel = false, string? heading = null)
+    /// <param name="footnote">A task dialog's footnote, below the buttons; null for none.</param>
+    public ConfirmViewModel(IDialogHost host, string message, string? caption = null, bool offerDontShowAgain = false,
+        string? dontShowAgainText = null, MessageBoxIcon icon = MessageBoxIcon.Question, bool defaultIsCancel = false,
+        string? heading = null, string? footnote = null)
         : base(host)
     {
         Icon = icon;
         DefaultIsCancel = defaultIsCancel;
         Heading = heading;
+        Footnote = footnote;
         Message = message;
-        ConfirmText = confirmText;
         Caption = caption ?? DefaultCaption;
-        CancelText = cancelText ?? host.Translate("Cancel");
         OfferDontShowAgain = offerDontShowAgain;
         DontShowAgainText = dontShowAgainText ?? Settings.Confirmations.DontShowAgain;
     }
@@ -48,6 +48,11 @@ public sealed partial class ConfirmViewModel : DialogViewModel
     public string? Heading { get; }
 
     /// <summary>
+    ///  A task dialog's footnote, below the buttons; null for none.
+    /// </summary>
+    public string? Footnote { get; }
+
+    /// <summary>
     ///  True for what upstream asks in a message box: a question without a heading or a check box.
     /// </summary>
     public bool IsPlain => Heading is null && !OfferDontShowAgain;
@@ -57,11 +62,7 @@ public sealed partial class ConfirmViewModel : DialogViewModel
 
     public string Message { get; }
 
-    public string ConfirmText { get; }
-
     public string Caption { get; }
-
-    public string CancelText { get; }
 
     public bool OfferDontShowAgain { get; }
 

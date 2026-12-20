@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitExtensions.Xplat.Core.Settings;
 using NUnit.Framework;
@@ -39,20 +40,27 @@ internal sealed class FontsSettingsTests
         SettingsWindow settings = OpenSettings(window);
 
         settings.ViewModel.Fonts.Select(font => font.Font).Should()
-            .Equal(AppFont.Application, AppFont.Commit, AppFont.Code, AppFont.Monospace);
-        FontChoice code = Font(settings, AppFont.Code);
-        code.Family.Should().Be("Courier New", "a stored family is listed even when it is not installed");
-        (code.IsChosen, code.Size).Should().Be((true, 10m));
+            .Equal(AppFont.Code, AppFont.Application, AppFont.Commit, AppFont.Monospace);
+        Font(settings, AppFont.Code).Current.ToString().Should().Be("Courier New, 10");
         FontChoice commit = Font(settings, AppFont.Commit);
-        commit.Family.Should().Be(commit.DefaultItem);
-        commit.DefaultItem.Should().EndWith(SettingsWindow.DefaultFontChoice, "upstream's button names the font in use");
-        commit.DefaultItem.Should().NotStartWith(SettingsWindow.DefaultFontChoice);
-        commit.IsChosen.Should().BeFalse("its size and styles are off");
-        Font(settings, AppFont.Monospace).Family.Should().Be("No Such Font");
-        Font(settings, AppFont.Monospace).Bold.Should().BeTrue();
-        code.Italic = true;
+        commit.Current.Family.Should().NotBeEmpty("upstream's button names the font in use");
+        (commit.Current.Size, commit.Chosen).Should().Be((9, null));
+        Font(settings, AppFont.Monospace).Current.Should().Be(new FontSetting("No Such Font", 9, Bold: true));
 
-        code.Size = 12;
+        // The font dialog, opened by the font's button.
+        settings.GoToPage("AppearanceFontsSettingsPage");
+        Dispatcher.UIThread.RunJobs();
+        settings.UpdateLayout();
+        UiClicks.Click(Find<ItemsControl>(settings, "FontsList").GetVisualDescendants().OfType<Button>().First());
+        WaitUntil(() => settings.OwnedWindows.OfType<FontWindow>().Any());
+        FontWindow dialog = settings.OwnedWindows.OfType<FontWindow>().Single();
+        dialog.ViewModel.Family.Should().Be("Courier New", "a stored family is listed even when it is not installed");
+        Find<ListBox>(dialog, "StyleList").SelectedIndex = 1;
+        Find<ListBox>(dialog, "SizeList").SelectedItem = "12";
+        Find<TextBox>(dialog, "SizeBox").Text.Should().Be("12");
+        Find<TextBlock>(dialog, "Sample").FontStyle.Should().Be(FontStyle.Italic);
+        UiClicks.Click(Find<Button>(dialog, "OkButton"));
+        WaitUntil(() => Font(settings, AppFont.Code).Current.Size == 12);
         Save(window, settings);
 
         TestAppBuilder.Preferences.GetFont(AppFont.Code).Should().Be(new FontSetting("Courier New", 12, Italic: true));
@@ -62,7 +70,7 @@ internal sealed class FontsSettingsTests
     }
 
     [AvaloniaTest]
-    public void Saved_fonts_apply_to_the_views_at_once_and_default_brings_the_apps_own_back()
+    public void Saved_fonts_apply_to_the_views_at_once_and_none_stored_brings_the_apps_own_back()
     {
         MainWindow window = NewWindow();
         window.Show();
@@ -84,11 +92,10 @@ internal sealed class FontsSettingsTests
         InfoTextBlock author = Find<InfoTextBlock>(window, "DetailRevisionInfo");
         (author.FontFamily.Name, author.FontSize).Should().Be(("Arial", 16), "the window takes Fluent's font resources");
 
-        SettingsWindow settings = OpenSettings(window);
-        Font(settings, AppFont.Commit).Family = SettingsWindow.DefaultFontChoice;
-        Save(window, settings);
+        TestAppBuilder.Preferences.SetFont(AppFont.Commit, null);
+        Save(window, OpenSettings(window));
 
-        TestAppBuilder.Preferences.GetFont(AppFont.Commit).Should().BeNull();
+        TestAppBuilder.Preferences.GetFont(AppFont.Commit).Should().BeNull("the page stores only a font that was chosen");
         (message.FontFamily.Name, message.FontSize).Should().Be(("Arial", 16), "the commit font follows the application's");
     }
 

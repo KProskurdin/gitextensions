@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GitCommands;
 using GitExtensions.Xplat.Core.Diff;
+using GitExtensions.Xplat.Core.Repository;
 
 namespace GitExtensions.Xplat.Core.CommitHistory;
 
@@ -151,7 +152,8 @@ public sealed partial class CommitDiffViewModel : ObservableObject
         {
             if (_hash is { } hash && file is not null)
             {
-                await Diff.ShowAsync(RepositoryPath, hash, file.Path, staged: false, file.Path);
+                await Diff.ShowAsync(RepositoryPath, hash, file.Path, staged: false, file.Path,
+                    FileStatusList.IsNew(file.Status));
             }
             else
             {

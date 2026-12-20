@@ -161,7 +161,10 @@ what keeps a reimplementation traceable to the upstream code it copies.
 | `src/app/GitUI/CommandsDialogs/FormBrowse.Designer.cs` (`ToolStripMain`), `FormBrowse.cs` (toolstrip parts of `InitMenusAndToolbars`, `RefreshDefaultPullAction`, the layout toggles, the title); `Menus/WorkingDirectoryToolStripSplitButton.cs`; `ToolStripPushButton.cs`; `src/app/GitUI/UserControls/RepoStateVisualiser.cs` | `src/xplat/GitExtensions.Xplat.App/MainWindow.Toolbar.cs`, `MainWindow.axaml` (toolstrip), `UpstreamImages.cs`; `src/xplat/GitExtensions.Xplat.Core/Repository/RepoState.cs`, `RecentRepositories.cs` (`Caption`), `BrowseWindowTitle.cs`, `BrowseToolbarViewModel.cs` (MVVM, `MVVM.md`) | `2d895ad4e` | ported |
 | `src/app/GitUI/UserControls/FilterToolBar.cs`, `FilterToolBar.Designer.cs`; `src/app/GitUI/UserControls/RevisionGrid/FilterInfo.cs` (stored options) | `src/xplat/GitExtensions.Xplat.App/FilterToolBar.axaml(.cs)`, `MainWindow.FilterToolBar.cs`, `FileHistoryWindow.Filter.cs`; `src/xplat/GitExtensions.Xplat.Core/CommitHistory/FilterToolBarViewModel.cs` (MVVM, `MVVM.md`), `IFilterToolBarGrid.cs`, `RevisionFilter.cs`, `StoredRevisionFilter.cs` | `bd69886b7` | ported |
 | `src/app/GitUI/Shells/ShellProvider.cs`, `BashShell.cs`, `CmdShell.cs`, `PwshShell.cs`, `PowerShellShell.cs`; `FormBrowse.InitMenusAndToolbars.cs` (`FillUserShells`), `FormBrowse.cs` (`userShell_Click`) | `src/xplat/GitExtensions.Xplat.Core/Platform/TerminalChoices.cs`; `src/xplat/GitExtensions.Xplat.App/MainWindow.Toolbar.cs` (`FillTerminals`) | `2d895ad4e` | ported |
-| `src/app/GitUI/ConsoleEmulation/` (ConEmu and Mintty emulators, `ConsoleEmulatorsRegistry.cs`); `src/app/GitUI/CommandsDialogs/SettingsDialog/Pages/ConsoleStyleSettingsPage.cs`; `FormBrowse.cs` (the Console tab); `FormBrowseRepoSettingsPage.cs` ("Show the Console tab", "Default shell") | none: the shell has no Console tab | `2d895ad4e` | windows-only |
+| `src/app/GitUI/ConsoleEmulation/` (ConEmu and Mintty emulators, `ConsoleEmulatorsRegistry.cs`); `src/app/GitUI/CommandsDialogs/SettingsDialog/Pages/ConsoleStyleSettingsPage.cs`; `FormBrowse.cs` (the Console tab); `FormBrowseRepoSettingsPage.cs` ("Show the Console tab", "Default shell") | `src/xplat/GitExtensions.Xplat.Core/ConsoleEmulation/*.cs` (`ConsoleEmulator`, `ConsoleShell`, `ConEmuStart`, `MinttyStart`, `ConsoleTabViewModel`, MVVM, `MVVM.md`), `Settings/ConsoleStylePageViewModel.cs`; `src/xplat/GitExtensions.Xplat.App/ConsoleHost.cs`, `ConsoleWindows.cs`, `MainWindow.Console.cs`, `SettingsWindow.axaml` (Console style page), `app.manifest` | `2d895ad4e` | ported |
+| `externals/conemu-inside/ConEmuWinForms/` (`ConEmuControl.cs`, `ConEmuSession.cs`, `GuiMacroExecutor.cs`; `ConEmu.xml` embedded as is) | `src/xplat/GitExtensions.Xplat.Core/ConsoleEmulation/ConEmuStart.cs`, `src/xplat/GitExtensions.Xplat.App/ConsoleHost.cs` | `2d895ad4e` | ported |
+| `src/app/GitUI/CommandsDialogs/FormBrowseMenus.cs` (`CreateToolbarsMenus`) | `src/xplat/GitExtensions.Xplat.App/MainWindow.ToolbarMenus.cs`; `src/xplat/GitExtensions.Xplat.Core/CommitHistory/BrowseToolbarItemsViewModel.cs` (MVVM, `MVVM.md`) | `2d895ad4e` | ported |
+| `src/app/GitUI/CommandsDialogs/FormFixHome.cs` | `src/xplat/GitExtensions.Xplat.App/HomeWindow.axaml(.cs)`; `src/xplat/GitExtensions.Xplat.Core/Settings/HomeViewModel.cs` (MVVM, `MVVM.md`), `HomeSettings.cs` | `2d895ad4e` | ported |
 | `src/app/GitUI/UserControls/RevisionGrid/Columns/MessageColumnProvider.cs`, `RevisionGridRefRenderer.cs`, `RefLabelShape.cs`, `RefLabelIcon.cs`, `RevisionDataGridView.cs` (row colors), `AuthorRevisionHighlighting.cs`, `RevisionGridMenuCommands.cs` (`GetViewMenuCommands`), `SuperProjectInfo.cs` and `RevisionGridControl.cs` (`GetSuperprojectCheckoutAsync`), `GitModule.cs` (`GetSubmoduleItemsForEachRefAsync`) | `src/xplat/GitExtensions.Xplat.Core/CommitHistory/GridLabels.cs`, `SuperprojectLabels.cs`, `CommitListViewModel.cs` (`CommitListItem`, `ArtificialChanges`), `GitCommitHistory.cs` (`LoadRefLabels`), `GridViewMenuViewModel.cs` (the View menu, MVVM, `MVVM.md`); `src/xplat/GitExtensions.Xplat.App/RefLabelView.cs`, `MainWindow.GridView.cs`, `MainWindow.Superproject.cs`, `MainWindow.axaml` (row template, View menu), `ThemeApplier.cs` (grid colors); core `CommitHistory/RemoteIcons.cs` (the cloud for a remote) | `bd69886b7` | ported |
 | `src/app/GitUI/Models/OutputHistoryModel.cs`; `src/app/GitUI/UserControls/OutputHistoryControl.cs`, `OutputHistoryControllerBase.cs`, `OutputHistoryTabController.cs`, `OutputHistoryPanelController.cs`; `src/app/GitUI/HelperDialogs/FormStatus.cs` (`Done`, the recording) | `src/xplat/GitExtensions.Xplat.Core/Operations/OutputHistory.cs`, `RepositoryOperationsViewModel.cs` (`History`); `src/xplat/GitExtensions.Xplat.App/MainWindow.OutputHistory.cs`, `MainWindow.axaml` (tab and panel), `AppServices.cs` (`OutputHistory`), `SettingsWindow.axaml(.cs)` (Browse repository window page) | `bd69886b7` | ported |
 | `src/app/GitUI/NBugReports/BugReportInvoker.cs`, `UIReporter.cs`, `ExceptionExtensions.cs`, `OperationInfo.cs`; `src/app/GitExtensions/Program.cs` (`Application.ThreadException`, `AppDomain.UnhandledException`) | `src/xplat/GitExtensions.Xplat.App/ErrorReporter.cs`, `Program.cs` (`ErrorReporter.Install`), `MainWindow.axaml.cs` (`ShowError`: dubious ownership); `src/xplat/GitExtensions.Xplat.Core/Diagnostics/ErrorReports.cs` | `bd69886b7` | ported |
@@ -179,8 +182,8 @@ why, and the fork code that carries the behavior. Trimmed on 2026-11-24 to the c
 row (when parts were added, audits, timings) is in git history.
 
 **FormBrowse** (`ported`). Upstream's browse window: the menus with upstream's default hotkeys, the toolbar, the left
-panel, the grid, the Commit, Diff, File tree, GPG, Build Report and Output tabs, the action bars, and
-the dashboard while no repository is open. Left out: the Console tab (ConEmu, `windows-only`, see ConsoleEmulation).
+panel, the grid, the Commit, Diff, File tree, GPG, Build Report, Console (Windows only, see ConsoleEmulation) and Output
+tabs, the action bars, and the dashboard while no repository is open.
 Differences: window size, position and maximized state are kept in upstream's `WindowPositions.xml` format under the
 shell's own window names (`WindowPlacementTracker`); the status is read with `--no-optional-locks`, as upstream's
 `GitStatusMonitor`, so a refresh never holds git's index lock; opening a repository reads its state while the commits
@@ -195,8 +198,9 @@ the fixed keys of upstream's designers (Ctrl+Q, F12, Ctrl+Shift+O; `MainWindow.R
 hotkeys and the scripts' place in the order. Repository > "Browse files..." and Plugins >
 "Plugin Manager" (fork extras) are hidden. Menu shortcuts read as upstream's `KeysExtensions.ToText` ("Ctrl+Down",
 "Ctrl+OemPeriod"; `UpstreamGestureText`), except gestures with the macOS command key, which keep the platform's text.
-View has upstream's "Settings persistence" group and "Toolbars" (one check per toolbar, for the session; upstream's
-per-button lists below each toolbar are not ported). A one-line text box focused other than by the pointer selects its
+View has upstream's "Settings persistence" group and "Toolbars" (one check per toolbar, for the session, with upstream's
+list of the toolbar's items below it, kept under upstream's keys; the toolbar row's context menu is the same, and the
+tooltips name the items' hotkeys). A one-line text box focused other than by the pointer selects its
 text, as a WinForms TextBox (`TextBoxSelection`), Enter on a check box or radio button presses the dialog's default button
 (`CheckBoxEnterKey`), and dialog buttons centre their text. Tabs are WinForms' classic
 tabs (the TabItem template in `App.axaml`). The main, filter and scripts toolstrips share one row as upstream's
@@ -514,8 +518,8 @@ square of a line's colored parts (a 400 KB JSON line took minutes). Upstream col
 wraps around goes on in the list's next file, as upstream's `GetNextPatchFile`, while the find window shows. - The
 file's syntax colors show only on lines git leaves uncolored; upstream's show around partial colors too. - Difftastic's
 second column has no vertical ruler. - The hex dump of a binary file is made from its bytes, where upstream's goes
-through the viewer's encoding; TIFF gives "Cannot view image", as Avalonia's decoder does not read it; a new text file
-shows as a diff, where upstream shows the file; there is no menu over a picture. - A file's text (the File tree tab,
+through the viewer's encoding; TIFF gives "Cannot view image", as Avalonia's decoder does not read it; there is no menu
+over a picture. A new text file shows as the file's text, as upstream's. - A file's text (the File tree tab,
 blame) is read by its window, so the encoding box does not change it; upstream reads the blob in the viewer's encoding.
 - A file's syntax definition is found by `SyntaxModes.xml`'s extensions as upstream's, then by the extensions only an
 `.xshd` lists (`.slnx`, `.slnf`, `.vsconfig`), which upstream added there but its lookup never reads (`SyntaxDefinitions`).
@@ -537,8 +541,9 @@ boxes over the list, as upstream's control takes them (`MainWindow.TabHotkeys.cs
 `FileStatusList.Toolbar.Visibility.<item>` settings, shared with the WinForms app. Differences: - Folder, group and diff
 group nodes are rows of a flat list with an expander glyph, not tree nodes; a click selects, the glyph or a double-click
 toggles. - The status groups follow the shell's status order (conflicts, modified, renamed, added, deleted), where
-upstream orders them by its image list; extension groups and the File tree tab's files have upstream's generic file
-image, as the shell has no per-extension system icons. - A group node is upstream's root folder with an empty path:
+upstream orders them by its image list; extension groups and the File tree tab's files have Windows' icon of their type
+(`FileTypeIcons` over upstream's `FileAssociatedIconProvider`), and upstream's generic file image on the other systems. -
+A group node is upstream's root folder with an empty path:
 upstream offers "Rename / move" with a name its `MoveCommand` never takes and copies or filters by an empty path; here
 rename is hidden for it, and copy paths and filter in grid take its files. - An item that takes one file (open, edit,
 stop tracking) acts on the one file of a selected folder; upstream's handler does nothing there (its `SelectedItem` is
@@ -564,11 +569,12 @@ in diff tool" buttons under the Diff tab's list were fork extras and are gone; t
 **FormFileHistory** (`ported`). `FileHistoryWindow` (core `FileHistoryDialog`, `FileHistoryViewModel`): upstream's
 title, toolstrip with the shared filter toolbar first, the file's grid with multi-selection, its menu (copy with
 `CopyContextMenuItem`, the difftool items with the custom tools, save as, revert, cherry pick, the rename choices), the
-grid's Navigate and View menus, and the Commit, Diff, View, Blame and Build Report tabs. Differences: it opens in this
-process, where upstream starts a new one; the View menu has no build status toggles (they are the browse window's). Not
-ported (decided with the user 2026-11-04): `UseBrowseForFileHistory`, which upstream turns on by default to start a
-filtered browse window instead; the shell always opens this window, and the setting is not on the settings page. The
-Blame tab's splitter is kept under upstream's "FormFileHistory.Blame.splitContainer1" (b1fba546b).
+grid's Navigate and View menus, and the Commit, Diff, View, Blame and Build Report tabs. It opens only with "Show file
+history in the main window" (`UseBrowseForFileHistory`) off; with the setting on, upstream's default, the file's history is
+the browse window filtered by the file (`BrowseWindows.ShowFileHistory`, `BrowseFilters`), in a new process as upstream's,
+on macOS in this one. Differences: the file history window opens in this process, where upstream starts a new one; its View
+menu has no build status toggles (they are the browse window's). The Blame tab's splitter is kept under upstream's
+"FormFileHistory.Blame.splitContainer1" (b1fba546b).
 
 **FormBlame** (`ported`). `BlameView` (shared by the blame window, the file history's Blame tab and the File tree tab):
 upstream's BlameControl with its menu (`BlameMenu`: blame this or the previous revision, show changes, copy), the commit
@@ -642,12 +648,13 @@ viewer in upstream's order (the General page's settings that upstream keeps else
 option with a tooltip has upstream's information or warning sign beside it, which opens the option's section of the
 manual (`SettingsToolTipIcon`, upstream's `SettingsCheckBox`). Number boxes are WinForms' NumericUpDown: the number on the
 right and two small arrows (`App.axaml`), also for a plugin's `NumberSetting<int>`. A page that shows read-only settings is
-greyed with its labels. The redesigned pages (Fonts, Hotkeys, Scripts, Git > Paths) keep their layout.
+greyed with its labels. The Fonts page opens the app's own font dialog (`FontWindow`, core `FontViewModel`), as Avalonia has
+none and WinForms' is Windows' own; Git > Paths opens upstream's FormFixHome (`HomeWindow`) for "Change HOME".
 
 **FormSettings page tree** (`ported`). Upstream's window and page tree (`SettingsPageTree.Entries`, compared with
 `FormSettings.cs` by a test), the "Type to find" box, the title, the page shown last in the session, and OK, Cancel and
-Apply. Every page of upstream's is in the tree but the `windows-only` Console style; the Shell extension page is there on
-Windows only. Differences: the plugin files upstream's loader passed over are listed after the plugins, with the reason (a
+Apply. Every page of upstream's is in the tree; the Console style and Shell extension pages are there on Windows only.
+Differences: the plugin files upstream's loader passed over are listed after the plugins, with the reason (a
 fork addition); the Discard button is left out (upstream shows it in debug builds only).
 
 **ShellExtensionSettingsPage** (`ported`, Windows only). Upstream's page: Enable and Disable (`regsvr32` as administrator
@@ -747,15 +754,15 @@ its path from the main worktree's parent, without the prefix the linked ones sha
 **HotkeySettingsManager** (`ported`). Every section and command of upstream's with a feature in the shell (`Hotkeys.cs`),
 read from and written to upstream's `SerializedHotkeys` under upstream's section names, matched by section and command
 code as upstream's `MergeIntoDefaultSettings`, so a hotkey changed in either app applies in both; "Reset all Hotkeys to
-defaults" as upstream. macOS has its own defaults (`MACOS.md`, MAC3). Not ported: `FocusGitConsole` (the Console tab,
-Windows only). Differences: the tab commands default to Cmd+Shift+] and Cmd+Shift+[ on macOS, as Cmd+Tab is the
+defaults" as upstream. macOS has its own defaults (`MACOS.md`, MAC3). `FocusGitConsole` (the Console tab) is there on
+Windows only. Differences: the tab commands default to Cmd+Shift+] and Cmd+Shift+[ on macOS, as Cmd+Tab is the
 application switcher's; `SelectNextForkPointAsDiffBase` (core `CommitListViewModel.NextForkPoint`) keeps the earliest
 selected commit last selected, where upstream's order makes the second latest the latest; `DeleteRef` and `RenameRef`
 (core `BrowseToolbarViewModel.QuickRefAction`) offer a menu at the selected row in place of upstream's
 `FormQuickGitRefSelector`. `ToggleOrderRevisionsByDate` is on the page but runs nothing, as upstream's grid has no handler
 for it.
-The page is one list with a box per command, not upstream's category list and key grid; the user kept this redesign
-(2026-12-03).
+The page has upstream's layout: the list of categories, the category's commands with their keys, and the box and buttons
+that change the selected one.
 
 **FormBrowse menus** (`ported`). Upstream's menus from its designers in its order, texts, access keys and images
 (`MainMenuParityTests` checks them), the Dashboard menu while the dashboard shows, and the Start menu's repositories as
@@ -768,9 +775,10 @@ choice and Check for updates.
 would reach the dialog's buttons. `InitialFocus` focuses upstream's control when the window opens, and again once it is
 enabled after loading.
 
-**Title bar help button** (`ported`, adapted). An Avalonia window cannot have the title bar's "?" button. Decided with the
-user 2026-11-04: F1 and a small "?" button at the left of the button strip open the same page (`DialogHelp`, tooltip as
-upstream's `GotoUserManualControl`) in every dialog that has upstream's `HelpButton = true`.
+**Title bar help button** (`ported`, adapted). On Windows the title bar of every dialog with upstream's `HelpButton = true`
+has the "?" button, which opens the manual's page (`DialogHelp`). The other systems' title bars have none; there a small "?"
+button at the left of the button strip does the same (tooltip as upstream's `GotoUserManualControl`). F1 opens the page
+everywhere.
 
 **FormCommitDiff and CommitDiff** (`ported`). `CommitDiffView` and `CommitDiffWindow`, with upstream's CommitInfo as its
 own control (`CommitInfoView`): the commit as git has it (not as a filtered grid shows its parents), its files with
@@ -840,7 +848,7 @@ the app as an asset; `DonateWindow` its text and badge.
 **Tools > PuTTY** (`ported`, Windows only as upstream's). Pageant and PuTTYgen of Settings > SSH, or upstream's "Is PuTTY
 installed?" error.
 
-**Help > telemetry choice and Check for updates** (`not ported`, on purpose; decided 2026-10-31). The fork sends no
+**Help > telemetry choice and Check for updates** (`not ported`, on purpose; decided 2026-10-31, confirmed 2026-12-20). The fork sends no
 telemetry, so upstream's "Yes, I allow telemetry" item and the General page's telemetry box would ask for a consent that
 means nothing; Check for updates (FormUpdates) reads gitextensions/gitextensions releases and offers its Windows installer,
 which are not the fork's builds.
@@ -860,14 +868,15 @@ commands, and the scripts' hotkeys (section "Scripts", code = `HotkeyCommandIden
 (Cmd) or Alt typed into a text box stays text unless it is a function key; upstream has no such rule.
 
 **ScriptsSettingsPage** (`ported`). The scripts in run order with Add, Delete, Up, Down, the arguments help (kept equal to
-upstream's by a test) and the icon choice (core `ScriptsPageViewModel`). Differences: plain fields instead of WinForms'
-property grid; the page is stored only when the scripts changed, where upstream stores it on every save.
+upstream's by a test) and the icon choice (core `ScriptsPageViewModel`), in upstream's layout with the script's properties
+below the list. Differences: the properties are rows of fields that look like WinForms' property grid; the page is stored
+only when the scripts changed, where upstream stores it on every save.
 Add, Delete, Up and Down are upstream's image buttons (RemoteAdd, RemoteDelete, ArrowUp, ArrowDown).
 
 **SimpleHelpDisplayDialog** (`ported`). A help text in its own window, not modal, closed with its owner or with Escape.
 
 **AdvancedSettingsPage** (`ported`). Upstream's checkout, branch name, Commit & Push, help images and advanced options
-settings. Not ported: "Use Console Emulator for console output in command dialogs" (Windows only, see ConsoleEmulation)
+settings. Not ported: "Use Console Emulator for console output in command dialogs" (see ConsoleEmulation)
 and the update checks (on purpose, see Help > telemetry choice and Check for updates). Differences: the shell asks about
 local changes only when there are some (upstream's dialog also picks the branch); a remote branch checkout does not go
 through that question.
@@ -902,8 +911,8 @@ font is written; the fonts apply at once, without upstream's restart.
 
 **FormBrowseRepoSettingsPage / revision grid tooltips** (`ported`). Upstream's page, with the revision tooltips
 (`GitRevisionSummaryBuilder`), the git-grep box, the GPG tab and the output history settings applied when saved, so their
-"(restart required)" is left out. Not ported: the Console tab and "Default shell" (`windows-only`, see ConsoleEmulation)
-and "Show file history in the main window" (`UseBrowseForFileHistory`, decided with the user, see FormFileHistory).
+"(restart required)" is left out. "Show the Console tab" and "Default shell" show where a terminal program of the Console
+tab was found, so on Windows only.
 
 **BlameViewerSettingsPage / blame gutter and menu** (`ported`). Upstream's blame flags (`-M`, `-C`, `-w`), gutter, age
 colors (`CalculateBlameGutterData`, their lightness turned around on a dark theme where upstream adapts them), avatars,
@@ -943,8 +952,8 @@ upstream's `FormatCommitMessage` before the commit.
 **ConfirmationsSettingsPage / ConfirmSuppressible** (`ported`). Every confirmation of upstream's page, under its keys and
 labels, three-state as upstream's (`ToCheckboxStateInverted`, core `Confirmations.CheckState`), asked where upstream asks
 it. "Update submodules on checkout" here is upstream's `dontConfirmUpdateSubmodulesOnCheckout`, a different setting from the
-General page's `updateSubmodulesOnCheckout` with the same label. Differences, by choice: the question buttons name the
-action where upstream has Yes and No, and the "not on a branch" question has no branch buttons.
+General page's `updateSubmodulesOnCheckout` with the same label. The questions have Yes and No, and the "not on a branch"
+question upstream's branch buttons.
 
 **PluginRegistry / FailedPluginWrapper** (`ported`). Upstream's `ManagedExtensibility` (compiled unchanged in the shadow
 `GitUIPluginInterfaces`) loads the plugins once, off the UI thread, from the Plugins folder and `UserPluginsPath`; each gets
@@ -1030,8 +1039,8 @@ that holds a `.git` folder is refused before the question, with upstream's text,
 **Revision grid context menu** (`ported`). Upstream's mainContextMenu in the order its constructor gives it at run time
 (`_contextMenuItems`, which `GridMenuTests` reads), with `ContextMenuOpening`, `GitRefListsForRevision`, `SetEnabled` and
 `UpdateSeparators`, the focused menu on a right-clicked ref label, multi-selection, the stash items, View, Advanced (Edit
-and Reword through upstream's `LaunchRebase`), Compare and the difftool tools. "Browse files at this commit..." is the
-shell's own. Differences: macOS's sed lacks the `0,/re/` address that upstream's `LaunchRebase` command uses, so perl does
+and Reword through upstream's `LaunchRebase`), Compare and the difftool tools.
+Differences: macOS's sed lacks the `0,/re/` address that upstream's `LaunchRebase` command uses, so perl does
 the same there (not checked on macOS); a click on the virtual ahead and behind label counts as its branch's, where upstream
 offers its tracked branch.
 
@@ -1256,12 +1265,19 @@ filter options upstream keeps in settings are read and stored by core `StoredRev
 upstream's `FilterInfo.GetLimitingRevisionFilter`, a filter that may hide parents adds `--parents`, so git rewrites the
 parents and the shown commits connect in the graph.
 
-**ConsoleEmulation / the Console tab** (`windows-only`). Upstream's Console tab runs a terminal inside the browse window
-through ConEmu or Git for Windows' Mintty, both Windows-only programs, with the Console style settings page, the "Show the
-Console tab" and "Default shell" settings and the `FocusGitConsole` hotkey. Decided 2026-11-20 with the user: not ported,
-kept Windows-only. The shell opens terminals outside the window instead (see Terminals), and upstream's plain-text runner,
-which its process dialog uses without ConEmu, is the output window (see FormRemoteProcess / FormProcess). Its settings are
-left as they are in the settings file, so the WinForms app reads them unchanged.
+**ConsoleEmulation / the Console tab** (`ported`, on Windows only). The Console tab runs a terminal inside the browse window
+through ConEmu or Git for Windows' Mintty, both Windows programs, with upstream's Console style page, "Show the Console tab",
+"Default shell" and the `FocusGitConsole` hotkey, all under upstream's keys. ConEmu comes with the Windows build from
+upstream's package (`ConEmu.Core`). `ConsoleHost` is an Avalonia `NativeControlHost`: ConEmu gets its window to run inside
+(`-InsideWnd`), and Mintty's window is found by its process and moved into it. Avalonia hosts a native window only in an app
+whose manifest names Windows 10, hence `app.manifest`. A tab control drops the content of a tab that is not shown, which
+would end the terminal, so the host keeps its window under the browse window meanwhile. The terminal starts when the tab is
+first selected, again after its shell ended, changes the folder with the repository and ends with the window (Mintty in a
+Windows job, as upstream's). Difference: the shell in ConEmu is ended with it, where upstream ends only ConEmu and Git
+Bash's shell runs on without a window. The headless tests have no native windows, so what starts is tested in Core and the tab itself
+was checked in the running app. Not ported: ConEmu in the process dialog (`UseConsoleEmulatorForCommands`); upstream's
+plain-text runner, which its process dialog uses without ConEmu, is the output window (see FormRemoteProcess / FormProcess).
+Linux and macOS have no such program; the terminals open outside the window there (see Terminals).
 
 **Terminals** (`ported`). On Windows upstream's terminal split button (`userShell`): the installed shells in upstream's order
 and images, found with `PathUtil.TryFindShellPath`. On Linux and macOS the system terminal (`TERMINAL` or
@@ -1290,7 +1306,7 @@ name, and a skipped commit's ref gets a label too (c584b9740).
 links (`InfoTextBlock`), as upstream renders it into rich text boxes; `CommitInfo.UpdateRevisionInfo`'s parts; the menu;
 the git notes and "Add notes" (`git notes edit`); the GPG tab (`RevisionGpgInfoControl` over upstream's
 `GpgInfoProvider` and `GitGpgController`); the texts upstream keeps in English code translated through
-`UpstreamTranslation.ByText`. Left out: the Console tab (`windows-only`). Difference: git edits the notes in the app's
+`UpstreamTranslation.ByText`. Difference: git edits the notes in the app's
 editor (`GitEditorCommand`, for this call only), where upstream uses `core.editor` and a console window for a terminal
 editor. While a commit's signatures are verified the GPG tab shows upstream's "Loading data..." (35ae6a77f), not the
 previous commit's result; a result that arrives after another commit was selected is dropped (f425acf4a).

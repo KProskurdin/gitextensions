@@ -24,7 +24,7 @@ public partial class MainWindow
     /// </summary>
     private FileListMenuServices FileListMenuServices
         => _fileListMenuServices ??= new FileListMenuServices(_actions,
-            (path, file, revision, showBlame) => NewFileHistoryWindow(path, file, revision, showBlame),
+            (owner, path, file, revision, showBlame) => ShowFileHistory(owner, path, file, revision, showBlame),
             (owner, path) => OfferToResolveConflictsAsync(owner, path));
 
     private void WireDiffFileMenu()
@@ -150,8 +150,7 @@ public partial class MainWindow
         }
         else
         {
-            NewFileHistoryWindow(path, file.Path, second.IsArtificial ? null : second.ToString(), showBlame: true)
-                .Show(this);
+            ShowFileHistory(this, path, file.Path, second.ToString(), showBlame: true);
         }
     }
 

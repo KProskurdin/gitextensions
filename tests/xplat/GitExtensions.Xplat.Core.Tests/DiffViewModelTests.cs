@@ -254,6 +254,46 @@ internal sealed class DiffViewModelTests
     }
 
     [Test]
+    public async Task A_new_file_should_show_its_content_and_take_the_selected_lines_from_its_diff()
+    {
+        _diff = new RecordingDiffService(DiffParser.Parse(
+            "diff --git a/a.txt b/a.txt\nnew file mode 100644\n--- /dev/null\n+++ b/a.txt\n@@ -0,0 +1,3 @@\n+one\n+two\n+three"));
+        _file = new ViewedFile { Text = "one\ntwo\nthree\n" };
+        DiffViewModel viewModel = NewViewModel();
+        viewModel.LineAction = DiffLineAction.Stage;
+
+        await viewModel.ShowAsync(RepositoryPath, commitHash: null, "a.txt", staged: false, "a.txt", isNew: true);
+
+        viewModel.Content.Lines.Select(line => line.Text).Should().Equal("one", "two", "three");
+        viewModel.Content.IsDiff.Should().BeFalse();
+        (viewModel.HasOptions, viewModel.HasFileOptions, viewModel.IsCopyPatchVisible, viewModel.IsStageLinesVisible).Should()
+            .Be((false, true, false, true));
+
+        viewModel.SetSelection(1, [1]);
+
+        viewModel.HasSelectedLines.Should().BeTrue();
+        viewModel.SelectedRange().Should().NotBeNull();
+        (string text, int start, int length) = viewModel.SelectedRange()!.Value;
+        text.Substring(start, length).Should().Be("+two");
+
+        viewModel.SelectedEncoding = Encoding.Latin1.EncodingName;
+
+        await WaitUntilAsync(() => _fileReads.Count == 2);
+    }
+
+    [Test]
+    public async Task A_new_submodule_should_show_its_diff()
+    {
+        _file = new ViewedFile { Text = "Submodule lib", IsSubmodule = true };
+        DiffViewModel viewModel = NewViewModel();
+
+        await viewModel.ShowAsync(RepositoryPath, commitHash: "abc", "lib", staged: false, "lib", isNew: true);
+
+        viewModel.HasOptions.Should().BeTrue();
+        _diff.Options.Should().ContainSingle();
+    }
+
+    [Test]
     public async Task An_image_that_cannot_be_decoded_should_show_upstreams_hex_dump()
     {
         _file = new ViewedFile { Image = [0x41, 0x42] };

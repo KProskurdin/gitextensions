@@ -8,6 +8,7 @@ using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Platform;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Scripts;
+using GitExtensions.Xplat.Ui;
 using GitUI.ScriptsEngine;
 
 namespace GitExtensions.Xplat.App;
@@ -104,7 +105,7 @@ internal sealed class ScriptHost(
         }
     }
 
-    public Task<bool> ConfirmAsync(string message) => new ConfirmWindow(message, "Run").ShowDialog<bool>(owner);
+    public Task<bool> ConfirmAsync(string message) => new ConfirmWindow(message, UpstreamTranslation.ByText("Script")).ShowDialog<bool>(owner);
 
     public async Task<string?> AskAsync(string caption, string? label, string defaultValue)
         => (await new PromptWindow(caption, label ?? "Please specify your input", "OK", initialValue: defaultValue,

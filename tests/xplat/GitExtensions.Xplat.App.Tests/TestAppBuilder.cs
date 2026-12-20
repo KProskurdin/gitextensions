@@ -21,7 +21,13 @@ public static class TestAppBuilder
     /// <summary>
     ///  The preferences the windows see during the tests; a test may change them and reset them afterwards.
     /// </summary>
-    public static InMemoryAppPreferences Preferences { get; } = new() { CloseProcessDialog = true };
+    /// <remarks>
+    ///  The file history shows in its own window: in the main window it would start the app again.
+    /// </remarks>
+    public static InMemoryAppPreferences Preferences { get; } = new()
+    {
+        CloseProcessDialog = true, UseBrowseForFileHistory = false,
+    };
 
     public static InMemoryRemoteUrlHistory RemoteUrls { get; } = new();
 
@@ -154,6 +160,9 @@ public static class TestAppBuilder
         AppServices.AskPassExecutable = null;
         AppServices.DiffMergeTools = new FixedDiffMergeToolCatalog();
         AppServices.MacApplicationFolders = [];
+
+        // No terminal program, whatever this computer has; a test of the Console tab brings its own.
+        AppServices.ConsoleEmulators = [];
         UseWindowsInstallation(NewInstallation());
         AppServices.Scripts = Scripts;
 

@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Diff;
 using NUnit.Framework;
 
@@ -348,7 +349,7 @@ internal sealed class DiffFileMenuTests
         DiffFileMenu.FileHistoryTarget(TreeSelection("", "a.txt"), "head").Should().BeNull();
         DiffFileMenu.FileHistoryTarget(new DiffMenuSelection(ObjectId.IndexId, ObjectId.WorkTreeId, [],
                 [new DiffMenuFile("M", "a.txt", null, IsTracked: true)]), "head")
-            .Should().Be(("a.txt", (string?)null));
+            .Should().Be(("a.txt", ArtificialCommits.WorkTreeHash));
     }
 
     [Test]

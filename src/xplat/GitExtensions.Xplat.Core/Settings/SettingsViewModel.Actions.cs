@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using GitExtensions.Xplat.Core.ConsoleEmulation;
 using GitUI.CommandsDialogs.SettingsDialog.RevisionLinks;
 
 namespace GitExtensions.Xplat.Core.Settings;
@@ -11,7 +12,7 @@ public enum SettingsPathField
     GitCommand,
     DefaultCloneDestination,
     LinuxToolsDir,
-    OtherHome,
+
     OtherSsh,
     Plink,
     Puttygen,
@@ -40,12 +41,13 @@ public sealed partial class SettingsViewModel
     public const string CloneDestinationTitle = "Default clone destination";
     public const string GitCommandTitle = "Command used to run git";
     public const string LinuxToolsTitle = "Path to linux tools";
-    public const string HomeTitle = "HOME";
+
     public const string OtherSshTitle = "Other ssh client";
     public const string PlinkTitle = "Path to plink";
     public const string PuttygenTitle = "Path to puttygen";
     public const string PageantTitle = "Path to pageant";
     public const string CommitTemplateTitle = "Path to commit template";
+    public const string ScriptCommandTitle = "Command";
     public const string ScriptIconTitle = "Icon or associated file path";
 
     // Upstream's user manual folder of the settings pages.
@@ -55,6 +57,42 @@ public sealed partial class SettingsViewModel
     ///  Upstream's "User folder" item: off for a portable app, which has no user themes folder.
     /// </summary>
     public bool CanOpenUserThemesFolder => _services.UserThemesFolder is not null;
+
+    // Upstream's ChangeHomeButton_Click: the settings are saved, then FormFixHome changes HOME at once.
+    [RelayCommand]
+    private Task ChangeHomeAsync() => ShowErrorOfAsync(async () =>
+    {
+        if (await SaveAsync(close: false, checkHome: false))
+        {
+            await _services.ShowFixHome();
+            ShowHome();
+        }
+    });
+
+    // Upstream's cboTerminal_SelectionChangeCommitted: a shell that is not installed cannot be chosen.
+    partial void OnSelectedConsoleShellChanged(ConsoleShell? oldValue, ConsoleShell? newValue)
+    {
+        if (newValue is { IsInstalled: false } && oldValue is not null)
+        {
+            _ = RefuseShellAsync(oldValue);
+        }
+    }
+
+    private Task RefuseShellAsync(ConsoleShell previous) => ShowErrorOfAsync(async () =>
+    {
+        await Host.ShowMessageAsync(Host.Translate(ShellNotFound), Host.Translate(ShellNotFoundCaption));
+        SelectedConsoleShell = previous;
+    });
+
+    // Upstream's font buttons: the font dialog with the font in use.
+    [RelayCommand]
+    private Task ChooseFontAsync(FontChoice choice) => ShowErrorOfAsync(async () =>
+    {
+        if (await _services.ChooseFont(choice.Current) is { } font)
+        {
+            choice.Choose(font);
+        }
+    });
 
     // Upstream's Browse buttons of the Git, SSH and Config pages: the path chosen goes into the box; a tool's path also
     // suggests the tool's command (btnDiffToolBrowse_Click, btnMergeToolBrowse_Click).
@@ -69,9 +107,7 @@ public sealed partial class SettingsViewModel
             case SettingsPathField.LinuxToolsDir:
                 LinuxToolsDir = await _services.PickFolder(LinuxToolsTitle) ?? LinuxToolsDir;
                 return;
-            case SettingsPathField.OtherHome:
-                OtherHome = await _services.PickFolder(HomeTitle) ?? OtherHome;
-                return;
+
             case SettingsPathField.MergeToolPath or SettingsPathField.DiffToolPath:
                 bool diff = field == SettingsPathField.DiffToolPath;
                 if (await _services.PickFile(diff ? GitConfigPage.DiffTool ?? "" : GitConfigPage.MergeTool ?? "", false) is
@@ -178,6 +214,16 @@ public sealed partial class SettingsViewModel
     });
 
     // Upstream's ScriptsSettingsPage "Browse...": an icon or a file whose icon the script shows.
+    [RelayCommand]
+    private Task PickScriptCommandAsync() => ShowErrorOfAsync(async () =>
+    {
+        // Upstream's ExecutableFileNameEditor.
+        if (ScriptsPage.Selected is { } item && await _services.PickFile(ScriptCommandTitle, false) is { } path)
+        {
+            item.Command = path;
+        }
+    });
+
     [RelayCommand]
     private Task PickScriptIconFileAsync() => ShowErrorOfAsync(async () =>
     {

@@ -281,7 +281,7 @@ internal sealed class CommitFileListsTests
 
         WaitUntil(() => unstaged.SelectedItem is FileChange { Path: "src/a.cs" });
         DiffView diff = Find<DiffView>(commit, "Diff");
-        WaitUntil(() => diff.Lines.Any(line => line.Text == "+a"));
+        WaitUntil(() => diff.Lines.Any(line => line.Text == "a"));
         commit.Close();
     }
 

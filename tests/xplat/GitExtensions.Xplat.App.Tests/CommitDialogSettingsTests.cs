@@ -46,6 +46,7 @@ internal sealed class CommitDialogSettingsTests
         File.WriteAllText(Path.Combine(_repo.Path, "a.txt"), "two");
         _repo.Run("add", "a.txt");
         CommitWindow again = OpenCommitWindow(window);
+        WaitUntil(() => Find<ListBox>(again, "StagedList").ItemCount == 1);
         Commit(again, "next" + Environment.NewLine + "body");
         WaitUntil(() => _repo.Run("log", "-1", "--format=%s").Trim().StartsWith("next", StringComparison.Ordinal));
 

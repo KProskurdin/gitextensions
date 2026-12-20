@@ -55,6 +55,11 @@ public static class FileStatusList
         };
 
     /// <summary>
+    ///  Upstream's <c>GitItemStatus.IsNew</c>: git's status letter of an added or untracked file.
+    /// </summary>
+    public static bool IsNew(string status) => status is "A" or "?";
+
+    /// <summary>
     ///  Upstream's <c>GetItemImageKey</c> for a working directory or index file: deleted, then new or untracked, then
     ///  unmerged, then changed, then renamed.
     /// </summary>

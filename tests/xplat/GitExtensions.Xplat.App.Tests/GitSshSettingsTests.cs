@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Xplat.Core.Settings;
@@ -69,8 +70,8 @@ internal sealed class GitSshSettingsTests
         Find<TextBlock>(settings, "HomeText").Text.Should().Be(HomeSettings.Describe(
             Environment.GetEnvironmentVariable(HomeSettings.GitConfigGlobalVariable),
             Environment.GetEnvironmentVariable("HOME") ?? "", OperatingSystem.IsWindows()));
-        Find<StackPanel>(settings, "HomeChoicePanel").IsVisible.Should().Be(OperatingSystem.IsWindows());
-        Find<StackPanel>(settings, "LinuxToolsPanel").IsVisible.Should().Be(OperatingSystem.IsWindows());
+        Find<Button>(settings, "ChangeHomeButton").IsVisible.Should().Be(OperatingSystem.IsWindows());
+        Find<TextBox>(settings, "LinuxToolsDirBox").IsVisible.Should().Be(OperatingSystem.IsWindows());
         Find<StackPanel>(settings, "TerminalCommandPanel").IsVisible.Should().Be(!OperatingSystem.IsWindows());
         Find<TextBox>(settings, "TerminalCommandBox").PlaceholderText.Should().NotBeNullOrEmpty("the default terminal shows");
         Find<TextBox>(settings, "GitCommandBox").Text = " /usr/local/bin/git ";
@@ -84,30 +85,43 @@ internal sealed class GitSshSettingsTests
     public void Another_HOME_must_be_a_folder_that_exists()
     {
         string folder = Path.Combine(Path.GetTempPath(), "xplat-home-" + Guid.NewGuid().ToString("N"));
-        SettingsWindow settings = OpenSettings(out MainWindow window);
-        settings.SelectedHomeChoice.Should().Be(HomeChoice.Default);
+        HomeLookup nothingFound = new(_ => null, _ => null, () => null, Directory.Exists, File.Exists);
 
-        Find<RadioButton>(settings, "OtherHomeRadio").IsChecked = true;
-        Click(settings, "SaveButton");
-        Find<TextBlock>(settings, "ErrorText").Text.Should().Be(HomeSettings.NoHomeDirectorySpecified);
+        HomeWindow window = new(TestAppBuilder.Preferences, nothingFound, _ => Task.FromResult<string?>(folder));
+        window.Show();
+        Find<RadioButton>(window, "defaultHome").IsChecked.Should().BeTrue();
 
-        Find<TextBox>(settings, "OtherHomeBox").Text = folder;
-        Click(settings, "SaveButton");
-        Find<TextBlock>(settings, "ErrorText").Text.Should().Contain("not accessible");
-        window.OwnedWindows.OfType<SettingsWindow>().Should().ContainSingle();
+        Find<RadioButton>(window, "otherHome").IsChecked = true;
+        ClickOk(HomeSettings.NoHomeDirectorySpecified);
 
-        // With a global config there, upstream's HOME check after the save has nothing to fix.
+        UiClicks.Click(Find<Button>(window, "otherHomeBrowse"));
+        Find<TextBox>(window, "otherHomeDir").Text.Should().Be(folder);
+        ClickOk("not accessible");
+        TestAppBuilder.Preferences.CustomHomeDir.Should().BeEmpty();
+
         Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, ".gitconfig"), "");
         try
         {
-            Save(window, settings);
+            UiClicks.Click(Find<Button>(window, "ok"));
+            WaitUntil(() => !window.IsVisible);
             (TestAppBuilder.Preferences.CustomHomeDir, TestAppBuilder.Preferences.UserProfileHomeDir)
                 .Should().Be((folder, false));
         }
         finally
         {
             Directory.Delete(folder, recursive: true);
+        }
+
+        return;
+
+        void ClickOk(string expectedError)
+        {
+            UiClicks.Click(Find<Button>(window, "ok"));
+            WaitUntil(() => window.OwnedWindows.Count == 1);
+            Window message = window.OwnedWindows.Single();
+            message.GetLogicalDescendants().OfType<TextBlock>().Select(text => text.Text).Should()
+                .Contain(text => text != null && text.Contains(expectedError));
+            message.Close();
         }
     }
 

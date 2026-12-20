@@ -201,7 +201,9 @@ public partial class FileHistoryWindow : Window
                     FileRevision.Of(content.Row.Hash));
                 break;
             case FileHistoryTab.Diff:
-                await Diff.ShowAsync(_repositoryPath, content.Hash, content.FileName, content.Staged, content.FileName);
+                // As upstream, the first commit's files show their content; another commit that adds the file its diff.
+                await Diff.ShowAsync(_repositoryPath, content.Hash, content.FileName, content.Staged, content.FileName,
+                    isNew: content.Hash is not null && content.Row.ParentHashes is not { Count: > 0 });
                 break;
             case FileHistoryTab.Commit when content.Hash is { } hash:
                 await CommitDiffPanel.SetRevisionAsync(_repositoryPath, hash, content.FileName);

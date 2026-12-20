@@ -25,8 +25,8 @@ internal sealed partial class GridMenuTests
     private const string GridControl = "src/app/GitUI/UserControls/RevisionGrid/RevisionGridControl.cs";
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(30);
 
-    // Upstream sets this item's text in code (CopyContextMenuItem); "Browse files at this commit..." is the new shell's own.
-    private static readonly string[] _notInDesigner = ["_Copy to clipboard", "Browse files at this commit..."];
+    // Upstream sets this item's text in code (CopyContextMenuItem).
+    private static readonly string[] _notInDesigner = ["_Copy to clipboard"];
 
     private TestRepository _repo = null!;
 

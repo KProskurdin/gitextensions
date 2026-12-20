@@ -44,7 +44,7 @@ public partial class MainWindow
     // the commit's changes staged.
     private async Task<bool> UndoLastCommitAsync(string path)
         => await ConfirmAsync(Confirmation.UndoLastCommit, Confirmations.UndoLastCommitQuestion,
-               UpstreamTranslation.ByText(Confirmations.UndoLastCommitCaption), Confirmations.UndoLastCommitCaption)
+               UpstreamTranslation.ByText(Confirmations.UndoLastCommitCaption))
            && await _actions.ResetAsync(path, "HEAD~1", ResetMode.Soft);
 
     // Upstream's archiveToolStripMenuItem_Click and the grid's ArchiveRevision: the selected commit, archived by git with
@@ -167,7 +167,7 @@ public partial class MainWindow
         }
 
         if (!await ConfirmWindow.AskAsync(owner, _preferences, Confirmation.ResolveConflicts,
-                UpstreamTranslation.ByText(Confirmations.ResolveConflictsQuestion), "Yes",
+                UpstreamTranslation.ByText(Confirmations.ResolveConflictsQuestion),
                 UpstreamTranslation.ByText(Confirmations.ResolveConflictsCaption)))
         {
             return true;

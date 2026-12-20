@@ -23,6 +23,7 @@ public partial class SettingsWindow
         ["SortingSettingsPage"] = nameof(SortingTab),
         ["ColorsSettingsPage"] = nameof(ColorsTab),
         ["AppearanceFontsSettingsPage"] = nameof(FontsTab),
+        [ConsoleStylePage] = nameof(ConsoleStyleTab),
         ["RevisionLinksSettingsPage"] = nameof(RevisionLinksTab),
         ["BuildServerIntegrationSettingsPage"] = nameof(BuildServerTab),
         ["ScriptsSettingsPage"] = nameof(ScriptsTab),
@@ -71,10 +72,14 @@ public partial class SettingsWindow
     // Upstream's Shell extension page: the Explorer shell extension is Windows'.
     private const string ShellExtensionPage = "ShellExtensionSettingsPage";
 
+    // Upstream's Console style page: the Console tab's terminal programs are Windows'.
+    private const string ConsoleStylePage = "ConsoleStyleSettingsPage";
+
     private static SettingsPageTreeServices PageTreeServices(Func<SettingsPageNode, IEnumerable<string>> pageTexts)
         => new()
         {
-            Pages = _pageTabs.Keys.Where(page => page != ShellExtensionPage || OperatingSystem.IsWindows()).ToHashSet(),
+            Pages = _pageTabs.Keys.Where(page => page is not (ShellExtensionPage or ConsoleStylePage) || OperatingSystem.IsWindows())
+                .ToHashSet(),
             Translate = UpstreamTranslation.ByText,
             PageImage = PageImage,
             PluginImage = plugin => plugin is PluginOption { Plugin: var loaded } ? PluginHost.LoadIcon(loaded) : null,

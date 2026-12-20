@@ -1,0 +1,36 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:settings="using:GitExtensions.Xplat.Core.Settings"
+        xmlns:local="using:GitExtensions.Xplat.App"
+        x:Class="GitExtensions.Xplat.App.HomeWindow"
+        x:DataType="settings:HomeViewModel"
+        Title="Home"
+        Width="604" Height="206" MinWidth="604" MinHeight="206" CanMinimize="False" CanMaximize="False"
+        WindowStartupLocation="CenterOwner">
+  <!-- Upstream's FormFixHome, opened by "Change HOME" on the Paths page and by the question after the settings are saved.
+       Bound to HomeViewModel (PLAN.md principle 6). -->
+  <DockPanel Margin="8">
+    <Button x:Name="ok" DockPanel.Dock="Bottom" Content="OK" IsDefault="True" Width="130" HorizontalAlignment="Right"
+            Margin="0,5,3,0" Command="{Binding OkCommand}" />
+    <HeaderedContentControl Classes="groupBox" Header="Environment">
+      <StackPanel>
+        <TextBlock Text="{x:Static settings:HomeViewModel.Explanation}" Margin="0,0,0,6" />
+        <RadioButton x:Name="defaultHome" GroupName="Home" MinHeight="0"
+                     IsChecked="{Binding Choice, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static settings:HomeChoice.Default}}">
+          <AccessText Text="{Binding DefaultText}" />
+        </RadioButton>
+        <RadioButton x:Name="userprofileHome" GroupName="Home" MinHeight="0"
+                     IsChecked="{Binding Choice, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static settings:HomeChoice.UserProfile}}">
+          <AccessText Text="{Binding UserProfileText}" />
+        </RadioButton>
+        <Grid ColumnDefinitions="130,*,11,130">
+          <RadioButton x:Name="otherHome" GroupName="Home" Content="_Other" MinHeight="0"
+                       IsChecked="{Binding Choice, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static settings:HomeChoice.Other}}" />
+          <TextBox x:Name="otherHomeDir" Grid.Column="1" VerticalAlignment="Center" Text="{Binding OtherFolder}" />
+          <Button x:Name="otherHomeBrowse" Grid.Column="3" Content="Browse" HorizontalAlignment="Stretch"
+                  Command="{Binding BrowseCommand}" />
+        </Grid>
+      </StackPanel>
+    </HeaderedContentControl>
+  </DockPanel>
+</Window>

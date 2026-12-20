@@ -5,10 +5,14 @@
              Name="Git Extensions"
              RequestedThemeVariant="Default">
   <Application.Resources>
-    <!-- The first installed family wins: Windows, macOS, then the usual Linux monospace fonts. FontApplier replaces these
-         with upstream's code and monospace fonts when they are set. -->
-    <FontFamily x:Key="DiffFontFamily">Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
-    <FontFamily x:Key="MonospaceFontFamily">Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
+    <!-- The first installed family wins: upstream's on Windows, macOS', then the usual Linux monospace fonts. FontApplier
+         replaces these with upstream's code and monospace fonts when they are set, and the grid's sizes by the font. -->
+    <FontFamily x:Key="DiffFontFamily">Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
+    <FontFamily x:Key="MonospaceFontFamily">Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
+    <x:Double x:Key="GridRowHeight">26</x:Double>
+    <x:Double x:Key="GridAvatarSize">22</x:Double>
+    <x:Double x:Key="GridCountImageSize">14</x:Double>
+    <x:Double x:Key="GridCountWidth">21</x:Double>
     <!-- WinForms' menus are as wide as their longest item; Fluent cuts an item that does not fit 456 pixels. -->
     <x:Double x:Key="FlyoutThemeMaxWidth">1000</x:Double>
   </Application.Resources>

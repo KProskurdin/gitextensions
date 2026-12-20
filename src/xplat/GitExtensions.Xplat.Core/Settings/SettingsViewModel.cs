@@ -6,6 +6,7 @@ using GitExtensions.Extensibility.Settings;
 using GitExtensions.Xplat.Core.Avatars;
 using GitExtensions.Xplat.Core.BuildServer;
 using GitExtensions.Xplat.Core.CommitHistory;
+using GitExtensions.Xplat.Core.ConsoleEmulation;
 using GitExtensions.Xplat.Core.Plugins;
 using GitExtensions.Xplat.Core.Presentation;
 using GitExtensions.Xplat.Core.Repository;
@@ -34,15 +35,26 @@ public sealed record SettingsViewModelServices
     public required IReadOnlyList<string> Dictionaries { get; init; }
 
     /// <summary>
-    ///  The installed font families, in the order the Fonts page lists them.
+    ///  The family each font is while none is stored (the app's own), which the Fonts page names.
     /// </summary>
-    public required IReadOnlyList<string> FontFamilies { get; init; }
+    public required IReadOnlyDictionary<AppFont, string> DefaultFontFamilies { get; init; }
 
     /// <summary>
-    ///  The family each font is while none is stored (the app's own), which the Fonts page names; none named shows
-    ///  "(default)".
+    ///  Opens the font dialog with a font; the font chosen, or null when it was cancelled.
     /// </summary>
-    public IReadOnlyDictionary<AppFont, string> DefaultFontFamilies { get; init; } = new Dictionary<AppFont, string>();
+    public Func<FontSetting, Task<FontSetting?>> ChooseFont { get; init; } = _ => Task.FromResult<FontSetting?>(null);
+
+    /// <summary>
+    ///  The terminal programs the Console tab can run, none off Windows, and the shells it can run in them.
+    /// </summary>
+    public IReadOnlyList<ConsoleEmulator> ConsoleEmulators { get; init; } = [];
+
+    public Func<IReadOnlyList<ConsoleShell>> ConsoleShells { get; init; } = () => [];
+
+    /// <summary>
+    ///  Opens upstream's <c>FormFixHome</c> (<see cref="HomeViewModel"/>) and completes when it is closed.
+    /// </summary>
+    public Func<Task> ShowFixHome { get; init; } = () => Task.CompletedTask;
 
     /// <summary>
     ///  The stored scripts, which the Scripts page edits.
@@ -254,7 +266,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
     // Upstream's font labels, in upstream's order.
     private static readonly (AppFont Font, string Label)[] _fontLabels =
     [
-        (AppFont.Application, "Application font"), (AppFont.Commit, "Commit font"), (AppFont.Code, "Code font"),
+        (AppFont.Code, "Code font"), (AppFont.Application, "Application font"), (AppFont.Commit, "Commit font"),
         (AppFont.Monospace, "Monospace font"),
     ];
     private const int MaxOutputHistoryDepth = 1000;
@@ -263,6 +275,10 @@ public sealed partial class SettingsViewModel : DialogViewModel
     ///  Upstream's type of the Git page (Paths), shown when OK finds an error on it.
     /// </summary>
     public const string GitPage = "GitSettingsPage";
+
+    // Upstream's MessageBoxes.ShellNotFound.
+    private const string ShellNotFound = "The selected shell is not installed, or is not on your path.";
+    private const string ShellNotFoundCaption = "Shell not found";
 
     /// <summary>
     ///  Upstream's "Download Git" link on the Git page (<c>downloadGitForWindows</c>).
@@ -287,6 +303,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
         _preferences = preferences;
         _services = services;
         IsWindows = isWindows;
+        GlobalConfigText = host.Translate(HomeSettings.GlobalConfigText(isWindows));
 
         List<ThemeOption> themes = [.. services.Themes.Select(id => new ThemeOption(id))];
 
@@ -344,9 +361,11 @@ public sealed partial class SettingsViewModel : DialogViewModel
         ShellExtensionPage = new ShellExtensionPageViewModel(services.WindowsInstallation, ex => ErrorText = ex.Message,
             () => services.OpenUrl(services.ManualUrl(ShellExtensionPageViewModel.HelpSubfolder,
                 ShellExtensionPageViewModel.HelpAnchor)), host.Translate);
+        ConsoleStylePage = new ConsoleStylePageViewModel(services.ConsoleEmulators, services.ChooseFont, host.Translate);
+        ConsoleShells = HasConsole ? services.ConsoleShells() : [];
         Fonts = [.. _fontLabels.Select(font =>
-            new FontChoice(font.Font, host.Translate(font.Label), services.FontFamilies, preferences.GetFont(font.Font),
-                services.DefaultFontFamilies.GetValueOrDefault(font.Font)))];
+            new FontChoice(font.Font, host.Translate(font.Label), preferences.GetFont(font.Font),
+                services.DefaultFontFamilies[font.Font]))];
 
         // Upstream's ConfirmationsSettingsPage, with the questions whose action the new shell has, in upstream's groups.
         ConfirmationGroups =
@@ -405,7 +424,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
                 [
                     .. services.PageTree.PageTexts(node),
                     .. Hotkeys.Groups.SelectMany(group =>
-                        group.Rows.SelectMany(row => (string[])[row.Description, row.Text]).Prepend(group.Title)),
+                        group.Rows.SelectMany(row => (string[])[row.Name, row.Text]).Prepend(group.Title)),
                 ],
                 _ when node.Page == SettingsPageTreeViewModel.ChecklistPage =>
                     [.. services.PageTree.PageTexts(node), .. Checklist.Rows.Select(row => row.Text)],
@@ -459,6 +478,27 @@ public sealed partial class SettingsViewModel : DialogViewModel
     ///  Upstream's Shell extension page, which the tree has on Windows only.
     /// </summary>
     public ShellExtensionPageViewModel ShellExtensionPage { get; }
+
+    /// <summary>
+    ///  Upstream's Console style page, which the tree has on Windows only.
+    /// </summary>
+    public ConsoleStylePageViewModel ConsoleStylePage { get; }
+
+    /// <summary>
+    ///  The browse window can have a Console tab (Windows only), so its settings show.
+    /// </summary>
+    public bool HasConsole => _services.ConsoleEmulators.Count > 0;
+
+    /// <summary>
+    ///  The shells of "Default shell", installed or not, as upstream lists them.
+    /// </summary>
+    public IReadOnlyList<ConsoleShell> ConsoleShells { get; } = [];
+
+    [ObservableProperty]
+    public partial ConsoleShell? SelectedConsoleShell { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowConsoleTab { get; set; }
 
     /// <summary>
     ///  The page tree, the page shown, the search box and the window title.
@@ -768,6 +808,9 @@ public sealed partial class SettingsViewModel : DialogViewModel
     public partial bool AutomaticContinuousScroll { get; set; }
 
     [ObservableProperty]
+    public partial bool UseBrowseForFileHistory { get; set; }
+
+    [ObservableProperty]
     public partial bool UseDiffViewerForBlame { get; set; }
 
     [ObservableProperty]
@@ -874,21 +917,10 @@ public sealed partial class SettingsViewModel : DialogViewModel
     [ObservableProperty]
     public partial string HomeText { get; private set; } = "";
 
-    public string DefaultHomeText { get; private set; } = "";
-
-    public string UserProfileHomeText { get; private set; } = "";
-
     /// <summary>
-    ///  The HOME choice on the Git tab (upstream's FormFixHome).
+    ///  Upstream's text over it (<c>lblGlobalConfigPath</c>).
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOtherHome))]
-    public partial HomeChoice SelectedHomeChoice { get; set; }
-
-    public bool IsOtherHome => SelectedHomeChoice == HomeChoice.Other;
-
-    [ObservableProperty]
-    public partial string? OtherHome { get; set; }
+    public string GlobalConfigText { get; }
 
     [ObservableProperty]
     public partial string? Plink { get; set; }
@@ -939,35 +971,15 @@ public sealed partial class SettingsViewModel : DialogViewModel
     }
 
     /// <summary>
-    ///  Upstream's FormFixHome checks before it closes: another folder must be typed, and HOME must then exist.
-    /// </summary>
-    public string? ValidateHome()
-    {
-        if (!IsWindows)
-        {
-            return null;
-        }
-
-        string other = OtherHome?.Trim() ?? "";
-        return HomeSettings.Validate(SelectedHomeChoice, other,
-            HomeSettings.HomeFor(SelectedHomeChoice, other, Environment.GetEnvironmentVariable), Directory.Exists);
-    }
-
-    /// <summary>
     ///  Stores the values on these pages, the window's pages and git config; true when stored. OK closes after it.
     /// </summary>
-    public async Task<bool> SaveAsync(bool close)
+    public Task<bool> SaveAsync(bool close) => SaveAsync(close, checkHome: true);
+
+    private async Task<bool> SaveAsync(bool close, bool checkHome)
     {
         ErrorText = "";
         try
         {
-            if (ValidateHome() is { } homeError)
-            {
-                PageTree.GoToPage(GitPage);
-                ErrorText = homeError;
-                return false;
-            }
-
             StoreValues();
             _services.SavePagesBeforeStore();
             _preferences.Save();
@@ -975,16 +987,16 @@ public sealed partial class SettingsViewModel : DialogViewModel
             // HOME and the Linux tools folder as the next git gets them; upstream sets them before every git start too.
             _services.SetEnvironment();
 
-            // Upstream's CheckHomePath after a save on Windows. Its FormFixHome is the Git page here, so on Yes the window
-            // stays open there with the folder the search found, for the user to save.
-            bool fixHome = IsWindows && HomeSettings.NeedsFix(_services.HomeLookup) && await AskToFixHomeAsync();
-            await _services.SavePagesAfterStore(close && !fixHome);
-            Saved = true;
-            if (fixHome)
+            // Upstream's CheckHomePath after a save on Windows.
+            if (checkHome && IsWindows && HomeSettings.NeedsFix(_services.HomeLookup) && await AskToFixHomeAsync())
             {
-                await ShowFoundHomeAsync();
+                await _services.ShowFixHome();
+                ShowHome();
             }
-            else if (close)
+
+            await _services.SavePagesAfterStore(close);
+            Saved = true;
+            if (close)
             {
                 Host.Close(true);
             }
@@ -1010,25 +1022,13 @@ public sealed partial class SettingsViewModel : DialogViewModel
                 _services.HomeLookup.Variable("HOME")),
             Host.Translate(FixHomeCategory, "_gitGlobalConfigNotFoundCaption", HomeSettings.GlobalConfigNotFoundCaption));
 
-    // Upstream FormFixHome's LoadSettings: the stored choice, which the page shows, then the first folder with a global git
-    // config is chosen, as its message says.
-    private async Task ShowFoundHomeAsync()
+    // Where the global git config is, as the next git finds it.
+    private void ShowHome()
     {
-        PageTree.GoToPage(GitPage);
-        if (HomeSettings.Locate(_services.HomeLookup) is not { } found)
-        {
-            return;
-        }
-
-        SelectedHomeChoice = found.Choice;
-        if (found.Choice == HomeChoice.Other)
-        {
-            OtherHome = found.Folder;
-        }
-
-        (string name, string english) = found.Message;
-        await Host.ShowMessageAsync(string.Format(Host.Translate(FixHomeCategory, name, english), found.Folder),
-            Host.Translate("Information"), MessageBoxIcon.Information);
+        _services.SetEnvironment();
+        HomeText = HomeSettings.Describe(
+            EnvironmentConfiguration.GetEnvironmentVariable(HomeSettings.GitConfigGlobalVariable),
+            EnvironmentConfiguration.GetHomeDir(), IsWindows);
     }
 
     // Upstream's OnPageShown: a plugin's page shows the plugin's settings, and the Checklist checks again.
@@ -1112,6 +1112,14 @@ public sealed partial class SettingsViewModel : DialogViewModel
         ShowRevisionGridTooltips = p.ShowRevisionGridTooltips;
         ShowFindInCommitFilesGitGrep = p.ShowFindInCommitFilesGitGrep;
         ShowGpgInformation = p.ShowGpgInformation;
+        if (HasConsole)
+        {
+            ShowConsoleTab = p.ShowConsoleTab;
+            SelectedConsoleShell = ConsoleShells.FirstOrDefault(shell =>
+                string.Equals(shell.Name, p.ConsoleShellName, StringComparison.InvariantCultureIgnoreCase));
+            ConsoleStylePage.Load(p);
+        }
+
         ShowOutputHistoryAsTab = p.ShowOutputHistoryAsTab;
         OutputHistoryDepth = Math.Clamp(p.OutputHistoryDepth, 0, MaxOutputHistoryDepth);
         MergeGraphLanesHavingCommonParent = p.MergeGraphLanesHavingCommonParent;
@@ -1140,6 +1148,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
         RememberShowNonPrintingCharsPreference = p.RememberShowNonPrintingCharsPreference;
         RememberShowSyntaxHighlightingInDiff = p.RememberShowSyntaxHighlightingInDiff;
         AutomaticContinuousScroll = p.AutomaticContinuousScroll;
+        UseBrowseForFileHistory = p.UseBrowseForFileHistory;
         UseDiffViewerForBlame = p.UseDiffViewerForBlame;
         OpenSubmoduleDiffInSeparateWindow = p.OpenSubmoduleDiffInSeparateWindow;
         RememberDiffDisplayAppearance = p.RememberDiffDisplayAppearance;
@@ -1184,14 +1193,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
         LinuxToolsDir = _preferences.LinuxToolsDir;
         TerminalCommand = _preferences.TerminalCommand;
 
-        _services.SetEnvironment();
-        HomeText = HomeSettings.Describe(
-            EnvironmentConfiguration.GetEnvironmentVariable(HomeSettings.GitConfigGlobalVariable),
-            EnvironmentConfiguration.GetHomeDir(), IsWindows);
-        DefaultHomeText = $"Use default for HOME ({EnvironmentConfiguration.GetDefaultHomeDir()})";
-        UserProfileHomeText = $"Set HOME to USERPROFILE ({Environment.GetEnvironmentVariable("USERPROFILE")})";
-        SelectedHomeChoice = HomeSettings.ChoiceOf(_preferences.CustomHomeDir, _preferences.UserProfileHomeDir);
-        OtherHome = _preferences.CustomHomeDir;
+        ShowHome();
 
         Plink = _preferences.Plink;
         Puttygen = _preferences.Puttygen;
@@ -1310,6 +1312,12 @@ public sealed partial class SettingsViewModel : DialogViewModel
         p.ShowRevisionGridTooltips = ShowRevisionGridTooltips;
         p.ShowFindInCommitFilesGitGrep = ShowFindInCommitFilesGitGrep;
         p.ShowGpgInformation = ShowGpgInformation;
+        if (HasConsole)
+        {
+            p.ShowConsoleTab = ShowConsoleTab;
+            p.ConsoleShellName = SelectedConsoleShell?.Name ?? p.ConsoleShellName;
+            ConsoleStylePage.Store(p);
+        }
 
         // Upstream's FormBrowseRepoSettingsPage: a changed choice also shows the panel when the history is a panel.
         int outputHistoryDepth = (int)(OutputHistoryDepth ?? 0);
@@ -1362,6 +1370,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
         p.RememberShowNonPrintingCharsPreference = RememberShowNonPrintingCharsPreference;
         p.RememberShowSyntaxHighlightingInDiff = RememberShowSyntaxHighlightingInDiff;
         p.AutomaticContinuousScroll = AutomaticContinuousScroll;
+        p.UseBrowseForFileHistory = UseBrowseForFileHistory;
         p.UseDiffViewerForBlame = UseDiffViewerForBlame;
         p.OpenSubmoduleDiffInSeparateWindow = OpenSubmoduleDiffInSeparateWindow;
         p.RememberDiffDisplayAppearance = RememberDiffDisplayAppearance;
@@ -1384,7 +1393,7 @@ public sealed partial class SettingsViewModel : DialogViewModel
         p.PrioritizedRemoteNames = PrioritizedRemoteNames ?? "";
         p.ShowEolMarkerAsGlyph = ShowEolMarkerAsGlyph;
 
-        // Only a font the user changed is written; "(default)" removes the stored one.
+        // Only a font the user changed is written.
         foreach (FontChoice font in Fonts)
         {
             if (font.Chosen != font.Stored)
@@ -1410,8 +1419,6 @@ public sealed partial class SettingsViewModel : DialogViewModel
         if (IsWindows)
         {
             _preferences.LinuxToolsDir = LinuxToolsDir?.Trim() ?? "";
-            _preferences.CustomHomeDir = SelectedHomeChoice == HomeChoice.Other ? OtherHome?.Trim() ?? "" : "";
-            _preferences.UserProfileHomeDir = SelectedHomeChoice == HomeChoice.UserProfile;
         }
 
         _preferences.Plink = Plink?.Trim() ?? "";

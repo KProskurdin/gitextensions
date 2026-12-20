@@ -44,9 +44,10 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="core:ArtificialChangePart">
                   <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,4,0">
-                    <Image Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" Width="12" Height="12"
+                    <Image Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" Width="{DynamicResource GridCountImageSize}"
+                           Height="{DynamicResource GridCountImageSize}"
                            VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Text}" MinWidth="14" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Text}" MinWidth="{DynamicResource GridCountWidth}" VerticalAlignment="Center" />
                   </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -70,10 +71,11 @@
         <!-- Upstream's NotesColumnProvider: the first line of the git notes, 50 pixels wide, all of them as the tooltip. -->
         <TextBlock Grid.Column="2" Width="50" Margin="0,0,6,0" Text="{Binding NotesText}" ToolTip.Tip="{Binding NotesTooltip}"
                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{DynamicResource ShowNotesColumn}" />
-        <!-- Upstream's AvatarColumnProvider and AuthorNameColumnProvider: the avatar as tall as the row (less a pixel each
+        <!-- Upstream's AvatarColumnProvider and AuthorNameColumnProvider: the avatar as tall as the row (less two pixels each
              side), the author bold on the authored rows; neither on the artificial rows, whose cells stay empty. -->
-        <Panel Grid.Column="3" Width="20" Margin="0,0,4,0" IsVisible="{DynamicResource ShowAuthorAvatarColumn}">
-          <local:AvatarView Classes="gridAvatar" Width="20" Height="20" ImageSize="32" VerticalAlignment="Center"
+        <Panel Grid.Column="3" Width="{DynamicResource GridRowHeight}" Margin="0,0,6,0" IsVisible="{DynamicResource ShowAuthorAvatarColumn}">
+          <local:AvatarView Classes="gridAvatar" Width="{DynamicResource GridAvatarSize}" Height="{DynamicResource GridAvatarSize}"
+                            ImageSize="32" VerticalAlignment="Center"
                             IsVisible="{Binding !IsArtificial}" Email="{Binding Row.AuthorEmail}"
                             AuthorName="{Binding Row.Author}" />
         </Panel>
@@ -107,7 +109,7 @@
        has no focus, and the commit body in the gray text color. Later styles win. -->
   <Style Selector="ListBox.revisionGrid ListBoxItem">
     <Setter Property="Padding" Value="4,0" />
-    <Setter Property="MinHeight" Value="22" />
+    <Setter Property="MinHeight" Value="{DynamicResource GridRowHeight}" />
   </Style>
   <Style Selector="ListBox.revisionGrid ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="Transparent" />

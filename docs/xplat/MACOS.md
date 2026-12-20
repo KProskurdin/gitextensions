@@ -144,7 +144,8 @@ on them from the Mac.
 |---|---|
 | PuTTY | A run against a real PuTTY server and Pageant (the prompts and the retry are in the code, with plink and Pageant faked in the tests), the Tools > PuTTY items |
 | Windows integration | The registry side of seam S1, Credential Manager settings, the Visual Studio integration, the Explorer shell extension and its settings page |
-| Not ported, Windows only | ConEmu console tabs, the WiX installer |
+| Windows only | The Console tab with ConEmu and Mintty and its Console style page, the "?" in the title bar, the system's icons of file types |
+| Not ported, Windows only | The WiX installer |
 | Window behavior | Taskbar icons, focus, placement, `cmd.exe` consoles for "Interactive add" |
 
 ## 8. Phases
@@ -236,7 +237,7 @@ Done 2026-11-08 and 2026-11-20, but for the checks at the screen (section 10, ro
 - **"Interactive add" and "Reset chunk"** run in Terminal through a generated `.command` script that leaves git's exit code
   in a file (`InteractivePatch.MacScript`).
 - **Dark mode and the font** (decided 2026-11-22): upstream's theme setting stays as it is (its "follow the operating
-  system" choice included), and Inter stays the font on every OS, as `PLAN.md`'s parity rule 3 keeps one layout everywhere.
+  system" choice included), and Inter is the font on macOS and Linux; Windows has upstream's Segoe UI since 2026-12-20.
 
 ### MAC5. Packaging on a Mac
 

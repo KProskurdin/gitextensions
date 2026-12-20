@@ -150,7 +150,8 @@ public partial class MainWindow
         }
 
         await view.ShowDiffAsync(path, file.Path, file.Path,
-            options => DiffGroups.DiffAsync(GitModules.Open(path), group, file, options), FileRevision.Of(group.Second));
+            options => DiffGroups.DiffAsync(GitModules.Open(path), group, file, options), FileRevision.Of(group.Second),
+            FileStatusList.IsNew(file.Status));
     }
 
     // Upstream's difftool for a file of a group: between its group's revisions (none for the combined diff).

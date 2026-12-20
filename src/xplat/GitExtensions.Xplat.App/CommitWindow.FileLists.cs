@@ -3,6 +3,7 @@ using Avalonia.Controls.Primitives;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Diff;
+using GitExtensions.Xplat.Core.Platform;
 using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Ui;
 
@@ -95,8 +96,8 @@ public partial class CommitWindow
             RepositoryPath = () => _repositoryPath,
             Selection = () => MenuSelection(parts),
             DescribeRevision = FileStatusListMenu.DescribeByHash,
-            Services = () => new FileListMenuServices(_actions, (repository, file, revision, showBlame) =>
-                NewFileHistoryWindow(repository, file, revision, showBlame)),
+            Services = () => new FileListMenuServices(_actions, (_, _, file, revision, showBlame) =>
+                ShowFileHistory(file, showBlame, revision)),
             Refresh = () => Run(_refresh),
             Stage = parts.Staged ? null : () => StageSelected(staged: false),
             Unstage = parts.Staged ? () => StageSelected(staged: true) : null,
@@ -313,11 +314,9 @@ public partial class CommitWindow
         public IReadOnlyList<FileChange> Shown { get; set; } = [];
     }
 
-    private FileHistoryWindow NewFileHistoryWindow(string repository, string file, string? revision, bool showBlame)
-        => new(repository, _preferences, file, revision, showBlame,
-            (path, hash) => _actions.CherryPickAsync(path, hash),
-            (path, hash) => _actions.RevertAsync(path, hash));
-
-    private void ShowFileHistory(string file, bool showBlame)
-        => NewFileHistoryWindow(_repositoryPath, file, revision: null, showBlame).Show(this);
+    private void ShowFileHistory(string file, bool showBlame, string? revision = null)
+        => BrowseWindows.ShowFileHistory(this, _preferences, new SystemProcessLauncher(), _repositoryPath, file, revision,
+            commit => new FileHistoryWindow(_repositoryPath, _preferences, file, commit, showBlame,
+                (path, hash) => _actions.CherryPickAsync(path, hash),
+                (path, hash) => _actions.RevertAsync(path, hash)));
 }

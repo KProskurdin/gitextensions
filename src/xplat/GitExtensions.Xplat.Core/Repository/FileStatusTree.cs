@@ -49,9 +49,8 @@ public sealed record FileStatusTreeNode<T>(FileStatusTreeNodeKind Kind, string T
 /// </summary>
 public static class FileStatusTree
 {
-    // Upstream's image of a folder node and of an extension without its own icon.
+    // Upstream's image of a folder node.
     private const string FolderImage = "FolderClosed";
-    private const string DefaultFileImage = "File";
 
     /// <summary>
     ///  The nodes of <paramref name="files"/> as upstream's list shows one diff group of them.
@@ -92,7 +91,7 @@ public static class FileStatusTree
             {
                 bool byExtension = sorting is DiffListSortType.FileExtension or DiffListSortType.FileExtensionFlat;
                 nodes.Add(new FileStatusTreeNode<T>(FileStatusTreeNodeKind.Group, byExtension ? group.Key : "",
-                    byExtension ? DefaultFileImage : image(group.First()), $"group|{group.Key}", null, tree));
+                    byExtension ? FileTypeImage.Of(path(group.First())) : image(group.First()), $"group|{group.Key}", null, tree));
             }
             else
             {

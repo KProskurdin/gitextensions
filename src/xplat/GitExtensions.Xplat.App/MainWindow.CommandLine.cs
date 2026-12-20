@@ -2,9 +2,12 @@ using System.Globalization;
 using Avalonia.Controls;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Repository;
+using GitExtensions.Xplat.Core.Scripts;
 using GitExtensions.Xplat.Core.Settings;
+using GitExtensions.Xplat.Ui;
 using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
 
 namespace GitExtensions.Xplat.App;
@@ -33,12 +36,18 @@ public partial class MainWindow
     /// <summary>
     ///  The repository a browse window opened by another one starts on (upstream's <c>StartBrowseDialog</c>).
     /// </summary>
-    internal string? StartRepository { get; init; }
+    public string? StartRepository { get; init; }
 
     /// <summary>
     ///  The filters and commits such a window applies once it has opened <see cref="StartRepository"/>.
     /// </summary>
-    internal BrowseFilters? StartFilters { get; init; }
+    public BrowseFilters? StartFilters { get; init; }
+
+    // The commits the window opens on, the earliest selected first.
+    private IReadOnlyList<string> _firstSelection = [];
+
+    // Whether the file history mode collapsed the left panel.
+    private bool _restoresLeftPanel;
 
     /// <summary>
     ///  Upstream's exit code of the command line verb this window ran: 0, or <see cref="CommandLine.FailedExitCode"/> when
@@ -55,6 +64,15 @@ public partial class MainWindow
             or CommandLine.CompareVerb or "init" or "merge"
             or "mergeconflicts" or "mergetool" or "pull" or "push" or "rebase" or "reset" or "revert" or "stash"
             or "synchronize" or "tag" or "viewdiff";
+
+    /// <summary>
+    ///  Upstream's checks in <c>RunFileHistoryCommand</c>: a revision must be a commit's id, and only
+    ///  <c>--filter-by-revision</c> may follow it.
+    /// </summary>
+    internal static bool IsFileHistoryRequest(CommandLineRequest request)
+        => request.Verb is "filehistory" or "blamehistory" && request.Arguments.Count > 0
+            && (request.Argument(1) is not { } revision || ObjectId.TryParse(revision, out _))
+            && request.Argument(2) is null or FilterByRevisionArgument;
 
     // A dot in the middle of the screen, out of the taskbar and the window list: the verb's windows need a shown owner, and
     // centred on it they are centred on the screen, as upstream's forms without an owner.
@@ -152,18 +170,16 @@ public partial class MainWindow
                     initialLine: int.TryParse(request.Argument(1), out int line) ? line : null).Show(this);
                 return true;
 
-            // Upstream's RunFileHistoryCommand: a revision must be a commit's id, and only --filter-by-revision may follow.
+            // Upstream's RunFileHistoryCommand; CommandLineVerbs opens the browse window itself with the setting on.
             case "blamehistory":
             case "filehistory":
-                if ((request.Argument(1) is { } revision && !ObjectId.TryParse(revision, out _))
-                    || (request.Argument(2) is { } filter && filter != FilterByRevisionArgument))
+                if (!IsFileHistoryRequest(request))
                 {
                     return false;
                 }
 
-                NewFileHistoryWindow(path, RepositoryFile(path, request.Arguments[0], currentDirectory), request.Argument(1),
-                    showBlame: request.Verb == "blamehistory",
-                    filterByRevision: request.Argument(2) is not null).Show(this);
+                ShowFileHistory(this, path, RepositoryFile(path, request.Arguments[0], currentDirectory), request.Argument(1),
+                    showBlame: request.Verb == "blamehistory", filterByRevision: request.Argument(2) is not null);
                 return true;
             case "branch":
                 return await new CreateBranchWindow(path, _actions, _preferences).ShowDialog<bool>(this);
@@ -258,56 +274,59 @@ public partial class MainWindow
         return true;
     }
 
-    /// <summary>
-    ///  Upstream's <c>BrowseArguments</c> of the <c>browse</c> and <c>openrepo</c> verbs, on the open repository:
-    ///  <c>-filter=</c> in the "Filter:" box, <c>--pathFilter=</c> as the grid's path filter, and the first commit of
-    ///  <c>-commit=</c> selected (upstream also keeps the second, for a diff).
-    /// </summary>
-    public Task ApplyBrowseArgumentsAsync(CommandLineRequest request)
+    // Upstream's FormBrowse with BrowseArguments: the repository read once, with the "Filter:" box's text and the grid's
+    // path filter, on the commit to select with the first commit of a diff (selected first, as upstream's FirstId). In the
+    // file history mode the Diff tab shows, the File tree tab shows blame and the left panel is collapsed while the window is
+    // open; as upstream, that is not kept for the next window.
+    private async Task OpenWithFiltersAsync(string path, BrowseFilters filters)
     {
-        string[] commits = CommandLine.Parameter(request, "-commit").Split(',');
-        return ApplyBrowseFiltersAsync(CommandLine.Parameter(request, "-filter"),
-            CommandLine.Parameter(request, "--pathFilter"), commits[0], commits.Length > 1 ? commits[1] : null,
-            fileHistoryMode: request.Arguments.Any(argument => argument.StartsWith("--pathFilter", StringComparison.Ordinal)));
-    }
-
-    // Upstream's BrowseArguments: the "Filter:" box's text, the grid's path filter, the commit to select with the first
-    // commit of a diff (selected first, as upstream's FirstId), and the file history mode, in which the File tree tab shows
-    // blame and the left panel is collapsed while the window is open (upstream restores it when the window closes).
-    private async Task ApplyBrowseFiltersAsync(string revisionFilter, string pathFilter, string? commit,
-        string? firstCommit = null, bool fileHistoryMode = false)
-    {
-        if (fileHistoryMode)
+        if (filters.FileHistoryMode)
         {
             _fileTreeBlame = true;
+            DetailTabs.SelectedItem = DiffTab;
             if (MainSplitGrid.ColumnDefinitions[0].Width.Value > 0)
             {
                 ToggleLeftPanel();
+                _restoresLeftPanel = true;
             }
         }
 
-        if (revisionFilter.Length > 0)
+        if (filters.RevisionFilter.Length > 0)
         {
-            FilterToolStrip.SetRevisionFilter(revisionFilter);
+            FilterToolStrip.SetRevisionFilter(filters.RevisionFilter);
         }
 
-        if (pathFilter.Length > 0)
+        if (filters.PathFilter.Length > 0)
         {
             await ApplyRevisionFilterAsync(_commits.Filter with
             {
-                PathFilter = (pathFilter.ToPosixPath() ?? pathFilter).QuoteNE(),
+                PathFilter = (filters.PathFilter.ToPosixPath() ?? filters.PathFilter).QuoteNE(),
             });
         }
 
-        if (!string.IsNullOrEmpty(commit) && !string.IsNullOrEmpty(firstCommit))
+        string?[] commits = await Task.WhenAll(new[] { filters.FirstCommit, filters.Commit }
+            .Where(commit => !string.IsNullOrEmpty(commit))
+            .Select(commit => ObjectId.TryParse(commit, out ObjectId id)
+                ? Task.FromResult<string?>(id.ToString())
+                : RepositoryScriptContext.ResolveCommitAsync(path, commit!)));
+        _firstSelection = [.. commits.OfType<string>()];
+        await OpenRepositoryAsync(path);
+        if (commits.Contains(null))
         {
-            await GoToRevisionAsync(firstCommit, showNoRevisionMessage: true);
-            await GoToRevisionAsync(commit, showNoRevisionMessage: true, toggleSelection: true);
+            ShowError(UpstreamTranslation.ByText(GoToCommit.NoRevisionFound));
         }
-        else if (!string.IsNullOrEmpty(commit))
+    }
+
+    /// <inheritdoc />
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        // Before the splitters are stored, so the next window has the left panel again.
+        if (_restoresLeftPanel && MainSplitGrid.ColumnDefinitions[0].Width.Value == 0)
         {
-            await GoToRevisionAsync(commit, showNoRevisionMessage: true);
+            ToggleLeftPanel();
         }
+
+        base.OnClosing(e);
     }
 
     // Upstream's Commit: with --quiet, nothing to commit is no window and no failure; --message replaces the message.
@@ -427,7 +446,7 @@ public partial class MainWindow
     }
 
     // Upstream's NormalizeFileName: a file given from anywhere, as git names it in the repository.
-    private static string RepositoryFile(string repository, string file, string currentDirectory)
+    internal static string RepositoryFile(string repository, string file, string currentDirectory)
     {
         string relative = Path.GetRelativePath(repository, Path.GetFullPath(file, currentDirectory));
         return relative.ToPosixPath() ?? relative;
@@ -449,5 +468,19 @@ public partial class MainWindow
 ///  Upstream's <c>BrowseArguments</c>: the "Filter:" box's text, the grid's path filter, the commit to select with the first
 ///  commit of a diff, and the file history mode.
 /// </summary>
-internal sealed record BrowseFilters(string RevisionFilter, string PathFilter, string? Commit, string? FirstCommit,
-    bool FileHistoryMode);
+public sealed record BrowseFilters(string RevisionFilter, string PathFilter, string? Commit, string? FirstCommit,
+    bool FileHistoryMode)
+{
+    /// <summary>
+    ///  The filters of the <c>browse</c> and <c>openrepo</c> verbs: <c>-filter=</c>, <c>--pathFilter=</c> (the file history
+    ///  mode) and <c>-commit=</c> with the commit to select and the first one of a diff.
+    /// </summary>
+    public static BrowseFilters Of(CommandLineRequest request)
+    {
+        const string PathFilterArgument = "--pathFilter";
+        string[] commits = CommandLine.Parameter(request, "-commit").Split(',');
+        return new BrowseFilters(CommandLine.Parameter(request, "-filter"), CommandLine.Parameter(request, PathFilterArgument),
+            commits[0], commits.Length > 1 ? commits[1] : null,
+            request.Arguments.Any(argument => argument.StartsWith(PathFilterArgument, StringComparison.Ordinal)));
+    }
+}

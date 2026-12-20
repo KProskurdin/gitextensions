@@ -28,7 +28,7 @@ public sealed class WorktreeFlow(
     public async Task<bool> SwitchAsync(Window owner, string worktreePath)
     {
         if (!await ConfirmWindow.AskAsync(owner, preferences, Confirmation.SwitchWorktree,
-                string.Format(UpstreamTranslation.ByText(Confirmations.SwitchWorktreeQuestion), worktreePath), "Open",
+                string.Format(UpstreamTranslation.ByText(Confirmations.SwitchWorktreeQuestion), worktreePath),
                 UpstreamTranslation.ByText(ManageWorktreeDialog.SwitchCaption)))
         {
             return false;

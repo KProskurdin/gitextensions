@@ -49,13 +49,14 @@ internal sealed class DiffTextViewColorTests
         (Window window, DiffTextView lines) = ShowGitColoredChange();
         double widthOfOneDigit = lines.NumbersWidth;
 
-        Margin().Bounds.Width.Should().Be(widthOfOneDigit).And.BeGreaterThan(lines.FontSize);
+        // The layout rounds the width up to whole pixels.
+        Margin().Bounds.Width.Should().BeApproximately(widthOfOneDigit, 1).And.BeGreaterThan(lines.FontSize);
 
         lines.ItemsSource = [.. lines.ItemsSource.Select(item => item with { NewNumber = "12345" })];
         Dispatcher.UIThread.RunJobs();
 
         lines.NumbersWidth.Should().BeGreaterThan(widthOfOneDigit);
-        Margin().Bounds.Width.Should().Be(lines.NumbersWidth, "the same text with longer numbers needs more room");
+        Margin().Bounds.Width.Should().BeApproximately(lines.NumbersWidth, 1, "the same text with longer numbers needs more room");
         window.Close();
         return;
 

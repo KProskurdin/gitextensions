@@ -104,7 +104,7 @@ public partial class MainWindow
                 Run(OpenCommitFileInDiffToolAsync);
                 return true;
             case BrowseDiffCommand.ShowHistory when file is not null && !workTree && !index:
-                NewFileHistoryWindow(path, file, row.Hash, showBlame: false).Show(this);
+                ShowFileHistory(this, path, file, row.Hash, showBlame: false);
                 return true;
             case BrowseDiffCommand.Blame when file is not null
                                               && (_preferences.UseDiffViewerForBlame || (!workTree && !index)):

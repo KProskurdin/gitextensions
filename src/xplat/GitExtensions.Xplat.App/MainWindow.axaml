@@ -65,7 +65,7 @@
         <MenuItem x:Name="RepositorySettingsMenuItem" Command="{Binding RepositorySettingsCommand}" Header="Rep_ository settings..." Icon="{local:UpstreamIcon Settings}" IsEnabled="{Binding IsOpen}" />
         <Separator />
         <!-- The new shell's own "Browse files...", hidden as upstream has none (decided with the user 2026-12-03); the File
-             tree tab and "Browse files at this commit..." remain. -->
+             tree tab remains. -->
         <MenuItem x:Name="FilesMenuItem" Command="{Binding BrowseFilesCommand}" Header="Browse _files..." IsEnabled="{Binding IsOpen}" IsVisible="False" />
         <Separator IsVisible="False" />
         <MenuItem x:Name="CloseRepositoryMenuItem" Command="{Binding CloseRepositoryCommand}" Header="_Close (go to Dashboard)" Icon="{local:UpstreamIcon DashboardFolderGit}" IsEnabled="{Binding IsOpen}" />
@@ -144,7 +144,7 @@
         <Separator />
         <MenuItem Classes="groupHeader" Header="Settings persistence" IsEnabled="False" />
         <MenuItem x:Name="SaveAsDefaultMenuItem" Header="Save current view settings as default" Command="{Binding SaveViewSettingsAsDefaultCommand}" />
-        <!-- Upstream's FormBrowseMenus "Toolbars": a check per toolbar (its per-button lists are not ported). -->
+        <!-- Upstream's FormBrowseMenus "Toolbars": a check per toolbar, each with a check per item (MainWindow.ToolbarMenus). -->
         <Separator />
         <MenuItem x:Name="ToolbarsMenuItem" Header="Toolbars">
           <MenuItem x:Name="StandardToolbarMenuItem" Header="Standard" ToggleType="CheckBox" IsChecked="{Binding ShowStandardToolbar}" />
@@ -226,7 +226,7 @@
     <!-- Upstream's toolstrips (FormBrowse.Designer: ToolStripMain, then the filter toolstrip and the scripts' toolstrip),
          in its order, with its images and tooltips, on one row as upstream's ToolStripPanel; the strips at its end overflow
          first. Without a repository they are hidden (upstream's ShowDashboard). -->
-    <Border x:Name="ToolStripPanel" DockPanel.Dock="Top" IsVisible="{Binding IsRepositoryShown}" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,0,1" Padding="2,1">
+    <Border x:Name="ToolStripPanel" DockPanel.Dock="Top" Background="Transparent" IsVisible="{Binding IsRepositoryShown}" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,0,1" Padding="2,1">
       <local:ToolStripRow>
         <!-- Upstream's ToolStripMain overflows: the items that do not fit go into the "»" drop-down. -->
         <local:OverflowToolStrip x:Name="MainToolStrip" Classes="toolStrip">
@@ -269,6 +269,13 @@
             </local:ToolDropDownButton.Flyout>
           </local:ToolDropDownButton>
           <Rectangle Classes="toolSeparator" />
+          <!-- Upstream's InsertFetchPullShortcuts: a button per pull action, hidden until chosen in View > Toolbars. -->
+          <local:ToolButton x:Name="FetchShortcutButton" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.Fetch}" Image="PullFetch" ToolTip.Tip="Fetch" IsEnabled="{Binding IsOpen}" IsVisible="False" />
+          <local:ToolButton x:Name="FetchAllShortcutButton" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.FetchAll}" Image="PullFetchAll" ToolTip.Tip="Fetch all" IsEnabled="{Binding IsOpen}" IsVisible="False" />
+          <local:ToolButton x:Name="FetchPruneAllShortcutButton" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.FetchPruneAll}" Image="PullFetchPruneAll" ToolTip.Tip="Fetch and prune all" IsEnabled="{Binding IsOpen}" IsVisible="False" />
+          <local:ToolButton x:Name="MergeShortcutButton" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.Merge}" Image="PullMerge" ToolTip.Tip="Pull - merge" IsEnabled="{Binding CanPullIntoWorkTree}" IsVisible="False" />
+          <local:ToolButton x:Name="RebaseShortcutButton" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.Rebase}" Image="PullRebase" ToolTip.Tip="Pull - rebase" IsEnabled="{Binding CanPullIntoWorkTree}" IsVisible="False" />
+          <local:ToolButton x:Name="PullDialogShortcutButton" Command="{Binding PullWithCommand}" CommandParameter="{x:Static ext:GitPullAction.None}" Image="Pull" ToolTip.Tip="Open pull dialog..." IsEnabled="{Binding CanOpenPullDialogInWorkTree}" IsVisible="False" />
           <!-- The image and tooltip follow the default pull action, as upstream's RefreshDefaultPullAction sets them. -->
           <local:ToolSplitButton x:Name="PullButton" Command="{Binding PullCommand}" Image="{Binding PullButtonImage}" ToolTip.Tip="{Binding PullButtonTip}" IsEnabled="{Binding CanPullOrPush}">
             <local:ToolSplitButton.Flyout>
@@ -287,7 +294,7 @@
           </local:ToolSplitButton>
           <!-- Upstream shows the ahead and behind counts as the push button's text. -->
           <local:ToolButton x:Name="PushButton" Command="{Binding PushCommand}" IsEnabled="{Binding CanPullOrPush}" Text="{Binding PushButtonText}" Image="{Binding PushButtonImage}" ToolTip.Tip="{Binding PushButtonTip}" />
-          <local:ToolButton x:Name="CommitDialogButton" Command="{Binding CommitCommand}" IsEnabled="{Binding CanUseWorkTree}" Text="{Binding CommitButtonText}" Image="{Binding CommitButtonImage}" />
+          <local:ToolButton x:Name="CommitDialogButton" Command="{Binding CommitCommand}" IsEnabled="{Binding CanUseWorkTree}" Text="{Binding CommitButtonText}" Image="{Binding CommitButtonImage}" ToolTip.Tip="Commit" />
           <local:ToolSplitButton x:Name="StashToolButton" Command="{Binding ManageStashesCommand}" Image="Stash" Text="{Binding StashCountText}" ToolTip.Tip="Manage stashes" IsEnabled="{Binding CanUseWorkTree}">
             <local:ToolSplitButton.Flyout>
               <MenuFlyout>
@@ -702,8 +709,7 @@
                       <!-- Upstream's grid menu in the order RevisionGridControl's _contextMenuItems puts it in at run time
                            (not its designer's); the branch and tag submenus are filled when it opens
                            (MainWindow.GridMenu.cs), and items that do not apply are hidden, as upstream's. For a
-                           right-clicked label, the "advanced" items move under "Other actions". "Browse files at this
-                           commit..." is the new shell's own. -->
+                           right-clicked label, the "advanced" items move under "Other actions". -->
                       <MenuItem x:Name="GridResetChangesMenuItem" Command="{Binding ResetChangesCommand}" Header="_Reset changes" Icon="{local:UpstreamIcon ResetWorkingDirChanges}" IsVisible="{Binding GridMenu.IsArtificialItemVisible}" IsEnabled="{Binding GridMenu.IsArtificialItemVisible}" />
                       <MenuItem x:Name="GridCommitMenuItem" Command="{Binding CommitCommand}" Header="_Commit" Icon="{local:UpstreamIcon RepoStateDirty}" IsVisible="{Binding GridMenu.IsArtificialItemVisible}" IsEnabled="{Binding GridMenu.IsArtificialItemVisible}" />
                       <MenuItem x:Name="MarkBadMenuItem" Command="{Binding MarkBisectCommand}" CommandParameter="{x:Static git:GitBisectOption.Bad}" Header="Mark revision as bad" Icon="{local:UpstreamIcon BisectBad}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsCommitSelected}" />
@@ -778,7 +784,6 @@
                       <MenuItem x:Name="RunScriptMenuItem" Header="Run _script" Icon="{local:UpstreamIcon Console}" />
                       <MenuItem x:Name="OpenBuildReportMenuItem" Command="{Binding OpenBuildReportCommand}" Header="View _build report in a browser" Icon="{local:UpstreamIcon Integration}" IsVisible="{Binding GridMenu.IsBuildReportVisible}" IsEnabled="{Binding GridMenu.IsBuildReportVisible}" />
                       <MenuItem x:Name="OpenPullRequestPageMenuItem" Command="{Binding OpenPullRequestPageCommand}" Header="Vie_w pull request in a browser" Icon="{local:UpstreamIcon PullRequest}" IsVisible="{Binding GridMenu.IsPullRequestVisible}" IsEnabled="{Binding GridMenu.IsPullRequestVisible}" />
-                      <MenuItem x:Name="BrowseFilesHereMenuItem" Command="{Binding BrowseFilesCommand}" Header="Browse files at this commit..." IsEnabled="{Binding IsCommitSelected}" />
                       <MenuItem x:Name="OtherActionsMenuItem" Header="_Other actions" IsVisible="False" />
                     </ContextMenu>
                   </ListBox.ContextMenu>
@@ -1051,6 +1056,17 @@
                 <TextBox x:Name="TagGpgText" Grid.Row="1" Grid.Column="1" IsReadOnly="True" TextWrapping="Wrap"
                          AcceptsReturn="True" BorderThickness="0" Background="Transparent" />
               </Grid>
+            </TabItem>
+            <!-- Upstream's Console tab (FillTerminalTab, Windows only): a terminal in the repository's folder, started when the
+                 tab is first selected. -->
+            <TabItem x:Name="ConsoleTab" IsVisible="False">
+              <TabItem.Header>
+                <StackPanel Classes="tabHeader">
+                  <Image Source="{local:UpstreamImage Console}" />
+                  <TextBlock Text="Console" />
+                </StackPanel>
+              </TabItem.Header>
+              <local:ConsoleHost x:Name="Terminal" />
             </TabItem>
             <!-- Upstream's output history as a tab (OutputHistoryTabController, ShowOutputHistoryAsTab): the process window's
                  outputs and some trace output; shown while the history is on (OutputHistoryDepth above 0). -->

@@ -1,5 +1,7 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -26,14 +28,16 @@ public sealed class AvatarView : Border
     public static readonly StyledProperty<int> ImageSizeProperty =
         AvaloniaProperty.Register<AvatarView, int>(nameof(ImageSize), 80);
 
-    // Upstream draws the initials to fill the image; this share of the height looks the same.
-    private const double InitialsFontShare = 0.42;
+    // Upstream's InitialsAvatarProvider.DrawText sizes the initials to fill the image by GDI+'s MeasureString, which adds a
+    // third of the font's size to the width and an eighth to the height. They are measured at this size.
+    private const double EstimationSize = 10;
+    private const double GdiPaddingWidth = EstimationSize / 3;
+    private const double GdiPaddingHeight = EstimationSize / 8;
 
     private readonly TextBlock _initials = new()
     {
         HorizontalAlignment = HorizontalAlignment.Center,
         VerticalAlignment = VerticalAlignment.Center,
-        FontWeight = FontWeight.SemiBold,
     };
 
     private readonly Image _image = new() { Stretch = Stretch.UniformToFill };
@@ -83,8 +87,21 @@ public sealed class AvatarView : Border
         }
         else if (change.Property == BoundsProperty)
         {
-            _initials.FontSize = Math.Max(6, Bounds.Height * InitialsFontShare);
+            SizeInitials();
         }
+    }
+
+    private void SizeInitials()
+    {
+        if (_initials.Text is not { Length: > 0 } text || Bounds.Height <= 0)
+        {
+            return;
+        }
+
+        FormattedText estimated = new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+            new Typeface(TextElement.GetFontFamily(this)), EstimationSize, Brushes.Black);
+        double square = Math.Max(estimated.Width + GdiPaddingWidth, estimated.Height + GdiPaddingHeight);
+        _initials.FontSize = EstimationSize * Bounds.Height / square;
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -120,6 +137,7 @@ public sealed class AvatarView : Border
         (string initials, System.Drawing.Color background, System.Drawing.Color foreground) =
             AppServices.Preferences.AuthorInitials.For(email ?? "", name);
         _initials.Text = initials;
+        SizeInitials();
         _initials.Foreground = new SolidColorBrush(Color.FromArgb(foreground.A, foreground.R, foreground.G, foreground.B));
         Background = new SolidColorBrush(Color.FromArgb(background.A, background.R, background.G, background.B));
         if (!string.IsNullOrEmpty(email))

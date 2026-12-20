@@ -5,6 +5,7 @@
          window. Standard output still reaches git through the handles git passes. Other OSes make no difference. -->
     <OutputType>WinExe</OutputType>
     <AssemblyName>GitExtensions</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <RootNamespace>GitExtensions.Xplat.App</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <!-- The repository turns publishing off for every project; the cross-platform app is published (src/xplat/eng/publish-app.sh). -->
@@ -74,6 +75,19 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+  </ItemGroup>
+
+  <!-- ConEmu, the terminal of the Console tab, in the ConEmu folder next to the app as upstream ships it. It is a Windows
+       program, so only the Windows app has it. -->
+  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('win')) or ('$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('Windows')))">
+    <ShipsConEmu>true</ShipsConEmu>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(ShipsConEmu)' == 'true'">
+    <PackageReference Include="ConEmu.Core" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+    <Content Include="$(PkgConEmu_Core)\Tools\ConEmu\**\*" LinkBase="ConEmu">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>

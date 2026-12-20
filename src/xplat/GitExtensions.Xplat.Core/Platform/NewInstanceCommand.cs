@@ -10,21 +10,38 @@ public static class NewInstanceCommand
     ///  The program and arguments that open <paramref name="repositoryPath"/> in a new instance of <paramref name="processPath"/>.
     /// </summary>
     public static (string FileName, IReadOnlyList<string> Arguments) For(string processPath, string repositoryPath, bool isMacOS)
-        => AppBundle.Of(processPath, isMacOS) is { } bundle
-            ? ("open", ["-n", bundle, "--args", repositoryPath])
-            : (processPath, [repositoryPath]);
+        => For(processPath, [repositoryPath], isMacOS);
+
+    /// <summary>
+    ///  The arguments of upstream's <c>StartFileHistoryDialog</c> in the main window: the browse window on
+    ///  <paramref name="repositoryPath"/>, filtered by <paramref name="file"/>, on <paramref name="revision"/> when given.
+    /// </summary>
+    public static IReadOnlyList<string> FileHistoryArguments(string repositoryPath, string file, string? revision)
+        => ["browse", repositoryPath, $"--pathFilter={file}", .. revision is null ? [] : (string[])[$"-commit={revision}"]];
 
     /// <summary>
     ///  Opens <paramref name="repositoryPath"/> in a new instance of the running app.
     /// </summary>
     public static void Start(IProcessLauncher launcher, string repositoryPath)
+        => Start(launcher, repositoryPath, [repositoryPath]);
+
+    /// <summary>
+    ///  Starts a new instance of the running app in <paramref name="repositoryPath"/> with <paramref name="arguments"/>.
+    /// </summary>
+    public static void Start(IProcessLauncher launcher, string repositoryPath, IReadOnlyList<string> arguments)
     {
         if (AppExecutable.Current is { } process)
         {
-            (string fileName, IReadOnlyList<string> arguments) = For(process, repositoryPath, OperatingSystem.IsMacOS());
-            launcher.Start(fileName, arguments, repositoryPath);
+            (string fileName, IReadOnlyList<string> all) = For(process, arguments, OperatingSystem.IsMacOS());
+            launcher.Start(fileName, all, repositoryPath);
         }
     }
+
+    private static (string FileName, IReadOnlyList<string> Arguments) For(string processPath, IReadOnlyList<string> arguments,
+        bool isMacOS)
+        => AppBundle.Of(processPath, isMacOS) is { } bundle
+            ? ("open", ["-n", bundle, "--args", .. arguments])
+            : (processPath, arguments);
 }
 
 /// <summary>

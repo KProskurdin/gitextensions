@@ -7,6 +7,7 @@ using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Diff;
 using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Settings;
+using GitExtUtils;
 
 namespace GitExtensions.Xplat.Core.Repository;
 
@@ -360,7 +361,14 @@ public sealed partial class BrowseToolbarViewModel : ObservableObject
     /// </summary>
     public string PullButtonImage => PullButton.Image;
 
-    public string PullButtonTip => _translate(PullButton.Text);
+    public string PullButtonTip => _translate(PullButton.Text).UpdateSuffix(PullButtonKeys);
+
+    /// <summary>
+    ///  The hotkey of the default pull action as the tooltip shows it, "(Ctrl+Shift+Down)"; empty without one.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PullButtonTip))]
+    public partial string PullButtonKeys { get; set; } = "";
 
     private (string Image, string Text) PullButton
         => DefaultPullAction switch

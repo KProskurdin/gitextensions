@@ -223,7 +223,8 @@ Exit: installable builds for Windows (existing installer), Linux (AppImage, and 
   beside it (decided 2026-11-24: side by side, WiX 3 as upstream, per user).
 - Linux: AppImage first, since it needs no distro packaging.
 - macOS: code signing and notarization need an Apple developer account (question 8).
-- Shell extension and ConEmu terminal are Windows-only and stay out of the Linux/macOS builds.
+- Shell extension and the Console tab's ConEmu are Windows-only and stay out of the Linux/macOS builds; ConEmu ships with
+  the Windows build of the Avalonia app.
 
 Done: `src/xplat/eng/publish-app.sh <rid>` publishes the app self-contained and packs it per OS: for Windows a zip and,
 only when run on Windows, a per-user `.msi` (`src/xplat/eng/Installer.wxs`, built with WiX 3's `heat`, `candle` and
@@ -484,11 +485,8 @@ The decision whether to retire the WinForms app or keep both.
 None. Question 16 (CI) was decided on 2026-11-24: off on purpose, set up by hand by the user later. The others were
 decided by 2026-11-22.
 
-### 12.6 Parity review of 2026-12-03, open items
+### 12.6 Parity review of 2026-12-03
 
 A side-by-side review of both apps on a demo repository (decisions in `PORTING-MAP.md`, FormBrowse and FormSettings notes).
-Every item of the review is fixed. Seen while fixing them and not looked into yet:
-
-1. Upstream's Diff tab shows a new file's content without the "+" marks and the diff header.
-2. Upstream's grid rows and author images are taller.
-3. Upstream's compare window (FormLog) shows a check icon on a clean working directory or index row.
+Every item of the review is fixed. Left out on purpose: telemetry and the update check. Not ported: ConEmu in the process
+dialog (`PORTING-MAP.md`, ConsoleEmulation).

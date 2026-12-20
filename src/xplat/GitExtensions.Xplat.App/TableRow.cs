@@ -13,6 +13,9 @@ public sealed class TableRow : Grid
     public static readonly StyledProperty<IBrush?> LineBrushProperty =
         AvaloniaProperty.Register<TableRow, IBrush?>(nameof(LineBrush));
 
+    public static readonly StyledProperty<bool> HasRowLineProperty =
+        AvaloniaProperty.Register<TableRow, bool>(nameof(HasRowLine), defaultValue: true);
+
     // A panel's own rendering is sealed, so a child over all columns draws the lines.
     private readonly Lines _lines;
 
@@ -30,6 +33,15 @@ public sealed class TableRow : Grid
     {
         get => GetValue(LineBrushProperty);
         set => SetValue(LineBrushProperty, value);
+    }
+
+    /// <summary>
+    ///  Draws the line under the row; WinForms' <c>ListView</c> has only the columns' lines.
+    /// </summary>
+    public bool HasRowLine
+    {
+        get => GetValue(HasRowLineProperty);
+        set => SetValue(HasRowLineProperty, value);
     }
 
     protected override Size ArrangeOverride(Size arrangeSize)
@@ -67,7 +79,11 @@ public sealed class TableRow : Grid
                 return;
             }
 
-            context.FillRectangle(brush, new Rect(0, Bounds.Height - 1, Bounds.Width, 1));
+            if (_row.HasRowLine)
+            {
+                context.FillRectangle(brush, new Rect(0, Bounds.Height - 1, Bounds.Width, 1));
+            }
+
             double right = 0;
 
             // The last column ends at the table's own border.

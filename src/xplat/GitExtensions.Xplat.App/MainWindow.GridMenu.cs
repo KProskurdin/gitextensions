@@ -78,7 +78,7 @@ public partial class MainWindow
             (RunScriptMenuItem, top),
             (OpenBuildReportMenuItem, advanced),
             (OpenPullRequestPageMenuItem, advanced),
-            (BrowseFilesHereMenuItem, advanced),
+
             (OtherActionsMenuItem, top),
         ];
         ArrangeGridMenu(focused: false);
@@ -112,7 +112,7 @@ public partial class MainWindow
             return false;
         }
 
-        window.StartSpecialCommit(kind, revision?.Subject ?? subject, revision?.Body ?? subject);
+        window.StartSpecialCommit(kind, id.ToString(), revision?.Subject ?? subject, revision?.Body ?? subject);
         return true;
     }
 
@@ -127,7 +127,7 @@ public partial class MainWindow
             return false;
         }
 
-        window.StartSpecialCommit(CommitKind.Fixup, commit?.Subject ?? revision, commit?.Body ?? commit?.Subject ?? revision);
+        window.StartSpecialCommit(CommitKind.Fixup, revision, commit?.Subject ?? revision, commit?.Body ?? commit?.Subject ?? revision);
         window.ViewModel.CommitCreated += OnFixupCommitCreated;
         window.Closed += (_, _) => window.ViewModel.CommitCreated -= OnFixupCommitCreated;
         return true;

@@ -36,7 +36,7 @@ public partial class LogWindow : Window
             showArtificialCommits: () => preferences.RevisionGraphShowArtificialCommits,
             showStashes: () => preferences.ShowStashes,
             gridView: () => preferences.GridViewOptions, showSessionRefs: () => preferences.ShowSessionRefs),
-            StoredRevisionFilter.Initial(preferences));
+            StoredRevisionFilter.Initial(preferences), preferences.ShowGitStatusForArtificialCommits);
         DataContext = ViewModel;
         InitializeComponent();
         UpstreamTranslation.Apply(this, LogViewModel.Category);
@@ -150,7 +150,7 @@ public partial class LogWindow : Window
 
         await diffViewer.ShowDiffAsync(_repositoryPath, file.Path, file.Path,
             options => DiffGroups.DiffAsync(GitModules.Open(_repositoryPath), group, file, options),
-            FileRevision.Of(group.Second));
+            FileRevision.Of(group.Second), FileStatusList.IsNew(file.Status));
     }
 
     private void Run(Func<Task> action)

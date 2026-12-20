@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using GitExtensions.Xplat.Core.Repository;
 
 namespace GitExtensions.Xplat.Core.CommitHistory;
 
@@ -23,10 +24,10 @@ public sealed class FileTreeNode : ObservableObject
     public bool IsFolder { get; }
 
     /// <summary>
-    ///  Upstream's image of the node in its file tree mode: the folder image, or for a file upstream's default file image
-    ///  (upstream shows the system's icon for the file's type, which the new shell does not have).
+    ///  Upstream's image of the node in its file tree mode: the folder image, or for a file the system's icon for its type
+    ///  (<see cref="FileTypeImage"/>).
     /// </summary>
-    public string Image => IsFolder ? "FolderClosed" : "File";
+    public string Image => IsFolder ? "FolderClosed" : FileTypeImage.Of(Path);
 
     public List<FileTreeNode> Children { get; } = [];
 

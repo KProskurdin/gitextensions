@@ -89,7 +89,7 @@ public sealed class ScriptListItem(ScriptDefinition script) : ObservableObject
     [
         nameof(Name), nameof(Enabled), nameof(OnEvent), nameof(Command), nameof(Arguments),
         nameof(AddToRevisionGridContextMenu), nameof(AskConfirmation), nameof(RunInBackground), nameof(IsPowerShell),
-        nameof(Icon), nameof(IconFilePath), nameof(EventText), nameof(CommandLine)
+        nameof(Icon), nameof(IconFilePath), nameof(EventText), nameof(CommandLine), nameof(HasEvent)
     ];
 
     public ScriptDefinition Script { get; } = script;
@@ -165,6 +165,11 @@ public sealed class ScriptListItem(ScriptDefinition script) : ObservableObject
         get => Script.IconFilePath ?? "";
         set => Change(() => Script.IconFilePath = value.Length == 0 ? null : value);
     }
+
+    /// <summary>
+    ///  The event is not the default, which the property grid shows.
+    /// </summary>
+    public bool HasEvent => OnEvent != ScriptEvent.None;
 
     /// <summary>
     ///  The event column of upstream's list: the enum name, as upstream shows it.

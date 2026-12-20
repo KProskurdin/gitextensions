@@ -17,7 +17,7 @@ internal sealed class FileTreeTests
         src.Children.Select(node => node.Name).Should().Equal("a", "A.txt", "b.cs");
         src.Children[0].Children.Should().ContainSingle().Which.Path.Should().Be("src/a/x.cs");
         src.Path.Should().Be("src");
-        (src.Image, tree[2].Image).Should().Be(("FolderClosed", "File"), "upstream's folder and default file images");
+        (src.Image, tree[2].Image).Should().Be(("FolderClosed", "File.md"), "upstream's folder image and the file type's");
     }
 
     [Test]

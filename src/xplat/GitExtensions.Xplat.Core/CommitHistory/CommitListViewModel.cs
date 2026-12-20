@@ -239,6 +239,8 @@ public sealed class CommitListViewModel : ObservableObject
     private CommitGraph? _graph;
     private bool _drawNonRelativesGray = true;
     private bool _drawNonRelativesTextGray;
+    private static readonly string[] _artificialSubjects = [ArtificialCommits.WorkTreeSubject, ArtificialCommits.IndexSubject];
+
     private Dictionary<string, ArtificialChanges> _artificialChanges = new(StringComparer.Ordinal);
     private GridViewOptions _viewOptions = new();
     private SuperprojectLabels? _superproject;
@@ -629,7 +631,7 @@ public sealed class CommitListViewModel : ObservableObject
     {
         if (ArtificialCommits.IsArtificial(row.Hash))
         {
-            return [new GridLabel(row.Subject, RefKind.Head)];
+            return [new GridLabel(row.Subject, RefKind.Head) { AlignedTexts = _artificialSubjects }];
         }
 
         IReadOnlyList<GridLabel> marks = _superproject?.Marks(row.Hash) ?? [];

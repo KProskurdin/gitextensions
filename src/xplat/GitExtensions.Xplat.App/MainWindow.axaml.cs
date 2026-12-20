@@ -14,6 +14,7 @@ using GitCommands.Utils;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Xplat.Core.CommitHistory;
+using GitExtensions.Xplat.Core.ConsoleEmulation;
 using GitExtensions.Xplat.Core.Diagnostics;
 using GitExtensions.Xplat.Core.Diff;
 using GitExtensions.Xplat.Core.Operations;
@@ -266,6 +267,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
 
         WireGraphStyles();
         WireOutputHistory();
+        WireConsole();
         WireQuickSearch();
         WireMouseNavigation();
     }
@@ -466,6 +468,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
         ShowRemoteBranchesMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.ShowRemoteBranches);
         ShowTagsMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.ToggleShowTags);
         FilterToolStrip.ShowHotkeys();
+        ShowHotkeysInToolTips();
         FixupCommitMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.CreateFixupCommit);
         SquashCommitMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.CreateSquashCommit);
         AmendCommitMenuItem.InputGesture = Hotkeys.Grid.GestureFor(GridCommand.CreateAmendCommit);
@@ -550,16 +553,9 @@ public partial class MainWindow : Window, ISettingsWindowHost
             return;
         }
 
-        await OpenRepositoryAsync(initial);
-        if (StartFilters is { } filters)
-        {
-            await ApplyBrowseFiltersAsync(filters.RevisionFilter, filters.PathFilter, filters.Commit, filters.FirstCommit,
-                filters.FileHistoryMode);
-        }
-        else if (!IsAdditional && Program.BrowseRequest is { } browse)
-        {
-            await ApplyBrowseArgumentsAsync(browse);
-        }
+        BrowseFilters? filters = StartFilters
+            ?? (!IsAdditional && Program.BrowseRequest is { } browse ? BrowseFilters.Of(browse) : null);
+        await (filters is null ? OpenRepositoryAsync(initial) : OpenWithFiltersAsync(initial, filters));
 
         if (Environment.GetEnvironmentVariable(BenchmarkEnvironmentVariable) is { Length: > 0 } benchmark)
         {
@@ -845,6 +841,13 @@ public partial class MainWindow : Window, ISettingsWindowHost
             case BrowseCommand.FocusGpgInfo:
                 FocusTab(GpgInfoTab, CommitGpgText);
                 break;
+            case BrowseCommand.FocusGitConsole:
+                if (ConsoleTab.IsVisible)
+                {
+                    DetailTabs.SelectedItem = ConsoleTab;
+                }
+
+                break;
             case BrowseCommand.FocusBuildServerStatus:
                 FocusTab(BuildReportTab, OpenBuildReportLink);
                 break;
@@ -878,6 +881,62 @@ public partial class MainWindow : Window, ISettingsWindowHost
             case BrowseCommand.GoToSubmodule:
                 ((IBrowseWindow)this).ShowSubmodulesMenu();
                 break;
+            case BrowseCommand.OpenCommitsWithDifftool:
+                RunGridHotkey(GridCommand.OpenCommitsWithDifftool);
+                break;
+            case BrowseCommand.ToggleBetweenArtificialAndHeadCommits:
+                RunGridHotkey(GridCommand.ToggleBetweenArtificialAndHeadCommits);
+                break;
+            case BrowseCommand.GoToChild:
+                RunGridHotkeyKeepingFileListFocus(GridCommand.GoToChild);
+                break;
+            case BrowseCommand.GoToParent:
+                RunGridHotkeyKeepingFileListFocus(GridCommand.GoToParent);
+                break;
+            case BrowseCommand.OpenWithDifftool:
+                RunShownFileListCommand(BrowseDiffCommand.OpenWithDifftool, inDiffTab: true, inFileTree: true);
+                break;
+            case BrowseCommand.OpenWithDifftoolFirstToLocal:
+                RunShownFileListCommand(BrowseDiffCommand.OpenWithDifftoolFirstToLocal, inDiffTab: true, inFileTree: false);
+                break;
+            case BrowseCommand.OpenWithDifftoolSelectedToLocal:
+                RunShownFileListCommand(BrowseDiffCommand.OpenWithDifftoolSelectedToLocal, inDiffTab: true,
+                    inFileTree: false);
+                break;
+            case BrowseCommand.EditFile:
+                RunShownFileListCommand(BrowseDiffCommand.EditFile, inDiffTab: true, inFileTree: true);
+                break;
+            case BrowseCommand.OpenAsTempFile:
+                RunShownFileListCommand(BrowseDiffCommand.OpenAsTempFile, inDiffTab: false, inFileTree: true);
+                break;
+            case BrowseCommand.OpenAsTempFileWith:
+                RunShownFileListCommand(BrowseDiffCommand.OpenAsTempFileWith, inDiffTab: false, inFileTree: true);
+                break;
+        }
+    }
+
+    // Upstream FormBrowse's OpenWithDifftool, EditFile and the like: from anywhere in the window, on the file of the tab
+    // that shows.
+    private void RunShownFileListCommand(BrowseDiffCommand command, bool inDiffTab, bool inFileTree)
+    {
+        if (inDiffTab && DiffTab.IsSelected)
+        {
+            RunBrowseDiffHotkey(command);
+        }
+        else if (inFileTree && FileTreeTab.IsSelected)
+        {
+            FileTreeContextMenu.ExecuteCommand(command);
+        }
+    }
+
+    // Upstream's RestoreFileStatusListFocus: in the Diff tab the focus stays there as the grid's selection moves.
+    private void RunGridHotkeyKeepingFileListFocus(GridCommand command)
+    {
+        bool restoreFocus = DiffSplitGrid.IsKeyboardFocusWithin;
+        RunGridHotkey(command);
+        if (restoreFocus)
+        {
+            CommitFilesList.Focus();
         }
     }
 
@@ -1075,7 +1134,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
     {
         // A reload can move HEAD, so the tree is read again; another repository starts a new navigation history.
         _fileTreeHash = null;
-        if (!string.Equals(path, RepositoryPath, StringComparison.Ordinal))
+        bool opensAnother = !string.Equals(path, RepositoryPath, StringComparison.Ordinal);
+        if (opensAnother)
         {
             _navigationHistory.Clear();
         }
@@ -1101,6 +1161,11 @@ public partial class MainWindow : Window, ISettingsWindowHost
             else
             {
                 Run(() => ShowSuperprojectLabelsAsync(repositoryPath));
+                if (opensAnother)
+                {
+                    ConsoleTabViewModel.ChangeFolder(Terminal, repositoryPath);
+                }
+
                 ShowRepositoryPanels();
                 await state;
 
@@ -1299,7 +1364,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
 
     // As upstream's pull dialog: a fetch that prunes remote-tracking branches asks first.
     private Task<bool> ConfirmPruneAsync(string remote)
-        => ConfirmAsync(Confirmation.FetchAndPrune, Confirmations.FetchAndPruneQuestion, "Fetch and prune",
+        => ConfirmAsync(Confirmation.FetchAndPrune, Confirmations.FetchAndPruneQuestion,
             $"Prune remote branches from {remote}");
 
     private ScriptHost Scripts =>
@@ -1409,9 +1474,14 @@ public partial class MainWindow : Window, ISettingsWindowHost
 
             button.Command = Toolbar.RunUserScriptCommand;
             button.CommandParameter = script;
+            button.Tag = new ScriptDefinitionName(script.DisplayName);
+            ToolTip.SetTip(button, script.DisplayName);
+            ToolTipKeys.Show(button, Hotkeys.Scripts.GestureFor(script.HotkeyCommandIdentifier));
             UserScriptsPanel.Children.Add(button);
         }
 
+        _scriptsToolbar = NewToolbarItems(UserScriptsPanel);
+        ShowToolbarItems();
         ShowToolbars();
     }
 
@@ -1679,6 +1749,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
         {
             Submodules = DiffFileSubmodules(() => _commitWindow ?? (Window)this),
             Push = PushAtOnceAsync,
+            CheckoutBranch = (owner, commit) => CheckoutFlow().StartAsync(owner, path,
+                containObjectIds: ObjectId.TryParse(commit, out ObjectId id) ? [id] : null),
         };
         _commitWindow = window;
         window.Closed += (_, _) =>
@@ -1756,7 +1828,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
         => new(path,
             IsShown(path) ? _repository : new RepositoryViewModel(_repositoryService),
             _actions, _preferences,
-            (owner, file) => NewFileHistoryWindow(path, file, revision: null, showBlame: false).Show(owner),
+            (owner, file) => ShowFileHistory(owner, path, file, revision: null, showBlame: false),
             _ => Run(() => CommitSubmoduleAsync(path)), UpdateSubmodulesAfterCheckoutAsync, offerCommit,
             checkoutSubmoduleBranch: (owner, submodulePath, commits) =>
                 CheckoutFlow().StartAsync(owner, submodulePath, containObjectIds: commits));
@@ -1829,6 +1901,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
             ShowUserScripts();
             ShowGridScripts();
             FillTerminals();
+            _console.Refresh();
             await _recent.LoadAsync();
 
             // The date and commit button settings show on the next read.
@@ -1975,15 +2048,13 @@ public partial class MainWindow : Window, ISettingsWindowHost
     }
 
     // Upstream's ConfirmSuppressible: asks unless the user turned the question off (Settings > Confirmations).
-    private Task<bool> ConfirmAsync(Confirmation confirmation, string message, string confirmText, string caption,
-        string? heading = null)
-        => ConfirmWindow.AskAsync(this, _preferences, confirmation, message, confirmText, caption, heading);
+    private Task<bool> ConfirmAsync(Confirmation confirmation, string message, string caption, string? heading = null)
+        => ConfirmWindow.AskAsync(this, _preferences, confirmation, message, caption, heading);
 
     // As upstream's left panel: asks first only when upstream's ConfirmBranchCheckout is on (it is off by default).
     private void CheckoutSelectedBranch() => RunOnSelectedBranch(async (path, branch) =>
         await ConfirmAsync(Confirmation.BranchCheckout,
-            string.Format(Confirmations.BranchCheckoutQuestion, branch.Name),
-            "Checkout", "Confirm checkout")
+            string.Format(Confirmations.BranchCheckoutQuestion, branch.Name), "Confirm checkout")
         && await StartCheckoutBranchAsync(path, branch.Name, branch.IsRemote));
 
     // Upstream's StartCheckoutBranch: the checkout window (or the checkout at once when it is not needed), between the
@@ -2106,13 +2177,18 @@ public partial class MainWindow : Window, ISettingsWindowHost
     {
         string remote = TrackingRemote();
         string message = $"Delete the tag {tag} on {remote}? Everyone who fetches will lose it. The local tag is kept.";
-        return await new ConfirmWindow(message, "Delete on remote", icon: MessageBoxIcon.Warning, defaultIsCancel: true)
+        return await new ConfirmWindow(message, icon: MessageBoxIcon.Warning, defaultIsCancel: true)
                    .ShowDialog<bool>(this) &&
                await _actions.DeleteRemoteTagAsync(path, remote, tag);
     }
 
-    // Upstream's StartFileHistoryDialog: the file history window on <file>, selecting <revision>, on its Blame tab for
-    // blame. Upstream starts it in a new process; here it is a window of this one.
+    private void ShowFileHistory(Window owner, string path, string file, string? revision, bool showBlame,
+        bool filterByRevision = false)
+        => BrowseWindows.ShowFileHistory(owner, _preferences, _launcher, path, file, revision,
+            commit => NewFileHistoryWindow(path, file, commit, showBlame, filterByRevision));
+
+    // Upstream's FormFileHistory on <file>, selecting <revision>, on its Blame tab for blame. Upstream starts it in a new
+    // process; here it is a window of this one.
     private FileHistoryWindow NewFileHistoryWindow(string path, string file, string? revision, bool showBlame,
         bool filterByRevision = false)
         => new(path, _preferences, file, revision, showBlame,
@@ -2396,8 +2472,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
             return;
         }
 
-        if (!await ConfirmAsync(Confirmation.Rebase, Confirmations.RebaseQuestion,
-                interactive ? "Rebase interactively" : "Rebase", "Rebase Confirmation",
+        if (!await ConfirmAsync(Confirmation.Rebase, Confirmations.RebaseQuestion, "Rebase Confirmation",
                 interactive ? Confirmations.RebaseInteractiveHeading : null))
         {
             return;
@@ -2529,8 +2604,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
         }
         else
         {
-            ConfirmWindow question = new(UpdateSubmodulesQuestion, "Yes", "Update submodules", offerDontShowAgain: true,
-                cancelText: "No", dontShowAgainText: "Remember choice", icon: MessageBoxIcon.Information,
+            ConfirmWindow question = new(UpdateSubmodulesQuestion, "Update submodules", offerDontShowAgain: true,
+                dontShowAgainText: "Remember choice", icon: MessageBoxIcon.Information,
                 heading: UpdateSubmodulesHeading);
             update = await question.ShowDialog<bool>(TopDialog());
             if (question.DontShowAgain)
@@ -2631,7 +2706,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
             CommitFilesList.SelectedItem is CommitFile file)
         {
             (string? hash, bool staged) = DiffSource(row);
-            Run(() => CommitDiff.ShowAsync(path, hash, file.Path, staged, file.Path));
+            Run(() => CommitDiff.ShowAsync(path, hash, file.Path, staged, file.Path,
+                FileStatusList.IsNew(file.Status)));
         }
     }
 
