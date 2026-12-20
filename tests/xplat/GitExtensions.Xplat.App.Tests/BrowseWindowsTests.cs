@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using GitCommands;
 using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Platform;
+using GitExtensions.Xplat.Core.Repository;
 using GitExtensions.Xplat.Core.Settings;
 using NSubstitute;
 using NUnit.Framework;
@@ -80,6 +81,40 @@ internal sealed class BrowseWindowsTests
         WaitUntil(() => window is { IsBusy: false, OpenRepositoryPath: not null });
         window.OpenRepositoryPath.Should().StartWith(_repo.Path);
         _opened.Should().Equal([window]);
+    }
+
+    // macOS sends the path the app was started with as an opened file too, while the window still reads the recent
+    // repositories, before it opens its own.
+    [AvaloniaTest]
+    public void A_folder_of_the_repository_the_app_starts_on_does_not_open_it_a_second_time()
+    {
+        TestAppBuilder.Preferences.StartWithRecentWorkingDir = true;
+        TestAppBuilder.Preferences.RecentWorkingDir = _repo.Path;
+        IRecentRepositoryStore recent = AppServices.RecentRepositories;
+        TaskCompletionSource<IReadOnlyList<string>> read = new();
+        IRecentRepositoryStore slow = Substitute.For<IRecentRepositoryStore>();
+        slow.LoadAsync().Returns(read.Task);
+        slow.AddAsync(Arg.Any<string>()).Returns(call => recent.AddAsync(call.Arg<string>()));
+        slow.LoadHistoryAsync().Returns(_ => recent.LoadHistoryAsync());
+        AppServices.RecentRepositories = slow;
+        try
+        {
+            MainWindow window = NewWindow();
+            window.Show();
+            window.IsBusy.Should().BeFalse("the opening waits for the recent repositories");
+
+            BrowseWindows.ViewModel.OpenRepositoryCommand.Execute(_repo.Path);
+
+            window.IsBusy.Should().BeFalse("the window opens the repository itself");
+            read.SetResult([]);
+            WaitUntil(() => window is { IsBusy: false, OpenRepositoryPath: not null });
+            window.OpenRepositoryPath.Should().StartWith(_repo.Path);
+            _opened.Should().Equal([window]);
+        }
+        finally
+        {
+            AppServices.RecentRepositories = recent;
+        }
     }
 
     [AvaloniaTest]

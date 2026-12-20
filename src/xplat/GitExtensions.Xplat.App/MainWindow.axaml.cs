@@ -93,7 +93,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
     private int _fileTreeVersion;
     private DateTime _lastActivationRefresh = DateTime.MinValue;
 
-    // Whether a repository opening has started, after which StartRepository no longer says what the window shows.
+    // Whether a repository opening has started, after which InitialRepository no longer says what the window shows.
     private bool _openingStarted;
 
     /// <summary>
@@ -131,7 +131,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
     ///  (<see cref="BrowseWindows"/>).
     /// </summary>
     public string? ShownRepository
-        => RepositoryPath ?? (_openings > 0 ? _requestedPath : null) ?? (_openingStarted ? null : StartRepository);
+        => RepositoryPath ?? (_openings > 0 ? _requestedPath : null) ?? (_openingStarted ? null : InitialRepository());
 
     /// <param name="commandLineVerb">Upstream's command line verb to run instead of browsing (<see cref="CommandLineVerbs"/>):
     ///  the window then only owns the verb's windows, unseen, and closes when the verb is done.</param>

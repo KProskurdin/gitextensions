@@ -2121,7 +2121,7 @@ internal sealed class MainWindowTests
             toolbars.Select(item => item.Header).Should().Equal("Standard", "Filters", "Scripts");
             toolbars[0].Items.OfType<MenuItem>().Single(item => TextOf(item).Split('\u00A0')[0] == "Fetch").IsChecked.Should().BeTrue();
             toolbars[1].Items.OfType<MenuItem>().Select(TextOf).Should()
-                .ContainInOrder("Branch filter", "Text filter\u00A0(Ctrl+E)").And.HaveCount(6);
+                .ContainInOrder("Branch filter", $"Text filter\u00A0({(OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl")}+E)").And.HaveCount(6);
             menu.Close();
         }
         finally
