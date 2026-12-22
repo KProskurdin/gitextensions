@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 namespace GitExtensions.Xplat.App;
@@ -45,6 +46,19 @@ internal static class InitialFocus
             }
         };
     }
+
+    /// <summary>
+    ///  Focuses the selected row of <paramref name="list"/>, as a WinForms list that has the focus while it is filled shows
+    ///  its row; a control that has the focus by then keeps it.
+    /// </summary>
+    public static void FocusSelectedRow(Window window, ListBox list)
+        => Dispatcher.UIThread.Post(() =>
+        {
+            if (window.FocusManager.GetFocusedElement() is null or Window || list.IsKeyboardFocusWithin)
+            {
+                (list.ContainerFromIndex(Math.Max(0, list.SelectedIndex)) ?? list).Focus();
+            }
+        }, DispatcherPriority.Loaded);
 
     private static Control? FirstTabStop(Window window)
         => window.GetVisualDescendants().OfType<Control>().FirstOrDefault(control =>

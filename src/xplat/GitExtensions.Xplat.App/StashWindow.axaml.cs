@@ -212,9 +212,7 @@ public partial class StashWindow : Window
 
         _fileGroups =
         [
-            .. files.GroupBy(file => file.Group).Select(group =>
-                (group.Key,
-                    (IReadOnlyList<StashFileRow>)[.. group.Select(file => new StashFileRow(file.Change.Path, file))]))
+            .. ViewModel.Dialog.FixedGroups.Union(files.Select(file => file.Group)).Select(group => (group, RowsOf(group)))
         ];
         _tree.Reset();
         ShowFileRows();
@@ -222,6 +220,11 @@ public partial class StashWindow : Window
         {
             FilesList.SelectedItem = first;
         }
+
+        return;
+
+        IReadOnlyList<StashFileRow> RowsOf(string group)
+            => [.. files.Where(file => file.Group == group).Select(file => new StashFileRow(file.Change.Path, file))];
     }
 
     // Upstream's SelectFirstGroupChanges hotkey (FirstGroupItems): the first group's shown files (the index's for the
@@ -339,7 +342,7 @@ public partial class StashWindow : Window
             string status = FileStatusList.StatusLetter(file.Change.Kind);
             Diff.LineAction = DiffLinePatching.For(_repositoryPath, file.Change.Path, status, SecondOf(file));
             Run(() => Diff.ShowAsync(_repositoryPath, file.Commit, file.Change.Path, file.Change.Staged,
-                file.Change.Path, FileStatusList.IsNew(status)));
+                file.Change.Path, FileStatusList.IsNew(status), file.Change.OldPath));
         }
     }
 

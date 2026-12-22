@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
@@ -70,6 +71,8 @@ internal sealed class HelpMenuTests
         contributors.FindControl<TextBox>("DevelopersText")!.Text.Should().StartWith("Team:\r\n")
             .And.Contain("\r\n\r\nContributors:\r\n");
         contributors.FindControl<TextBox>("DesignersText")!.Text.Should().NotBeEmpty();
+        contributors.FindControl<TextBox>("DevelopersText")!.Background.Should().BeSameAs(contributors.FindResource(contributors.ActualThemeVariant, "WindowBackgroundBrush"), "upstream sets SystemColors.Window");
+        contributors.FindControl<TabItem>("DevelopersTab")!.FontWeight.Should().Be(FontWeight.Normal);
         contributors.Close();
         owner.Close();
     }

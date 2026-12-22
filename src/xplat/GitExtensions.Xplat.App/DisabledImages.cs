@@ -9,7 +9,7 @@ namespace GitExtensions.Xplat.App;
 
 /// <summary>
 ///  WinForms' look of a disabled button's or menu item's picture (<c>ToolStripRenderer.CreateDisabledImage</c>): light gray
-///  shades instead of its colors.
+///  shades instead of its colors. A link's picture is a picture box upstream, which keeps its colors.
 /// </summary>
 public static class DisabledImages
 {
@@ -59,7 +59,8 @@ public static class DisabledImages
                 image.SetCurrentValue(Image.SourceProperty, original);
             }
         }
-        else if (!isGray && image.GetLogicalAncestors().Any(parent => parent is Button or MenuItem or SplitButton))
+        else if (!isGray && image.GetLogicalAncestors().OfType<Control>()
+                     .FirstOrDefault(parent => parent is Button or MenuItem or SplitButton) is not (null or HyperlinkButton))
         {
             image.SetCurrentValue(Image.SourceProperty, Gray(shown));
         }

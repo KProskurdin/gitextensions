@@ -198,8 +198,6 @@ public sealed partial class CommitViewModel : DialogViewModel
     public const string AmendResetSoftQuestion =
         "You are about to rewrite history by Soft Reset to the previous commit.\nOnly use Amend / Reset if the commit has not been published yet!\n\nDo you want to continue?";
 
-    public const string RebaseState = "A rebase is in progress: commit continues it only after the conflicts are staged.";
-    public const string MergeState = "A merge is in progress: committing completes the merge.";
     public const string WorkingText = "Working...";
 
     // Upstream's GPG choices, by their index in the box.
@@ -272,7 +270,6 @@ public sealed partial class CommitViewModel : DialogViewModel
         _repository.PropertyChanged += OnRepositoryChanged;
         _actions.PropertyChanged += OnActionsChanged;
         ShowRepositoryState();
-        StatusText = _actions.StatusMessage;
     }
 
     /// <summary>
@@ -485,12 +482,6 @@ public sealed partial class CommitViewModel : DialogViewModel
     /// </summary>
     [ObservableProperty]
     public partial bool HasUnstagedChanges { get; private set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsStateVisible))]
-    public partial string StateText { get; private set; } = "";
-
-    public bool IsStateVisible => StateText.Length > 0;
 
     [ObservableProperty]
     public partial string? StatusText { get; private set; }
@@ -1141,11 +1132,8 @@ public sealed partial class CommitViewModel : DialogViewModel
         switch (e.PropertyName)
         {
             case nameof(RepositoryOperationsViewModel.IsBusy):
-                StatusText = _actions.IsBusy ? WorkingText : _actions.StatusMessage;
+                StatusText = _actions.IsBusy ? WorkingText : "";
                 ShowRepositoryState();
-                break;
-            case nameof(RepositoryOperationsViewModel.StatusMessage):
-                StatusText = _actions.StatusMessage;
                 break;
         }
     }
@@ -1165,9 +1153,7 @@ public sealed partial class CommitViewModel : DialogViewModel
         HasConflicts = changes.Any(change => change.Kind == ChangeKind.Conflict);
         HasChanges = changes.Count > 0;
         HasUnstagedChanges = changes.Any(change => !change.Staged);
-        StateText = _repository.IsRebasing ? Host.Translate(RebaseState)
-            : _repository.IsMerging ? Host.Translate(MergeState)
-            : "";
+
         StagedCountText = CommitStatusBar.Staged(changes.Count(change => change.Staged), changes.Count);
     }
 }

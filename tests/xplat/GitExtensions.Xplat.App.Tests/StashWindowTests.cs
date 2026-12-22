@@ -238,7 +238,7 @@ internal sealed class StashWindowTests
         UiClicks.Raise(Item(files, "tsmiUnstageFile"), MenuItem.ClickEvent);
 
         WaitUntil(() => _repo.Run("diff", "--cached", "--name-only").Trim().Length == 0);
-        WaitUntil(() => !window.IsLoadingFiles && Rows(window).Count(row => row.IsHeader) == 1);
+        WaitUntil(() => !window.IsLoadingFiles && Rows(window).Count(row => row.IsFile && row.File!.Group == StashDialog.IndexGroup) == 0);
         window.Close();
     }
 

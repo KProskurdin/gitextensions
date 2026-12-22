@@ -124,7 +124,6 @@ public partial class CommitWindow : Window
         splitters.Add("splitMain", SplitMainGrid, rows: false, SplitterFixedPanel.Panel1);
         splitters.Add("splitRight", SplitRightGrid, rows: true, SplitterFixedPanel.Panel2);
         splitters.Add("splitLeft", SplitLeftGrid, rows: true, SplitterFixedPanel.None, splitterWidth: 6);
-        StateText.Foreground = ThemeBrushes.Current.Warning;
         Opened += (_, _) => _ = ViewModel.LoadAsync();
         Closing += (_, _) => SavedDraft = ViewModel.KeepsDraft
             ? GitUI.ThreadHelper.JoinableTaskFactory.RunAsync(ViewModel.SaveDraftAsync)
@@ -433,7 +432,7 @@ public partial class CommitWindow : Window
 
     private Task ShowDiffAsync(FileChange change)
         => Diff.ShowAsync(_repositoryPath, commitHash: null, change.Path, _diffStaged, change.Label,
-            FileStatusList.IsNew(FileStatusList.StatusLetter(change.Kind)));
+            FileStatusList.IsNew(FileStatusList.StatusLetter(change.Kind)), change.OldPath);
 
     // As upstream, lines can be staged from an edited or untracked file and unstaged from an edited or added one.
     private bool CanStageLines => !_diffStaged && _diffChange is { Kind: ChangeKind.Modified or ChangeKind.Untracked };
@@ -531,6 +530,8 @@ public partial class CommitWindow : Window
         {
             if (entry.CommandParameter is ConventionalCommits.Feat)
             {
+                UpstreamGestureText.SetAlso(item, UpstreamGestureText.Format(
+                    Hotkeys.Commit.GestureFor(CommitCommand.ConventionalCommitPrefixMessageWithScope)));
                 item.InputGesture = Hotkeys.Commit.GestureFor(CommitCommand.ConventionalCommitPrefixMessage);
             }
         });

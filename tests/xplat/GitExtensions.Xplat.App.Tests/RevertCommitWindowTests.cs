@@ -68,6 +68,7 @@ internal sealed class RevertCommitWindowTests
         ListBox parents = Find<ListBox>(revert, "lvParentsList");
         parents.IsVisible.Should().BeTrue();
         parents.Items.Cast<CherryPickParent>().Select(parent => parent.Subject).Should().Equal("second", "side change");
+        WaitUntil(() => parents.IsKeyboardFocusWithin);
 
         parents.SelectedIndex = -1;
         Click(revert, "Revert");

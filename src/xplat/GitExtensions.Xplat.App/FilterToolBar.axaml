@@ -12,7 +12,7 @@
     <local:ToolSplitButton x:Name="AdvancedFilterButton" Image="{Binding AdvancedFilterImage}" ToolTip.Tip="{Binding AdvancedFilterTip}"
                            AutomationProperties.Name="Advanced filter" Command="{Binding AdvancedFilterCommand}">
       <local:ToolSplitButton.Flyout>
-        <MenuFlyout>
+        <MenuFlyout FlyoutPresenterClasses="dropDown">
           <MenuItem x:Name="ResetPathFilterMenuItem" Header="Reset _path filter"
                     IsEnabled="{Binding CanResetPathFilter}" Command="{Binding ResetPathFilterCommand}" />
           <MenuItem x:Name="ResetRevisionFiltersMenuItem" Header="_Reset revision filters"
@@ -29,7 +29,7 @@
          text and tooltip are taken from the translated item by the view. -->
     <local:ToolSplitButton x:Name="ShowBranchesButton" Image="{Binding BranchesImage}" Text="All branches" ToolTip.Tip="Show all branches">
       <local:ToolSplitButton.Flyout>
-        <MenuFlyout>
+        <MenuFlyout FlyoutPresenterClasses="dropDown">
           <MenuItem x:Name="ShowBranchesAllMenuItem" Header="_All branches" Icon="{local:UpstreamIcon BranchLocal}" ToolTip.Tip="Show all branches"
                     Command="{Binding ShowBranchesCommand}" CommandParameter="{x:Static vm:BranchesShown.All}" />
           <MenuItem x:Name="ShowBranchesCurrentMenuItem" Header="_Current branch only" Icon="{local:UpstreamIcon BranchFilter}" ToolTip.Tip="Show current branch only"
@@ -54,7 +54,7 @@
     </AutoCompleteBox>
     <local:ToolDropDownButton x:Name="BranchTypeButton" Image="EditFilter" ToolTip.Tip="Branch type">
       <local:ToolDropDownButton.Flyout>
-        <MenuFlyout>
+        <MenuFlyout FlyoutPresenterClasses="dropDown">
           <MenuItem x:Name="BranchLocalMenuItem" Header="_Local" ToggleType="CheckBox"
                     IsChecked="{Binding OfferLocalBranches, Mode=OneWay}" Command="{Binding ToggleCheckCommand}" CommandParameter="{x:Static vm:FilterToolBarCheck.LocalBranches}" />
           <MenuItem x:Name="BranchRemoteMenuItem" Header="_Remote" ToggleType="CheckBox"
@@ -72,7 +72,7 @@
               ItemsSource="{Binding RevisionFilterItems}" Text="{Binding RevisionFilterText}" />
     <local:ToolDropDownButton x:Name="RevisionFilterTypeButton" Image="EditFilter" ToolTip.Tip="Filter type">
       <local:ToolDropDownButton.Flyout>
-        <MenuFlyout>
+        <MenuFlyout FlyoutPresenterClasses="dropDown">
           <MenuItem x:Name="CommitFilterMenuItem" Header="Commit _message" ToggleType="CheckBox"
                     IsChecked="{Binding FilterByMessage, Mode=OneWay}" Command="{Binding ToggleCheckCommand}" CommandParameter="{x:Static vm:FilterToolBarCheck.Message}" />
           <MenuItem x:Name="CommitterFilterMenuItem" Header="_Committer" ToggleType="CheckBox"

@@ -11,8 +11,9 @@ public static class StashRows
     /// <param name="rows">The log's rows, in the grid's order.</param>
     /// <param name="stashes">The stashes as <c>git stash list</c> gives them, each with its reflog selector.</param>
     /// <param name="untrackedByStash">A stash's "untracked files" commit, by the stash's hash, for those that have one.</param>
+    /// <param name="onlyListed">The log lists every stash that is to be shown (upstream with the reflog): none is added.</param>
     public static IReadOnlyList<CommitRow> Insert(IReadOnlyList<CommitRow> rows, IReadOnlyList<CommitRow> stashes,
-        IReadOnlyDictionary<string, CommitRow> untrackedByStash)
+        IReadOnlyDictionary<string, CommitRow> untrackedByStash, bool onlyListed = false)
     {
         if (stashes.Count == 0)
         {
@@ -32,7 +33,7 @@ public static class StashRows
                 continue;
             }
 
-            foreach (CommitRow stash in byParent[row.Hash])
+            foreach (CommitRow stash in onlyListed ? [] : byParent[row.Hash])
             {
                 if (!byId.Remove(stash.Hash))
                 {

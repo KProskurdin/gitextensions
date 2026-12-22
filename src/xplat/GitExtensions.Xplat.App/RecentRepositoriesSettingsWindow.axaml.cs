@@ -1,4 +1,7 @@
+using System.Globalization;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Controls.Templates;
 using Avalonia.Media;
 using GitExtensions.Xplat.Core.Presentation;
@@ -18,7 +21,9 @@ namespace GitExtensions.Xplat.App;
 /// </summary>
 public partial class RecentRepositoriesSettingsWindow : Window
 {
-    // Upstream's context menu.
+    // WinForms' ListView: the room around a column's text, and the text's width in a list without rows.
+    private const double ColumnPadding = 8;
+    private const double EmptyColumnTextWidth = 18;
 
     private readonly IBrush _missingBrush;
 
@@ -51,6 +56,14 @@ public partial class RecentRepositoriesSettingsWindow : Window
             ViewModel.Anchor(SelectedRows(RecentLB), HistoryEntry.RepositoryAnchor.AnchoredInTop);
         TopLB.DoubleTapped += (_, _) =>
             ViewModel.Anchor(SelectedRows(TopLB), HistoryEntry.RepositoryAnchor.AnchoredInRecent);
+        ViewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(ViewModel.TopRows) or nameof(ViewModel.RecentRows))
+            {
+                ShowColumnLine(TopColumnLine, ViewModel.TopRows);
+                ShowColumnLine(RecentColumnLine, ViewModel.RecentRows);
+            }
+        };
         Opened += (_, _) => _ = ViewModel.LoadAsync();
     }
 
@@ -66,6 +79,16 @@ public partial class RecentRepositoriesSettingsWindow : Window
         => list.ItemsSource is IEnumerable<RecentRepositorySettingsRow> rows && list.SelectedItems is { } selected
             ? [.. rows.Where(selected.Contains)]
             : [];
+
+    // Upstream's SetComboWidth: the column has the set width, or its longest text's.
+    private void ShowColumnLine(Rectangle line, IReadOnlyList<RecentRepositorySettingsRow> rows)
+    {
+        double width = ViewModel.RowWidth ?? rows.Select(row => new FormattedText(row.Caption, CultureInfo.CurrentCulture,
+                FlowDirection.LeftToRight, new Typeface(FontFamily, FontStyle, row.Anchored ? FontWeight.Bold : FontWeight),
+                FontSize, null).Width)
+            .DefaultIfEmpty(EmptyColumnTextWidth).Max() + ColumnPadding;
+        line.Margin = new Thickness(width, 0, 0, 0);
+    }
 
     // Upstream's GetRepositoryListViewItem, in a column as wide as the combobox would be (upstream's SetComboWidth).
     private FuncDataTemplate<RecentRepositorySettingsRow> RowTemplate()

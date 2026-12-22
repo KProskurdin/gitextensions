@@ -12,6 +12,9 @@ namespace GitExtensions.Xplat.App;
 /// </summary>
 public partial class MainWindow
 {
+    // WinForms' Fixed3D border of the text box.
+    private const double OutputBorderWidth = 0.67;
+
     private TextBox? _outputHistoryText;
 
     /// <summary>
@@ -34,10 +37,11 @@ public partial class MainWindow
             IsReadOnly = true,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.NoWrap,
-            BorderThickness = new Avalonia.Thickness(0),
+            BorderThickness = new Avalonia.Thickness(OutputBorderWidth),
         };
-        text.Bind(TextBox.FontFamilyProperty, this.GetResourceObservable("MonospaceFontFamily"));
-        text.Bind(TextBox.FontSizeProperty, this.GetResourceObservable("MonospaceFontSize"));
+        text.Bind(TextBox.BorderBrushProperty, this.GetResourceObservable("SystemControlForegroundBaseMediumBrush"));
+        text.Bind(TextBox.FontFamilyProperty, this.GetResourceObservable("DiffFontFamily"));
+        text.Bind(TextBox.FontSizeProperty, this.GetResourceObservable("DiffFontSize"));
 
         // The menu's items are the view model's; Copy takes the selection, else the whole history, as the menu opens.
         ContextMenu menu = new();

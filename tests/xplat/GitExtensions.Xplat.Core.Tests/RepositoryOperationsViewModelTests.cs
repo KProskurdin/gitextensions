@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Operations;
+using GitExtensions.Xplat.Core.Settings;
 using NUnit.Framework;
 
 namespace GitExtensions.Xplat.Core.Tests;
@@ -87,6 +88,9 @@ internal sealed class RepositoryOperationsViewModelTests
         shown.Should().Be(1);
         _viewModel.ErrorMessage.Should().BeNull();
         _viewModel.OutputTitle.Should().Be(RepositoryOperationsViewModel.StageDetailsTitle);
+        ProcessViewModel window = new(new FakeDialogHost(), _viewModel, new InMemoryAppPreferences());
+        window.ShowsCommand.Should().BeFalse("there is no command to abort");
+        window.Detach();
         _viewModel.RemoteState.Should().Be(RemoteOperationState.Failed);
         _viewModel.OutputLines.Should()
             .Equal("Stage 2 files", "", "fatal: Unable to create index.lock", "Another git process");

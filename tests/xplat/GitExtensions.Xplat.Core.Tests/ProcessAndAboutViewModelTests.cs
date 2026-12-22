@@ -47,6 +47,25 @@ internal sealed class ProcessAndAboutViewModelTests
     }
 
     [Test]
+    public async Task ProcessViewModel_should_be_called_by_the_operations_caption_until_git_tells_its_progress()
+    {
+        FakeGitOperations git = new();
+        RepositoryOperationsViewModel actions = new(git);
+        ProcessViewModel viewModel = new(new FakeDialogHost(), actions, new InMemoryAppPreferences());
+        string caption = string.Format(PushDialog.PushToCaption, "origin");
+
+        Task<bool> push = actions.PushAsync(RepositoryPath,
+            new PushRequest("origin", "main", "main", GitCommands.Git.ForcePushOptions.DoNotForce, Track: false),
+            caption: caption);
+
+        viewModel.Title.Should().Be(caption);
+        viewModel.ShowsCommand.Should().BeTrue();
+        git.Complete(0);
+        await push;
+        viewModel.Detach();
+    }
+
+    [Test]
     public async Task ProcessViewModel_should_close_by_itself_after_success_when_not_kept_open()
     {
         FakeGitOperations git = new();

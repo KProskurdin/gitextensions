@@ -22,7 +22,7 @@
         <Button x:Name="OkButton" Content="OK" MinWidth="75" HorizontalContentAlignment="Center" IsDefault="True"
                 IsCancel="{Binding !IsRunning}" Command="{Binding CloseCommand}" />
         <Button x:Name="AbortButton" Content="_Abort" MinWidth="75" HorizontalContentAlignment="Center" IsCancel="True"
-                Command="{Binding AbortCommand}" />
+                Command="{Binding AbortCommand}" IsVisible="{Binding ShowsCommand}" />
       </StackPanel>
     </Border>
     <!-- Upstream's PasswordInput: the text for git, hidden unless the eye shows it; Enter or "Send input" sends it. -->
@@ -49,7 +49,8 @@
     <Panel Margin="12">
       <!-- The terminal the command runs in (code-behind), as upstream's; the list shows what is no terminal's. -->
       <Border x:Name="TerminalPanel" IsVisible="{Binding ShowsTerminal}" />
-      <ListBox x:Name="OutputList" ItemsSource="{Binding OutputLines}" IsVisible="{Binding !ShowsTerminal}" Background="{DynamicResource ProcessOutputBrush}"
+      <ListBox x:Name="OutputList" ItemsSource="{Binding OutputLines}" IsVisible="{Binding !ShowsTerminal}"
+               Classes.plainOutput="{Binding !ShowsCommand}"
                FontFamily="{DynamicResource DiffFontFamily}" FontWeight="{DynamicResource DiffFontWeight}"
                FontStyle="{DynamicResource DiffFontStyle}" FontSize="{DynamicResource DiffFontSize}"
                ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -59,6 +60,15 @@
           </DataTemplate>
         </ListBox.ItemTemplate>
         <ListBox.Styles>
+          <Style Selector="ListBox">
+            <Setter Property="Background" Value="{DynamicResource ProcessOutputBrush}" />
+          </Style>
+          <!-- Upstream's PlainTextConsoleEmulator, which only shows an error's text. -->
+          <Style Selector="ListBox.plainOutput">
+            <Setter Property="Background" Value="{DynamicResource InfoBackgroundBrush}" />
+            <Setter Property="BorderThickness" Value="0.67" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+          </Style>
           <Style Selector="ListBoxItem">
             <Setter Property="Padding" Value="4,0" />
             <Setter Property="MinHeight" Value="0" />

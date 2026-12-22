@@ -42,6 +42,13 @@ public partial class MainWindow
         }, DispatcherPriority.Loaded);
     }
 
+    // Upstream's ToggledBetweenArtificialAndHeadCommits: the Diff tab shows and its file list has the focus.
+    private void FocusDiffFiles()
+    {
+        DetailTabs.SelectedItem = DiffTab;
+        Dispatcher.UIThread.Post(() => FocusList(CommitFilesList), DispatcherPriority.Loaded);
+    }
+
     // Upstream's FocusTabOf for a tab that shows only when its setting asks for it (GPG, the build report).
     private void FocusTab(TabItem tab, Control control)
     {

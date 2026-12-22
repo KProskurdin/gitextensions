@@ -28,6 +28,9 @@ public sealed class InfoTextBlock : SelectableTextBlock
     {
         // A transparent background makes the whole text, not only its glyphs, take the pointer, so links are easy to click.
         Background = Brushes.Transparent;
+
+        // As upstream's text boxes: a right-click opens the menu of the commit information, not the text's own "Copy".
+        ContextFlyout = null;
     }
 
     protected override Type StyleKeyOverride => typeof(SelectableTextBlock);

@@ -27,14 +27,14 @@
     <StackPanel Margin="12,9,12,6" Spacing="0">
       <!-- Upstream's tlpnlBranches. -->
       <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto">
-        <RadioButton x:Name="LocalBranchRadio" GroupName="Kind" Content="Local _branch" Margin="3"
+        <RadioButton x:Name="LocalBranchRadio" GroupName="Kind" Content="Local _branch" Margin="3,3,8,1"
                      IsChecked="{Binding IsRemote, Converter={x:Static local:EnumEqualsConverter.Instance},
                                  ConverterParameter={x:False}}" />
-        <RadioButton x:Name="RemoteBranchRadio" Grid.Column="1" GroupName="Kind" Content="Remote _branch" Margin="3"
+        <RadioButton x:Name="RemoteBranchRadio" Grid.Column="1" GroupName="Kind" Content="Remote _branch" Margin="6,3,3,1"
                      IsChecked="{Binding IsRemote, Converter={x:Static local:EnumEqualsConverter.Instance},
                                  ConverterParameter={x:True}}" />
-        <AccessText Grid.Row="1" Text="_Select branch" VerticalAlignment="Center" Margin="3,3,12,3" />
-        <ComboBox x:Name="BranchesBox" Grid.Row="1" Grid.Column="1" Margin="3" IsEditable="True" HorizontalAlignment="Stretch"
+        <AccessText Grid.Row="1" Text="_Select branch" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="3,1,6,3" />
+        <ComboBox x:Name="BranchesBox" Grid.Row="1" Grid.Column="1" Margin="3,1,3,3" IsEditable="True" HorizontalAlignment="Stretch"
                   ItemsSource="{Binding Dialog.Branches}" Text="{Binding Dialog.Branch, Mode=TwoWay}" />
         <!-- WinForms' ErrorProvider: a red mark beside the box, its reason in the tooltip. -->
         <Panel x:Name="BranchErrorMark" Grid.Row="1" Grid.Column="2" Width="16" Height="16" Margin="0,0,3,0"
@@ -44,7 +44,7 @@
           <TextBlock Text="!" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Panel>
         <TextBlock x:Name="ChangesText" Grid.Row="1" Grid.Column="3" Text="{Binding Changes}" VerticalAlignment="Center"
-                   Margin="3" MinWidth="40" />
+                   Margin="3" MinWidth="17" />
       </Grid>
       <Separator Margin="3" />
       <!-- Upstream's tlpnlRemoteOptions, shown for a remote branch. -->

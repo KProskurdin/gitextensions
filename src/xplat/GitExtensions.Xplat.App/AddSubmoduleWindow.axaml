@@ -8,7 +8,7 @@
   <!-- Upstream's FormAddSubmodule: the repository to add (the remote URL history, or a folder), the local path proposed
        from it, the branch (the remote's branches when the list opens), Force, and Add. Bound to AddSubmoduleViewModel
        (PLAN.md principle 6). -->
-  <Grid ColumnDefinitions="Auto,*,102" RowDefinitions="Auto,Auto,Auto,Auto" Margin="5,10,12,10" RowSpacing="4"
+  <Grid ColumnDefinitions="129.67,*,102" RowDefinitions="Auto,Auto,Auto,Auto" Margin="8,13,12,10" RowSpacing="2.2"
         ColumnSpacing="6">
     <TextBlock x:Name="label1" Text="Path to submodule" VerticalAlignment="Center" />
     <ComboBox x:Name="Directory" Grid.Column="1" IsEditable="True" HorizontalAlignment="Stretch" TabIndex="1"

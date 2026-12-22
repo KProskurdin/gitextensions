@@ -34,7 +34,11 @@ internal sealed class FileTreeMenuTests
     }
 
     [TearDown]
-    public void TearDown() => _repo.Dispose();
+    public void TearDown()
+    {
+        TestAppBuilder.Preferences.RevisionGraphShowArtificialCommits = false;
+        _repo.Dispose();
+    }
 
     [AvaloniaTest]
     public void A_file_in_the_file_tree_gets_upstreams_menu_in_file_tree_mode()
@@ -168,6 +172,33 @@ internal sealed class FileTreeMenuTests
         tabs.SelectedItem.Should().Be(Find<TabItem>(window, "FileTreeTab"));
         blame.IsVisible.Should().BeTrue();
         window.OwnedWindows.OfType<FileHistoryWindow>().Should().BeEmpty("upstream blames in the File tree tab");
+        window.Close();
+    }
+
+    [AvaloniaTest]
+    public void Show_in_File_tree_should_show_a_changed_file_of_the_working_directory()
+    {
+        TestAppBuilder.Preferences.RevisionGraphShowArtificialCommits = true;
+        File.WriteAllText(Path.Combine(_repo.Path, "docs", "guide.md"), "changed");
+        MainWindow window = OpenWindow();
+        ListBox commits = Find<ListBox>(window, "CommitList");
+        WaitUntil(() => commits.Items.Cast<CommitListItem>().Any(item => item.Row.Hash == ArtificialCommits.WorkTreeHash));
+        commits.SelectedItem = commits.Items.Cast<CommitListItem>().First(item => item.Row.Hash == ArtificialCommits.WorkTreeHash);
+        TabControl tabs = Find<TabControl>(window, "DetailTabs");
+        tabs.SelectedItem = Find<TabItem>(window, "DiffTab");
+        ListBox files = Find<ListBox>(window, "CommitFilesList");
+        WaitUntil(() => files.Items.OfType<CommitFile>().Any(file => file.Path == "docs/guide.md"));
+        files.SelectedItem = files.Items.OfType<CommitFile>().First(file => file.Path == "docs/guide.md");
+        Dispatcher.UIThread.RunJobs();
+        OpenMenu(files);
+        MenuItem show = Find<MenuItem>(files.ContextMenu!, "tsmiShowInFileTree");
+        show.IsVisible.Should().BeTrue();
+
+        Click(show);
+
+        TreeView tree = Find<TreeView>(window, "FileTreeView");
+        WaitUntil(() => tree.SelectedItem is FileTreeNode { Path: "docs/guide.md" });
+        tabs.SelectedItem.Should().Be(Find<TabItem>(window, "FileTreeTab"));
         window.Close();
     }
 

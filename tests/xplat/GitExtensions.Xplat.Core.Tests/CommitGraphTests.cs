@@ -45,6 +45,15 @@ internal sealed class CommitGraphTests
     }
 
     [Test]
+    public void A_merge_should_have_no_second_lane_when_only_first_parents_show()
+    {
+        CommitRow[] rows = [Row("m", "a", "s"), Row("a", "b"), Row("b")];
+
+        CommitGraph.Build(rows, onlyFirstParent: true).LaneCount.Should().Be(1);
+        CommitGraph.Build(rows).LaneCount.Should().Be(2);
+    }
+
+    [Test]
     public void Non_relatives_are_gray_until_a_branch_or_a_hover_highlights_them()
     {
         // HEAD is "a" on the main line; "s" is a side branch that is not one of its ancestors.

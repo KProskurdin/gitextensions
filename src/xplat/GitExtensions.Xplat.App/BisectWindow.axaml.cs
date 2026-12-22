@@ -22,5 +22,6 @@ public partial class BisectWindow : Window
     {
         DataContext = new BisectViewModel(new WindowDialogHost(this), isBisecting, start);
         InitializeComponent();
+        InitialFocus.Attach(this, () => isBisecting ? BadButton : StartButton);
     }
 }

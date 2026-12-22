@@ -474,7 +474,7 @@ internal sealed class DiffViewModelTests
         public List<DiffOptions> Options { get; } = [];
 
         public Task<IReadOnlyList<DiffLine>> GetDiffAsync(string repositoryPath, string? commitHash, string? filePath,
-            bool staged, DiffOptions? options = null)
+            bool staged, DiffOptions? options = null, string? oldPath = null)
         {
             lock (Options)
             {

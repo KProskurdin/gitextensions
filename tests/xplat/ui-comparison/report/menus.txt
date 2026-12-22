@@ -1,0 +1,86 @@
+menu-Start | Start menu | Create, open, clone, favorite and recent repositories.
+menu-Repository | Repository menu | Remotes, submodules, worktrees, ignore files, maintenance.
+menu-Navigate | Navigate menu | Moving in the commit list.
+menu-View | View menu | What the commit list shows.
+menu-Commands | Commands menu | All git commands.
+menu-GitHub | GitHub menu | Commands of the GitHub plugin.
+menu-Plugins | Plugins menu | Installed plugins.
+menu-Tools | Tools menu | Git Bash, gitk, command log, settings.
+menu-Help | Help menu | Manual, changelog, donate, about.
+menu-ToolBarOptions | Overflow of the menu bar | Upstream only: the arrow at the end of a tool strip.
+drop-branch | Toolbar: branch button | Switch to a branch.
+drop-btype | Toolbar: Branch type | Local, remote or tag filter.
+drop-filter | Toolbar: filter type | What the text filter looks at.
+drop-layout | Toolbar: commit info position | Below or beside the graph.
+drop-pull | Toolbar: Pull | Ways to pull and fetch.
+drop-repo | Toolbar: repository button | Recent repositories.
+drop-scope | Toolbar: branches shown | All, current or filtered branches.
+drop-shell | Toolbar: shell | Which shell to start.
+drop-stash | Toolbar: stash | Stash, pop, manage.
+drop-sub | Toolbar: submodules | Submodules and the repository above.
+drop-wt | Toolbar: worktrees | Worktrees of the repository.
+drop-commit-state | Commit window, wide | The commit window at 1900x1000 pixels.
+drop-c-filter | Commit window: file filter | Earlier filters of the file list.
+drop-c-gear | Commit window: gear button | Display settings of the file list.
+drop-c-message | Commit window: Commit message | Earlier messages.
+drop-c-options | Commit window: Options | Author, sign-off, hooks and so on.
+drop-c-templates | Commit window: Commit templates | Templates for messages.
+drop-c-tree | Commit window: tree button | Folders or flat list.
+ctx-grid-head | Commit list: current commit | Right click on the checked out commit.
+ctx-grid-plain | Commit list: commit without labels | Right click on "Comment the parser".
+ctx-grid-remote | Commit list: commit with a remote branch | Right click on the commit of origin/master.
+ctx-grid-stash | Commit list: stash | Right click on a stash.
+ctx-grid-tag | Commit list: commit with a tag | Right click on a tagged commit.
+ctx-grid-wd | Commit list: Working directory | Right click on the working directory row.
+ctx-grid-index | Commit list: Commit index | Right click on the index row.
+ctx-left-branch | Left panel: branch | Right click on a local branch.
+ctx-left-master | Left panel: current branch | Right click on the checked out branch.
+ctx-left-branches | Left panel: Branches | Right click on the group.
+ctx-left-folder | Left panel: branch folder | Right click on a folder of branches.
+ctx-left-remote | Left panel: remote | Right click on "origin".
+ctx-left-remotebranch | Left panel: remote branch | Right click on a branch of a remote.
+ctx-left-remotes | Left panel: Remotes | Right click on the group.
+ctx-left-stash | Left panel: stash | Right click on a stash.
+ctx-left-stashes | Left panel: Stashes | Right click on the group.
+ctx-left-submodule | Left panel: submodule | Right click on a submodule.
+ctx-left-submodules | Left panel: Submodules | Right click on the group.
+ctx-left-tag | Left panel: tag | Right click on a tag.
+ctx-left-tags | Left panel: Tags | Right click on the group.
+ctx-left-worktrees | Left panel: Worktrees | Right click on the group.
+ctx-left-wtcurrent | Left panel: current worktree | Right click on the open worktree.
+ctx-left-wtother | Left panel: another worktree | Right click on another worktree.
+ctx-diff-state | Diff tab of a commit | State before the right click.
+ctx-diff-wd | Diff tab on "Working directory" | State before the right click.
+ctx-diff-index | Diff tab on "Commit index" | State before the right click.
+ctx-diff-file | Diff tab: file | Right click on a changed file.
+ctx-diff-group | Diff tab: group | Right click on a "Diff with" row.
+ctx-diff-wdfile | Diff tab: file of the working directory | Right click on a changed file of the working directory.
+ctx-diff-wdsub | Diff tab: submodule | Right click on the changed submodule.
+ctx-diff-viewer | Diff tab: text | Right click in the change of a commit.
+ctx-diff-wdviewer | Diff tab: text of the working directory | Right click in the change of a local file.
+ctx-tree-state | File tree tab | State before the right click.
+ctx-tree-file | File tree: file | Right click on a file.
+ctx-tree-folder | File tree: folder | Right click on a folder.
+ctx-tree-sub | File tree: submodule | Right click on a submodule.
+ctx-tree-viewer | File tree: text | Right click in the content of a file.
+ctx-commitinfo | Commit tab: commit data | Right click on the author and dates.
+ctx-commitmsg | Commit tab: message | Right click on the message.
+ctx-commit-state | Commit window | State before the right click.
+ctx-commit-modified | Commit window: changed file | Right click on a changed file.
+ctx-commit-untracked | Commit window: new file | Right click on an untracked file.
+ctx-commit-submodule | Commit window: submodule | Right click on the changed submodule.
+ctx-commit-staged | Commit window: staged file | Right click on a staged file.
+ctx-commit-staged2 | Commit window: changed source file | Right click on src/Parser.cs.
+ctx-commit-viewer | Commit window: text | Right click in the change.
+ctx-commit-message | Commit window: message box | Right click in the message box.
+ctx-v-state0 | Commit tab | State before the right clicks in the texts.
+ctx-v-state1 | Diff tab | State before the right clicks in the texts.
+ctx-v-state2 | File tree tab | State before the right clicks in the texts.
+ctx-v-info | Commit tab: commit data (second place) | Right click on the commit's data.
+ctx-v-msg | Commit tab: message (second place) | Right click on the message.
+ctx-v-diff-text | Diff tab: on text | Right click on a line.
+ctx-v-diff-blank | Diff tab: beside the text | Right click on the empty part.
+ctx-v-tree-text | File tree: on text | Right click on a line.
+ctx-v-tree-blank | File tree: beside the text | Right click on the empty part.
+v-GPG | GPG tab | Tab "GPG" of a commit.
+v-Output | Output tab | Tab "Output".

@@ -20,6 +20,12 @@ public static class CloneArguments
         => args is [CloneVerb, ..] || (args.Count > 0 && (IsUrl(args[0]) || IsOpenRepo(args[0])));
 
     /// <summary>
+    ///  True when a link asks for the clone dialog (upstream's <c>openedFromProtocolHandler</c>), which then offers to open
+    ///  the clone; false for the <c>clone</c> verb.
+    /// </summary>
+    public static bool IsLink(IReadOnlyList<string> args) => AsksForClone(args) && args is not [CloneVerb, ..];
+
+    /// <summary>
     ///  The URL the clone dialog starts with, or null when <paramref name="args"/> give none.
     /// </summary>
     public static string? Url(IReadOnlyList<string> args)

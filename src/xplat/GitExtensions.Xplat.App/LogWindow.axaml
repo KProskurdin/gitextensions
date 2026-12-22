@@ -107,7 +107,7 @@
             </DataTemplate>
           </ListBox.DataTemplates>
           </ListBox>
-          <TextBlock x:Name="DiffFilesNoFilesText" Margin="4,2" IsHitTestVisible="False" IsVisible="False"
+          <TextBlock x:Name="DiffFilesNoFilesText" Classes="noFiles" IsHitTestVisible="False" IsVisible="False"
                      Foreground="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
         </Panel>
       </DockPanel>

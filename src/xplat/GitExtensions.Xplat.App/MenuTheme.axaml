@@ -29,7 +29,7 @@
                     BorderBrush="{DynamicResource MenuCheckedBorderBrush}" />
             <Path Name="PART_Tick" IsVisible="False" Width="16" Height="16" Margin="2.67,0,0,0"
                   HorizontalAlignment="Left" VerticalAlignment="Center" Data="M3.5,8 L6.5,11.5 L12.5,4.5"
-                  Stroke="#353535" StrokeThickness="1.6" />
+                  Stroke="{DynamicResource MenuTickBrush}" StrokeThickness="1.6" />
             <ContentControl Name="PART_IconPresenter" IsVisible="False" Margin="2.67,0,0,0" HorizontalAlignment="Left"
                             VerticalAlignment="Center" Theme="{DynamicResource FluentMenuItemIconTheme}"
                             Content="{TemplateBinding Icon}" />
@@ -46,7 +46,7 @@
           <Popup Name="PART_Popup" WindowManagerAddShadowHint="False" Placement="RightEdgeAlignedTop"
                  HorizontalOffset="-4" IsLightDismissEnabled="False"
                  IsOpen="{TemplateBinding IsSubMenuOpen, Mode=TwoWay}">
-            <Border Background="{DynamicResource MenuFlyoutPresenterBackground}"
+            <Border Name="PART_PopupBorder" Background="{DynamicResource MenuFlyoutPresenterBackground}"
                     BorderBrush="{DynamicResource MenuFlyoutPresenterBorderBrush}"
                     BorderThickness="{DynamicResource MenuFlyoutPresenterBorderThemeThickness}"
                     MaxWidth="{DynamicResource FlyoutThemeMaxWidth}" HorizontalAlignment="Stretch">

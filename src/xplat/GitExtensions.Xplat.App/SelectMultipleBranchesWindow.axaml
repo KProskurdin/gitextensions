@@ -4,15 +4,27 @@
         x:Class="GitExtensions.Xplat.App.SelectMultipleBranchesWindow"
         x:DataType="vm:SelectMultipleBranchesViewModel"
         Title="Select multiple branches"
-        Width="263" Height="252" MinWidth="200" MinHeight="200" CanMinimize="False" CanMaximize="False"
+        Width="263" Height="252" MinWidth="200" MinHeight="200"
         WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormSelectMultipleBranches: the branches with check boxes, checked with one click, and OK. Bound to
        SelectMultipleBranchesViewModel (PLAN.md principle 6). -->
   <DockPanel Margin="12,9,12,6">
-    <TextBlock x:Name="selectBranchesLabel" DockPanel.Dock="Top" Text="Select branches" Margin="0,0,0,8" />
+    <TextBlock x:Name="selectBranchesLabel" DockPanel.Dock="Top" Text="Select branches" Margin="3,1,0,6" />
     <Button x:Name="okButton" DockPanel.Dock="Bottom" Content="OK" MinWidth="75" HorizontalAlignment="Right"
-            HorizontalContentAlignment="Center" Margin="0,8,0,0" Command="{Binding OkCommand}" />
-    <ListBox x:Name="Branches" ItemsSource="{Binding Branches}">
+            HorizontalContentAlignment="Center" Margin="0,40,0,0" Command="{Binding OkCommand}" />
+    <ListBox x:Name="Branches" ItemsSource="{Binding Branches}" BorderThickness="0.67"
+             BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}">
+      <ListBox.Styles>
+        <Style Selector="ListBoxItem">
+          <Setter Property="Padding" Value="2,0" />
+          <Setter Property="MinHeight" Value="0" />
+          <Setter Property="Height" Value="18.67" />
+        </Style>
+        <Style Selector="CheckBox">
+          <Setter Property="MinHeight" Value="0" />
+          <Setter Property="Height" Value="18.67" />
+        </Style>
+      </ListBox.Styles>
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:SelectableBranch">
           <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" />

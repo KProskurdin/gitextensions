@@ -50,6 +50,13 @@ internal sealed class TestIsolationAttribute : Attribute, ITestAction
 
     public void AfterTest(ITest test)
     {
+        // A plain test opens no window and runs on NUnit's own thread; the dispatcher may then belong to a background thread
+        // that an earlier UI test left behind.
+        if (_openWindows.Count == 0)
+        {
+            return;
+        }
+
         // The headless test command runs the test actions on the UI thread, as the tests themselves.
         Dispatcher.UIThread.VerifyAccess();
         for (int round = 0; round < MaxRounds && _openWindows.Count > 0; round++)

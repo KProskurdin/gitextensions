@@ -3,7 +3,7 @@
         xmlns:local="using:GitExtensions.Plugins.FindLargeFiles"
         x:Class="GitExtensions.Plugins.FindLargeFiles.FindLargeFilesWindow"
         Title="Find large files"
-        Width="760" Height="421" WindowStartupLocation="CenterOwner" Classes="panel">
+        Width="760" Height="421" WindowStartupLocation="CenterOwner">
   <Window.Styles>
     <!-- The header cells sort, and look as the other cells until the pointer is over them. -->
     <Style Selector="Button.header">
@@ -27,13 +27,13 @@
     <TextBlock x:Name="label1" DockPanel.Dock="Top" Margin="3,3,3,6" TextWrapping="Wrap"
                Text="Reset local changes before deleting files. Choose files to delete. Force push for replacing data on remote repository." />
     <DockPanel DockPanel.Dock="Bottom" Margin="0,6,3,3">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="0,0,69,0">
         <Button x:Name="Delete" Content="Delete" MinWidth="75" />
         <Button x:Name="Cancel" Content="Close" MinWidth="75" />
       </StackPanel>
       <ProgressBar x:Name="ScanProgress" Margin="0,0,8,0" VerticalAlignment="Center" />
     </DockPanel>
-    <Border Classes="grid" BorderThickness="1">
+    <Border Classes="grid workspace" BorderThickness="1">
       <DockPanel>
         <!-- Upstream's grid columns; a header click sorts by the column, a second click reverses it. -->
         <Grid DockPanel.Dock="Top" ColumnDefinitions="75,*,65,120,100,140,60">

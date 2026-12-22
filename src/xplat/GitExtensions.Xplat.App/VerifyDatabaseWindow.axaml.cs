@@ -115,6 +115,11 @@ public partial class VerifyDatabaseWindow : Window
             case nameof(VerifyDatabaseViewModel.IsLoading):
                 IsEnabled = !ViewModel.IsLoading;
                 Cursor = ViewModel.IsLoading ? new Cursor(StandardCursorType.Wait) : Cursor.Default;
+                if (!ViewModel.IsLoading)
+                {
+                    InitialFocus.FocusSelectedRow(this, Warnings);
+                }
+
                 break;
             case nameof(VerifyDatabaseViewModel.ShowCommitsAndTags):
                 // The commit columns go with the commits.

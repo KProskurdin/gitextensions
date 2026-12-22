@@ -1,4 +1,5 @@
 using System.Globalization;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
@@ -355,7 +356,16 @@ public partial class SettingsWindow : Window
                 Spacing = 6,
                 Children =
                 {
-                    new Image { Source = choice?.Picture, Width = 16, Height = 16 },
+                    // Upstream's icon list draws an empty box for no picture.
+                    new Border
+                    {
+                        Width = 18,
+                        Height = 16,
+                        BorderThickness = new Thickness(choice?.Picture is null ? 0.67 : 0),
+                        BorderBrush = Brushes.Black,
+                        Background = choice?.Picture is null ? Brushes.White : null,
+                        Child = new Image { Source = choice?.Picture, Width = 16, Height = 16 },
+                    },
                     new TextBlock { Text = choice is { Name.Length: > 0 } ? choice.Name : "(none)" },
                 },
             });

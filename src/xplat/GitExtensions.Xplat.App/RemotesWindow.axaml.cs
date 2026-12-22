@@ -95,7 +95,7 @@ public partial class RemotesWindow : Window
         RemoteRepositoryBox.LostFocus += (_, _) => ViewModel.StoreBranchRemote();
         MergeWithBox.LostFocus += (_, _) => ViewModel.StoreMergeWith();
         MergeWithBox.DropDownOpened += (_, _) => ViewModel.FillMergeWithChoices();
-        Opened += (_, _) => _ = ViewModel.LoadAsync();
+        Opened += (_, _) => _ = LoadAndFocusAsync();
         KeyDown += (_, e) =>
         {
             if (e.Key == Avalonia.Input.Key.Escape)
@@ -116,6 +116,12 @@ public partial class RemotesWindow : Window
     ///  Completes when the remotes and branches shown first are read, for tests.
     /// </summary>
     public Task RemotesLoaded => ViewModel.Loaded;
+
+    private async Task LoadAndFocusAsync()
+    {
+        await ViewModel.LoadAsync();
+        InitialFocus.FocusSelectedRow(this, RemotesList);
+    }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {

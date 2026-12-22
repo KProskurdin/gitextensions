@@ -197,8 +197,9 @@ public partial class MainWindow : IPluginFlows
 
         if (CloneArguments.AsksForClone([request.Verb, .. request.Arguments]))
         {
-            return await NewCloneWindow(CloneArguments.Url([request.Verb, .. request.Arguments]),
-                repositoryPath: currentDirectory).ShowDialog<bool>(this);
+            string[] arguments = [request.Verb, .. request.Arguments];
+            return await NewCloneWindow(CloneArguments.Url(arguments), repositoryPath: currentDirectory,
+                offersToOpen: CloneArguments.IsLink(arguments)).ShowDialog<bool>(this);
         }
 
         if (request.Verb == GitEditorCommand.Verb)

@@ -10,6 +10,8 @@ namespace GitExtensions.Xplat.Core.Tests;
 
 internal sealed class CheckoutBranchViewModelTests
 {
+    private const string Count = "2 commits ahead";
+
     [Test]
     public void CheckoutBranchViewModel_should_show_the_local_branch_of_a_remote_one_and_follow_the_kind()
     {
@@ -61,11 +63,40 @@ internal sealed class CheckoutBranchViewModelTests
         viewModel.Dialog.CanSetAsDefault.Should().BeFalse();
     }
 
+    [Test]
+    public async Task CheckoutBranchViewModel_should_count_the_commits_of_listed_branches_only()
+    {
+        CheckoutBranchViewModel viewModel = NewViewModel(new FakeDialogHost(), "main", remote: false, out _,
+            out IGitModule module);
+        await WaitUntilAsync(() => viewModel.Changes == Count);
+
+        viewModel.Dialog.Branch = "mai";
+
+        viewModel.Changes.Should().BeEmpty();
+        module.DidNotReceive().GetCommitCountString(Arg.Any<ObjectId>(), "mai");
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        for (int i = 0; i < 500 && !condition(); i++)
+        {
+            await Task.Delay(10);
+        }
+
+        condition().Should().BeTrue();
+    }
+
     private static CheckoutBranchViewModel NewViewModel(FakeDialogHost host, string branch, bool remote,
         out List<int> checkouts)
+        => NewViewModel(host, branch, remote, out checkouts, out _);
+
+    private static CheckoutBranchViewModel NewViewModel(FakeDialogHost host, string branch, bool remote,
+        out List<int> checkouts, out IGitModule module)
     {
-        IGitModule module = Substitute.For<IGitModule>();
+        module = Substitute.For<IGitModule>();
         module.CheckBranchFormat(Arg.Any<string>()).Returns(true);
+        module.GetCurrentCheckout().Returns(ObjectId.Random());
+        module.GetCommitCountString(Arg.Any<ObjectId>(), Arg.Any<string>()).Returns(Count);
         CheckoutBranchSource source = new(
             ["main", "feature", "origin_feature"],
             ["origin/feature", "origin/new"],

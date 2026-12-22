@@ -45,11 +45,41 @@ public sealed class GitOperations : IGitOperations
     public IGitOperations WithOutput(IProgress<GitOutputLine> output, CancellationToken cancellationToken)
         => new GitOperations(this, output, cancellationToken);
 
+    // Upstream's GitModule.StageFiles, with NUL between the names, as git reads a name in quotes with its escapes. The
+    // deleted files go first: a file can replace a folder of the index only once the folder's files are out of it.
     public Task StageAsync(string repositoryPath, IReadOnlyList<string> paths, Action<int>? processed = null)
-        => RunForFilesAsync(repositoryPath, new GitArgumentBuilder("add", gitOptions: _showStagingErrors() ? default : _noSafeCrlf) { "--" }, paths, processed);
+        => Task.Run(() =>
+        {
+            GitModule module = CreateModule(repositoryPath);
+            ILookup<bool, string> byExistence = paths.ToLookup(path => IsInWorkingDirectory(module.WorkingDir, path));
+            UpdateIndex(new GitArgumentBuilder("update-index") { "--remove", "-z", "--stdin" }, [.. byExistence[false]]);
+            UpdateIndex(new GitArgumentBuilder("update-index", gitOptions: _showStagingErrors() ? default : _noSafeCrlf)
+                { "--add", "-z", "--stdin" }, [.. byExistence[true]]);
+            return;
 
+            void UpdateIndex(ArgumentString command, IReadOnlyList<string> files)
+            {
+                if (files.Count == 0)
+                {
+                    return;
+                }
+
+                ExecutionResult result = module.GitExecutable.Execute(command,
+                    input => input.BaseStream.Write(
+                        GitModule.SystemEncoding.GetBytes(string.Concat(files.Select(file => file.TrimEnd('/') + '\0')))),
+                    GitModule.SystemEncoding, throwOnErrorExit: false);
+                if (!result.ExitedSuccessfully)
+                {
+                    throw GitOperationException.Failed(module.GitExecutable, command, result);
+                }
+
+                processed?.Invoke(files.Count);
+            }
+        });
+
+    // Upstream's GitModule.UnstageFiles.
     public Task UnstageAsync(string repositoryPath, IReadOnlyList<string> paths, Action<int>? processed = null)
-        => RunForFilesAsync(repositoryPath, new GitArgumentBuilder("reset") { "-q", "--" }, paths, processed);
+        => RunForFilesAsync(repositoryPath, new GitArgumentBuilder("reset") { "--" }, paths, processed);
 
     // Upstream's FileViewer builds the patch with PatchManager and applies it to the index the same way.
     // As upstream's FileViewer.StageSelectedLines. Upstream stages lines of an untracked file from the file's text
@@ -696,6 +726,14 @@ public sealed class GitOperations : IGitOperations
 
     // As upstream's BatchUnstageFiles: split by the length of a command line, which on Windows only a few hundred paths reach.
     // The first batch git refuses ends the operation, with git's message.
+    // A folder counts only as a submodule: where a tracked file was replaced by a folder, the file is deleted.
+    private static bool IsInWorkingDirectory(string workingDirectory, string path)
+    {
+        string fullPath = Path.Join(workingDirectory, path);
+        return File.Exists(fullPath) || new FileInfo(fullPath).LinkTarget is not null
+                                     || Path.Exists(Path.Join(fullPath, ".git"));
+    }
+
     private static Task RunForFilesAsync(string repositoryPath, ArgumentString command, IReadOnlyList<string> paths, Action<int>? processed)
         => Task.Run(() =>
         {

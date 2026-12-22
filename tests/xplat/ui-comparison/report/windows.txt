@@ -1,0 +1,146 @@
+main-rich-commit | Main window, Commit tab | Start with a repository | The commit graph with left panel and toolbar; below it author, dates, message, branches and tags of the selected commit. The repository has staged, unstaged and untracked files, a submodule, worktrees and stashes.
+main-rich-Diff | Main window, Diff tab | Tab "Diff" | Changed files of the selected commit on the left, the change of the selected file on the right.
+main-rich-Filetree | Main window, File tree tab | Tab "File tree" | All files of the selected commit as a tree, with the content of the selected file.
+main-rich-GPG | Main window, GPG tab | Tab "GPG" | Signature of the commit and its tag. The test commits are not signed.
+main-rich-Console | Main window, Console tab | Tab "Console" | A shell in the repository's folder (ConEmu in both).
+main-rich-Output | Main window, Output tab | Tab "Output" | Text of the last git commands run from the window; empty right after the start.
+main-state-merging | Main window during a merge with conflicts | Repository with a stopped merge | Yellow bar with "Resolve...", "Continue" and "Abort", conflicted file in the working directory.
+main-state-rebasing | Main window during a rebase | Repository with a stopped rebase | The bar for a rebase that stopped at a conflict.
+main-state-picking | Main window during a cherry pick | Repository with a stopped cherry pick | The bar for a cherry pick that stopped at a conflict.
+main-state-reverting | Main window during a revert | Repository with a stopped revert | The bar for a revert that stopped at a conflict.
+main-state-patching | Main window while applying patches | Repository with a stopped "git am" | The bar for a patch that did not apply.
+main-state-bisecting | Main window during a bisect | Repository with a running bisect | The bar for a bisect, good and bad marks in the graph.
+main-state-detached | Main window without a branch | Repository with a detached HEAD | The branch box says that no branch is checked out.
+main-state-empty | Main window, repository without commits | New repository | What both apps offer before the first commit.
+main-state-emptydirty | Main window, no commits but files | New repository with a file | The same with a file that is not committed yet.
+main-state-bare | Main window, bare repository | Bare repository | No working directory: commit, stash and similar commands are not available.
+main-state-deleted | Main window, deleted files | Repository with files deleted on disk | Deleted files in the working directory row.
+main-state-gone | Main window, upstream branch gone | Repository whose remote branch was deleted | A branch whose remote branch no longer exists.
+main-state-worktrees | Main window, worktrees | Repository with several worktrees | Worktrees in the left panel and in the graph.
+main-state-submerge | Main window, submodule conflict | Repository with a conflict in a submodule | A merge that stopped because of a submodule.
+main-state-startpage | Start page | Start outside of a repository | Recent repositories and the links for creating, opening and cloning.
+commit-state-merging | Commit window during a merge | Commit in a repository with a stopped merge | The conflicted file and the prepared merge message.
+commit-state-detached | Commit window without a branch | Commit with a detached HEAD | The status bar says that there is no branch.
+commit-state-empty | Commit window, repository without commits | Commit in a new repository | First commit with nothing to commit.
+commit-state-emptydirty | Commit window, first commit | Commit in a new repository with a file | First commit with one new file.
+commit-state-clean | Commit window with nothing to commit | Commit in a clean repository | Empty lists.
+commit-state-deleted | Commit window with deleted files | Commit with files deleted on disk | Deleted files in the unstaged list.
+verb-about | About | gitex about | Version, license, thanks and links.
+verb-addfiles | Add files | gitex addfiles | Adds files that match a pattern to the index.
+verb-applypatch | Apply patch | gitex applypatch | Applies a patch file or a folder of patches.
+verb-blame | Blame | gitex blame src/Parser.cs | Each line of a file with the commit that last changed it.
+verb-blamehistory | File history, Blame tab | gitex blamehistory src/Parser.cs | File history that opens with the blame.
+verb-branch | Create branch | gitex branch | New branch at the current commit.
+verb-checkout | Checkout branch | gitex checkout | Switches to a local or remote branch, with four ways to treat local changes.
+verb-checkoutrevision | Checkout revision | gitex checkoutrevision | Checks out a commit without a branch.
+verb-cherry | Cherry pick | gitex cherry | Applies the change of one commit on the current branch.
+verb-cleanup | Clean working directory | gitex cleanup | Removes untracked and ignored files, with a preview.
+verb-clone | Clone | gitex clone | Clones a repository.
+verb-commit | Commit | gitex commit | Unstaged and staged files, the change of the selected file, and the message.
+verb-compare | Compare two commits | gitex compare master~2 master | Changed files between two commits.
+verb-compare1 | Compare without commits | gitex compare | The same command without its arguments.
+verb-fileeditor | File editor | gitex fileeditor notes.txt | Small editor that git uses for messages.
+verb-filehistory | File history | gitex filehistory src/Parser.cs | Commits that changed a file, with diff, view and blame.
+verb-formatpatch | Format patch | gitex formatpatch | Writes commits as patch files.
+verb-gitignore | Edit .gitignore | gitex gitignore | Editor for .gitignore with default patterns.
+verb-help | Command line help | gitex help | The list of commands.
+verb-init | Create new repository | gitex init | Creates a repository in a folder.
+verb-merge | Merge branches | gitex merge | Merges a branch into the current one.
+verb-mergeconflicts | Resolve merge conflicts | gitex mergeconflicts | List of conflicted files.
+verb-nonsense | Unknown command | gitex nonsense | What a wrong command shows.
+verb-openrepo | Open repository | gitex openrepo | Opens the main window for a repository.
+verb-pull | Pull | gitex pull | Fetch, merge or rebase from a remote.
+verb-pullrebase | Pull with rebase | gitex pull --rebase | The same with "Rebase" chosen.
+verb-push | Push | gitex push | Pushes branches and tags.
+verb-rebase | Rebase | gitex rebase | Rebases the current branch.
+verb-remotes | Remote repositories | gitex remotes | Remotes and the default pull behavior of branches.
+verb-reset | Reset changes | gitex reset | Question before local changes are thrown away.
+verb-revertfile | Undo changes of a file | gitex revert README.md | Resets one file.
+verb-searchfile | Find file | gitex searchfile | Finds a file by a part of its name.
+verb-settings | Settings | gitex settings | Settings with the checklist.
+verb-stash | Stash | gitex stash | List of stashes with their changes.
+verb-tag | Create tag | gitex tag | Creates a light, annotated or signed tag.
+verb-viewdiff | Changes | gitex viewdiff | Commit list for choosing what to compare.
+verb-viewpatch | View patch file | gitex viewpatch <file> | Files and changes of a patch file.
+dlg-submodules | Submodules | Repository > Manage submodules... | List of submodules with path, commit and state.
+dlg-worktrees | Worktrees | Repository > Manage worktrees... | List of worktrees; create, open, delete, prune.
+dlg-exclude | Edit .git/info/exclude | Repository > Edit .git/info/exclude | Ignore patterns that are not committed.
+dlg-attributes | Edit .gitattributes | Repository > Edit .gitattributes | Editor for .gitattributes.
+dlg-mailmap | Edit .mailmap | Repository > Edit .mailmap | Editor for .mailmap.
+dlg-sparse | Sparse working copy | Repository > Sparse Working Copy | Rules for a partial checkout.
+dlg-lost | Verify database | Repository > Git maintenance > Recover lost objects... | Commits and files that nothing points to.
+dlg-gitconfig | Edit .git/config | Repository > Git maintenance > Edit .git/config | Editor for the repository's git configuration.
+dlg-reposettings | Repository settings | Repository > Repository settings... | Settings with the scope on the repository.
+dlg-goto | Go to commit | Navigate > Go to commit... | Jumps to a commit, tag or branch.
+dlg-filter | Advanced filter | View > Advanced filter... | Filters the commit list by date, author, message, path.
+dlg-commit | Commit (from the menu) | Commands > Commit... | The commit window opened from the main window.
+dlg-undo | Undo last commit | Commands > Undo last commit... | Question before "git reset --soft HEAD~1".
+dlg-pull | Pull/Fetch (from the menu) | Commands > Pull/Fetch... | The pull window opened from the main window.
+dlg-push | Push (from the menu) | Commands > Push... | The push window opened from the main window.
+dlg-stash | Stash (from the menu) | Commands > Manage stashes... | The stash window opened from the main window.
+dlg-reset | Reset changes (from the menu) | Commands > Reset changes... | Question before local changes are thrown away.
+dlg-createbranch | Create branch (from the menu) | Commands > Create branch... | New branch at the selected commit, with the commit's summary.
+dlg-deletebranch | Delete branch | Commands > Delete branch... | Deletes local branches.
+dlg-checkout | Checkout branch (from the menu) | Commands > Checkout branch... | Switches branches.
+dlg-merge | Merge branches (from the menu) | Commands > Merge branches... | Merges a branch into the current one.
+dlg-rebase | Rebase (from the menu) | Commands > Rebase... | Rebases the current branch.
+dlg-conflicts | Resolve merge conflicts (from the menu) | Commands > Solve merge conflicts... | The list is empty as nothing is in conflict.
+dlg-createtag | Create tag (from the menu) | Commands > Create tag... | Tag at the selected commit.
+dlg-deletetag | Delete tag | Commands > Delete tag... | Deletes a tag, also on a remote.
+dlg-cherry | Cherry pick (from the menu) | Commands > Cherry pick... | Applies the selected commit.
+dlg-archive | Archive revision | Commands > Archive revision... | Saves the files of a commit as zip or tar.
+dlg-checkoutrev | Checkout revision (from the menu) | Commands > Checkout revision... | Checks out the selected commit.
+dlg-bisect | Bisect | Commands > Bisect... | Search for the commit that brought a fault.
+dlg-reflog | Reflog | Commands > Show reflog... | Where the branches pointed before.
+dlg-formatpatch | Format patch (from the menu) | Commands > Format patch... | Writes commits as patch files.
+dlg-applypatch | Apply patch (from the menu) | Commands > Apply patch... | Applies patches.
+dlg-viewpatch | View patch file (from the menu) | Commands > View patch file... | Empty until a file is chosen.
+dlg-ghclone | Fork/clone GitHub repository | GitHub > Fork/Clone repository... | Without an account the plugin asks for one.
+dlg-ghview | View pull requests | GitHub > View pull requests... | Without an account the plugin asks for one.
+dlg-ghcreate | Create pull request | GitHub > Create pull requests... | Without an account the plugin asks for one.
+dlg-ghupstream | Add upstream remote | GitHub > Add upstream remote | Without an account the plugin asks for one.
+dlg-plocal | Create local tracking branches | Plugins > Create local tracking branches | Creates a local branch for each remote branch.
+dlg-pdelete | Delete obsolete branches | Plugins > Delete obsolete branches | Finds branches that are merged and old.
+dlg-plarge | Find large files | Plugins > Find large files | Finds large files in the history.
+dlg-pgithub | GitHub plugin | Plugins > GitHub | Settings of the plugin.
+dlg-pgource | Gource | Plugins > Gource | Starts the Gource animation.
+dlg-pimpact | Impact graph | Plugins > Impact Graph | Lines changed by each author over time.
+dlg-pfetch | Periodic background fetch | Plugins > Periodic background fetch | Settings of the plugin.
+dlg-pproxy | Proxy switcher | Plugins > Proxy Switcher | Turns git's proxy on and off.
+dlg-prelease | Release notes generator | Plugins > Release Notes Generator | List of commits between two versions.
+dlg-pstats | Statistics | Plugins > Statistics | Commits per user, lines of code and so on.
+dlg-psettings | Plugin settings | Plugins > Plugins settings... | Settings opened at the plugins.
+dlg-log | Git command log | Tools > Git command log | Every git command with its time.
+dlg-changelog | Changelog | Help > Changelog | Changes of all versions.
+dlg-donate | Donate | Help > Donate | How to support the project.
+dlg-about | About (from the menu) | Help > About | The same as from the command line.
+dlg-init | Create new repository (from the menu) | Start > Create new repository... | Creates a repository in a folder.
+dlg-open | Open repository | Start > Open... | Asks for a folder.
+dlg-clone | Clone (from the menu) | Start > Clone repository... | Clones a repository.
+win-addsubmodule | Add submodule | Submodules window > Add submodule | Adds a submodule.
+win-addtogitignore | Add to .gitignore | Edit .gitignore > Add pattern | Adds a pattern and lists the files it matches.
+win-choosecommit | Choose commit | Cherry pick > Choose another revision | Commit list for choosing one commit.
+win-commitdiff | Commit diff | Double click on a commit | One commit with its files and changes.
+win-committemplates | Commit message templates and settings | Commit > Commit templates > Edit... | Templates and rules for messages.
+win-comparetobranch | Compare to branch | Commit list > Compare > Compare to branch | Chooses the branch to compare with.
+win-config-global | Settings, Git config, global scope | Settings > Git > Config > "Global for all repositories" | The user's own git configuration.
+win-contributors | Contributors | About > "Thanks to..." | Everybody who worked on Git Extensions.
+win-createworktree | Create worktree | Worktrees window > Create... | A new worktree for a branch.
+win-encodings | Available encodings | Settings > Git > Config > Configure | Encodings offered for file content.
+win-find | Find | File editor, Ctrl+F | Finds text.
+win-gotoline | Go to line | File editor, Ctrl+G | Jumps to a line.
+win-findfile | Find file | Main window, Ctrl+Shift+F | Finds a file of a commit.
+win-formdiff | Compare window | Main window, Ctrl+D | Changes between a commit and its parent in a window of its own.
+win-gitgrep | Find in commit files | Diff tab > Find in commit files using git-grep... | Search settings for "git grep".
+win-language | Choose language | First start | Asks for the language.
+win-mergesubmodule | Merge submodule | Conflicts window > Merge, on a submodule | Three commits of a submodule in conflict.
+win-multibranch | Select multiple branches | Delete branch > button beside the box | Chooses several branches.
+win-process | Process window, success | Create branch with "Keep dialog open" | Output of a git command that worked.
+win-processfail | Process window, failure | Create a branch that exists | Output of a git command that failed.
+win-processfetch | Process window, fetch | Pull > Fetch | Output of a fetch with progress.
+win-recentrepos | Recent repositories settings | Repository button > Configure this menu... | Which repositories the menu shows and how.
+win-renamefile | Rename / move | Diff tab > Rename / move | New name for a file.
+win-scripthelp | Script arguments help | Settings > Scripts > ? | What can be used in the arguments of a script.
+win-viewobject | View object | Verify database > double click | Content of a lost object.
+left-open | Left panel with everything opened | Left panel, all nodes opened | Branches, remotes, worktrees, tags, submodules and stashes.
+drop-wide | Main window, 2400 pixels wide | Make the window wide | The whole toolbar in one row.

@@ -19,13 +19,20 @@
               HorizontalContentAlignment="Center" />
     </Grid>
     <StackPanel Grid.Column="1" Spacing="2" Margin="6,0,0,0">
-      <Button x:Name="Apply" Command="{Binding ApplyCommand}" IsEnabled="{Binding Buttons.Apply}" Content="Apply patch" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+      <Button x:Name="Apply" IsDefault="True" Command="{Binding ApplyCommand}" IsEnabled="{Binding Buttons.Apply}" Content="Apply patch" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
       <CheckBox x:Name="IgnoreWhitespace" IsChecked="{Binding IgnoreWhitespace}" IsEnabled="{Binding Buttons.Apply}" Content="_Ignore Wh.spc." />
       <CheckBox x:Name="SignOff" IsChecked="{Binding SignOff}" IsEnabled="{Binding Buttons.Apply}" Content="Sign-_Off" />
     </StackPanel>
     <Border Classes="table patchList" Grid.Row="1" Margin="0,6,0,0">
-      <DockPanel>
-        <local:TableRow DockPanel.Dock="Top" ColumnDefinitions="70,120,*,140,110">
+      <DockPanel Grid.IsSharedSizeScope="True">
+        <local:TableRow DockPanel.Dock="Top">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
+            <ColumnDefinition Width="50" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="140" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="Date" />
+          </Grid.ColumnDefinitions>
           <TextBlock Text="Status" />
           <TextBlock Grid.Column="1" Text="Name" />
           <TextBlock Grid.Column="2" Text="Subject" />
@@ -35,7 +42,14 @@
         <ListBox x:Name="PatchGrid">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="local:RebasePatchRow">
-              <local:TableRow ColumnDefinitions="70,120,*,140,110" ToolTip.Tip="{Binding Patch.Subject}">
+              <local:TableRow ToolTip.Tip="{Binding Patch.Subject}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
+            <ColumnDefinition Width="50" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="140" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="Date" />
+          </Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding Patch.Status}" Foreground="{Binding Foreground}" TextTrimming="CharacterEllipsis" />
                 <TextBlock Grid.Column="1" Text="{Binding Patch.Name}" Foreground="{Binding Foreground}"
                            TextTrimming="CharacterEllipsis" />

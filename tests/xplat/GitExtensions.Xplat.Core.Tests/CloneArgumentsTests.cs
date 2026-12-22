@@ -34,6 +34,12 @@ internal sealed class CloneArgumentsTests
         CloneArguments.Url([argument]).Should().BeNull();
     }
 
+    [TestCase("https://example.com/a.git", true)]
+    [TestCase("clone", false)]
+    [TestCase("repo", false)]
+    public void IsLink_should_tell_a_link_from_the_clone_verb(string argument, bool isLink)
+        => CloneArguments.IsLink([argument]).Should().Be(isLink);
+
     [Test]
     public void No_arguments_should_not_open_the_clone_dialog()
     {

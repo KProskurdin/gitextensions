@@ -89,7 +89,9 @@ internal sealed class GridMenusTests
     {
         GridRefMenus menus = GridMenus.For(Row(), "main", new HashSet<string>());
 
-        menus.Merge.Should().ContainSingle().Which.Target.Should().Be(Hash);
+        GridMenuRef commit = menus.Merge.Should().ContainSingle().Subject;
+        commit.Target.Should().Be(Hash);
+        commit.Image.Should().BeNull("upstream makes the item of a commit without a picture");
         menus.RebaseOnTopOf.Should().Be(Hash);
         menus.Checkout.Should().BeEmpty();
     }

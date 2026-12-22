@@ -1,6 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Controls.Templates;
-using Avalonia.Layout;
 using GitExtensions.Extensibility;
 using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Operations;
@@ -41,9 +39,7 @@ public partial class CherryPickWindow : Window
         InitializeComponent();
         DialogHelp.Attach(this, HelpButton, DialogHelp.Manual("modify_history", "cherry-pick-commit"));
         UpstreamTranslation.Apply(this, CherryPickViewModel.Category);
-        InitialFocus.Attach(this, () => lvParentsList.IsVisible ? lvParentsList : cbxAutoCommit);
-        lvParentsList.ItemTemplate = new FuncDataTemplate<CherryPickParent>((parent, _) => ParentRow(parent));
-        Opened += (_, _) => UiActions.Run(ViewModel.LoadAsync, ex => _ = new ErrorWindow(ex.Message).ShowDialog(this));
+        Opened += (_, _) => UiActions.Run(LoadAndFocusAsync, ex => _ = new ErrorWindow(ex.Message).ShowDialog(this));
     }
 
     public CherryPickViewModel ViewModel { get; }
@@ -53,29 +49,17 @@ public partial class CherryPickWindow : Window
     /// </summary>
     public Task RevisionLoaded => ViewModel.Loaded;
 
-    // Upstream's list columns: No., Message, Author, Date (shared with the revert window).
-    internal static Control ParentRow(CherryPickParent? parent)
+    // Whether there are parents to choose from is known only after the commit is read, so the focus waits for it.
+    private async Task LoadAndFocusAsync()
     {
-        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("40,*,120,90") };
-        if (parent is null)
+        await ViewModel.LoadAsync();
+        if (ViewModel.IsMerge)
         {
-            return row;
+            InitialFocus.FocusSelectedRow(this, lvParentsList);
         }
-
-        string[] texts = [parent.Number.ToString(System.Globalization.CultureInfo.CurrentCulture), parent.Subject,
-            parent.Author, parent.Date];
-        for (int column = 0; column < texts.Length; column++)
+        else if (FocusManager.GetFocusedElement() is null or Window)
         {
-            TextBlock text = new()
-            {
-                Text = texts[column],
-                TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            Grid.SetColumn(text, column);
-            row.Children.Add(text);
+            cbxAutoCommit.Focus();
         }
-
-        return row;
     }
 }

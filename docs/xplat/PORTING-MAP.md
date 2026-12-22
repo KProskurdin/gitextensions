@@ -327,7 +327,8 @@ upstream's `ReadDialog`. What upstream runs through `Module` stays without a win
 deleting a tag, undoing a commit, init). The window is modal over the window that ran the command, and what follows the run
 waits until it is closed (`OutputClosed`), the conflict questions too (`IConflictPrompts` in `MainWindow`). A failed run is
 told only by it. Files that cannot be staged show git's output there ("Stage
-Details"), or nothing without `ShowErrorsWhenStagingFiles`. The settings menu over the files of `LogWindow` and `StashWindow`
+Details", without Abort), or nothing without `ShowErrorsWhenStagingFiles`. The window is called as upstream calls the run
+(`OutputCaption`: "Push to ..."), else "Process" and the folder. The settings menu over the files of `LogWindow` and `StashWindow`
 is `FileListSettingsMenu`. Only the browse window's grid has ahead and behind arrows; the other grids list the stashes, too.
 
 **FormLog** (`ported`). `LogWindow`, opened by a double-click on the grid with nothing selected (upstream's
@@ -350,7 +351,7 @@ FormDiff has it (`DiffFilesSettingsViewModel`, without "Refresh artificial commi
 diff of two revisions as it is, as upstream's calculator applies them only to a commit and its parents.
 
 **FormCompareToBranch** (`ported`). `CompareToBranchWindow` with upstream's `BranchSelector` (remote branches first, the
-commit count of `GetCommitCountString`); Compare without a branch keeps the focus on the list.
+commit count of `GetCommitCountString`, only for a branch of the list); Compare without a branch keeps the focus on the list.
 
 **FormRenameBranch** (`ported`). `RenameBranchWindow`: the name normalised as upstream's `BranchNameTextBox_Leave`, the
 same name closing without a rename, upstream's `Commands.RenameBranch` with its output; a failed rename keeps the window
@@ -441,10 +442,7 @@ Differences:
 - The GPG key box shows for "Sign with specific GPG"; upstream shows it for "Sign with default GPG", which looks like a
   slip.
 - The button column grows past upstream's 171 pixels when the font needs it.
-- After a double-click stages the last unstaged file, upstream moves the focus to the message; the shell does not.
 - The window is not modal, so an open window takes a special commit (fixup, squash, amend), its typed message replaced.
-- Staging uses `git add` where upstream feeds `update-index` through standard input, so long command lines are split for
-  both staging and unstaging (`GitOperations.RunForFilesAsync`); upstream splits only when unstaging.
 - Staging and unstaging read only the changed files afterwards (`RepositoryChangedEventArgs.OnlyFileStatus`), unless a
   submodule is among the changes.
 - Choosing an earlier selection filter from its list applies after the typing pause, where upstream applies it at once.

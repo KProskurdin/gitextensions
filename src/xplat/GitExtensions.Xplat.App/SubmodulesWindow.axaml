@@ -19,6 +19,8 @@
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" MinWidth="100.66" SharedSizeGroup="Status" />
             </Grid.ColumnDefinitions>
+            <!-- WinForms colors the header of the current cell's column, here always the first one. -->
+            <Border Background="{DynamicResource TreeViewItemBackgroundSelected}" IsVisible="{Binding Submodules.Count}" />
             <TextBlock x:Name="nameDataGridViewTextBoxColumn" Text="Name" />
             <TextBlock x:Name="Status" Grid.Column="1" Text="Status" />
           </local:TableRow>
@@ -38,7 +40,7 @@
           </ListBox>
         </DockPanel>
       </Border>
-      <Button x:Name="AddSubmodule" Grid.Row="1" Content="Add submodule" Margin="4,4.66,4,4" Width="160" Height="23.33" MinHeight="0" Padding="8,0" VerticalContentAlignment="Center" HorizontalAlignment="Left"
+      <Button x:Name="AddSubmodule" Classes="default" Grid.Row="1" Content="Add submodule" Margin="4,4.66,4,4" Width="160" Height="23.33" MinHeight="0" Padding="8,0" VerticalContentAlignment="Center" HorizontalAlignment="Left"
               HorizontalContentAlignment="Center" TabIndex="1" Command="{Binding AddSubmoduleCommand}" />
     </Grid>
     <GridSplitter Grid.Column="1" ResizeDirection="Columns" />

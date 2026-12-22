@@ -34,8 +34,29 @@
       </StackPanel>
       <Label x:Name="lblParents" Content="This commit is a merge, select _parent:" Target="lvParentsList" Padding="0"
              IsVisible="{Binding IsMerge}" />
-      <ListBox x:Name="lvParentsList" Margin="3,0,0,0" IsVisible="{Binding IsMerge}" ItemsSource="{Binding Parents}"
-               SelectedItem="{Binding SelectedParent}" />
+      <Border Classes="table list explorer" Margin="3,0,0,0" IsVisible="{Binding IsMerge}">
+        <DockPanel>
+          <local:TableRow DockPanel.Dock="Top" ColumnDefinitions="43,*,120,102">
+            <TextBlock Text="No." />
+            <TextBlock Grid.Column="1" Text="Message" />
+            <TextBlock Grid.Column="2" Text="Author" />
+            <TextBlock Grid.Column="3" Text="Date" />
+          </local:TableRow>
+          <ListBox x:Name="lvParentsList" IsVisible="{Binding IsMerge}" ItemsSource="{Binding Parents}"
+                   SelectedItem="{Binding SelectedParent}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:CherryPickParent">
+                <local:TableRow ColumnDefinitions="43,*,120,102">
+                  <TextBlock Text="{Binding Number}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Subject}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2" Text="{Binding Author}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="3" Text="{Binding Date}" TextTrimming="CharacterEllipsis" />
+                </local:TableRow>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
       <CheckBox x:Name="cbxAutoCommit" Content="_Automatically create a commit" IsChecked="{Binding AutoCommit}" />
       <CheckBox x:Name="cbxAddReference" Margin="0,-3.33,0,0" Content="A_dd commit reference to commit message"
                 IsChecked="{Binding AddReference}" />

@@ -13,42 +13,42 @@
        and the directory diff tool below, then the changed files (345 pixels) beside the selected file's diff. -->
   <Grid x:Name="mainLayoutPanel" RowDefinitions="Auto,*" Margin="4">
     <Grid x:Name="settingsLayoutPanel" ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,Auto">
-      <HeaderedContentControl x:Name="firstCommitGroup" Classes="groupBox" Header="BASE" Margin="3">
-        <DockPanel x:Name="firstCommitPanel" Margin="3">
-          <Button x:Name="btnAnotherFirstCommit" Command="{Binding PickFirstCommitCommand}" DockPanel.Dock="Right" Margin="3,0,0,0" Padding="4,2"
-                  ToolTip.Tip="Select another commit">
-            <Image Source="{local:UpstreamImage SelectRevision}" Width="16" Height="16" />
-          </Button>
-          <Button x:Name="btnAnotherFirstBranch" Command="{Binding PickFirstBranchCommand}" DockPanel.Dock="Right" Margin="3,0,0,0" Padding="4,2"
+      <HeaderedContentControl x:Name="firstCommitGroup" Classes="groupBox" Header="BASE" Margin="3,0">
+        <StackPanel x:Name="firstCommitPanel" Margin="3,-1.5,3,0" Orientation="Horizontal">
+          <Border x:Name="lblFirstCommitBack" Padding="4,2" Width="197" VerticalAlignment="Center">
+            <TextBlock x:Name="lblFirstCommit" Text="{Binding FirstDisplay}" ToolTip.Tip="{Binding FirstDisplay}" TextTrimming="CharacterEllipsis" />
+          </Border>
+          <Button x:Name="btnAnotherFirstBranch" Command="{Binding PickFirstBranchCommand}" Margin="7,0,0,0" Padding="4,2"
                   ToolTip.Tip="Select another branch">
             <Image Source="{local:UpstreamImage BranchCheckout}" Width="16" Height="16" />
           </Button>
-          <Border x:Name="lblFirstCommitBack" Padding="4,2" VerticalAlignment="Center">
-            <TextBlock x:Name="lblFirstCommit" Text="{Binding FirstDisplay}" ToolTip.Tip="{Binding FirstDisplay}" TextTrimming="CharacterEllipsis" />
-          </Border>
-        </DockPanel>
+          <Button x:Name="btnAnotherFirstCommit" Command="{Binding PickFirstCommitCommand}" Margin="7,0,0,0" Padding="4,2"
+                  ToolTip.Tip="Select another commit">
+            <Image Source="{local:UpstreamImage SelectRevision}" Width="16" Height="16" />
+          </Button>
+        </StackPanel>
       </HeaderedContentControl>
       <Button x:Name="btnSwap" Command="{Binding SwapCommand}" Grid.Column="1" VerticalAlignment="Center" Margin="3" Padding="4,2"
               ToolTip.Tip="Swap BASE and Compare commits">
         <Image Source="{local:UpstreamImage Renamed}" Width="16" Height="16" />
       </Button>
-      <HeaderedContentControl x:Name="secondCommitGroup" Grid.Column="2" Classes="groupBox" Header="Compare" Margin="3">
-        <DockPanel x:Name="secondCommitPanel" Margin="3">
-          <Button x:Name="btnAnotherSecondCommit" Command="{Binding PickSecondCommitCommand}" DockPanel.Dock="Right" Margin="3,0,0,0" Padding="4,2"
-                  ToolTip.Tip="Select another commit">
-            <Image Source="{local:UpstreamImage SelectRevision}" Width="16" Height="16" />
-          </Button>
-          <Button x:Name="btnAnotherSecondBranch" Command="{Binding PickSecondBranchCommand}" DockPanel.Dock="Right" Margin="3,0,0,0" Padding="4,2"
+      <HeaderedContentControl x:Name="secondCommitGroup" Grid.Column="2" Classes="groupBox" Header="Compare" Margin="3,0">
+        <StackPanel x:Name="secondCommitPanel" Margin="3,-1.5,3,0" Orientation="Horizontal">
+          <Border x:Name="lblSecondCommitBack" Padding="4,2" Width="197" VerticalAlignment="Center">
+            <TextBlock x:Name="lblSecondCommit" Text="{Binding SecondDisplay}" ToolTip.Tip="{Binding SecondDisplay}" TextTrimming="CharacterEllipsis" />
+          </Border>
+          <Button x:Name="btnAnotherSecondBranch" Command="{Binding PickSecondBranchCommand}" Margin="7,0,0,0" Padding="4,2"
                   ToolTip.Tip="Select another branch">
             <Image Source="{local:UpstreamImage BranchCheckout}" Width="16" Height="16" />
           </Button>
-          <Border x:Name="lblSecondCommitBack" Padding="4,2" VerticalAlignment="Center">
-            <TextBlock x:Name="lblSecondCommit" Text="{Binding SecondDisplay}" ToolTip.Tip="{Binding SecondDisplay}" TextTrimming="CharacterEllipsis" />
-          </Border>
-        </DockPanel>
+          <Button x:Name="btnAnotherSecondCommit" Command="{Binding PickSecondCommitCommand}" Margin="7,0,0,0" Padding="4,2"
+                  ToolTip.Tip="Select another commit">
+            <Image Source="{local:UpstreamImage SelectRevision}" Width="16" Height="16" />
+          </Button>
+        </StackPanel>
       </HeaderedContentControl>
       <StackPanel x:Name="diffOptionsPanel" Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="6"
-                  Margin="3">
+                  Margin="3,3,3,31">
         <CheckBox x:Name="ckCompareToMergeBase" IsChecked="{Binding CompareToMergeBase}" Content="{Binding CompareToMergeBaseText}" IsEnabled="{Binding CanCompareToMergeBase}" />
         <Button x:Name="btnCompareDirectoriesWithDiffTool" Command="{Binding OpenDirectoryDiffCommand}" IsEnabled="{Binding CanOpenDirectoryDiff}" Content="Open diff using _directory diff tool" />
       </StackPanel>
@@ -189,7 +189,7 @@
               </DataTemplate>
             </ListBox.DataTemplates>
           </ListBox>
-          <TextBlock x:Name="DiffFilesNoFilesText" Margin="4,2" IsHitTestVisible="False" IsVisible="False"
+          <TextBlock x:Name="DiffFilesNoFilesText" Classes="noFiles" IsHitTestVisible="False" IsVisible="False"
                      Foreground="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
         </Panel>
       </DockPanel>

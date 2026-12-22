@@ -161,7 +161,10 @@ public sealed partial class CommitViewModel
                 new MenuEntry(keyword, AppendFooterCommand, $"{keyword}: ")),
             new(ConventionalCommits.SkipCi, AppendFooterCommand, ConventionalCommits.SkipCi),
             MenuEntry.Separator(),
-            new(Host.Translate(ConventionalCommitDocumentationText), OpenConventionalCommitsDocumentationCommand),
+            new(Host.Translate(ConventionalCommitDocumentationText), OpenConventionalCommitsDocumentationCommand)
+            {
+                Image = "Information",
+            },
         ];
         return new MenuEntry(Host.Translate(ConventionalCommitText))
         {

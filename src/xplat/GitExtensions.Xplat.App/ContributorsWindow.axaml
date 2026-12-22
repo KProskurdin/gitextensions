@@ -11,12 +11,19 @@
   <Window.Styles>
     <Style Selector="TextBox.names">
       <Setter Property="IsReadOnly" Value="True" />
+      <!-- Upstream sets the window color, and its bar takes room beside the text. -->
+      <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
+      <Setter Property="LineHeight" Value="16.66" />
+      <Setter Property="Padding" Value="3.33,1,0,0" />
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="AcceptsReturn" Value="True" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="CornerRadius" Value="0" />
       <Setter Property="Focusable" Value="False" />
-      <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+      <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Visible" />
+    </Style>
+    <Style Selector="TextBox.names /template/ TextPresenter#PART_TextPresenter">
+      <Setter Property="Margin" Value="0,0,20.33,0" />
     </Style>
   </Window.Styles>
   <TabControl x:Name="Tabs" Padding="0">

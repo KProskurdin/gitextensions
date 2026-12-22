@@ -151,7 +151,9 @@ internal sealed class UpstreamBehaviorTests
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
-        Find<Grid>(window, "DashboardPanel").Bounds.Width.Should().Be(window.ClientSize.Width);
+        // Upstream's MainSplitContainer, which holds the start page, has a margin on both sides.
+        const double Margins = 2 * 6;
+        Find<Grid>(window, "DashboardPanel").Bounds.Width.Should().Be(window.ClientSize.Width - Margins);
         Find<Border>(window, "ToolStripPanel").IsVisible.Should().BeFalse();
         window.Close();
     }

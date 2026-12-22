@@ -183,7 +183,7 @@ internal sealed class GitOperationsTests
     }
 
     [AvaloniaTest]
-    public void Stage_and_unstage_of_more_paths_than_one_command_line_holds_run_in_batches()
+    public void Stage_and_unstage_should_take_more_paths_than_one_command_line_holds()
     {
         // Each name takes 60 characters of a command line of 32767, so 700 need more than one. Many short names, not a few
         // long ones: with the temporary folder in front, a long name passes Windows' 260-character path limit.
@@ -197,23 +197,38 @@ internal sealed class GitOperationsTests
         List<int> staged = [];
         Wait(() => _operations.StageAsync(_repo.Path, names, staged.Add));
 
-        staged.Should().HaveCountGreaterThan(1);
-        staged.Sum().Should().Be(names.Length);
+        staged.Should().Equal([names.Length], "git reads the paths from its input, as upstream's StageFiles");
         _repo.Run("diff", "--cached", "--name-only").Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().HaveCount(names.Length);
 
         List<int> unstaged = [];
         Wait(() => _operations.UnstageAsync(_repo.Path, names, unstaged.Add));
 
+        unstaged.Should().HaveCountGreaterThan(1);
         unstaged.Sum().Should().Be(names.Length);
         _repo.Run("diff", "--cached", "--name-only").Trim().Should().BeEmpty();
     }
 
     [AvaloniaTest]
-    public void Stage_should_report_gits_refusal_of_a_batch()
+    public void Stage_should_report_gits_refusal()
     {
-        Action stage = () => Wait(() => _operations.StageAsync(_repo.Path, ["does-not-exist.txt"]));
+        File.WriteAllText(Path.Combine(_repo.Path, "new.txt"), "content");
+        File.WriteAllText(Path.Combine(_repo.Path, ".git", "index.lock"), "");
 
-        stage.Should().Throw<Exception>().WithMessage("*does-not-exist.txt*");
+        Action stage = () => Wait(() => _operations.StageAsync(_repo.Path, ["new.txt"]));
+
+        stage.Should().Throw<Exception>().WithMessage("*index.lock*");
+    }
+
+    [AvaloniaTest]
+    public void Stage_should_take_a_deleted_file_together_with_a_new_one()
+    {
+        File.Delete(Path.Combine(_repo.Path, "a.txt"));
+        File.WriteAllText(Path.Combine(_repo.Path, "new.txt"), "content");
+
+        Wait(() => _operations.StageAsync(_repo.Path, ["a.txt", "new.txt"]));
+
+        _repo.Run("diff", "--cached", "--no-renames", "--name-status").Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.Trim()).Should().Equal("D\ta.txt", "A\tnew.txt");
     }
 
     [AvaloniaTest]

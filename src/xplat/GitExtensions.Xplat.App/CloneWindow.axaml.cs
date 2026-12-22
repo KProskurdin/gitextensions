@@ -35,13 +35,15 @@ public partial class CloneWindow : Window
     /// <param name="addRecent">Adds the clone to the recent repositories.</param>
     /// <param name="openRepository">Opens the clone, when the user wants to.</param>
     /// <param name="url">The URL (or destination folder) to start with; null for none.</param>
+    /// <param name="offersToOpen">Whether the window asks to open the clone (<see cref="CloneViewModel.OffersToOpen"/>).</param>
     public CloneWindow(string? repositoryPath, RepositoryOperationsViewModel actions, IAppPreferences preferences,
         IReadOnlyList<string> recentRepositories, Func<string, Task> addRecent, Func<string, Task> openRepository,
-        string? url = null)
+        string? url = null, bool offersToOpen = true)
     {
         ViewModel = new CloneViewModel(new WindowDialogHost(this), GitModules.Open(repositoryPath ?? ""), actions,
             preferences, AppServices.RemoteUrls, recentRepositories, addRecent, openRepository, url)
         {
+            OffersToOpen = offersToOpen,
             ReadClipboard = ClipboardTextAsync,
             PickFolder = PickFolderAsync,
             PickSshKey = PickSshKeyAsync,

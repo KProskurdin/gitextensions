@@ -82,8 +82,9 @@ public partial class MainWindow
         await question.ShowDialog(TopDialog());
         if (question.ChosenButton == TaskDialogButton.Yes)
         {
-            await _actions.RunProgramAsync(string.Format(UpstreamTranslation.ByText(PullDialog.PruneFromCaption), remote),
-                AppSettings.GitCommand, PullDialog.PruneArguments(remote), path);
+            string caption = string.Format(UpstreamTranslation.ByText(PullDialog.PruneFromCaption), remote);
+            await _actions.RunProgramAsync(caption, AppSettings.GitCommand, PullDialog.PruneArguments(remote), path,
+                caption: caption);
         }
     }
 

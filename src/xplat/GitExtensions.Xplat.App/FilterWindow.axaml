@@ -16,27 +16,29 @@
         <Button x:Name="CancelButton" IsCancel="True" IsVisible="False" Command="{Binding CancelCommand}" />
       </StackPanel>
     </Border>
-    <Grid Margin="9" ColumnDefinitions="Auto,Auto,*"
+    <Grid Margin="9,11.33,12,9" ColumnDefinitions="Auto,Auto,*"
           RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
       <Grid.Styles>
         <Style Selector="AccessText.label">
           <Setter Property="VerticalAlignment" Value="Center" />
-          <Setter Property="Margin" Value="3,3,6,3" />
+          <Setter Property="Margin" Value="9,3,7,3" />
         </Style>
         <Style Selector="CheckBox">
-          <Setter Property="Margin" Value="3,0" />
+          <Setter Property="Margin" Value="3,0,-1.5,0" />
         </Style>
         <Style Selector="TextBox, CalendarDatePicker, NumericUpDown">
-          <Setter Property="Margin" Value="3" />
+          <Setter Property="Margin" Value="3,2.33" />
+          <Setter Property="MinHeight" Value="0" />
+          <Setter Property="Height" Value="21.33" />
         </Style>
       </Grid.Styles>
       <AccessText Grid.Row="0" Classes="label" Text="_Since" />
       <CheckBox x:Name="SinceCheck" Grid.Row="0" Grid.Column="1" IsChecked="{Binding HasSince}" />
-      <CalendarDatePicker x:Name="SinceBox" Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch"
+      <CalendarDatePicker x:Name="SinceBox" Grid.Row="0" Grid.Column="2" Width="198" HorizontalAlignment="Left"
                           SelectedDateFormat="Long" SelectedDate="{Binding Since}" IsEnabled="{Binding HasSince}" />
       <AccessText Grid.Row="1" Classes="label" Text="_Until" />
       <CheckBox x:Name="UntilCheck" Grid.Row="1" Grid.Column="1" IsChecked="{Binding HasUntil}" />
-      <CalendarDatePicker x:Name="UntilBox" Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch"
+      <CalendarDatePicker x:Name="UntilBox" Grid.Row="1" Grid.Column="2" Width="198" HorizontalAlignment="Left"
                           SelectedDateFormat="Long" SelectedDate="{Binding Until}" IsEnabled="{Binding HasUntil}" />
       <AccessText Grid.Row="2" Classes="label" Text="_Author" />
       <CheckBox x:Name="AuthorCheck" Grid.Row="2" Grid.Column="1" IsChecked="{Binding HasAuthor}" />
@@ -74,7 +76,7 @@
       <CheckBox x:Name="NoMergesCheck" Grid.Row="13" Grid.Column="1" Grid.ColumnSpan="2" Content="Hide merge commi_ts" IsChecked="{Binding NoMerges}" />
       <CheckBox x:Name="SimplifyByDecorationCheck" Grid.Row="14" Grid.Column="1" Grid.ColumnSpan="2" Content="Simplify b_y decoration" IsChecked="{Binding SimplifyByDecoration}" />
       <CheckBox x:Name="FullHistoryCheck" Grid.Row="15" Grid.Column="1" Grid.ColumnSpan="2" Content="Full _history" IsChecked="{Binding FullHistory}" />
-      <CheckBox x:Name="SimplifyMergesCheck" Grid.Row="16" Grid.Column="1" Grid.ColumnSpan="2" Content="Simplify mer_ges" IsChecked="{Binding SimplifyMerges}"
+      <CheckBox x:Name="SimplifyMergesCheck" Grid.Row="16" Grid.Column="1" Grid.ColumnSpan="2" Margin="3,16,0,0" Content="Simplify mer_ges" IsChecked="{Binding SimplifyMerges}"
                 IsEnabled="{Binding CanSimplifyMerges}" />
     </Grid>
   </DockPanel>

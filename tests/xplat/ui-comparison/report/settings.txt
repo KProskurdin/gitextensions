@@ -1,0 +1,34 @@
+set-GitExtensions | Checklist | Is git found, is a merge tool set, and so on.
+set-General | General | Performance, behavior, default folders.
+set-Appearance | Appearance | Text sizes, author pictures, language, dictionary.
+set-Colors | Colors | Theme, graph colors, revision graph.
+set-Fonts | Fonts | Fonts of the application, the code, the messages and the monospaced text.
+set-Consolestyle | Console style | Look of the Console tab.
+set-Sorting | Sorting | Order of commits, branches and files.
+set-Revisionlinks | Revision links | Turns text of a message into links.
+set-Buildserverintegration | Build server integration | Which build server shows its results.
+set-Scripts | Scripts | Own commands with events and hotkeys.
+set-Hotkeys | Hotkeys | Every keyboard shortcut.
+set-Advanced | Advanced | Settings of the dialogs, updates, commit window.
+set-Advanced-2 | Git, Advanced | Pull, push and merge settings of git.
+set-Confirmations | Confirmations | Which questions are asked.
+set-Detailed | Detailed | Settings of the detail pages.
+set-Browserepositorywindow | Browse repository window | Tabs and console of the main window.
+set-Commitdialog | Commit dialog | Behavior of the commit window.
+set-Diffviewer | Diff viewer | How changes are shown.
+set-Blameviewer | Blame viewer | What the blame shows.
+set-SSH | SSH | PuTTY, OpenSSH or another client.
+set-Shellextension | Shell extension | Items in Explorer's context menu.
+set-Git | Git | Git settings.
+set-Paths | Paths | Path of git and of the Linux tools.
+set-Config | Config | Name, address, editor, merge and diff tools, line endings.
+set-Plugins | Plugins | Overview of the plugins.
+set-PluginManager | Plugin Manager | Installs plugins; exists only in the fork.
+set-Autocompilesubmodules | Plugin: Auto compile submodules | Settings of the plugin.
+set-Deleteobsoletebranches | Plugin: Delete obsolete branches | Settings of the plugin.
+set-Findlargefiles | Plugin: Find large files | Settings of the plugin.
+set-GitHub | Plugin: GitHub | Settings of the plugin.
+set-Gource | Plugin: Gource | Settings of the plugin.
+set-Periodicbackgroundfetch | Plugin: Periodic background fetch | Settings of the plugin.
+set-ProxySwitcher | Plugin: Proxy Switcher | Settings of the plugin.
+set-Statistics | Plugin: Statistics | Settings of the plugin.

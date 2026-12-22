@@ -8,6 +8,16 @@
         Title="Existing worktrees"
         Width="697" Height="361" MinWidth="694" MinHeight="161" CanMinimize="False" CanMaximize="False" WindowStartupLocation="CenterOwner">
   <Window.Styles>
+    <!-- Upstream's rows are as high as their text (AutoSizeRowsMode). -->
+    <Style Selector="Border.table ListBoxItem">
+      <Setter Property="MinHeight" Value="20" />
+    </Style>
+    <Style Selector="ListBoxItem local|TableRow">
+      <Setter Property="MinHeight" Value="20" />
+    </Style>
+    <Style Selector="ListBoxItem local|TableRow > TextBlock">
+      <Setter Property="Margin" Value="4,0.67" />
+    </Style>
     <!-- Upstream strikes out the rows of worktrees whose folders are gone. -->
     <Style Selector="local|TableRow.deleted TextBlock">
       <Setter Property="TextDecorations" Value="Strikethrough" />
@@ -21,9 +31,9 @@
       <Grid ColumnDefinitions="Auto,*,Auto">
         <Button x:Name="PruneButton" Content="_Prune deleted worktrees" VerticalAlignment="Center"
                 Command="{Binding PruneCommand}" />
-        <Button x:Name="CreateButton" Grid.Column="2" MinWidth="100" VerticalAlignment="Center"
+        <Button x:Name="CreateButton" Grid.Column="2" MinWidth="96" Height="32" Margin="0,2,9,2" VerticalAlignment="Center"
                 Command="{Binding CreateCommand}">
-          <local:IconTextPanel>
+          <local:IconTextPanel ImageBeforeText="True">
             <Image Source="{local:UpstreamImage FileStatusAdded}" Width="16" Height="16" />
             <AccessText Text="_Create..." VerticalAlignment="Center" />
           </local:IconTextPanel>
@@ -32,12 +42,12 @@
     </Border>
     <Grid RowDefinitions="Auto,*,Auto" Margin="9">
       <!-- Upstream's filter (3bc4dfdf9), focused when the window opens. -->
-      <Grid ColumnDefinitions="Auto,*" Margin="3,0,3,2">
+      <Grid ColumnDefinitions="Auto,*" Margin="3,2,0,2">
         <Label x:Name="WorktreeFilterLabel" Content="F_ilter worktrees:" Target="WorktreeFilterBox" VerticalAlignment="Center"
                Padding="0,0,6,0" />
         <TextBox x:Name="WorktreeFilterBox" Grid.Column="1" Text="{Binding Filter}" />
       </Grid>
-      <Border Grid.Row="1" Classes="table" Margin="3">
+      <Border Grid.Row="1" Classes="table" Margin="0,3">
         <DockPanel Grid.IsSharedSizeScope="True">
           <local:TableRow DockPanel.Dock="Top">
             <Grid.ColumnDefinitions>
@@ -72,15 +82,15 @@
           </ListBox>
         </DockPanel>
       </Border>
-      <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="3">
-        <Button x:Name="DeleteButton" MinWidth="112" Command="{Binding DeleteCommand}">
-          <local:IconTextPanel>
+      <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="7.33" Margin="3,1.33,3,4">
+        <Button x:Name="DeleteButton" MinWidth="152" Height="32" Command="{Binding DeleteCommand}">
+          <local:IconTextPanel ImageBeforeText="True">
             <Image Source="{local:UpstreamImage DeleteFile}" Width="16" Height="16" />
             <AccessText Text="_Delete selected" VerticalAlignment="Center" />
           </local:IconTextPanel>
         </Button>
-        <Button x:Name="OpenButton" MinWidth="108" IsDefault="True" Command="{Binding OpenCommand}">
-          <local:IconTextPanel>
+        <Button x:Name="OpenButton" MinWidth="146" Height="32" IsDefault="True" Command="{Binding OpenCommand}">
+          <local:IconTextPanel ImageBeforeText="True">
             <Image Source="{local:UpstreamImage BrowseFileExplorer}" Width="16" Height="16" />
             <AccessText Text="_Open selected" VerticalAlignment="Center" />
           </local:IconTextPanel>

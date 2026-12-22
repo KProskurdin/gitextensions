@@ -584,7 +584,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
         // As upstream's command line: the clone verb or a URL. Upstream shows the dialog alone; here it is over the dashboard.
         if (!IsAdditional && Program.StartsWithClone)
         {
-            CloneWindow clone = NewCloneWindow(Program.CloneUrl, repositoryPath: Environment.CurrentDirectory);
+            CloneWindow clone = NewCloneWindow(Program.CloneUrl, repositoryPath: Environment.CurrentDirectory,
+                offersToOpen: Program.ClonesFromLink);
             Task shown = clone.ShowDialog<bool>(this);
             if (Screenshot.RequestedFile is { } cloneScreenshot)
             {
@@ -1064,7 +1065,9 @@ public partial class MainWindow : Window, ISettingsWindowHost
             case GridCommand.GoToLastParent:
                 return SelectGridRow(selected is null ? null : _commits.IndexOfLastParent(selected));
             case GridCommand.ToggleBetweenArtificialAndHeadCommits:
-                return SelectGridRow(_commits.IndexOfNextArtificialOrHead(selected));
+                bool selectedRow = SelectGridRow(_commits.IndexOfNextArtificialOrHead(selected));
+                FocusDiffFiles();
+                return selectedRow;
             case GridCommand.NavigateBackward or GridCommand.NavigateBackwardAlternativeHotkey:
                 return Navigate(_navigationHistory.NavigateBackward());
             case GridCommand.NavigateForward or GridCommand.NavigateForwardAlternativeHotkey:
@@ -1348,7 +1351,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
     // The repository whose remote and folder the dialog proposes is the open one, or for a verb the working directory's
     // (upstream's Module).
     private CloneWindow NewCloneWindow(string? url = null, EventHandler<GitModuleEventArgs>? gitModuleChanged = null,
-        string? repositoryPath = null)
+        string? repositoryPath = null, bool offersToOpen = true)
         => new(repositoryPath ?? RepositoryPath, _actions, _preferences, [.. _recent.Items.Select(item => item.Path)],
             _recent.AddAsync,
             async path =>
@@ -1356,7 +1359,7 @@ public partial class MainWindow : Window, ISettingsWindowHost
                 await OpenRepositoryAsync(path);
                 gitModuleChanged?.Invoke(this, new GitModuleEventArgs(GitModules.Open(path)));
             },
-            url);
+            url, offersToOpen);
 
     // Upstream's toolbar pull runs the default pull action (Settings > General): the pull dialog, a merge or rebase pull, or
     // a fetch of the branch's remote or of all remotes (with prune). The Rebase box is the merge or rebase choice.
@@ -2227,7 +2230,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
         return await new CreateTagWindow(path, commit, arguments => RunGitWithOutputAsync(path, arguments),
                 (remote, tag) => WithScriptsAsync(path, ScriptEvent.BeforePush, ScriptEvent.AfterPush,
                     () => _actions.PushAsync(path,
-                        new PushRequest(remote, "", "", ForcePushOptions.DoNotForce, Track: false, PushKind.Tag, tag))))
+                        new PushRequest(remote, "", "", ForcePushOptions.DoNotForce, Track: false, PushKind.Tag, tag),
+                        caption: string.Format(UpstreamTranslation.ByText(CreateTagDialog.PushToCaption), remote))))
             .ShowDialog<bool>(owner ?? this);
     }
 
@@ -2631,10 +2635,8 @@ public partial class MainWindow : Window, ISettingsWindowHost
     // "Update submodules on checkout" says, or after upstream's question, whose remembered answer sets that setting.
     private async Task<bool> UpdateSubmodulesAfterCheckoutAsync(string repositoryPath)
     {
-        // A submodule's own submodules are not the shown repository's.
-        if (IsShown(repositoryPath)
-                ? _repository.Submodules.Count == 0
-                : !await Task.Run(() => GitModules.Open(repositoryPath).HasSubmodules()))
+        // Read after the checkout, as the commit may have other submodules than the one before.
+        if (!await Task.Run(() => GitModules.Open(repositoryPath).HasSubmodules()))
         {
             return true;
         }

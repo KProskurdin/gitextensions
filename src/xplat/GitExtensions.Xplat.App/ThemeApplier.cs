@@ -80,7 +80,20 @@ public static class ThemeApplier
         // Upstream's system color overrides, where the theme sets them, on the Fluent resources that play their part: the
         // window text, the highlight (Fluent's accent, which selections and focus use) and the disabled text.
         Override(app, TextKey, colors.Get(System.Drawing.KnownColor.WindowText), brush: true);
-        Override(app, DisabledTextKey, colors.Get(System.Drawing.KnownColor.GrayText), brush: true);
+
+        // WinForms' disabled labels, buttons and check boxes are paler in light mode than GrayText, which its boxes have.
+        System.Drawing.Color disabledText = colors.IsDark
+            ? colors.Get(System.Drawing.KnownColor.GrayText)
+            : System.Drawing.Color.FromArgb(0xA0, 0xA0, 0xA0);
+        Override(app, DisabledTextKey, disabledText, brush: true);
+        System.Drawing.Color disabledMark = colors.IsDark
+            ? System.Drawing.Color.Empty
+            : System.Drawing.Color.FromArgb(0xC3, 0xC3, 0xC3);
+        foreach (string key in _disabledMarkKeys)
+        {
+            Override(app, key, disabledMark, brush: true);
+        }
+
         Override(app, AccentKey, colors.Get(System.Drawing.KnownColor.Highlight), brush: false);
 
         // Upstream's revision grid rows (RevisionDataGridView): the system highlight for the selected row, the
@@ -153,7 +166,7 @@ public static class ThemeApplier
         SetBrush(app, "ButtonBorderBrushPressed", highlight);
         SetBrush(app, "ButtonBackgroundDisabled", colors.IsDark ? control : window.MakeDarkerBy(0.024));
         SetBrush(app, "ButtonBorderBrushDisabled", colors.IsDark ? controlLight : window.MakeDarkerBy(0.086));
-        SetBrush(app, "ButtonForegroundDisabled", grayText);
+        SetBrush(app, "ButtonForegroundDisabled", disabledText.IsEmpty ? grayText : disabledText);
         SetBrush(app, DefaultButtonBorderKey, highlight);
 
         // Forms, and the lists, trees, tab pages and boxes on them, which Fluent makes half transparent.
@@ -177,6 +190,12 @@ public static class ThemeApplier
             SetBrush(app, $"{prefix}ForegroundDisabled", grayText);
         }
 
+        // A date box that is off keeps its white face and frame.
+        if (!colors.IsDark)
+        {
+            SetBrush(app, "CalendarDatePickerBackgroundDisabled", window);
+        }
+
         SetBrush(app, "CalendarDatePickerTextForegroundDisabled", grayText);
         SetBrush(app, "CalendarDatePickerCalendarGlyphForegroundDisabled", grayText);
         SetBrush(app, "RepeatButtonBackgroundDisabled", System.Drawing.Color.Transparent);
@@ -190,6 +209,19 @@ public static class ThemeApplier
         SetBrush(app, MenuSeparatorKey, Blend(controlDark, window, 0.7));
         SetBrush(app, MenuCheckedBackgroundKey, Blend(highlight, window, 0.3));
         SetBrush(app, MenuCheckedBorderKey, highlight);
+
+        // WinForms' tick is a dark gray picture, which it lightens in dark mode.
+        SetBrush(app, MenuTickKey, colors.IsDark ? controlText : System.Drawing.Color.FromArgb(0x35, 0x35, 0x35));
+
+        // The raised edge WinForms' system renderer draws around a toolbar's drop-down, two pixels wide.
+        SetBrush(app, DropDownSeparatorKey, controlDark);
+        app.Resources[DropDownEdgeShadowKey] = new Avalonia.Media.BoxShadows(
+            Edge(EdgeWidth, SystemColor(colors, System.Drawing.KnownColor.ControlLight)),
+            [
+                Edge(-EdgeWidth, SystemColor(colors, System.Drawing.KnownColor.ControlDarkDark)),
+                Edge(EdgeWidth * 2, SystemColor(colors, System.Drawing.KnownColor.ControlLightLight)),
+                Edge(-EdgeWidth * 2, controlDark),
+            ]);
         SetBrush(app, "MenuFlyoutItemForeground", controlText);
         SetBrush(app, "MenuFlyoutItemForegroundDisabled", grayText);
 
@@ -203,6 +235,9 @@ public static class ThemeApplier
             SetFrame(app, $"{prefix}BorderBrush", frame, bottomLine);
             SetFrame(app, $"{prefix}BorderBrushPointerOver", frame, bottomLine);
         }
+
+        // A number box has a whole frame, as before the visual styles.
+        SetBrush(app, NumberBoxFrameKey, colors.IsDark ? buttonBorder : System.Drawing.Color.FromArgb(0xAB, 0xAD, 0xB3));
 
         // A combo box has a whole frame, darker when its text can be typed.
         SetBrush(app, ComboBoxFrameKey, colors.IsDark ? buttonBorder : System.Drawing.Color.FromArgb(0xD2, 0xD2, 0xD2));
@@ -315,6 +350,10 @@ public static class ThemeApplier
     public const string MenuSeparatorKey = "MenuSeparatorBrush";
     public const string MenuCheckedBackgroundKey = "MenuCheckedBackgroundBrush";
     public const string MenuCheckedBorderKey = "MenuCheckedBorderBrush";
+    public const string MenuTickKey = "MenuTickBrush";
+    public const string NumberBoxFrameKey = "NumberBoxFrameBrush";
+    public const string DropDownSeparatorKey = "DropDownSeparatorBrush";
+    public const string DropDownEdgeShadowKey = "DropDownEdgeShadow";
     public const string GroupBoxBorderKey = "GroupBoxBorderBrush";
     public const string TreeLineKey = "TreeLineBrush";
     public const string LinkKey = "SystemControlHyperlinkTextBrush";
@@ -333,8 +372,19 @@ public static class ThemeApplier
     public const string ComboBoxFrameKey = "ComboBoxFrameBrush";
     public const string EditableComboBoxFrameKey = "EditableComboBoxFrameBrush";
 
+    // Fluent's lines and fills of disabled check boxes and radio buttons.
+    private static readonly string[] _disabledMarkKeys =
+    [
+        "CheckBoxCheckBackgroundStrokeUncheckedDisabled", "CheckBoxCheckBackgroundStrokeCheckedDisabled",
+        "CheckBoxCheckBackgroundFillCheckedDisabled", "RadioButtonOuterEllipseStrokeDisabled",
+        "RadioButtonOuterEllipseCheckedStrokeDisabled", "RadioButtonOuterEllipseCheckedFillDisabled",
+    ];
+
     // The strip under a menu's pictures, from the menu's edge.
     private const double MenuImageStripWidth = 22;
+
+    // One pixel at 150 %.
+    private const double EdgeWidth = 0.67;
 
     private const double FocusLineHeight = 1;
 
@@ -357,6 +407,14 @@ public static class ThemeApplier
             EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
             GradientStops = { Stop(frame, 0), Stop(frame, BottomLineStart), Stop(bottomLine, BottomLineStart) },
         }.ToImmutable();
+
+    // A line at the left and the top, or, with a negative width, at the right and the bottom.
+    private static Avalonia.Media.BoxShadow Edge(double width, System.Drawing.Color color)
+        => new()
+        {
+            IsInset = true, OffsetX = width, OffsetY = width,
+            Color = Avalonia.Media.Color.FromArgb(color.A, color.R, color.G, color.B),
+        };
 
     private static Avalonia.Media.GradientStop Stop(System.Drawing.Color color, double offset)
         => new(Avalonia.Media.Color.FromArgb(color.A, color.R, color.G, color.B), offset);
@@ -395,11 +453,10 @@ public static class ThemeApplier
     }
 
     // Upstream's DashboardTheme: its palette in light mode; in dark mode the system colors, which a dark theme sets (Fluent's
-    // dark grays where it does not), and the background picture of either.
+    // dark grays where it does not).
     private static void ApplyDashboard(Application app, AppThemeColors colors)
     {
         System.Drawing.Color start, contribute, header, logo, primary, branch, accent, heading, search;
-        string background;
         if (colors.IsDark)
         {
             System.Drawing.Color control = Dark(System.Drawing.KnownColor.Control, 0x2B);
@@ -416,7 +473,6 @@ public static class ThemeApplier
             heading = colors.Get(System.Drawing.KnownColor.GrayText) is { IsEmpty: false } gray
                 ? gray
                 : System.Drawing.Color.FromArgb(0xA0, 0xA0, 0xA0);
-            background = "DashboardBackgroundGrey";
         }
         else
         {
@@ -430,7 +486,6 @@ public static class ThemeApplier
             branch = System.Drawing.Color.FromArgb(100, 127, 210);
             accent = System.Drawing.Color.DarkGoldenrod;
             heading = System.Drawing.Color.DimGray;
-            background = "DashboardBackgroundBlue";
         }
 
         SetBrush(app, "DashboardStartBrush", start);
@@ -443,19 +498,11 @@ public static class ThemeApplier
         SetBrush(app, "DashboardHeadingBrush", heading);
         SetBrush(app, "DashboardSearchBrush", search);
 
-        // WinForms tiles a control's background picture.
-        if (UpstreamImages.Named(background) is { } picture)
-        {
-            app.Resources["DashboardBackgroundBrush"] = new Avalonia.Media.ImageBrush(picture)
-            {
-                TileMode = Avalonia.Media.TileMode.Tile,
-                Stretch = Avalonia.Media.Stretch.None,
-                AlignmentX = Avalonia.Media.AlignmentX.Left,
-                AlignmentY = Avalonia.Media.AlignmentY.Top,
-                DestinationRect =
-                    new RelativeRect(0, 0, picture.Size.Width, picture.Size.Height, RelativeUnit.Absolute),
-            };
-        }
+        // A list view's group header in the colors of Windows' own theme, which is light only.
+        SetBrush(app, "DashboardGroupBrush", colors.IsDark ? primary : System.Drawing.Color.FromArgb(0x1E, 0x32, 0x87));
+        SetBrush(app, "DashboardGroupLinkBrush", colors.IsDark ? branch : System.Drawing.Color.FromArgb(0x44, 0x65, 0xA2));
+        SetBrush(app, "DashboardGroupArrowBrush", colors.IsDark ? primary : System.Drawing.Color.FromArgb(0x00, 0x33, 0x99));
+        SetBrush(app, "DashboardGroupLineBrush", colors.IsDark ? heading : System.Drawing.Color.FromArgb(0xB2, 0xC1, 0xE0));
 
         return;
 

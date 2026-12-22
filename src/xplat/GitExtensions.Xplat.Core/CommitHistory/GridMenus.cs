@@ -15,9 +15,14 @@ public sealed record GridMenuRef(string Name, bool IsRemote, string? Argument = 
     public string Target => Argument ?? Name;
 
     /// <summary>
+    ///  A commit instead of a branch or tag; upstream makes that item without a picture.
+    /// </summary>
+    public bool IsCommit { get; init; }
+
+    /// <summary>
     ///  Upstream's <c>AddBranchMenuItem</c> picture: a remote or a local branch (tags get the local one, as upstream's).
     /// </summary>
-    public string Image => IsRemote ? "BranchRemote" : "BranchLocal";
+    public string? Image => IsCommit ? null : IsRemote ? "BranchRemote" : "BranchLocal";
 }
 
 /// <summary>
@@ -131,7 +136,7 @@ public static class GridMenus
         string? rebaseOnTopOf = currentBranchPointsToRevision ? null : row.Hash;
         if (merge.Count == 0 && !currentBranchPointsToRevision)
         {
-            merge.Add(new GridMenuRef(row.Hash, IsRemote: false));
+            merge.Add(new GridMenuRef(row.Hash, IsRemote: false) { IsCommit = true });
         }
 
         List<GridMenuRef?> checkout = [];

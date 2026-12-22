@@ -140,6 +140,12 @@ public sealed class StashDialog
     public static string MessageArgument(string? text) => string.IsNullOrWhiteSpace(text) ? "" : " " + text.Trim();
 
     /// <summary>
+    ///  Upstream's <c>SetStashDiffs</c>: the working directory's changes are listed in these groups, also without files; a
+    ///  stash's files have one group of their own.
+    /// </summary>
+    public IReadOnlyList<string> FixedGroups => IsWorkingDirectorySelected ? [WorkspaceGroup, IndexGroup] : [];
+
+    /// <summary>
     ///  The files of <paramref name="stash"/> as upstream's <c>InitializeSoft</c> and <c>LoadGitItemStatuses</c> list them:
     ///  for the working directory the staged changes and the others as two groups, for a stash its changes against the
     ///  commit it was made on and the untracked files it kept. As upstream's <c>SetStashDiffs</c>, the working directory's

@@ -40,9 +40,6 @@ public partial class MainWindow
             ShowInFileTree = file => Run(() => ShowInFileTreeAsync(file, blame: false)),
             Blame = BlameDiffFile,
             BlameChecked = () => _diffTabBlameFile is not null,
-
-            // The File tree tab shows a commit's files, not the working directory's or the index's.
-            CanShowInFileTree = selection => !selection.Second.IsArtificial && SelectedRevisions.Count == 1,
             FilterFileInGrid = file => ApplyFilter(_commits.Filter with { PathFilter = file }),
             RunScript = script =>
                 RunOnRepository(path => Scripts.RunAsync(script, path, SelectedHashes, FileScriptOptions())),
@@ -127,8 +124,8 @@ public partial class MainWindow
                 : null;
     }
 
-    // Upstream RevisionDiffControl's BlameFile: the file's blame in the File tree tab. Where the File tree tab cannot show
-    // the file (the working directory, the index, several commits), the file history window's Blame tab.
+    // Upstream RevisionDiffControl's BlameFile: the file's blame in the File tree tab. For the working directory, the index
+    // and several commits, the file history window's Blame tab.
     private void BlameDiffFile()
     {
         if (RepositoryPath is not { } path

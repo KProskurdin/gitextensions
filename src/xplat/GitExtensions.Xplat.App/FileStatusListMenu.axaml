@@ -25,7 +25,7 @@
   <MenuItem x:Name="tsmiUnstageFile" Header="_Unstage selected" Icon="{local:UpstreamIcon Unstage}" IsVisible="{Binding IsUnstageVisible}" Command="{Binding UnstageCommand}" />
   <MenuItem x:Name="tsmiResetFileTo" Header="_Reset file(s) to" Icon="{local:UpstreamIcon ResetWorkingDirChanges}" IsVisible="{Binding HasSelection}" IsEnabled="{Binding IsResetFileToEnabled}" Command="{Binding ResetFileToCommand}">
     <MenuItem x:Name="tsmiResetFileToSelected" IsVisible="{Binding IsResetToSecondVisible}" Header="{Binding ResetToSecondHeader}" Command="{Binding ResetToSelectedCommand}" />
-    <MenuItem x:Name="tsmiResetFileToParent" IsVisible="{Binding IsResetToFirstVisible}" Header="{Binding ResetToFirstHeader}" Command="{Binding ResetToParentCommand}" />
+    <MenuItem x:Name="tsmiResetFileToParent" FontWeight="Bold" IsVisible="{Binding IsResetToFirstVisible}" Header="{Binding ResetToFirstHeader}" Command="{Binding ResetToParentCommand}" />
   </MenuItem>
   <MenuItem x:Name="tsmiResetChunkOfFile" Header="Reset chunk of file..." IsVisible="{Binding IsInteractivePatchVisible}" Command="{Binding InteractivePatchCommand}" CommandParameter="{x:True}" />
   <MenuItem x:Name="tsmiInteractiveAdd" Header="Interactive add..." IsVisible="{Binding IsInteractivePatchVisible}" Command="{Binding InteractivePatchCommand}" CommandParameter="{x:False}" />

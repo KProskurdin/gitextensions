@@ -85,9 +85,11 @@ public sealed class CommitGraph
         return ancestry;
     }
 
-    public static CommitGraph Build(IReadOnlyList<CommitRow> rows)
+    /// <param name="onlyFirstParent">Upstream's <c>OnlyFirstParent</c>, set with "Show only first parent": no lines to the
+    ///  other parents, which the log does not follow.</param>
+    public static CommitGraph Build(IReadOnlyList<CommitRow> rows, bool onlyFirstParent = false)
     {
-        RevisionGraph graph = new();
+        RevisionGraph graph = new() { OnlyFirstParent = onlyFirstParent };
         if (rows.FirstOrDefault(row => row.Labels?.Any(label => label.Kind == RefKind.Head) is true) is { } head)
         {
             graph.HeadId = IdOf(head.Hash);

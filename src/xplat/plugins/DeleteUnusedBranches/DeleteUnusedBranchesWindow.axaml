@@ -48,7 +48,7 @@
         <Button x:Name="Cancel" Classes="dialog" Content="Close" Command="{Binding CloseCommand}" />
       </StackPanel>
     </DockPanel>
-    <Border Classes="grid" BorderThickness="1" Margin="3,6,3,0">
+    <Border Classes="grid workspace" BorderThickness="1" Margin="3,6,3,0">
       <DockPanel>
         <Grid DockPanel.Dock="Top" ColumnDefinitions="50,*,130,120,*">
           <!-- Upstream's header check box: ticks or clears every row. -->

@@ -11,9 +11,9 @@
   <!-- Upstream's FormCleanupRepository: what to remove, the directories and submodules choices, the paths to clean and to
        keep, Preview, Cleanup and Close, and git's output in the log. Bound to CleanupRepositoryViewModel (PLAN.md
        principle 6). -->
-  <StackPanel Margin="12" Spacing="6">
+  <StackPanel Margin="12">
     <HeaderedContentControl x:Name="groupBox1" Classes="groupBox" Header="Remove untracked files from working directory">
-      <StackPanel Spacing="4">
+      <StackPanel Margin="0,-2,0,0">
         <RadioButton x:Name="RemoveAll" GroupName="Mode" Content="Remove all untracked files"
                      IsChecked="{Binding Mode, Converter={x:Static local:EnumEqualsConverter.Instance},
                                  ConverterParameter={x:Static git:CleanMode.All}}" />
@@ -26,30 +26,34 @@
       </StackPanel>
     </HeaderedContentControl>
     <CheckBox x:Name="RemoveDirectories" Content="Remove untracked directories" IsChecked="{Binding RemoveDirectories}"
-              Margin="9,0,0,0" />
+              Margin="7.33,6,0,0" />
     <CheckBox x:Name="CleanSubmodules" Content="Clean submodules recursively" IsChecked="{Binding CleanSubmodules}"
-              Margin="9,0,0,0" />
-    <Grid ColumnDefinitions="*,Auto" Margin="9,6,0,0">
+              Margin="7.33,0,0,0" />
+    <Grid ColumnDefinitions="*,Auto" Margin="7.33,0,0,0">
       <CheckBox x:Name="checkBoxIncludePathFilter" Content="Affect the following directory path(s) only:"
                 IsChecked="{Binding IncludePathFilter}" />
       <Button x:Name="AddInclusivePath" Grid.Column="1" Content="Add a path..." Width="120"
               HorizontalContentAlignment="Center" Command="{Binding AddIncludePathCommand}" />
     </Grid>
-    <TextBox x:Name="textBoxIncludePaths" AcceptsReturn="True" TextWrapping="NoWrap" Height="62" Margin="36,0,0,0"
+    <TextBox x:Name="textBoxIncludePaths" AcceptsReturn="True" TextWrapping="NoWrap" Height="59" Margin="37.33,4.5,2,0" ScrollViewer.VerticalScrollBarVisibility="Visible"
              Text="{Binding IncludePaths}" IsEnabled="{Binding IncludePathFilter}" />
-    <TextBlock x:Name="labelPathHintInclude" Text="(one path per line)" Margin="38,0,0,0"
-               IsVisible="{Binding IncludePathFilter}" />
-    <Grid ColumnDefinitions="*,Auto" Margin="9,6,0,0">
+    <!-- The hint's room stays while the hint is hidden, as upstream's. -->
+    <Panel Height="32.5">
+      <TextBlock x:Name="labelPathHintInclude" Text="(one path per line)" Margin="38,3,0,0" IsVisible="{Binding IncludePathFilter}" />
+    </Panel>
+    <Grid ColumnDefinitions="*,Auto" Margin="7.33,0,0,0">
       <CheckBox x:Name="checkBoxExcludePathFilter" Content="Exclude the following file path(s):"
                 IsChecked="{Binding ExcludePathFilter}" />
       <Button x:Name="AddExclusivePath" Grid.Column="1" Content="Add a path..." Width="120"
               HorizontalContentAlignment="Center" Command="{Binding AddExcludePathCommand}" />
     </Grid>
-    <TextBox x:Name="textBoxExcludePaths" AcceptsReturn="True" TextWrapping="NoWrap" Height="62" Margin="36,0,0,0"
+    <TextBox x:Name="textBoxExcludePaths" AcceptsReturn="True" TextWrapping="NoWrap" Height="59" Margin="37.33,4.5,2,0" ScrollViewer.VerticalScrollBarVisibility="Visible"
              Text="{Binding ExcludePaths}" IsEnabled="{Binding ExcludePathFilter}" />
-    <TextBlock x:Name="labelPathHintExclude" Text="(one path per line)" Margin="38,0,0,0"
-               IsVisible="{Binding ExcludePathFilter}" />
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="0,18,0,0">
+    <!-- The hint's room stays while the hint is hidden, as upstream's. -->
+    <Panel Height="32.5">
+      <TextBlock x:Name="labelPathHintExclude" Text="(one path per line)" Margin="38,3,0,0" IsVisible="{Binding ExcludePathFilter}" />
+    </Panel>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="7.33" Margin="0,18,2,0">
       <Button x:Name="Preview" Width="120" Command="{Binding PreviewCommand}">
         <local:IconTextPanel>
           <Image Source="{local:UpstreamImage Preview}" Width="16" Height="16" />
@@ -65,8 +69,9 @@
       <Button x:Name="_NO_TRANSLATE_Close" Content="Close" Width="120" HorizontalContentAlignment="Center"
               IsCancel="True" Command="{Binding CloseCommand}" />
     </StackPanel>
-    <TextBlock x:Name="label1" Text="Log:" Margin="2,6,0,0" />
-    <TextBox x:Name="PreviewOutput" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" Height="94"
+    <TextBlock x:Name="label1" Text="Log:" Margin="4,11.5,0,2.5" />
+    <TextBox x:Name="PreviewOutput" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" Height="92" ScrollViewer.VerticalScrollBarVisibility="Visible"
+             ScrollViewer.HorizontalScrollBarVisibility="Visible"
              Text="{Binding Output, Mode=OneWay}" />
   </StackPanel>
 </Window>

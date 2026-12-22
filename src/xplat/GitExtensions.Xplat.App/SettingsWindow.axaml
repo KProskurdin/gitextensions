@@ -104,20 +104,6 @@
     <Style Selector="StackPanel.found > TextBlock">
       <Setter Property="Foreground" Value="White" />
     </Style>
-    <!-- WinForms' ListView and ListBox rows: light lines between the columns only. -->
-    <Style Selector="Border.list ListBoxItem">
-      <Setter Property="MinHeight" Value="16.66" />
-    </Style>
-    <Style Selector="Border.list local|TableRow">
-      <Setter Property="LineBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
-      <Setter Property="HasRowLine" Value="False" />
-      <Setter Property="MinHeight" Value="18.66" />
-    </Style>
-    <!-- Upstream's scripts list (NativeListView) has Explorer's look, as its trees. -->
-    <Style Selector="Border.explorer ListBox:focus-within ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource TreeViewItemBackgroundSelected}" />
-      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-    </Style>
     <Style Selector="local|TableRow.disabledScript TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
     </Style>
@@ -313,10 +299,10 @@
             <StackPanel Classes="rows">
               <CheckBox x:Name="RelativeDateCheck" IsChecked="{Binding RelativeDate}" Content="Show relative date instead of full date" />
               <CheckBox x:Name="ShowRepoBranchCheck" IsChecked="{Binding ShowRepoCurrentBranch}" Content="Show current branch names in the dashboard and the recent repositories dropdown menu" />
-              <CheckBox x:Name="chkEnableAutoScale" IsChecked="{Binding EnableAutoScale}" Content="Auto scale user interface when high DPI is used"
-                        ToolTip.Tip="Used by Git Extensions for Windows, which shares these settings; this app always scales." />
               <!-- Read by the Visual Studio extension, so Windows only. -->
               <CheckBox x:Name="chkShowCurrentBranchInVisualStudio" IsChecked="{Binding ShowCurrentBranchInVisualStudio}" IsVisible="{Binding IsWindows}" Content="Show current branch in Visual Studio" />
+              <CheckBox x:Name="chkEnableAutoScale" IsChecked="{Binding EnableAutoScale}" Content="Auto scale user interface when high DPI is used"
+                        ToolTip.Tip="Used by Git Extensions for Windows, which shares these settings; this app always scales." />
               <Grid ColumnDefinitions="170.66,328">
                 <TextBlock Text="Truncate long filenames" VerticalAlignment="Center" />
                 <ComboBox x:Name="TruncatePathBox" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding TruncatePaths}" SelectedItem="{Binding SelectedTruncatePath}" />
@@ -330,7 +316,7 @@
               <CheckBox x:Name="ShowAvatarInCommitInfoCheck" IsChecked="{Binding ShowAuthorAvatarInCommitInfo}" Content="Show author's avatar in the commit info view" />
               <Grid ColumnDefinitions="162.66,8,328,8,Auto" RowDefinitions="Auto,0,Auto,0,Auto,0,Auto,0,Auto" Margin="3.33,0,0,1">
                 <TextBlock Grid.Row="0" Text="Cache images (days)" VerticalAlignment="Center" />
-                <NumericUpDown x:Name="AvatarCacheDaysBox" Grid.Row="0" Grid.Column="2" Value="{Binding AvatarCacheDays}" Minimum="0" Maximum="1000" Increment="1" FormatString="0" MinWidth="0" Width="38" HorizontalAlignment="Left" />
+                <NumericUpDown x:Name="AvatarCacheDaysBox" TextAlignment="Right" Grid.Row="0" Grid.Column="2" Value="{Binding AvatarCacheDays}" Minimum="0" Maximum="1000" Increment="1" FormatString="0" MinWidth="0" Width="38" HorizontalAlignment="Left" />
                 <TextBlock Grid.Row="2" Text="Avatar provider" VerticalAlignment="Center" />
                 <ComboBox x:Name="AvatarProviderBox" ItemsSource="{Binding AvatarProviders}" SelectedItem="{Binding SelectedAvatarProvider}" Grid.Row="2" Grid.Column="2" HorizontalAlignment="Stretch" />
                 <local:SettingsToolTipIcon Grid.Row="2" Grid.Column="4" For="{Binding #AvatarProviderBox}" ManualAnchor="author-images-avatar-provider" />
@@ -358,7 +344,6 @@
                 <ComboBox x:Name="Dictionary" Grid.Row="2" Grid.Column="2" ItemsSource="{Binding Dictionaries}" SelectedItem="{Binding SelectedDictionary}" HorizontalAlignment="Stretch" />
                 <HyperlinkButton x:Name="downloadDictionary" Grid.Row="2" Grid.Column="4" Content="Download dictionary" NavigateUri="https://github.com/gitextensions/gitextensions/wiki/Spelling" />
               </Grid>
-              <TextBlock Text="Upstream's translations of Git Extensions. Texts this app has that Git Extensions for Windows does not have stay English." Opacity="0.7" TextWrapping="Wrap" />
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
@@ -442,7 +427,7 @@
               <CheckBox x:Name="CheckUncommittedChangesCheck" IsChecked="{Binding CheckForUncommittedChangesInCheckoutBranch}" Content="Check for uncommitted changes in checkout branch dialog" />
               <Grid ColumnDefinitions="396,Auto" Margin="0">
                 <CheckBox x:Name="CommitsLimitCheck" IsChecked="{Binding LimitCommits}" Content="Limit number of commits to be loaded" />
-                <NumericUpDown x:Name="CommitsLimitBox" Grid.Column="1" Value="{Binding MaxRevisionGraphCommits}" IsEnabled="{Binding LimitCommits}" Minimum="1" Maximum="10000000" Increment="1000" FormatString="N0" MinWidth="0" Width="85" />
+                <NumericUpDown x:Name="CommitsLimitBox" TextAlignment="Right" Grid.Column="1" Value="{Binding MaxRevisionGraphCommits}" IsEnabled="{Binding LimitCommits}" Minimum="1" Maximum="10000000" Increment="1000" FormatString="N0" MinWidth="0" Width="85" />
               </Grid>
             </StackPanel>
           </HeaderedContentControl>
@@ -470,7 +455,7 @@
                 <ComboBox x:Name="DefaultPullActionBox" Grid.Row="2" Grid.Column="2" ItemsSource="{Binding PullActions}" SelectedItem="{Binding SelectedPullAction}" Width="120" HorizontalAlignment="Left" />
                 <TextBlock Grid.Row="4" Text="Revision grid quick search timeout [ms]" VerticalAlignment="Center" />
                 <!-- Upstream's ThousandsSeparator: the culture's digit grouping ("4,000"). -->
-                <NumericUpDown x:Name="QuickSearchTimeoutBox" Grid.Row="4" Grid.Column="2" HorizontalAlignment="Left" Value="{Binding RevisionGridQuickSearchTimeout}" Minimum="250" Maximum="10000" Increment="100" FormatString="N0" MinWidth="0" Width="85" />
+                <NumericUpDown x:Name="QuickSearchTimeoutBox" TextAlignment="Right" Grid.Row="4" Grid.Column="2" HorizontalAlignment="Left" Value="{Binding RevisionGridQuickSearchTimeout}" Minimum="250" Maximum="10000" Increment="100" FormatString="N0" MinWidth="0" Width="85" />
               </Grid>
             </StackPanel>
           </HeaderedContentControl>
@@ -608,7 +593,7 @@
               </StackPanel>
               <Grid ColumnDefinitions="301.33,Auto">
                 <TextBlock x:Name="lblOutputHistoryDepth" Text="Output history depth (0 to disable):" VerticalAlignment="Center" />
-                <NumericUpDown x:Name="OutputHistoryDepthBox" Grid.Column="1" TextAlignment="Left" MinWidth="0" Value="{Binding OutputHistoryDepth}" Minimum="0" Maximum="1000" Increment="1" FormatString="0" Width="48" />
+                <NumericUpDown x:Name="OutputHistoryDepthBox" Grid.Column="1" MinWidth="0" Value="{Binding OutputHistoryDepth}" Minimum="0" Maximum="1000" Increment="1" FormatString="0" Width="48" />
               </Grid>
             </StackPanel>
           </HeaderedContentControl>
@@ -663,7 +648,7 @@
               </CheckBox>
               <Grid ColumnDefinitions="348,Auto">
                 <TextBlock Text="Number of previous messages in commit dialog" VerticalAlignment="Center" />
-                <NumericUpDown x:Name="PreviousMessagesBox" Grid.Column="1" TextAlignment="Left" Value="{Binding CommitDialogNumberOfPreviousMessages}" Minimum="1" Maximum="999" Increment="1" FormatString="0" Width="123" />
+                <NumericUpDown x:Name="PreviousMessagesBox" Grid.Column="1" Value="{Binding CommitDialogNumberOfPreviousMessages}" Minimum="1" Maximum="999" Increment="1" FormatString="0" Width="123" />
               </Grid>
               <CheckBox x:Name="RememberAmendCheck" IsChecked="{Binding RememberAmendCommitState}" Content="Remember 'Amend commit' checkbox on commit form close" />
               <HeaderedContentControl Classes="groupBox" Header="Show additional buttons in commit button area">
@@ -1009,11 +994,12 @@
                 <ComboBox Grid.Column="2" Tag="{Binding Key}" IsEditable="True" HorizontalAlignment="Stretch"
                           ItemsSource="{Binding Values}" Text="{Binding Value}"
                           AutomationProperties.Name="{Binding Text}" />
-                <Button Grid.Column="4" Background="Transparent" BorderThickness="0" Padding="2" Cursor="Hand"
+                <!-- A link, whose picture keeps its colors while the page is disabled, as upstream's. -->
+                <HyperlinkButton Grid.Column="4" Background="Transparent" BorderThickness="0" Padding="2" Cursor="Hand"
                         ToolTip.Tip="{Binding HelpUrl}" CommandParameter="{Binding HelpUrl}"
                         Command="{Binding $parent[TabItem].((settings:SettingsViewModel)DataContext).OpenUrlCommand}">
                   <Image Source="{local:UpstreamImage information}" Width="16" Height="16" />
-                </Button>
+                </HyperlinkButton>
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
@@ -1099,7 +1085,7 @@
             <Button x:Name="ScriptHelpButton" Classes="scriptButton" Command="{Binding ShowScriptHelpCommand}" Content="?"
                     ToolTip.Tip="Arguments help" />
           </StackPanel>
-          <Border Grid.Row="2" Classes="table" Margin="0,0,33,0">
+          <Border Grid.Row="2" Classes="table">
             <ScrollViewer>
               <StackPanel x:Name="ScriptDetails" DataContext="{x:Null}" x:DataType="scripts:ScriptListItem">
                 <ToggleButton x:Name="ScriptCategory" Classes="propertyCategory" Content="Script" IsChecked="True" />
@@ -1172,7 +1158,7 @@
             </ScrollViewer>
           </Border>
           <!-- The PropertyGrid's help: the property the focus is on, with its description. -->
-          <Border Grid.Row="4" Classes="table" Background="Transparent" Margin="0,0,33,0">
+          <Border Grid.Row="4" Classes="table" Background="Transparent">
             <StackPanel Margin="5,3">
               <TextBlock x:Name="ScriptPropertyName" FontWeight="Bold" Text="Name" />
               <TextBlock x:Name="ScriptPropertyHelp" TextWrapping="Wrap" />

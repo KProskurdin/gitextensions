@@ -150,6 +150,14 @@ public static class RevisionDiff
                 cancellationToken);
         }
 
+        if (!file.IsTracked)
+        {
+            string added = await Task.Run(() => GitDiffService.RunNoIndexDiff(module, file.Path, options), cancellationToken);
+            return InlineDifferences.Add(
+                options.UsesGitColors ? GitColoring.ParseDiff(added, isGitWordDiff: options.IsGitWordDiff) : DiffParser.Parse(added),
+                options);
+        }
+
         // Upstream's PatchHighlightService.GetGitCommandConfiguration.
         IGitCommandConfiguration configuration = options.UsesGitColors
             ? GitColoring.Configuration(module, "diff")

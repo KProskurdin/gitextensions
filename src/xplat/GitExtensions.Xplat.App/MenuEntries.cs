@@ -117,7 +117,7 @@ internal static class MenuEntries
         DockPanel header = new() { LastChildFill = true };
         if (entry.SecondaryText is { } secondary)
         {
-            TextBlock right = new() { Text = secondary, Margin = new Thickness(24, 0, 0, 0), Opacity = 0.7 };
+            TextBlock right = new() { Text = secondary, Margin = new Thickness(24, 0, 0, 0) };
             DockPanel.SetDock(right, Dock.Right);
             header.Children.Add(right);
         }

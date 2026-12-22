@@ -36,7 +36,7 @@
               HorizontalContentAlignment="Center" TabIndex="6" />
       <Button x:Name="DeleteAllLostAndFoundTags" Command="{Binding DeleteAllLostAndFoundTagsCommand}" Grid.Row="1" Content="Delete all LOST__AND__FOUND tags"
               HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" TabIndex="7" />
-      <Button x:Name="btnRestoreSelectedObjects" Command="{Binding RestoreSelectedObjectsCommand}" Grid.Column="1" Grid.RowSpan="2" Margin="43,0,32,0"
+      <Button x:Name="btnRestoreSelectedObjects" Classes="default" Command="{Binding RestoreSelectedObjectsCommand}" Grid.Column="1" Grid.RowSpan="2" Margin="43,0,32,0"
               Content="Recover selected objects" HorizontalAlignment="Stretch" VerticalAlignment="Center"
               HorizontalContentAlignment="Center" TabIndex="5" />
       <Button x:Name="SaveObjects" Command="{Binding SaveObjectsCommand}" Grid.Column="2" Content="Save objects to .git/lost-found" MinWidth="208"

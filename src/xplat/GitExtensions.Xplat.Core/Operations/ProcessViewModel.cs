@@ -104,7 +104,7 @@ public sealed partial class ProcessViewModel : DialogViewModel
     }
 
     /// <summary>
-    ///  Upstream's title: "Process" with the folder the command runs in, then the command's last progress line, and "Done"
+    ///  Upstream's title: the run's own caption or "Process" with the folder the command runs in, then the command's last progress line, and "Done"
     ///  or "Error" once it has ended (<c>FormStatus.SetProgressAsync</c> and <c>Done</c>); what the output is when it is of
     ///  no command.
     /// </summary>
@@ -114,6 +114,7 @@ public sealed partial class ProcessViewModel : DialogViewModel
             RemoteOperationState.Running when _actions.OutputProgress is { Length: > 0 } progress => progress,
             RemoteOperationState.Succeeded => Host.Translate("Done"),
             RemoteOperationState.Failed => Host.Translate("Error"),
+            _ when _actions.OutputCaption is { } caption => caption,
             _ => PathUtil.GetDisplayPath(directory) is { Length: > 0 } path
                 ? $"{Host.Translate("Process")} ({path})"
                 : Host.Translate("Process"),
@@ -166,6 +167,11 @@ public sealed partial class ProcessViewModel : DialogViewModel
     };
 
     /// <summary>
+    ///  False for upstream's <c>FormStatus.ShowErrorDialog</c>: the text of an error, with nothing to abort.
+    /// </summary>
+    public bool ShowsCommand => _actions.OutputDirectory is not null;
+
+    /// <summary>
     ///  Upstream hides "Keep dialog open" for a dialog that ignores the setting (<c>useDialogSettings: false</c>).
     /// </summary>
     public bool ShowsKeepDialogOpen => !_actions.KeepOutputOpen;
@@ -209,8 +215,6 @@ public sealed partial class ProcessViewModel : DialogViewModel
             }
         }
     }
-
-    private bool ShowsCommand => _actions.OutputDirectory is not null;
 
     private bool CanAbort => _actions.CanCancel;
 
@@ -265,6 +269,7 @@ public sealed partial class ProcessViewModel : DialogViewModel
                 OnPropertyChanged(nameof(OutputLines));
                 break;
             case nameof(RepositoryOperationsViewModel.OutputTitle):
+            case nameof(RepositoryOperationsViewModel.OutputCaption):
             case nameof(RepositoryOperationsViewModel.OutputDirectory):
                 OnPropertyChanged(nameof(Title));
                 OnPropertyChanged(nameof(ShowsTerminal));
@@ -283,6 +288,7 @@ public sealed partial class ProcessViewModel : DialogViewModel
                 OnPropertyChanged(nameof(Title));
                 OnPropertyChanged(nameof(OutputLines));
                 OnPropertyChanged(nameof(ShowsTerminal));
+                OnPropertyChanged(nameof(ShowsCommand));
                 OnPropertyChanged(nameof(StateImage));
                 OnPropertyChanged(nameof(IsRunning));
                 OnPropertyChanged(nameof(IsPasswordInputVisible));

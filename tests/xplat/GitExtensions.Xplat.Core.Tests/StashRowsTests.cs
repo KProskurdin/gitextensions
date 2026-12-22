@@ -45,6 +45,20 @@ internal sealed class StashRowsTests
             .Select(row => row.Hash).Should().Equal("head");
 
     [Test]
+    public void Insert_should_add_no_stash_the_log_does_not_list_when_only_listed_ones_show()
+    {
+        CommitRow listed = Row("s0", "base", "index");
+        CommitRow stash = Row("s0", "base", "index") with { ReflogSelector = "refs/stash@{0}" };
+        CommitRow older = Row("s1", "base", "index") with { ReflogSelector = "refs/stash@{1}" };
+
+        IReadOnlyList<CommitRow> rows = StashRows.Insert([listed, Row("base")], [stash, older],
+            new Dictionary<string, CommitRow>(), onlyListed: true);
+
+        rows.Select(row => row.Hash).Should().Equal("s0", "base");
+        rows[0].ReflogSelector.Should().Be("refs/stash@{0}");
+    }
+
+    [Test]
     public void UntrackedCommits_should_take_the_third_parents_up_to_the_limit()
         => StashRows.UntrackedCommits([Row("s0", "b", "i", "u0"), Row("s1", "b", "i"), Row("s2", "b", "i", "u2")], 1)
             .Should().BeEquivalentTo(new Dictionary<string, string> { ["s0"] = "u0" });

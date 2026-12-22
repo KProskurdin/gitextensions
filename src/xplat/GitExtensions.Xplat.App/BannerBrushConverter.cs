@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia.Data.Converters;
+using Avalonia.Media;
 using GitExtensions.Xplat.Core.Repository;
 
 namespace GitExtensions.Xplat.App;
@@ -27,7 +28,7 @@ public sealed class BannerBrushConverter : IValueConverter
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         ThemeBrushes.Palette palette = ThemeBrushes.Current;
-        return _text ? palette.Context
+        return _text ? palette.IsDark ? palette.Context : Brushes.Black
             : value is GitActionBanner { HasConflicts: true } ? palette.ConflictBanner
             : palette.InfoBanner;
     }

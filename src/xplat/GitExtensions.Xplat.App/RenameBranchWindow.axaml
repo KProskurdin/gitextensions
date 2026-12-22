@@ -7,10 +7,10 @@
         Width="484" SizeToContent="Height" MinWidth="400" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormRenameBranch: "New name", the name box, and Rename, in one row. Bound to RenameBranchViewModel
        (PLAN.md principle 6). -->
-  <Grid x:Name="tableLayoutPanel1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" Margin="8">
+  <Grid x:Name="tableLayoutPanel1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" Margin="5,4,3,4">
     <TextBlock x:Name="label1" Text="New name" VerticalAlignment="Center" />
     <TextBox x:Name="BranchNameTextBox" Grid.Column="1" VerticalAlignment="Center" TabIndex="4" Text="{Binding BranchName}" />
-    <Button x:Name="Ok" Grid.Column="2" Content="Rename" IsDefault="True" MinWidth="59" HorizontalContentAlignment="Center"
+    <Button x:Name="Ok" Grid.Column="2" Content="Rename" IsDefault="True" MinWidth="81" MinHeight="34" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
             VerticalAlignment="Center" TabIndex="5" Command="{Binding RenameCommand}" />
   </Grid>
 </Window>

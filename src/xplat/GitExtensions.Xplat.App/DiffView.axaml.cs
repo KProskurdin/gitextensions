@@ -150,9 +150,10 @@ public partial class DiffView : UserControl
     ///  unstaged) when no commit is given. A null file shows the whole commit.
     /// </summary>
     /// <param name="isNew">The change adds the file: its content shows instead, as upstream's <c>ViewChangesAsync</c>.</param>
+    /// <param name="oldPath">The name a renamed file had; null for no rename.</param>
     public Task ShowAsync(string repositoryPath, string? commitHash, string? filePath, bool staged, string title,
-        bool isNew = false)
-        => ViewModel.ShowAsync(repositoryPath, commitHash, filePath, staged, title, isNew);
+        bool isNew = false, string? oldPath = null)
+        => ViewModel.ShowAsync(repositoryPath, commitHash, filePath, staged, title, isNew, oldPath);
 
     /// <summary>
     ///  Shows the diff <paramref name="read"/> returns for the view's options (upstream's <c>FormDiff</c>, a file between

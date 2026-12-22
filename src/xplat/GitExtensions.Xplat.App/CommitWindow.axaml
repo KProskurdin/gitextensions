@@ -23,8 +23,6 @@
     </Style>
   </Window.Styles>
   <DockPanel Margin="6,5,6,1" LastChildFill="True">
-    <TextBlock x:Name="StateText" DockPanel.Dock="Top" Margin="0,0,0,6" FontWeight="SemiBold" Text="{Binding StateText}"
-               IsVisible="{Binding IsStateVisible}" />
     <!-- Upstream's commitStatusStrip: the committer (and author), the branch and where it pushes, the staged count, and
          the line and column of the caret in the message. The operation messages, which upstream shows in its process
          dialog, follow the committer. -->
@@ -179,7 +177,7 @@
               </ListBox.DataTemplates>
             </ListBox>
             <!-- Upstream's NoFiles label: gray text at the top of the list while it is empty. -->
-            <TextBlock x:Name="UnstagedNoFilesText" Text="There are no unstaged changes" Margin="4,2" IsHitTestVisible="False"
+            <TextBlock x:Name="UnstagedNoFilesText" Text="There are no unstaged changes" Classes="noFiles" IsHitTestVisible="False"
                        Foreground="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
           </Panel>
         </DockPanel>
@@ -296,7 +294,7 @@
               </ListBox.DataTemplates>
             </ListBox>
             <!-- Upstream's NoFiles label: gray text at the top of the list while it is empty. -->
-            <TextBlock x:Name="StagedNoFilesText" Text="There are no staged changes" Margin="4,2" IsHitTestVisible="False"
+            <TextBlock x:Name="StagedNoFilesText" Text="There are no staged changes" Classes="noFiles" IsHitTestVisible="False"
                        Foreground="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
           </Panel>
         </DockPanel>
@@ -354,7 +352,7 @@
           <local:OverflowToolStrip x:Name="MessageToolStrip" Grid.Column="1" Margin="1,1,2,1" Classes="toolStrip">
             <local:ToolDropDownButton x:Name="OptionsButton" local:OverflowToolStrip.IsRightAligned="True" Text="_Options">
               <local:ToolDropDownButton.Flyout>
-                <MenuFlyout>
+                <MenuFlyout FlyoutPresenterClasses="dropDown">
                   <MenuItem x:Name="CloseAfterEachCommitMenuItem" IsChecked="{Binding CloseAfterEachCommit, Mode=TwoWay}" Header="Close dialog after each commit" ToggleType="CheckBox" />
                   <MenuItem x:Name="CloseAfterAllCommittedMenuItem" IsChecked="{Binding CloseAfterAllCommitted, Mode=TwoWay}" Header="Close dialog when all changes are committed" ToggleType="CheckBox" />
                   <MenuItem x:Name="RefreshOnFocusMenuItem" IsChecked="{Binding RefreshOnFocus, Mode=TwoWay}" Header="Refresh dialog on form focus" ToggleType="CheckBox" />
@@ -392,13 +390,13 @@
               <!-- Upstream's "Commit message" menu: earlier messages, the submodule change list and "Show only my messages". -->
               <local:ToolDropDownButton x:Name="CommitMessageMenuButton" IsEnabled="{Binding CanChangeMessage}" Image="WorkingDirChanges" Text="Commit _message">
                 <local:ToolDropDownButton.Flyout>
-                  <local:PopulatingMenuFlyout Placement="BottomEdgeAlignedLeft" />
+                  <local:PopulatingMenuFlyout FlyoutPresenterClasses="dropDown" Placement="BottomEdgeAlignedLeft" />
                 </local:ToolDropDownButton.Flyout>
               </local:ToolDropDownButton>
               <!-- Upstream's "Commit templates" menu: the plugins' templates, then the user's own. -->
               <local:ToolDropDownButton x:Name="CommitTemplatesButton" IsEnabled="{Binding CanChangeMessage}" Image="CommitTemplates" Text="Commit _templates">
                 <local:ToolDropDownButton.Flyout>
-                  <local:PopulatingMenuFlyout Placement="BottomEdgeAlignedLeft" />
+                  <local:PopulatingMenuFlyout FlyoutPresenterClasses="dropDown" Placement="BottomEdgeAlignedLeft" />
                 </local:ToolDropDownButton.Flyout>
               </local:ToolDropDownButton>
               <local:ToolButton x:Name="CreateBranchButton" Image="BranchCreate" Text="Create _branch" Command="{Binding CreateBranchCommand}" />
@@ -439,6 +437,7 @@
             <Button x:Name="modifyCommitMessageButton" Content="Modify the commit m_essage" MinWidth="149" MinHeight="25"
                     HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,24,0,0"
                     HorizontalContentAlignment="Center" Foreground="{DynamicResource SystemControlHyperlinkTextBrush}"
+                    BorderBrush="{DynamicResource SystemControlHyperlinkTextBrush}"
                     IsVisible="{Binding IsModifyMessageVisible}"
                     Command="{Binding ModifyMessageCommand}" />
           </Panel>

@@ -35,7 +35,7 @@ public partial class MainWindow
         + "Right click starts the \"Open repository\" dialog.";
 
     // The widths the left panel and the commit info had before they were hidden by the layout toggles.
-    private GridLength _leftPanelWidth = new(280);
+    private GridLength _leftPanelWidth = new(260);
     private GridLength _commitInfoHeight = new(292);
 
     // Upstream's width of the commit info beside the grid: room for the avatar and the commit hash, plus a scroll bar.
@@ -112,7 +112,7 @@ public partial class MainWindow
     {
         MenuItem[] sources =
         [
-            PullMergeMenuItem, PullRebaseMenuItem, PullFetchMenuItem, PullOpenDialogMenuItem, PullFetchAllMenuItem,
+            PullOpenDialogMenuItem, PullMergeMenuItem, PullRebaseMenuItem, PullFetchMenuItem, PullFetchAllMenuItem,
             PullFetchPruneAllMenuItem,
         ];
         foreach (MenuItem source in sources)
@@ -121,6 +121,7 @@ public partial class MainWindow
             MenuItem item = new()
             {
                 Header = source.Header,
+                Classes = { "checkAndImage" },
                 ToggleType = MenuItemToggleType.CheckBox,
                 Tag = action,
                 Icon = source.Icon is Image icon
@@ -357,6 +358,7 @@ public partial class MainWindow
         TextBox filter = new()
         {
             Name = "WorkingDirFilterBox", PlaceholderText = UpstreamTranslation.ByText(RepositorySearchPlaceholderText),
+            Classes = { "plainHint" },
         };
         IReadOnlyList<MenuEntry> entries = Toolbar.WorkingDirMenu(_menuHistory, (string)FavouritesMenu.Header!,
             (string)OpenMenuItem.Header!, OpenMenuItem.InputGesture, (string)CloseRepositoryMenuItem.Header!,

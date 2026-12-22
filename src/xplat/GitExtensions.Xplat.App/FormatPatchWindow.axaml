@@ -20,7 +20,7 @@
       <TextBlock x:Name="SelectedBranch" Text="{Binding BranchText}" />
       <TextBlock x:Name="CurrentBranch" />
     </StackPanel>
-    <Button x:Name="FormatPatch" Grid.Row="2" Grid.Column="1" Content="Create patch(es)" MinWidth="175"
-            HorizontalContentAlignment="Center" Margin="0,6,0,0" IsDefault="True" Command="{Binding FormatPatchCommand}" />
+    <Button x:Name="FormatPatch" Grid.Row="2" Grid.Column="1" Content="Create patch(es)" MinWidth="129"
+            HorizontalContentAlignment="Center" Margin="0,6,0,0" Command="{Binding FormatPatchCommand}" />
   </Grid>
 </Window>

@@ -17,13 +17,18 @@
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
     </Style>
+    <Style Selector="ListBoxItem">
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Height" Value="16.67" />
+    </Style>
   </Window.Styles>
-  <Grid ColumnDefinitions="*,40,*" RowDefinitions="20,*,37" Margin="3,0">
-    <TextBlock Grid.Row="0" Grid.Column="0" Text="Selected:" VerticalAlignment="Center" />
-    <TextBlock Grid.Row="0" Grid.Column="2" Text="Available:" VerticalAlignment="Center" />
+  <Grid ColumnDefinitions="265*,46,290*" RowDefinitions="22.67,*,55" Margin="3,0,2,0">
+    <TextBlock Grid.Row="0" Grid.Column="0" Text="Selected:" Margin="3,0" VerticalAlignment="Center" />
+    <TextBlock Grid.Row="0" Grid.Column="2" Text="Available:" Margin="3,0" VerticalAlignment="Center" />
     <ListBox x:Name="ListIncludedEncodings" Grid.Row="1" Grid.Column="0" ItemsSource="{Binding Included}"
              SelectedItem="{Binding SelectedIncluded}" />
-    <StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="6,0" Spacing="6">
+    <StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="10,16,10,0" Spacing="6">
       <Button x:Name="ToRight" Content="&gt;" Height="24" HorizontalAlignment="Stretch" Padding="0"
               HorizontalContentAlignment="Center" Command="{Binding ToRightCommand}" />
       <Button x:Name="ToLeft" Content="&lt;" Height="24" HorizontalAlignment="Stretch" Padding="0"
@@ -32,7 +37,7 @@
     <ListBox x:Name="ListAvailableEncodings" Grid.Row="1" Grid.Column="2" ItemsSource="{Binding Available}"
              SelectedItem="{Binding SelectedAvailable}" />
     <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6"
-                Margin="0,0,3,0" VerticalAlignment="Center">
+                Margin="0,18,3,0" VerticalAlignment="Center">
       <Button x:Name="ButtonCancel" Content="Cancel" MinWidth="90" HorizontalContentAlignment="Center" IsCancel="True"
               Command="{Binding CancelCommand}" />
       <Button x:Name="ButtonOk" Content="OK" MinWidth="90" HorizontalContentAlignment="Center" IsDefault="True"

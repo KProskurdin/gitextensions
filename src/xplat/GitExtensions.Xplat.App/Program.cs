@@ -22,6 +22,11 @@ internal static class Program
     public static bool StartsWithClone { get; private set; }
 
     /// <summary>
+    ///  True when a link opened that dialog (<see cref="CloneArguments.IsLink"/>).
+    /// </summary>
+    public static bool ClonesFromLink { get; private set; }
+
+    /// <summary>
     ///  The URL the clone dialog starts with.
     /// </summary>
     public static string? CloneUrl { get; private set; }
@@ -76,6 +81,7 @@ internal static class Program
         else
         {
             StartsWithClone = CloneArguments.AsksForClone(args);
+            ClonesFromLink = CloneArguments.IsLink(args);
             CloneUrl = CloneArguments.Url(args);
             if (!StartsWithClone && CommandLine.Parse(args) is { } request)
             {

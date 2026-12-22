@@ -301,6 +301,7 @@ public partial class MainWindow
                 Icon = source.Icon is Image { Source: { } picture } ? new Image { Source = picture, Width = 16, Height = 16 } : null,
             };
             item.Classes.AddRange(source.Classes.Where(name => !name.StartsWith(':')));
+            UpstreamGestureText.SetAlso(item, UpstreamGestureText.GetAlso(source));
             ToolTip.SetTip(item, ToolTip.GetTip(source));
             target.Items.Add(item);
         }

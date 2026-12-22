@@ -150,7 +150,7 @@ internal sealed class CommitDiffViewModelTests
         public List<string> Requests { get; } = [];
 
         public Task<IReadOnlyList<DiffLine>> GetDiffAsync(string repositoryPath, string? commitHash, string? filePath,
-            bool staged, DiffOptions? options = null)
+            bool staged, DiffOptions? options = null, string? oldPath = null)
         {
             lock (Requests)
             {

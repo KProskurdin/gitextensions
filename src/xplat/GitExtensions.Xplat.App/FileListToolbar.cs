@@ -22,22 +22,24 @@ public static class FileListToolbar
     public const string HiddenClass = "toolHiddenByUser";
 
     private const string SeparatorText = "Separator '{0}'";
+    private const string SettingsItem = "btnSettings";
 
-    // Upstream's name of each item, by the end of the fork's control name, and of the separator before it.
-    private static readonly (string Suffix, string Item, string? SeparatorBefore)[] _items =
+    // Upstream's toolbar (FileStatusList.Designer.cs) in its order: the name of each item, the end of the fork's control name,
+    // the separator before it, its tooltip and its image. The texts and images are for the lists that have no such button.
+    private static readonly ToolbarItem[] _items =
     [
-        ("CollapseGroupsButton", "btnCollapseGroups", null),
-        ("RefreshButton", "btnRefresh", "sepRefresh"),
-        ("AsTreeButton", "btnAsTree", "sepAsTree"),
-        ("ByPathButton", "btnByPath", "sepGroupBy"),
-        ("ByExtensionButton", "btnByExtension", null),
-        ("ByStatusButton", "btnByStatus", null),
-        ("UnequalChangeButton", "btnUnequalChange", "sepFilter"),
-        ("OnlyBButton", "btnOnlyB", null),
-        ("OnlyAButton", "btnOnlyA", null),
-        ("SameChangeButton", "btnSameChange", null),
-        ("GitGrepButton", "btnFindInFilesGitGrep", "sepOptions"),
-        ("SettingsButton", "btnSettings", "sepSettings"),
+        new("btnCollapseGroups", "CollapseGroupsButton", null, "Collapse all groups, otherwise expand the selected group", "CollapseAll"),
+        new("btnRefresh", "RefreshButton", "sepRefresh", "Refresh artificial commit", "ReloadRevisions"),
+        new("btnAsTree", "AsTreeButton", "sepAsTree", "Toggle flat list / tree", "FileTree"),
+        new("btnByPath", "ByPathButton", "sepGroupBy", "Group by file path", "FolderClosed"),
+        new("btnByExtension", "ByExtensionButton", null, "Group by file type (extension)", "File"),
+        new("btnByStatus", "ByStatusButton", null, "Group by diff status", "FileStatusModified"),
+        new("btnUnequalChange", "UnequalChangeButton", "sepFilter", "Show files with different changes", null),
+        new("btnOnlyB", "OnlyBButton", null, "Show files changed in B only", null),
+        new("btnOnlyA", "OnlyAButton", null, "Show files changed in A only", null),
+        new("btnSameChange", "SameChangeButton", null, "Show files changed equally", null),
+        new("btnFindInFilesGitGrep", "GitGrepButton", "sepOptions", "Toggle 'Find in commit files using git-grep'", "ViewFile"),
+        new(SettingsItem, "SettingsButton", "sepSettings", "Settings", "Settings"),
     ];
 
     /// <summary>
@@ -88,8 +90,10 @@ public static class FileListToolbar
         }
     }
 
-    private static void Show(FileListToolbarItem item, bool visible) => item.Control.Classes.Set(HiddenClass, !visible && !item.IsSettingsButton);
+    private static void Show(FileListToolbarItem item, bool visible) => item.Control?.Classes.Set(HiddenClass, !visible && !item.IsSettingsButton);
 
+    // Upstream's submenu names every item of its toolbar in every file list, also the buttons that list never shows: the
+    // settings hold for all lists.
     private static IReadOnlyList<FileListToolbarItem> ItemsOf(Control anyItem)
     {
         if (anyItem.Parent is not Panel strip)
@@ -98,36 +102,34 @@ public static class FileListToolbar
         }
 
         List<FileListToolbarItem> items = [];
-        Control[] children = [.. strip.Children];
-        for (int i = 0; i < children.Length; i++)
+        foreach (ToolbarItem known in _items)
         {
-            if (children[i] is Rectangle separator)
+            int index = IndexOf(strip, known.Suffix);
+            Control? control = index < 0 ? null : strip.Children[index];
+            string text = control is null ? UpstreamTranslation.ByText(known.Text) : TipOf(control);
+            if (known.SeparatorBefore is { } name)
             {
-                if (i + 1 < children.Length && Known(children[i + 1]) is { SeparatorBefore: { } name })
-                {
-                    items.Add(new FileListToolbarItem(name, separator, string.Format(UpstreamTranslation.ByText(SeparatorText), TipOf(children[i + 1])), null, false));
-                }
+                Control? separator = index > 0 ? strip.Children[index - 1] as Rectangle : null;
+                items.Add(new FileListToolbarItem(name, separator, string.Format(UpstreamTranslation.ByText(SeparatorText), text), null, false));
             }
-            else if (Known(children[i]) is { } known)
-            {
-                items.Add(new FileListToolbarItem(known.Item, children[i], TipOf(children[i]), ImageOf(children[i]), known.Item == _items[^1].Item));
-            }
+
+            items.Add(new FileListToolbarItem(known.Name, control, text, control is null ? known.Image : ImageOf(control), known.Name == SettingsItem));
         }
 
         return items;
     }
 
-    private static (string Suffix, string Item, string? SeparatorBefore)? Known(Control control)
+    private static int IndexOf(Panel strip, string suffix)
     {
-        foreach ((string Suffix, string Item, string? SeparatorBefore) item in _items)
+        for (int i = 0; i < strip.Children.Count; i++)
         {
-            if (control.Name?.EndsWith(item.Suffix, StringComparison.Ordinal) == true)
+            if (strip.Children[i].Name?.EndsWith(suffix, StringComparison.Ordinal) == true)
             {
-                return item;
+                return i;
             }
         }
 
-        return null;
+        return -1;
     }
 
     private static string TipOf(Control control) => ToolTip.GetTip(control) as string ?? "";
@@ -140,9 +142,12 @@ public static class FileListToolbar
         ToolSplitButton button => button.Image,
         _ => null,
     };
+
+    private sealed record ToolbarItem(string Name, string Suffix, string? SeparatorBefore, string Text, string? Image);
 }
 
 /// <summary>
 ///  An item of a file list's toolbar: upstream's control name, which its setting is named after, and upstream's menu text.
+///  <paramref name="Control"/> is <see langword="null"/> in a list without that item.
 /// </summary>
-public sealed record FileListToolbarItem(string UpstreamName, Control Control, string Text, string? Image, bool IsSettingsButton);
+public sealed record FileListToolbarItem(string UpstreamName, Control? Control, string Text, string? Image, bool IsSettingsButton);

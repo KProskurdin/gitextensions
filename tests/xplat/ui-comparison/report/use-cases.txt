@@ -1,0 +1,160 @@
+# Branches and tags
+branch | Create a branch | Create branch, name "topic/new", Create branch.
+branch-exists | Create a branch that exists | Name "feature/login", which exists.
+branch-badname | Create a branch with a wrong name | Name "bad name~1", which git does not allow.
+branch-orphan | Create an orphan branch | Name "lonely" with "Create orphan" ticked.
+branch-here | Create a branch at an old commit | Commit list, right click on an old commit, Create new branch here.
+enter-on-checkbox | Enter key on a check box | Focus on a check box of Create branch, then Enter.
+tag-light | Create a tag | Create tag, name "v2".
+tag-push | Create and push a tag | Name "v2" with "Push tag to" ticked.
+tag-empty | Create a tag without a name | Create tag with an empty name.
+left-checkout | Left panel: checkout a branch | Right click on bugfix/readme, Checkout branch.
+left-rename | Left panel: rename a branch | Right click on bugfix/readme, Rename branch, new name.
+left-delete | Left panel: delete a branch | Right click on bugfix/readme, Delete branch, confirm.
+left-merge | Left panel: merge a branch | Right click on bugfix/readme, Merge into current branch.
+left-rebase | Left panel: rebase on a branch | Right click on bugfix/readme, Rebase current branch on.
+left-tag-delete | Left panel: delete a tag | Right click on tag light-1, Delete tag.
+left-remote-branch-delete | Left panel: delete a remote branch | Right click on origin/bugfix/readme, Delete remote branch.
+# Checkout
+checkout-clean | Checkout without local changes | Branch bugfix/readme, clean repository.
+checkout-dirty | Checkout with local changes | Local changes stay ("Don't change").
+checkout-dirty-merge | Checkout, merge local changes | "Merge" chosen.
+checkout-dirty-stash | Checkout, stash local changes | "Stash" chosen.
+checkout-dirty-reset | Checkout, throw local changes away | "Reset" chosen.
+checkout-remote | Checkout a remote branch | "Remote branch", origin/bugfix/readme.
+checkout-bad | Checkout a branch that does not exist | Name "nowhere".
+checkoutrev | Checkout a revision | Checkout revision with v1.0.
+checkoutrev-enter | Checkout a revision with Enter | The same, Enter in the text box.
+checkout-commit | Checkout a commit from the list | Right click on an old commit, Checkout this commit.
+sub-yes | Checkout, then update submodules | Yes to the question about submodules.
+# Merge, rebase, cherry pick, revert
+merge-noff | Merge with a merge commit | "Always create a new merge commit".
+merge-ff | Fast forward | Branch two commits behind, merge master.
+merge-nocommit | Merge without a commit | "Do not commit" ticked.
+merge-conflict | Merge with a conflict | Branch "theirs" changes the same line.
+merge-conflict-ok | Merge with a conflict, after OK | The window that follows.
+rebase | Rebase | bugfix/readme on master.
+rebase-dirty | Rebase with local changes | git refuses.
+rebase-conflict | Rebase with a conflict | On "theirs", same line changed.
+rebase-conflict-ok | Rebase with a conflict, after OK | The window that follows.
+rebase-on | Rebase from the commit list | Right click, Rebase current branch on, selected commit.
+rebase-on-i | Interactive rebase from the commit list | The same with "interactively".
+cherry | Cherry pick | Right click on a commit, Cherry pick, without a commit.
+cherry-auto | Cherry pick with a commit | "Automatically create a commit" and "Add commit reference" ticked.
+cherry-conflict | Cherry pick with a conflict | Commit that changes the same line.
+revert | Revert a commit | Right click on a commit, Revert.
+revert-merge | Revert a merge | The window asks for the parent.
+fixup | Fixup commit | Right click, Advanced, Create a fixup commit.
+squash | Squash commit | Right click, Advanced, Create a squash commit.
+reword | Reword a commit | Right click on an old commit, Reword.
+edit-commit | Edit a commit | Right click on an old commit, Edit commit.
+# Reset
+reset-soft | Reset, soft | Right click on a commit, Reset current branch, Soft.
+reset-mixed | Reset, mixed | The same with Mixed.
+reset-hard | Reset, hard | The same with Hard, which asks first.
+reset-other | Reset another branch | Right click on a commit, Reset another branch to here.
+revertfile | Undo changes of a file | gitex revert src/Parser.cs, Reset.
+m-undo | Undo last commit | Commands > Undo last commit, Yes.
+# Stash
+stash-all | Stash all changes | Stash window, Stash all changes.
+stash-untracked | Stash with new files | "Include untracked files" ticked.
+stash-keep | Stash and keep the index | "Keep index" ticked.
+stash-drop | Drop a stash | Drop Selected Stash, Yes.
+stash-apply | Apply a stash | Apply Selected Stash, clean repository.
+stash-apply-dirty | Apply a stash over local changes | The same with local changes.
+left-stash-pop | Left panel: pop a stash | Right click on a stash, Pop stash.
+left-stash-drop | Left panel: drop a stash | Right click on a stash, Drop stash, Yes.
+m-stash | Stash with the keyboard | Ctrl+Alt+Up in the main window.
+m-pop | Pop with the keyboard | Ctrl+Alt+Down in the main window.
+# Commit
+commit | Commit | Message, Commit.
+commit-empty | Commit without a message | Commit with an empty message box.
+commit-nothing | Commit without changes | Message, Commit in a clean repository.
+commit-unstaged | Commit with nothing staged | Only unstaged files.
+nothing-staged | Commit with nothing staged, enlarged question | The same; the window gets a larger size.
+commit-amend | Amend | "Amend commit" ticked, Commit.
+amend-yes | Amend, confirmed | The same with Yes.
+commit-push | Commit and push | Commit & push.
+commit-detached | Commit without a branch | Detached HEAD, the app asks first.
+detached-commitpush | Commit and push without a branch | Detached HEAD, Commit & push.
+commit-merging | Commit a merge | After the conflict is solved.
+commit-first | First commit | Repository without commits.
+commit-new-repository | Commit window of a repository without commits and a new file | Open the commit window; nothing is asked.
+commit-locked | Stage with a locked index | .git/index.lock exists.
+stage-file | Stage a new file | notes.txt, Stage.
+stage-deleted | Stage a deleted file | docs/guide.txt, Stage.
+stage-submodule | Stage a submodule | libs/lib, Stage.
+unstage-file | Unstage a file | README.md, Unstage.
+unstage-rename | Unstage a renamed file | HISTORY.md, Unstage.
+fk-stage | Key S: stage | On notes.txt in the unstaged list.
+fk-unstage | Key U: unstage | On README.md in the staged list.
+fk-reset | Key R: reset a file | On src/Parser.cs.
+fk-delete | Key Delete: delete a file | On notes.txt.
+fk-history | Key H: file history | On src/Parser.cs.
+fk-edit | Key F4: open a file | On notes.txt.
+fk-stageall | Ctrl+S: stage all | On the unstaged list.
+fk-commit | Ctrl+Enter: commit | In the message box.
+fk-esc | Escape: close | Commit window.
+# Push, pull, remotes
+push-ok | Push | One new commit.
+push-new | Push a new branch | The branch does not exist on the server.
+push-rejected | Push that the server refuses | The server has newer commits.
+push-othername | Push a branch with another name | Branch "mine" tracks origin/feature/export.
+commitpush-othername | Commit and push a branch with another name | The same from the commit window.
+tb-push-othername | Push button of the toolbar, another name | The same from the main window.
+tb-push-new | Push with the keyboard, new branch | Ctrl+Up in the main window.
+key-quickpush | Quick push | Ctrl+Shift+Up in the main window.
+pull-merge | Pull with merge | Pull window, Pull.
+pull-fetch | Fetch | "Do not merge, only fetch remote changes".
+pull-prune | Fetch and prune | The same with "Prune remote branches".
+pull-dirty-rebase | Pull with rebase and local changes | "Rebase" chosen, local changes.
+left-remote-fetch | Left panel: fetch | Right click on origin, Fetch.
+left-remote-prune | Left panel: fetch and prune | Right click on origin, Fetch and prune.
+left-remote-off | Left panel: deactivate a remote | Right click on origin, Deactivate.
+tags-left-fetch | Fetch with new tags, left panel | The server has a new tag.
+tags-menu-fetch | Fetch with new tags, toolbar | Pull button, Fetch.
+tags-menu-merge | Pull with new tags, toolbar | Pull button, Pull - merge.
+remote-add | Remotes | The window with its list.
+# Conflicts and stopped actions
+conf-ours | Solve a conflict with the local version | Conflicts window, Choose local.
+conf-reset | Abort from the conflicts window | Reset, Yes.
+conf-mark | Mark a conflict as solved | File edited, Mark as solved.
+banner-abort | Yellow bar: abort a merge | Abort, Yes.
+banner-rebase-abort | Yellow bar: abort a rebase | Abort, Yes.
+banner-cherry-abort | Yellow bar: abort a cherry pick | Abort, Yes.
+banner-resolve | Yellow bar: resolve | Resolve... opens the conflicts window.
+banner-continue | Yellow bar: continue a rebase | Conflict solved, Continue.
+bisect-start | Bisect: start | Commands > Bisect, Start bisect.
+bisect-good | Bisect: good | Mark current revision good.
+bisect-stop | Bisect: stop | Stop bisect.
+# Files, patches, repositories
+cleanup-preview | Clean working directory: preview | Preview.
+cleanup | Clean working directory | Cleanup, Yes.
+clone | Clone | Clone window with the suggested values.
+init | Create a repository | gitex init in an empty folder, Create.
+init-again | Create a repository again | gitex init in a repository, Create.
+addfiles | Add files | Add files window, Add files.
+applypatch | Apply a patch file | Patch file, Apply patch.
+applypatch-dir | Apply a folder of patches | Patch directory, Apply patch.
+formatpatch-none | Format patch without a folder | Create patch(es) without a choice.
+left-wt-delete | Left panel: delete a worktree | Right click on demo-export, Delete worktree, Yes.
+left-sub-update | Left panel: update a submodule | Right click on lib, Update.
+left-sub-reset | Left panel: reset a submodule | Right click on lib, Reset, Yes.
+m-sub-update | Update all submodules | Repository menu.
+m-sub-sync | Synchronize all submodules | Repository menu.
+m-prune | Compress the database | Repository > Git maintenance.
+m-lock | Delete index.lock | Repository > Git maintenance.
+# Keys in the main window
+key-f12 | F12 | Commit list.
+key-findfile | Ctrl+Shift+F: find file | Commit list.
+key-compare-wd | Ctrl+D: compare | Commit list.
+key-fixup | Ctrl+X: fixup | Commit list.
+key-f2 | F2: rename | Commit list.
+key-del | Delete | Commit list.
+key-cur-all | Filters of the commit list | Ctrl+Shift+U, A, L, S, M, R one after the other.
+key-first | Ctrl+Shift+S: only first parents | Commit list.
+key-nomerge | Ctrl+Shift+M: hide merge commits | Commit list.
+key-remote | Ctrl+Shift+R: show or hide remote branches | Commit list.
+key-artificial | Ctrl+\: working directory and index | Commit list.
+dk-blame | Key B: blame | Diff tab, on a file.
+dk-tree | Key T: show in the file tree | Diff tab, on a file.

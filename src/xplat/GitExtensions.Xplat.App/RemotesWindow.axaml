@@ -7,12 +7,12 @@
         Title="Remote repositories"
         Width="928" Height="380" MinWidth="928" MinHeight="361" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormRemotes: the remotes with their details, and the default pull behavior of the local branches. -->
-  <TabControl x:Name="Tabs" SelectedIndex="{Binding SelectedTab}" Margin="3">
+  <TabControl x:Name="Tabs" Classes="lightPages" SelectedIndex="{Binding SelectedTab}" Margin="3">
     <TabItem x:Name="RemotesTab" Header="Remote repositories">
       <DockPanel>
         <!-- The list (active and inactive remotes as groups) with the New, Delete and Activate/Deactivate buttons. -->
-        <DockPanel DockPanel.Dock="Left" Width="350" Margin="8">
-          <StackPanel DockPanel.Dock="Right" Margin="4,0,0,0" Spacing="6">
+        <DockPanel DockPanel.Dock="Left" Width="329" Margin="11,8,20,8">
+          <StackPanel DockPanel.Dock="Right" Margin="8,2,0,0" Spacing="6">
             <Button x:Name="NewButton" Command="{Binding NewCommand}" ToolTip.Tip="{Binding NewTip}" Width="26" Height="26" Padding="0">
               <Image Source="{local:UpstreamImage RemoteAdd}" Width="16" Height="16" />
             </Button>
@@ -23,6 +23,7 @@
               <Image x:Name="ToggleStateImage" Source="{local:UpstreamImage EyeOpened, Adapt=True}" Width="16" Height="16" />
             </Button>
           </StackPanel>
+          <Border Classes="explorer">
           <ListBox x:Name="RemotesList" BorderThickness="0.67" BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" ItemsSource="{Binding RemoteRows}" SelectedItem="{Binding SelectedRemoteRow}">
             <ListBox.Styles>
               <!-- A group's header is not a remote: it cannot be clicked. -->
@@ -32,7 +33,8 @@
                 <Setter Property="MinHeight" Value="0" />
               </Style>
               <Style Selector="TextBlock.groupHeader">
-                <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+                <Setter Property="Margin" Value="3,0,0,0" />
+                <Setter Property="Foreground" Value="{DynamicResource DashboardGroupBrush}" />
               </Style>
               <Style Selector="TextBlock.inactive">
                 <Setter Property="Foreground" Value="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
@@ -40,18 +42,24 @@
             </ListBox.Styles>
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="ops:RemoteListRow">
-                <TextBlock Text="{Binding Text}" Classes.groupHeader="{Binding IsHeader}"
-                           Classes.inactive="{Binding IsInactive}" />
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Left" Text="{Binding Text}" Classes.groupHeader="{Binding IsHeader}"
+                             Classes.inactive="{Binding IsInactive}" />
+                  <Border Height="0.67" Margin="3,1,2,0" VerticalAlignment="Center" IsVisible="{Binding IsHeader}"
+                          Background="{DynamicResource DashboardGroupLineBrush}" />
+                </DockPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
+          </Border>
         </DockPanel>
-        <ScrollViewer Margin="0,8,8,8">
+        <ScrollViewer Margin="0,5,11,8">
           <HeaderedContentControl x:Name="DetailsGroup" Header="{Binding DetailsHeader}" Classes="groupBox"
                                   VerticalAlignment="Top">
-            <StackPanel Spacing="6">
-              <Grid x:Name="DetailsGrid" IsEnabled="{Binding IsEditable}" ColumnDefinitions="110,*,6,104" RowDefinitions="Auto,4,Auto,4,Auto,4,Auto,4,Auto,4,Auto">
-                <AccessText x:Name="UrlLabel" Text="{Binding UrlLabel}" VerticalAlignment="Center" />
+            <StackPanel>
+              <Grid x:Name="DetailsGrid" IsEnabled="{Binding IsEditable}" ColumnDefinitions="122,*,6.67,101" Margin="0,13,10,0"
+                    RowDefinitions="Auto,4,Auto,Auto,Auto,Auto,Auto,Auto,Auto,4,Auto">
+                <AccessText x:Name="UrlLabel" Text="{Binding UrlLabel}" Margin="20,0,0,0" VerticalAlignment="Center" />
                 <ComboBox IsEditable="True" x:Name="UrlBox" ItemsSource="{Binding UrlChoices}" Text="{Binding Url}" Grid.Column="1" HorizontalAlignment="Stretch" />
                 <Button x:Name="UrlBrowseButton" Command="{Binding BrowseUrlCommand}" Grid.Column="3" HorizontalAlignment="Stretch">
                   <local:IconTextPanel>
@@ -59,12 +67,12 @@
                     <AccessText Text="_Browse..." VerticalAlignment="Center" />
                   </local:IconTextPanel>
                 </Button>
-                <AccessText Text="_Name" Grid.Row="2" VerticalAlignment="Center" />
+                <AccessText Text="_Name" Grid.Row="2" Margin="20,0,0,0" VerticalAlignment="Center" />
                 <TextBox x:Name="NameBox" Text="{Binding Name}" Grid.Row="2" Grid.Column="1" />
-                <TextBlock x:Name="PrefixLabel" IsVisible="{Binding ShowAdvanced}" Grid.Row="4" Text="Prefix" VerticalAlignment="Center" />
-                <TextBox x:Name="PrefixBox" Text="{Binding Prefix}" IsVisible="{Binding ShowAdvanced}" Grid.Row="4" Grid.Column="1" />
-                <TextBlock x:Name="ColorLabel" IsVisible="{Binding ShowAdvanced}" Grid.Row="6" Text="Color" VerticalAlignment="Center" />
-                <StackPanel x:Name="ColorPanel" IsVisible="{Binding ShowAdvanced}" Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                <TextBlock x:Name="PrefixLabel" IsVisible="{Binding ShowAdvanced}" Grid.Row="4" Text="Prefix" Margin="20,0,0,0" VerticalAlignment="Center" />
+                <TextBox x:Name="PrefixBox" Text="{Binding Prefix}" IsVisible="{Binding ShowAdvanced}" Grid.Row="4" Grid.Column="1" Margin="0,4,0,0" />
+                <TextBlock x:Name="ColorLabel" IsVisible="{Binding ShowAdvanced}" Grid.Row="6" Text="Color" Margin="20,0,0,0" VerticalAlignment="Center" />
+                <StackPanel x:Name="ColorPanel" IsVisible="{Binding ShowAdvanced}" Grid.Row="6" Grid.Column="1" Margin="0,4,0,0" Orientation="Horizontal" Spacing="6">
                   <Button x:Name="ColorButton" Content="{Binding ColorButtonText}" MinWidth="60">
                     <Button.Flyout>
                       <Flyout Placement="BottomEdgeAlignedLeft">
@@ -77,8 +85,8 @@
                   </Button>
                   <Button x:Name="ColorResetButton" Command="{Binding ChooseColorCommand}" IsVisible="{Binding HasColor}" Content="Default color" />
                 </StackPanel>
-                <CheckBox x:Name="SeparatePushUrlCheck" IsChecked="{Binding SeparatePushUrl}" Grid.Row="8" Grid.Column="1" Content="Sep_arate Push Url" />
-                <AccessText x:Name="PushUrlLabel" IsVisible="{Binding SeparatePushUrl}" Text="_Push Url" Grid.Row="10" VerticalAlignment="Center" />
+                <CheckBox x:Name="SeparatePushUrlCheck" IsChecked="{Binding SeparatePushUrl}" Grid.Row="8" Grid.ColumnSpan="2" Margin="41,0,0,0" Content="Sep_arate Push Url" />
+                <AccessText x:Name="PushUrlLabel" IsVisible="{Binding SeparatePushUrl}" Text="_Push Url" Grid.Row="10" Margin="20,0,0,0" VerticalAlignment="Center" />
                 <ComboBox IsEditable="True" x:Name="PushUrlBox" ItemsSource="{Binding PushUrlChoices}" Text="{Binding PushUrl}" IsVisible="{Binding SeparatePushUrl}" Grid.Row="10" Grid.Column="1"
                           HorizontalAlignment="Stretch" />
                 <Button x:Name="PushUrlBrowseButton" Command="{Binding BrowsePushUrlCommand}" IsVisible="{Binding SeparatePushUrl}" Grid.Row="10" Grid.Column="3"
@@ -90,14 +98,14 @@
                 </Button>
               </Grid>
               <!-- Upstream's PuTTY panel, shown when git uses plink. -->
-              <StackPanel x:Name="PuttyPanel" IsEnabled="{Binding IsEditable}" Spacing="4" IsVisible="False">
+              <StackPanel x:Name="PuttyPanel" IsEnabled="{Binding IsEditable}" Spacing="4" Margin="0,13,0,0" IsVisible="False">
                 <Grid ColumnDefinitions="Auto,*">
-                  <TextBlock Text="PuTTY SSH" />
-                  <Rectangle Grid.Column="1" Height="1" Margin="6,0,0,0" VerticalAlignment="Center"
+                  <TextBlock Text="PuTTY SSH" Margin="9,0,0,0" />
+                  <Rectangle Grid.Column="1" Height="1" Margin="6,0,10,0" VerticalAlignment="Center"
                              Fill="{DynamicResource SystemControlForegroundBaseLowBrush}" />
                 </Grid>
-                <Grid ColumnDefinitions="110,*,6,104">
-                  <AccessText Text="Private _key file" VerticalAlignment="Center" />
+                <Grid ColumnDefinitions="122,*,7,102" Margin="0,0,23,0">
+                  <AccessText Text="Private _key file" Margin="20,0,0,0" VerticalAlignment="Center" />
                   <TextBox x:Name="PuttyKeyBox" Text="{Binding PuttySshKey}" Grid.Column="1" />
                   <Button x:Name="PuttyKeyBrowseButton" Command="{Binding BrowsePuttyKeyCommand}" Grid.Column="3" HorizontalAlignment="Stretch">
                     <local:IconTextPanel>
@@ -107,14 +115,14 @@
                   </Button>
                 </Grid>
                 <!-- Upstream's flowLayoutPanelSsh, right to left: Test connection, then Load SSH key. -->
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="0,0,110,0">
-                  <Button x:Name="LoadSSHKey" Command="{Binding LoadSshKeyCommand}" MinWidth="160">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="7.33" Margin="0,2,23,0">
+                  <Button x:Name="LoadSSHKey" Command="{Binding LoadSshKeyCommand}" MinWidth="157.33">
                     <local:IconTextPanel>
                       <Image Source="{local:UpstreamImage Putty}" Width="16" Height="16" />
                       <AccessText Text="_Load SSH key" VerticalAlignment="Center" />
                     </local:IconTextPanel>
                   </Button>
-                  <Button x:Name="TestConnection" Command="{Binding TestConnectionCommand}" MinWidth="160">
+                  <Button x:Name="TestConnection" Command="{Binding TestConnectionCommand}" MinWidth="157.33">
                     <local:IconTextPanel>
                       <Image Source="{local:UpstreamImage Putty}" Width="16" Height="16" />
                       <AccessText Text="_Test connection" VerticalAlignment="Center" />
@@ -122,7 +130,7 @@
                   </Button>
                 </StackPanel>
               </StackPanel>
-              <Button x:Name="SaveButton" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}" HorizontalAlignment="Right" MinWidth="130" Margin="0,0,20,0">
+              <Button x:Name="SaveButton" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}" HorizontalAlignment="Right" MinWidth="128" Margin="0,21,21,0">
                 <local:IconTextPanel>
                   <Image Source="{local:UpstreamImage Save}" Width="16" Height="16" />
                   <AccessText Text="_Save changes" VerticalAlignment="Center" />

@@ -47,8 +47,10 @@
          selectors leave them alone. The tab's content inherits the size, so it is the application font's (FontApplier). -->
     <Style Selector="TabItem">
       <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}" />
+      <!-- The theme's headers are semi-light, upstream's have the form's font. -->
+      <Setter Property="FontWeight" Value="Normal" />
       <Setter Property="MinHeight" Value="0" />
-      <Setter Property="Padding" Value="6,4" />
+      <Setter Property="Padding" Value="7.33,4,6.66,4" />
       <Setter Property="Margin" Value="0,2,-1,0" />
       <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
       <Setter Property="Background" Value="{DynamicResource TabHeaderBrush}" />
@@ -69,7 +71,7 @@
     <Style Selector="TabItem:selected">
       <Setter Property="Background" Value="{DynamicResource TabHeaderSelectedBrush}" />
       <Setter Property="Margin" Value="-2,0,-3,-1" />
-      <Setter Property="Padding" Value="8,5,8,6" />
+      <Setter Property="Padding" Value="9.33,5,7.33,6" />
       <Setter Property="ZIndex" Value="1" />
     </Style>
     <Style Selector="TabItem:disabled">
@@ -91,7 +93,7 @@
     <Style Selector="StackPanel.tabHeader">
       <Setter Property="Orientation" Value="Horizontal" />
       <Setter Property="Spacing" Value="8" />
-      <Setter Property="Margin" Value="0,1.33,3,1.33" />
+      <Setter Property="Margin" Value="-0.66,1.33,1,1.33" />
     </Style>
     <Style Selector="StackPanel.tabHeader > Image">
       <Setter Property="Width" Value="16" />
@@ -245,6 +247,10 @@
       <Setter Property="BorderThickness" Value="0.67" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
+    <!-- "default" is for the first button of a form without an AcceptButton, which WinForms also draws as the default. -->
+    <Style Selector="Button.default:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource DefaultButtonBorderBrush}" />
+    </Style>
     <Style Selector="Button[IsDefault=True]:not(.tool):not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="BorderBrush" Value="{DynamicResource DefaultButtonBorderBrush}" />
     </Style>
@@ -371,6 +377,17 @@
       <Setter Property="MinHeight" Value="24" />
       <Setter Property="Padding" Value="4,2" />
     </Style>
+    <!-- WinForms' DateTimePicker: the arrow of a drop-down, and a white box while it is off too. -->
+    <Style Selector="CalendarDatePicker /template/ Button#PART_Button">
+      <Setter Property="Template">
+        <ControlTemplate TargetType="Button">
+          <Border Background="Transparent" Width="22">
+            <Path Data="M0,0 L3.67,3.67 L7.33,0" Stroke="{TemplateBinding Foreground}" StrokeThickness="0.67"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
     <!-- WinForms' lists and trees: on the window color; a list's selected rows in the highlight colors, or in upstream's
          InactiveSelectionHighlight while the list does not have the focus (FileStatusList, RevisionDataGridView). The blame
          view is upstream's editor, whose lines keep their colors. -->
@@ -384,6 +401,11 @@
     <Style Selector="ListBox:not(.blame):not(:focus-within) ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource GridInactiveSelectionBrush}" />
       <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <!-- A table is WinForms' DataGridView, whose selected row keeps the highlight colors without the focus. -->
+    <Style Selector="Border.table:not(.list) ListBox:not(:focus-within) ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource GridSelectionBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource GridSelectionTextBrush}" />
     </Style>
     <!-- Upstream's trees (NativeTreeView) have Explorer's look: a pale highlight with a border, gray without the focus. The
          colors are Fluent's resources, set by ThemeApplier. -->
@@ -410,10 +432,22 @@
     <Style Selector="TextBox.info">
       <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
-    <!-- WinForms' NumericUpDown, which upstream's number boxes are: the number on the right and two small arrows stacked
-         at the right end, where Fluent puts two large buttons side by side. -->
+    <!-- WinForms' NumericUpDown, which upstream's number boxes are: a whole frame and two small arrows stacked at the right
+         end, where Fluent puts two large buttons side by side. -->
     <Style Selector="NumericUpDown">
-      <Setter Property="TextAlignment" Value="Right" />
+      <Setter Property="BorderBrush" Value="{DynamicResource NumberBoxFrameBrush}" />
+    </Style>
+    <Style Selector="NumericUpDown:not(:disabled) /template/ ButtonSpinner">
+      <Setter Property="BorderBrush" Value="{DynamicResource NumberBoxFrameBrush}" />
+    </Style>
+    <!-- A disabled one keeps its frame and is gray as a whole, the arrows too. -->
+    <Style Selector="NumericUpDown:disabled /template/ ButtonSpinner">
+      <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource NumberBoxFrameBrush}" />
+    </Style>
+    <Style Selector="NumericUpDown:disabled /template/ TextBox#PART_TextBox /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
     <Style Selector="NumericUpDown /template/ ButtonSpinner">
       <Setter Property="Template">
@@ -512,6 +546,13 @@
     </Style>
     <Style Selector="Border.patchList">
       <Setter Property="Background" Value="{DynamicResource PatchListBackgroundBrush}" />
+      <Setter Property="BorderThickness" Value="0.67,0.67,0,0" />
+    </Style>
+    <Style Selector="Border.grid.workspace">
+      <Setter Property="Background" Value="{DynamicResource WorkspaceBackgroundBrush}" />
+    </Style>
+    <Style Selector="Border.grid.workspace > DockPanel > Grid">
+      <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
     </Style>
     <Style Selector="Border.workspace ListBox, Border.patchList ListBox">
       <Setter Property="Background" Value="Transparent" />
@@ -534,6 +575,20 @@
     <Style Selector="local|TableRow > CheckBox">
       <Setter Property="Margin" Value="4,0" />
       <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <!-- WinForms' ListView and ListBox rows: light lines between the columns only. -->
+    <Style Selector="Border.list ListBoxItem">
+      <Setter Property="MinHeight" Value="16.66" />
+    </Style>
+    <Style Selector="Border.list local|TableRow">
+      <Setter Property="LineBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="HasRowLine" Value="False" />
+      <Setter Property="MinHeight" Value="18.66" />
+    </Style>
+    <!-- Upstream's NativeListView has Explorer's look, as its trees. -->
+    <Style Selector="Border.explorer ListBox:focus-within ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource TreeViewItemBackgroundSelected}" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
     <Style Selector="Button.columnHeader">
       <Setter Property="Background" Value="Transparent" />
@@ -630,6 +685,24 @@
       <Setter Property="Opacity" Value="1" />
       <Setter Property="Foreground" Value="{DynamicResource GridBodyBrush}" />
     </Style>
+    <Style Selector="TextBox.plainHint:empty /template/ TextBlock#PART_Placeholder">
+      <Setter Property="FontStyle" Value="Normal" />
+    </Style>
+    <!-- The text of an empty file list (FileStatusList.NoFiles). -->
+    <Style Selector="TextBlock.noFiles">
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="Margin" Value="5,3" />
+    </Style>
+    <!-- The buttons of the bars above the grid (InteractiveGitActionControl). -->
+    <Style Selector="Button.banner">
+      <Setter Property="MinWidth" Value="75" />
+      <Setter Property="Height" Value="23" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
     <Style Selector="local|FileFilterBox ComboBox">
       <Setter Property="BorderThickness" Value="0" />
     </Style>
@@ -641,7 +714,7 @@
       <Setter Property="Background" Value="{Binding $parent[TextBox].Background}" />
     </Style>
     <!-- Upstream's links in the commit window's status bar have no line. -->
-    <Style Selector="HyperlinkButton.plain">
+    <Style Selector="HyperlinkButton.plain, HyperlinkButton:disabled">
       <Setter Property="TextBlock.TextDecorations" Value="{x:Null}" />
     </Style>
     <!-- The focused button is drawn as the default one. -->
@@ -654,6 +727,9 @@
       <Setter Property="Width" Value="9" />
     </Style>
     <!-- Tab pages upstream leaves in the form's color. -->
+    <Style Selector="TabControl.lightPages /template/ ContentPresenter#PART_SelectedContentHost">
+      <Setter Property="Background" Value="{DynamicResource TabHeaderSelectedBrush}" />
+    </Style>
     <Style Selector="TabControl.formPages /template/ ContentPresenter#PART_SelectedContentHost">
       <Setter Property="Background" Value="{DynamicResource TabHeaderSelectedBrush}" />
       <Setter Property="BorderThickness" Value="1" />
@@ -687,6 +763,67 @@
     </Style>
     <Style Selector="Menu MenuItem Separator">
       <Setter Property="Margin" Value="32,2,0.67,1.33" />
+    </Style>
+    <!-- An opening flyout focuses its first control that takes the focus: the menu itself, not its first item, which would
+         be marked although upstream's drop-downs mark none. The arrow keys start from there. -->
+    <Style Selector="MenuFlyoutPresenter">
+      <Setter Property="Focusable" Value="True" />
+    </Style>
+    <!-- The toolbars' drop-downs, which upstream leaves to WinForms' ToolStripSystemRenderer: raised and in the control
+         color, without a strip under the pictures; the selected item is filled with the highlight color and a checked one
+         has a plain tick. The file lists' toolbars have the other menus' look, so their flyouts lack the class. -->
+    <Style Selector="MenuFlyoutPresenter.dropDown">
+      <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="1.34" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.dropDown /template/ Border">
+      <Setter Property="BoxShadow" Value="{DynamicResource DropDownEdgeShadow}" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.dropDown MenuItem /template/ Border#PART_PopupBorder">
+      <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="1.34" />
+      <Setter Property="BoxShadow" Value="{DynamicResource DropDownEdgeShadow}" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.dropDown MenuItem:not(:separator)">
+      <Setter Property="MinHeight" Value="22.66" />
+      <Setter Property="Padding" Value="1.34,0,0,0" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.dropDown MenuItem:not(:separator) /template/ ContentPresenter#PART_HeaderPresenter">
+      <Setter Property="Margin" Value="3.33,0,0,0" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.dropDown MenuItem:not(:separator) /template/ TextBlock#PART_InputGestureText">
+      <Setter Property="Margin" Value="16,0,9.33,0" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.dropDown MenuItem:not(:separator) /template/ TextBlock#PART_InputGestureText.none">
+      <Setter Property="Margin" Value="17.33,0,0,0" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.dropDown MenuItem:checked:not(:icon) /template/ Border#PART_CheckedFrame">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.dropDown MenuItem:selected:not(:disabled)">
+      <Setter Property="Foreground" Value="{DynamicResource GridSelectionTextBrush}" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.dropDown MenuItem:selected:not(:disabled) /template/ Border#PART_LayoutRoot">
+      <Setter Property="Background" Value="{DynamicResource GridSelectionBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.dropDown Separator, MenuFlyoutPresenter.dropDown MenuItem Separator">
+      <Setter Property="Height" Value="0.67" />
+      <Setter Property="Margin" Value="1.34,2.33,1.34,2.33" />
+      <Setter Property="Background" Value="{DynamicResource DropDownSeparatorBrush}" />
+    </Style>
+    <!-- Upstream's drop-down with both ShowCheckMargin and ShowImageMargin: the tick stands before the picture. -->
+    <Style Selector="MenuFlyoutPresenter.dropDown MenuItem.checkAndImage">
+      <Setter Property="Padding" Value="23.33,0,0,0" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.dropDown MenuItem.checkAndImage:checked /template/ Border#PART_CheckedFrame">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter.dropDown MenuItem.checkAndImage:checked /template/ Path#PART_Tick">
+      <Setter Property="IsVisible" Value="True" />
+      <Setter Property="Margin" Value="-19.33,0,0,0" />
     </Style>
     <Style Selector="HeaderedContentControl.groupBox:disabled">
       <Setter Property="Foreground" Value="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />

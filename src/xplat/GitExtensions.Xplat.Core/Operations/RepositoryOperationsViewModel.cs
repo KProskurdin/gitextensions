@@ -39,6 +39,7 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     private IReadOnlyList<string> _outputLines = [];
     private string? _outputProgress;
     private string _outputTitle = "";
+    private string? _outputCaption;
     private string? _outputDirectory;
     private RemoteOperationState _remoteState;
     private bool _keepOutputOpen;
@@ -244,6 +245,16 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     }
 
     /// <summary>
+    ///  What the window with the output is called until git tells its progress, where upstream names the run itself (its
+    ///  push and prune); null for "Process" and the folder.
+    /// </summary>
+    public string? OutputCaption
+    {
+        get => _outputCaption;
+        private set => SetProperty(ref _outputCaption, value);
+    }
+
+    /// <summary>
     ///  The folder the last remote operation runs in, which the window's title names as upstream's does; null for output
     ///  that is of no command.
     /// </summary>
@@ -444,7 +455,9 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
 
     /// <param name="isHandled">Whether the caller handles the failed push (a rejected one, read from
     ///  <see cref="OutputLines"/>), so it is not shown as an error; the output window keeps git's output.</param>
-    public Task<bool> PushAsync(string repositoryPath, PushRequest request, Func<bool>? isHandled = null)
+    /// <param name="caption">The output window's title (<see cref="OutputCaption"/>).</param>
+    public Task<bool> PushAsync(string repositoryPath, PushRequest request, Func<bool>? isHandled = null,
+        string? caption = null)
     {
         // Only a branch push names a branch; the others push tags, every branch or the rows of several branches.
         if (string.IsNullOrWhiteSpace(request.Remote) ||
@@ -464,7 +477,7 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
         return RunRemoteAsync($"Push {what} to {request.Remote}", "Pushed", repositoryPath,
             (output, cancellation) => _operations.PushAsync(repositoryPath, request, output, cancellation),
             putty: new PuttyTarget(repositoryPath, request.Remote),
-            isHandled: isHandled is null ? null : () => Task.FromResult(isHandled()));
+            isHandled: isHandled is null ? null : () => Task.FromResult(isHandled()), caption: caption);
     }
 
     /// <summary>
@@ -729,11 +742,11 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     /// <param name="keepOutputOpen">Whether the output stays on screen whatever "Keep dialog open" says (upstream's
     ///  <c>useDialogSettings: false</c>).</param>
     public Task<bool> RunProgramAsync(string title, string program, string arguments, string workingDirectory,
-        bool keepOutputOpen = false)
+        bool keepOutputOpen = false, string? caption = null)
         => RunRemoteAsync(title, $"{title} finished", workingDirectory,
             (output, cancellation) => Task.Run(
                 () => GitOutputRunner.RunAsync(workingDirectory, arguments, output, cancellation, program: program),
-                cancellation), keepOutputOpen);
+                cancellation), keepOutputOpen, caption: caption);
 
     public Task<bool> EditRebaseTodoAsync(string repositoryPath)
         => EditorCommand is { } editor
@@ -955,9 +968,10 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     private async Task<bool> RunRemoteAsync(string title, string successMessage, string? repositoryPath,
         Func<IProgress<GitOutputLine>, CancellationToken, Task> operation, bool keepOutputOpen = false,
         PuttyTarget? putty = null, Func<Task<bool>>? isHandled = null, bool reloadsOnFailure = false,
-        string? directory = null)
+        string? directory = null, string? caption = null)
     {
         bool handled = false;
+        OutputCaption = caption;
         OutputDirectory = directory ?? repositoryPath;
         bool done = await RunShowingOutputAsync(title, successMessage, repositoryPath, operation, keepOutputOpen, putty,
             isHandled is null ? null : async () => handled = await isHandled(), reloadsOnFailure);
@@ -1200,6 +1214,7 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
 
         // First not failed, so that a window which still shows the last failed run follows this one.
         RemoteState = RemoteOperationState.None;
+        OutputCaption = null;
         OutputDirectory = null;
         OutputTitle = StageDetailsTitle;
         KeepOutputOpen = true;

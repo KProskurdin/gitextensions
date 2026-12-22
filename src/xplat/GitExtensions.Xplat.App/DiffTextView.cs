@@ -19,6 +19,9 @@ namespace GitExtensions.Xplat.App;
 /// </summary>
 public sealed class DiffTextView : UserControl
 {
+    // Upstream's viewer without a text still has its first line.
+    private const string EmptyTextNumber = "1";
+
     // Upstream's DiffViewerLineNumberControl._textHorizontalMargin.
     private const double NumberMarginWidth = 4;
     internal const double NumberOpacity = 0.55;
@@ -121,7 +124,7 @@ public sealed class DiffTextView : UserControl
             Editor.TextArea.TextView.Redraw();
             foreach (NumberMargin margin in Editor.TextArea.LeftMargins.OfType<NumberMargin>())
             {
-                // The numbers' width follows the lines (NumbersWidth); without lines it is next to nothing.
+                // The numbers' width follows the lines (NumbersWidth).
                 margin.InvalidateMeasure();
                 margin.InvalidateVisual();
             }
@@ -266,7 +269,9 @@ public sealed class DiffTextView : UserControl
     {
         get
         {
-            int digits = _items.Count == 0 ? 0 : _items.Max(item => Math.Max(item.OldNumber.Length, item.NewNumber.Length));
+            int digits = _items.Count == 0
+                ? EmptyTextNumber.Length
+                : _items.Max(item => Math.Max(item.OldNumber.Length, item.NewNumber.Length));
             FormattedText digit = new("0", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
                 new Typeface(FontFamily, FontStyle, FontWeight), FontSize, Brushes.Black);
             return digits == 0 ? 0 : (digits + 1) * digit.WidthIncludingTrailingWhitespace;
@@ -390,6 +395,13 @@ public sealed class DiffTextView : UserControl
             double column = owner.NumberColumnWidth;
             foreach (VisualLine line in view.VisualLines)
             {
+                if (owner.ItemCount == 0)
+                {
+                    Draw(context, EmptyTextNumber, current, owner.Foreground ?? Brushes.Black, NumberMarginWidth,
+                        line.VisualTop - view.VerticalOffset);
+                    continue;
+                }
+
                 if (owner.ItemOf(line.FirstDocumentLine) is not { } item)
                 {
                     continue;

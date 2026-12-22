@@ -1,7 +1,10 @@
 using Avalonia.Headless.NUnit;
+using GitCommands;
 using GitCommands.Settings;
+using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Diff;
+using GitExtensions.Xplat.Core.Repository;
 using NUnit.Framework;
 
 namespace GitExtensions.Xplat.App.Tests;
@@ -78,6 +81,37 @@ internal sealed class DiffServiceTests
         File.WriteAllText(Path.Combine(_repo.Path, "new.txt"), "content");
 
         IReadOnlyList<DiffLine> lines = await _diff.GetDiffAsync(_repo.Path, null, "new.txt", staged: false);
+
+        lines.Should().Contain(line => line.Kind == DiffLineKind.Added && line.Text == "+content");
+    }
+
+    [AvaloniaTest]
+    public async Task GetDiff_of_a_staged_rename_should_show_only_the_changed_lines()
+    {
+        File.WriteAllLines(Path.Combine(_repo.Path, "old.txt"), Enumerable.Range(1, 20).Select(i => $"line {i}"));
+        _repo.Run("add", "old.txt");
+        _repo.Run("commit", "-q", "-m", "twenty lines");
+        _repo.Run("mv", "old.txt", "moved.txt");
+        File.AppendAllText(Path.Combine(_repo.Path, "moved.txt"), "one more\n");
+        _repo.Run("add", "moved.txt");
+
+        IReadOnlyList<DiffLine> lines = await _diff.GetDiffAsync(_repo.Path, null, "moved.txt", staged: true,
+            oldPath: "old.txt");
+
+        lines.Where(line => line.Kind == DiffLineKind.Added).Select(line => line.Text).Should().Equal("+one more");
+        lines.Should().Contain(line => line.Text == "rename from old.txt");
+    }
+
+    [AvaloniaTest]
+    public async Task RevisionDiff_of_an_untracked_file_should_show_its_content_as_added()
+    {
+        File.WriteAllText(Path.Combine(_repo.Path, "new.txt"), "content");
+        GitModule module = GitModules.Open(_repo.Path);
+        ObjectId head = module.GetCurrentCheckout();
+        RevisionDiffFile file = RevisionDiff.Files(module, head, ObjectId.WorkTreeId).Single(file => file.Path == "new.txt");
+
+        IReadOnlyList<DiffLine> lines = await RevisionDiff.DiffAsync(module, head, ObjectId.WorkTreeId, file,
+            new DiffOptions());
 
         lines.Should().Contain(line => line.Kind == DiffLineKind.Added && line.Text == "+content");
     }

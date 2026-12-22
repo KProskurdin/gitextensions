@@ -64,9 +64,38 @@ internal sealed class FileListToolbarTests
         IReadOnlyList<FileListToolbarItem> items = FileListToolbar.Attach(window.FindControl<Control>("DiffFilesSettingsButton")!, TestAppBuilder.Preferences);
 
         upstream.Should().Contain("btnRefresh");
-        items.Select(item => item.UpstreamName).Should().BeSubsetOf(upstream);
-        items.Select(item => item.UpstreamName).Should().ContainInOrder(upstream.Where(items.Select(item => item.UpstreamName).Contains));
+        items.Select(item => item.UpstreamName).Should().Equal(upstream);
         window.Close();
+    }
+
+    // The commit window's lists have no collapse, filter or git-grep button, yet upstream's submenu names them there too.
+    [AvaloniaTest]
+    public void A_list_without_some_buttons_lists_upstreams_whole_toolbar_with_its_texts()
+    {
+        string designer = UpstreamSource("src/app/GitUI/UserControls/FileStatusList.Designer.cs");
+        Dictionary<string, string> tips = Regex.Matches(designer, @"(btn\w+)\.ToolTipText = ""([^""]*)"";")
+            .ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value);
+        ToolDropDownButton settings = new() { Name = "StagedSettingsButton", Flyout = new MenuFlyout() };
+        ToolTip.SetTip(settings, "Settings");
+        StackPanel strip = new() { Children = { settings } };
+
+        IReadOnlyList<FileListToolbarItem> items = FileListToolbar.Attach(settings, TestAppBuilder.Preferences, (MenuFlyout)settings.Flyout);
+
+        strip.Children.Should().ContainSingle("only the menu names the others");
+        tips.Should().ContainKey("btnCollapseGroups");
+        foreach ((string name, string tip) in tips)
+        {
+            items.Single(item => item.UpstreamName == name).Text.Should().Be(tip);
+        }
+
+        items.Single(item => item.UpstreamName == "sepRefresh").Text.Should().Be("Separator 'Refresh artificial commit'");
+        MenuItem toolbar = ((MenuFlyout)settings.Flyout).Items.OfType<MenuItem>().Single();
+        toolbar.Items.OfType<MenuItem>().Select(entry => entry.Header).Should().Equal(items.Select(item => item.Text));
+
+        MenuItem collapse = toolbar.Items.OfType<MenuItem>().First();
+        _hidden.Add("btnCollapseGroups");
+        UiClicks.Raise(collapse, MenuItem.ClickEvent);
+        TestAppBuilder.Preferences.IsFileListToolbarItemVisible("btnCollapseGroups").Should().BeFalse("the choice holds for the other lists");
     }
 
     [AvaloniaTest]

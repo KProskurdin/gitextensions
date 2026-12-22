@@ -82,6 +82,13 @@ internal sealed class ToolbarDropDownTests
         MenuFlyout flyout = (MenuFlyout)button.Flyout!;
         WaitUntil(() => flyout.IsOpen && flyout.Items.Count > 0);
         PopupWidth(flyout).Should().BeGreaterThan(50, "the menu is laid out with its items, not as a thin line");
+        flyout.Items.OfType<MenuItem>().Where(item => item.IsSelected).Should()
+            .BeEmpty("a drop-down opened with the mouse marks no item, as upstream's");
+
+        TopLevel menu = TopLevel.GetTopLevel((MenuItem)flyout.Items[0]!)!;
+        menu.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, keySymbol: null);
+        Dispatcher.UIThread.RunJobs();
+        ((MenuItem)flyout.Items[0]!).IsSelected.Should().BeTrue("the arrow keys start at the first item");
         flyout.Hide();
         window.Close();
     }

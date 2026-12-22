@@ -440,12 +440,13 @@ public sealed partial class DiffViewModel : ObservableObject
     ///  unstaged) when no commit is given. A null file shows the whole commit.
     /// </summary>
     /// <param name="isNew">The change adds the file: its content shows instead, as upstream's <c>ViewChangesAsync</c>.</param>
+    /// <param name="oldPath">The name a renamed file had; null for no rename.</param>
     public async Task ShowAsync(string repositoryPath, string? commitHash, string? filePath, bool staged, string title,
-        bool isNew = false)
+        bool isNew = false, string? oldPath = null)
     {
         int version = ResetContent();
         FileRevision revision = FileRevision.Of(commitHash, staged);
-        DiffRequest request = new(repositoryPath, commitHash, filePath, staged);
+        DiffRequest request = new(repositoryPath, commitHash, filePath, staged, OldPath: oldPath);
         if (filePath is not null && (isNew || FileHelper.IsImage(filePath))
             && await ShowFileInsteadOfDiffAsync(version, request, revision, filePath, title))
         {
@@ -552,8 +553,8 @@ public sealed partial class DiffViewModel : ObservableObject
     ///  Loads the lines of a diff; a newer load wins, and an error is kept in <see cref="ErrorMessage"/>.
     /// </summary>
     public Task LoadAsync(string repositoryPath, string? commitHash, string? filePath, bool staged,
-        DiffOptions? options = null)
-        => LoadAsync(() => _diff.GetDiffAsync(repositoryPath, commitHash, filePath, staged, options));
+        DiffOptions? options = null, string? oldPath = null)
+        => LoadAsync(() => _diff.GetDiffAsync(repositoryPath, commitHash, filePath, staged, options, oldPath));
 
     /// <summary>
     ///  Loads the lines <paramref name="read"/> returns (a diff between two revisions, upstream's <c>FormDiff</c>); a newer
@@ -918,7 +919,8 @@ public sealed partial class DiffViewModel : ObservableObject
         ShowDifftasticEnabled(request.RepositoryPath);
         await (request.Read is { } read
             ? LoadAsync(() => read(options))
-            : LoadAsync(request.RepositoryPath, request.CommitHash, request.FilePath, request.Staged, options));
+            : LoadAsync(request.RepositoryPath, request.CommitHash, request.FilePath, request.Staged, options,
+                request.OldPath));
         if (_request == request)
         {
             ShowContent();
@@ -1052,7 +1054,7 @@ public sealed partial class DiffViewModel : ObservableObject
         DiffOptions options = new(Encoding: _options.Encoding);
         IReadOnlyList<DiffLine> lines = await (diff.Read is { } read
             ? read(options)
-            : _diff.GetDiffAsync(diff.RepositoryPath, diff.CommitHash, diff.FilePath, diff.Staged, options));
+            : _diff.GetDiffAsync(diff.RepositoryPath, diff.CommitHash, diff.FilePath, diff.Staged, options, diff.OldPath));
         if (version == _contentVersion)
         {
             _newFileLines = lines;
@@ -1157,7 +1159,7 @@ public sealed partial class DiffViewModel : ObservableObject
     }
 
     private sealed record DiffRequest(string RepositoryPath, string? CommitHash, string? FilePath, bool Staged,
-        Func<DiffOptions, Task<IReadOnlyList<DiffLine>>>? Read = null);
+        Func<DiffOptions, Task<IReadOnlyList<DiffLine>>>? Read = null, string? OldPath = null);
 
     // A file's content on show, with the diff it shows instead of for a new file.
     private sealed record FileRequest(string RepositoryPath, FileRevision Revision, string FilePath, string Title,

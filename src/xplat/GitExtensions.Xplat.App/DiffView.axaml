@@ -54,7 +54,7 @@
                     Command="{Binding CopyNewVersionCommand}" />
           <MenuItem x:Name="CopyOldVersionMenuItem" Header="Copy _old version" IsVisible="{Binding AreCopyVersionsVisible}"
                     Command="{Binding CopyOldVersionCommand}" />
-          <Separator x:Name="OptionsSeparator" IsVisible="{Binding HasOptions}" />
+          <Separator x:Name="OptionsSeparator" />
           <MenuItem x:Name="IncreaseContextMenuItem" Header="_Increase the number of lines of context" Icon="{local:UpstreamIcon NumberOfLinesIncrease}"
                     IsVisible="{Binding HasOptions}" IsEnabled="{Binding CanIncreaseContext}" Command="{Binding IncreaseContextCommand}" />
           <MenuItem x:Name="DecreaseContextMenuItem" Header="_Decrease the number of lines of context" Icon="{local:UpstreamIcon NumberOfLinesDecrease}"

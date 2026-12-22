@@ -98,7 +98,8 @@ internal sealed class PushRejectedFlow(RepositoryOperationsViewModel actions, IA
 
         // As upstream, the question over git's output is all a rejected push shows.
         Task<bool> PushOnceAsync()
-            => actions.PushAsync(repositoryPath, request, isHandled: () => FindRejection() is not null);
+            => actions.PushAsync(repositoryPath, request, isHandled: () => FindRejection() is not null,
+                caption: string.Format(UpstreamTranslation.ByText(PushDialog.PushToCaption), request.Remote));
     }
 
     // Upstream's AskForAutoPullOnPushRejectedAction: the kept choice, else the question with its command links.

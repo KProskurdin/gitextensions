@@ -1,0 +1,16 @@
+[user]
+	name = Alex Example
+	email = alex@example.invalid
+[core]
+	autocrlf = false
+[merge]
+	tool = fake
+	guitool = fake
+[mergetool "fake"]
+	path = C:/Program Files/Git/bin/git.exe
+[protocol "file"]
+	allow = always
+[init]
+	defaultBranch = master
+[advice]
+	detachedHead = false

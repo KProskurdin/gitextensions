@@ -74,6 +74,12 @@ public sealed partial class CloneViewModel : DialogViewModel
     public CloneDialog Dialog { get; } = new();
 
     /// <summary>
+    ///  Whether to ask afterwards if the clone is to be opened: upstream asks for a clone started from the browse window or
+    ///  by a link (its protocol handler), not for the command line's <c>clone</c>.
+    /// </summary>
+    public bool OffersToOpen { get; init; } = true;
+
+    /// <summary>
     ///  The remote URL history the source box lists.
     /// </summary>
     [ObservableProperty]
@@ -358,7 +364,8 @@ public sealed partial class CloneViewModel : DialogViewModel
                 .SetSetting(string.Format(SettingKeyString.RemotePuttySshKey, Origin), key));
         }
 
-        if (await Host.ConfirmAsync(string.Format(Host.Translate(CloneDialog.QuestionOpenRepo), target),
+        if (OffersToOpen
+            && await Host.ConfirmAsync(string.Format(Host.Translate(CloneDialog.QuestionOpenRepo), target),
                 Host.Translate(CloneDialog.QuestionOpenRepoCaption)))
         {
             await _openRepository(target);

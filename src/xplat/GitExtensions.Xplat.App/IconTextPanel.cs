@@ -13,6 +13,18 @@ public class IconTextPanel : Panel
 {
     private const double Spacing = 4;
 
+    /// <summary>
+    ///  WinForms' <c>TextImageRelation.ImageBeforeText</c>: the picture beside the text, both in the middle.
+    /// </summary>
+    public static readonly StyledProperty<bool> ImageBeforeTextProperty =
+        AvaloniaProperty.Register<IconTextPanel, bool>(nameof(ImageBeforeText));
+
+    public bool ImageBeforeText
+    {
+        get => GetValue(ImageBeforeTextProperty);
+        set => SetValue(ImageBeforeTextProperty, value);
+    }
+
     protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
     {
         base.OnAttachedToLogicalTree(e);
@@ -42,15 +54,17 @@ public class IconTextPanel : Panel
 
     protected override Size ArrangeOverride(Size finalSize)
     {
-        double left = 0;
         double textWidth = Children.Skip(1).Sum(child => child.DesiredSize.Width);
+        double left = ImageBeforeText && Children.Count > 0
+            ? Math.Max(0, (finalSize.Width - textWidth - Spacing - Children[0].DesiredSize.Width) / 2)
+            : 0;
         for (int i = 0; i < Children.Count; i++)
         {
             Control child = Children[i];
             if (i == 1)
             {
                 double afterPicture = left > 0 ? left + Spacing : 0;
-                left = Math.Max(afterPicture, (finalSize.Width - textWidth) / 2);
+                left = ImageBeforeText ? afterPicture : Math.Max(afterPicture, (finalSize.Width - textWidth) / 2);
             }
 
             child.Arrange(new Rect(left, 0, child.DesiredSize.Width, finalSize.Height));

@@ -114,6 +114,11 @@ public partial class MainWindow : IDashboardWindow
         // The groups and tiles are templates bound to the view model; their sizes and the group link's text are resources.
         Resources["DashboardActionsText"] = UpstreamTranslation.ByText(ActionsText);
         ShowDashboard();
+        ShowDashboardBackground();
+        ScalingChanged += (_, _) => ShowDashboardBackground();
+        EventHandler themeChanged = (_, _) => ShowDashboardBackground();
+        ThemeApplier.Changed += themeChanged;
+        Closed += (_, _) => ThemeApplier.Changed -= themeChanged;
     }
 
     // Upstream adds a "Clone <host> repository" link for each repository host plugin.
@@ -150,6 +155,24 @@ public partial class MainWindow : IDashboardWindow
     }
 
     // Upstream's tiles are as wide as the longest caption, and show the branch a point smaller.
+    // WinForms tiles a control's background picture, one of its pixels to one of the screen's.
+    private void ShowDashboardBackground()
+    {
+        if (UpstreamImages.Named(ThemeBrushes.Current.IsDark ? "DashboardBackgroundGrey" : "DashboardBackgroundBlue") is not
+            Bitmap picture)
+        {
+            return;
+        }
+
+        Resources["DashboardBackgroundBrush"] = new ImageBrush(picture)
+        {
+            TileMode = TileMode.Tile,
+            Stretch = Stretch.Fill,
+            DestinationRect = new RelativeRect(0, 0, picture.PixelSize.Width / RenderScaling,
+                picture.PixelSize.Height / RenderScaling, RelativeUnit.Absolute),
+        };
+    }
+
     private void ShowDashboard()
     {
         Resources["DashboardTileWidth"] = TileWidth(Dashboard.Groups.SelectMany(group => group.Repositories));

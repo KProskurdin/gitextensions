@@ -56,7 +56,7 @@
                     IsChecked="{Binding Dialog.AllowUnrelatedHistories}" />
           <CheckBox x:Name="AddLogMessagesCheck" Grid.Row="3" Content="Add log messages" Margin="3"
                     IsChecked="{Binding Dialog.AddLogMessages}" />
-          <NumericUpDown x:Name="LogMessagesCountBox" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="1000" Increment="1"
+          <NumericUpDown x:Name="LogMessagesCountBox" TextAlignment="Center" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="1000" Increment="1"
                          FormatString="0" Width="110" HorizontalAlignment="Left" Margin="3"
                          Value="{Binding Dialog.LogMessagesCount}" IsEnabled="{Binding Dialog.AddLogMessages}" />
           <CheckBox x:Name="AddMergeMessageCheck" Grid.Row="4" Grid.ColumnSpan="2" Content="Specify merge message" Margin="3"

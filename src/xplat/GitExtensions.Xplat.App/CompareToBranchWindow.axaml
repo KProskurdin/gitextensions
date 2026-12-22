@@ -9,23 +9,23 @@
   <!-- Upstream's FormCompareToBranch: its BranchSelector (local or remote branches, the branch and the count of commits
        against the compared commit), and Compare at the bottom right. Bound to CompareToBranchViewModel (PLAN.md
        principle 6). -->
-  <StackPanel Margin="8" Spacing="6">
+  <StackPanel Margin="6,5,8,0" Spacing="9">
     <Grid x:Name="branchSelector" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
-      <RadioButton x:Name="LocalBranch" GroupName="Kind" Content="Local branch" Margin="3"
+      <RadioButton x:Name="LocalBranch" GroupName="Kind" Content="Local branch" Margin="3,3,6,3"
                    IsChecked="{Binding IsLocal, Converter={x:Static local:EnumEqualsConverter.Instance},
                                ConverterParameter={x:True}}" />
-      <RadioButton x:Name="Remotebranch" Grid.Column="1" GroupName="Kind" Content="Remote branch" Margin="3"
+      <RadioButton x:Name="Remotebranch" Grid.Column="1" GroupName="Kind" Content="Remote branch" Margin="6,3,3,3"
                    IsChecked="{Binding IsLocal, Converter={x:Static local:EnumEqualsConverter.Instance},
                                ConverterParameter={x:False}}" />
       <Label x:Name="label1" Grid.Row="1" Content="Select branch" Target="Branches" VerticalAlignment="Center"
-             Margin="3,3,12,3" Padding="0" />
-      <ComboBox x:Name="Branches" Grid.Row="1" Grid.Column="1" IsEditable="True" HorizontalAlignment="Stretch" Margin="3"
+             HorizontalAlignment="Right" Margin="3,7,6,3" Padding="0" />
+      <ComboBox x:Name="Branches" Grid.Row="1" Grid.Column="1" IsEditable="True" HorizontalAlignment="Stretch" Margin="3,7,3,3"
                 ItemsSource="{Binding Branches}" SelectedItem="{Binding SelectedBranch}"
                 Text="{Binding BranchText, Mode=TwoWay}" />
-      <TextBlock x:Name="lbChanges" Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" Margin="3" MinWidth="40"
+      <TextBlock x:Name="lbChanges" Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" Margin="3,7,3,3" MinWidth="104"
                  Text="{Binding Changes}" />
     </Grid>
-    <Button x:Name="btnCompare" Content="Compare" HorizontalAlignment="Right" MinWidth="60" IsDefault="True"
+    <Button x:Name="btnCompare" Content="Compare" HorizontalAlignment="Right" Margin="0,0,9,0" MinWidth="60" IsDefault="True"
             Command="{Binding CompareCommand}" />
   </StackPanel>
 </Window>

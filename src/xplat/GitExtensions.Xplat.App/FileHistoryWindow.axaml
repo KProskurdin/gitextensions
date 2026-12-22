@@ -16,7 +16,7 @@
       <SplitButton x:Name="LoadButton" Classes="tool" ToolTip.Tip="Load file history" Command="{Binding LoadHistoryCommand}">
         <Image Source="{local:UpstreamImage ReloadRevisions}" Width="16" Height="16" />
         <SplitButton.Flyout>
-          <MenuFlyout>
+          <MenuFlyout FlyoutPresenterClasses="dropDown">
             <MenuItem x:Name="LoadHistoryOnShowMenuItem" IsChecked="{Binding LoadHistoryOnShow, Mode=OneWay}" Command="{Binding ToggleOptionCommand}"
                       CommandParameter="{x:Static core:FileHistoryOption.LoadHistoryOnShow}" Header="Load history on show" ToggleType="CheckBox" />
             <MenuItem x:Name="LoadBlameOnShowMenuItem" IsChecked="{Binding LoadBlameOnShow, Mode=OneWay}" Command="{Binding ToggleOptionCommand}"
@@ -27,7 +27,7 @@
       <DropDownButton x:Name="FullHistoryButton" Classes="tool" ToolTip.Tip="Show Full History">
         <Image Source="{local:UpstreamImage FileHistory}" Width="16" Height="16" />
         <DropDownButton.Flyout>
-          <MenuFlyout>
+          <MenuFlyout FlyoutPresenterClasses="dropDown">
             <MenuItem x:Name="ShowFullHistoryMenuItem" IsChecked="{Binding FullHistory, Mode=OneWay}" Command="{Binding ToggleOptionCommand}"
                       CommandParameter="{x:Static core:FileHistoryOption.FullHistory}" Header="Show full history" ToggleType="CheckBox" />
             <MenuItem x:Name="SimplifyMergesMenuItem" IsChecked="{Binding SimplifyMerges, Mode=OneWay}" Command="{Binding ToggleOptionCommand}"
@@ -41,7 +41,7 @@
           <TextBlock Text="Blame options" VerticalAlignment="Center" />
         </StackPanel>
         <DropDownButton.Flyout>
-          <MenuFlyout>
+          <MenuFlyout FlyoutPresenterClasses="dropDown">
             <MenuItem Header="Blame settings:" IsEnabled="False" />
             <MenuItem x:Name="IgnoreWhitespaceMenuItem" IsChecked="{Binding BlameOptions.IgnoreWhitespace, Mode=OneWay}"
                       Command="{Binding ToggleBlameOptionCommand}" CommandParameter="{x:Static core:BlameOption.IgnoreWhitespace}" Header="Ignore whitespace" ToggleType="CheckBox" />

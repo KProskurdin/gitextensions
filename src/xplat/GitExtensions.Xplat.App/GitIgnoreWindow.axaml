@@ -17,7 +17,7 @@
               VerticalContentAlignment="Center" Content="Cancel" IsCancel="True" Command="{Binding CancelCommand}" />
       <Button x:Name="SaveButton" MinWidth="160" MinHeight="27" HorizontalContentAlignment="Center"
               VerticalContentAlignment="Center" Command="{Binding SaveCommand}">
-        <local:IconTextPanel>
+        <local:IconTextPanel ImageBeforeText="True">
           <Image Source="{local:UpstreamImage Save}" Width="16" Height="16" />
           <AccessText x:Name="Save" Text="Save" VerticalAlignment="Center" />
         </local:IconTextPanel>

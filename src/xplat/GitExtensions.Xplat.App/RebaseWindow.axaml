@@ -17,7 +17,7 @@
                 Content="There are unresolved merge conflicts" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
           <Button x:Name="RebaseButton" Command="{Binding RebaseCommand}" IsVisible="{Binding Buttons.Rebase}" MinWidth="100" VerticalAlignment="Center">
-            <local:IconTextPanel>
+            <local:IconTextPanel ImageBeforeText="True">
               <Image Source="{local:UpstreamImage Rebase}" Width="16" Height="16" />
               <TextBlock Text="Rebase" VerticalAlignment="Center" />
             </local:IconTextPanel>
@@ -45,12 +45,12 @@
           <TextBlock Text="Current branch:" Margin="3,0" />
           <TextBlock x:Name="CurrentBranchText" Text="{Binding CurrentBranch}" Margin="3,0" />
         </StackPanel>
-        <StackPanel x:Name="RebasePanel" IsVisible="{Binding RebasePanelVisible}" Grid.Row="2" Orientation="Horizontal" Spacing="6" Margin="3">
+        <StackPanel x:Name="RebasePanel" IsVisible="{Binding RebasePanelVisible}" Grid.Row="2" Orientation="Horizontal" Spacing="6" Margin="3,5,3,3">
           <AccessText Text="_Rebase on" VerticalAlignment="Center" />
           <ComboBox IsEditable="True" x:Name="BranchesBox" ItemsSource="{Binding Refs}" Text="{Binding Onto}" IsEnabled="{Binding Buttons.CanChangeBranch}" Width="270" />
           <HyperlinkButton x:Name="ShowOptionsLink" Command="{Binding ShowOptionsCommand}" IsVisible="{Binding !OptionsVisible}" Content="Show options" Padding="0" VerticalAlignment="Center" />
         </StackPanel>
-        <WrapPanel x:Name="OptionsTopPanel" IsVisible="{Binding OptionsVisible}" Grid.Row="3" Margin="3">
+        <WrapPanel x:Name="OptionsTopPanel" IsVisible="{Binding OptionsVisible}" Grid.Row="3" ItemSpacing="0" LineSpacing="1" Margin="3,4,3,3">
           <CheckBox x:Name="InteractiveCheck" IsChecked="{Binding Interactive}" Content="_Interactive Rebase" Margin="0,0,9,0" />
           <CheckBox x:Name="PreserveMergesCheck" IsChecked="{Binding PreserveMerges}" Content="_Preserve Merges" Margin="0,0,9,0" />
           <CheckBox x:Name="AutosquashCheck" IsChecked="{Binding AutoSquash}" IsEnabled="{Binding CanAutoSquash}" Content="Autos_quash" Margin="0,0,9,0" />
@@ -62,7 +62,7 @@
           <CheckBox x:Name="UpdateRefsCheck" IsChecked="{Binding UpdateRefs}" IsVisible="{Binding UpdateRefsVisible}" Content="Update dependent r_efs" Margin="0,0,9,0" />
         </WrapPanel>
         <StackPanel x:Name="OptionsBottomPanel" IsVisible="{Binding OptionsVisible}" Grid.Row="4" Orientation="Horizontal" Spacing="6"
-                    Margin="3">
+                    Margin="3,5,3,3">
           <CheckBox x:Name="SpecificRangeCheck" IsChecked="{Binding SpecificRange}" Content="Specific ra_nge" />
           <AccessText Text="_From (exc.)" VerticalAlignment="Center" />
           <TextBox x:Name="FromBox" Text="{Binding From}" IsEnabled="{Binding SpecificRange}" Width="80" />
@@ -73,11 +73,19 @@
           <AccessText Text="_To" VerticalAlignment="Center" />
           <ComboBox IsEditable="True" x:Name="ToBox" ItemsSource="{Binding Heads}" Text="{Binding To}" IsEnabled="{Binding SpecificRange}" Width="184" />
         </StackPanel>
-        <TextBlock Grid.Row="6" Text="Commits to re-apply:" Margin="3,0" />
+        <TextBlock Grid.Row="6" Text="Commits to re-apply:" Margin="3,4,3,0" />
         <!-- Upstream's PatchGrid while it manages a rebase: Status, Action, Subject, Author, Date and Commit hash. -->
         <Border Classes="table patchList" Grid.Row="7" Margin="3,2" MinHeight="100">
-          <DockPanel>
-            <local:TableRow DockPanel.Dock="Top" ColumnDefinitions="70,60,*,140,110,90">
+          <DockPanel Grid.IsSharedSizeScope="True">
+            <local:TableRow DockPanel.Dock="Top">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Action" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="140" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Date" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Hash" />
+              </Grid.ColumnDefinitions>
               <TextBlock Text="Status" />
               <TextBlock Grid.Column="1" Text="Action" />
               <TextBlock Grid.Column="2" Text="Subject" />
@@ -88,7 +96,15 @@
             <ListBox x:Name="PatchesList">
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="local:RebasePatchRow">
-                  <local:TableRow ColumnDefinitions="70,60,*,140,110,90" ToolTip.Tip="{Binding Patch.Subject}">
+                  <local:TableRow ToolTip.Tip="{Binding Patch.Subject}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Action" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="140" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Date" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Hash" />
+              </Grid.ColumnDefinitions>
                     <TextBlock Text="{Binding Patch.Status}" Foreground="{Binding Foreground}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Grid.Column="1" Text="{Binding Patch.Action}" Foreground="{Binding Foreground}" />
                     <TextBlock Grid.Column="2" Text="{Binding Subject}" Foreground="{Binding Foreground}"
@@ -107,19 +123,19 @@
         <Grid Grid.Row="8" ColumnDefinitions="*,*" Margin="0,3">
           <StackPanel Orientation="Horizontal" Spacing="6" Margin="3">
             <Button x:Name="btnAddFiles" Command="{Binding AddFilesCommand}" IsVisible="{Binding Buttons.Steps}" MinWidth="79">
-              <local:IconTextPanel>
+              <local:IconTextPanel ImageBeforeText="True">
                 <Image Source="{local:UpstreamImage BulletAdd}" Width="16" Height="16" />
                 <AccessText Text="_Add files" VerticalAlignment="Center" />
               </local:IconTextPanel>
             </Button>
             <Button x:Name="CommitButton" Command="{Binding CommitCommand}" IsVisible="{Binding Buttons.Steps}" MinWidth="86">
-              <local:IconTextPanel>
+              <local:IconTextPanel ImageBeforeText="True">
                 <Image Source="{local:UpstreamImage RepoStateStaged}" Width="16" Height="16" />
                 <AccessText Text="C_ommit..." VerticalAlignment="Center" />
               </local:IconTextPanel>
             </Button>
             <Button x:Name="EditTodoButton" Command="{Binding EditTodoCommand}" IsVisible="{Binding Buttons.Steps}" MinWidth="90">
-              <local:IconTextPanel>
+              <local:IconTextPanel ImageBeforeText="True">
                 <Image Source="{local:UpstreamImage EditFile}" Width="16" Height="16" />
                 <AccessText Text="_Edit todo..." VerticalAlignment="Center" />
               </local:IconTextPanel>

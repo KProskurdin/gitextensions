@@ -62,6 +62,10 @@ public partial class SubmodulesWindow : Window
         if (e.PropertyName == nameof(SubmodulesViewModel.IsLoading))
         {
             Cursor = ViewModel.IsLoading ? new Cursor(StandardCursorType.Wait) : Cursor.Default;
+            if (!ViewModel.IsLoading)
+            {
+                InitialFocus.FocusSelectedRow(this, Submodules);
+            }
         }
     }
 }

@@ -18,6 +18,8 @@
     </Style>
     <Style Selector="RadioButton /template/ Border#RootBorder">
       <Setter Property="Padding" Value="2.66,0,0,0" />
+      <!-- The bar keeps its color also when it is chosen or under the pointer, where Fluent has its own. -->
+      <Setter Property="Background" Value="{Binding $parent[RadioButton].Background}" />
     </Style>
   </Window.Styles>
   <StackPanel Margin="6.66,5.66,6.66,5">

@@ -50,7 +50,7 @@
                        Text="Clipboard will contain HTML code (plain text) and HTML format&#10;which can be pasted to programs like MS Word or LibreOffice Writer." />
           </Grid>
         </HeaderedContentControl>
-        <TextBox x:Name="ResultBox" AcceptsReturn="True" TextWrapping="NoWrap" />
+        <TextBox x:Name="ResultBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" />
       </DockPanel>
     </HeaderedContentControl>
   </DockPanel>

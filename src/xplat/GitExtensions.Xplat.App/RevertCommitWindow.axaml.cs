@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Controls.Templates;
 using GitExtensions.Extensibility;
 using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Repository;
@@ -35,10 +34,7 @@ public partial class RevertCommitWindow : Window
         DataContext = ViewModel;
         InitializeComponent();
         UpstreamTranslation.Apply(this, RevertCommitViewModel.Category);
-        InitialFocus.Attach(this, () => lvParentsList.IsVisible ? lvParentsList : AutoCommit);
-        lvParentsList.ItemTemplate =
-            new FuncDataTemplate<CherryPickParent>((parent, _) => CherryPickWindow.ParentRow(parent));
-        Opened += (_, _) => UiActions.Run(ViewModel.LoadAsync, ex => _ = new ErrorWindow(ex.Message).ShowDialog(this));
+        Opened += (_, _) => UiActions.Run(LoadAndFocusAsync, ex => _ = new ErrorWindow(ex.Message).ShowDialog(this));
     }
 
     public RevertCommitViewModel ViewModel { get; }
@@ -47,4 +43,18 @@ public partial class RevertCommitWindow : Window
     ///  Completes when the commit and its parents are shown, for tests.
     /// </summary>
     public Task RevisionLoaded => ViewModel.Loaded;
+
+    // Whether there are parents to choose from is known only after the commit is read, so the focus waits for it.
+    private async Task LoadAndFocusAsync()
+    {
+        await ViewModel.LoadAsync();
+        if (ViewModel.IsMerge)
+        {
+            InitialFocus.FocusSelectedRow(this, lvParentsList);
+        }
+        else if (FocusManager.GetFocusedElement() is null or Window)
+        {
+            AutoCommit.Focus();
+        }
+    }
 }

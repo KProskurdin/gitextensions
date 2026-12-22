@@ -120,13 +120,14 @@ public sealed partial class CheckoutBranchViewModel : DialogViewModel
         }
     }
 
-    // The count of commits against HEAD, read in the background for the latest branch.
+    // The count of commits against HEAD, read in the background for the latest branch. As upstream's
+    // Branches_SelectedIndexChanged, only for a branch of the list: git cannot count the commits of another text.
     private void ShowBranch()
     {
         Changes = "";
         string branch = Dialog.Branch.Trim();
         int version = ++_countVersion;
-        if (branch.Length == 0)
+        if (branch.Length == 0 || !Dialog.IsBranchListed)
         {
             return;
         }

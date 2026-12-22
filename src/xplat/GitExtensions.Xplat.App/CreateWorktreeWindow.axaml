@@ -16,7 +16,7 @@
     </Border>
     <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" Margin="12">
       <HeaderedContentControl Classes="groupBox" Grid.ColumnSpan="3" Header="What to checkout:" Margin="3">
-        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" Margin="3">
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" Margin="-3,-5,-4,-2">
           <RadioButton x:Name="ExistingBranchRadio" GroupName="WhatToCheckout" Margin="3"
                        VerticalAlignment="Center" Content="Checkout an _existing branch:"
                        IsEnabled="{Binding CanCheckoutExistingBranch}"
@@ -35,10 +35,10 @@
                    Text="{Binding NewBranchName}" IsEnabled="{Binding CreateNewBranch}" />
         </Grid>
       </HeaderedContentControl>
-      <AccessText Grid.Row="1" Text="New worktree _directory:" VerticalAlignment="Center" Margin="3" />
-      <TextBox x:Name="DirectoryBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="8,3,3,3"
+      <AccessText Grid.Row="1" Text="New worktree _directory:" VerticalAlignment="Center" Margin="7,14,3,3" />
+      <TextBox x:Name="DirectoryBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="52,14,3,3"
                Text="{Binding Directory}" />
-      <Button x:Name="BrowseButton" Grid.Row="1" Grid.Column="2" MinWidth="105" Margin="3" VerticalAlignment="Center"
+      <Button x:Name="BrowseButton" Grid.Row="1" Grid.Column="2" MinWidth="108" Margin="3,14,3,3" VerticalAlignment="Center"
               HorizontalContentAlignment="Center" Command="{Binding BrowseCommand}">
         <local:IconTextPanel>
           <Image Source="{local:UpstreamImage BrowseFileExplorer}" Width="16" Height="16" />

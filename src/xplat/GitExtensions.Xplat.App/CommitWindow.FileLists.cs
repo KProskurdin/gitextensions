@@ -197,7 +197,8 @@ public partial class CommitWindow
         List<object> selected = parts.List.SelectedItems?.Cast<object>().ToList() ?? [];
         FileChange? next = FileStatusList.NextToSelect<FileChange>(parts.List.Items.Cast<object>(), selected);
         _nextAfterMove = new NextAfterMove(staged, next?.Path,
-            [.. selected.OfType<FileChange>().Select(change => change.Path)]);
+            [.. selected.OfType<FileChange>().Select(change => change.Path)],
+            KeepsFocus: Diff.IsKeyboardFocusWithin || CommitMessageBox.IsKeyboardFocusWithin);
     }
 
     private void SelectNextAfterMove()
@@ -213,17 +214,38 @@ public partial class CommitWindow
         if (!from.List.Items.OfType<FileChange>().Any())
         {
             SelectPaths(to, pending.MovedPaths);
+
+            // Upstream's StageClick and UnstageClick: nothing left to stage leads to the message.
             if (pending.FromStaged)
             {
-                to.List.Focus();
+                FocusFile(to.List);
+            }
+            else
+            {
+                CommitMessageBox.Focus();
             }
         }
-        else if (pending.NextPath is { } next)
+        else
         {
-            SelectPaths(from, [next]);
+            if (pending.NextPath is { } next)
+            {
+                SelectPaths(from, [next]);
+            }
+
+            // Upstream's list keeps the focus, as its buttons take none; here the rows it was on are gone.
+            if (!pending.KeepsFocus)
+            {
+                FocusFile(from.List);
+            }
         }
 
         return;
+
+        // The selected row, so that the arrow keys go on from it.
+        static void FocusFile(ListBox list)
+            => Avalonia.Threading.Dispatcher.UIThread.Post(
+                () => (list.ContainerFromIndex(Math.Max(0, list.SelectedIndex)) ?? list).Focus(),
+                Avalonia.Threading.DispatcherPriority.Loaded);
 
         static void SelectPaths(FileListParts parts, IReadOnlyCollection<string> paths)
         {
@@ -298,7 +320,7 @@ public partial class CommitWindow
     private static List<FileChange> Selected(FileListParts parts) => SelectedChanges(parts.List);
 
     // The next file to select after files are staged or unstaged, until the lists show the result.
-    private sealed record NextAfterMove(bool FromStaged, string? NextPath, IReadOnlyList<string> MovedPaths);
+    private sealed record NextAfterMove(bool FromStaged, string? NextPath, IReadOnlyList<string> MovedPaths, bool KeepsFocus);
 
     // The controls of one of the two lists.
     private sealed record FileListParts(

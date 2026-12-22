@@ -109,6 +109,14 @@ public sealed class GitCommitHistory : ICommitHistory
     public Task<IReadOnlySet<string>> LoadTreeSubmodulesAsync(string repositoryPath, string hash)
         => Task.Run<IReadOnlySet<string>>(() =>
         {
+            if (ObjectId.TryParse(hash, out ObjectId id) && id.IsArtificial)
+            {
+                return CreateModule(repositoryPath).GetTreeFiles(id, full: true)
+                    .Where(file => file.IsSubmodule)
+                    .Select(file => file.Name)
+                    .ToHashSet();
+            }
+
             ExecutionResult result = CreateModule(repositoryPath).GitExecutable.Execute(
                 new GitArgumentBuilder("ls-tree") { "-r", "-z", hash }, throwOnErrorExit: false);
             return result.ExitedSuccessfully
@@ -391,6 +399,17 @@ public sealed class GitCommitHistory : ICommitHistory
     /// </summary>
     public static IReadOnlyList<string> LoadTree(string path, string hash)
     {
+        // The working directory's and the index's files are not in a tree; upstream reads them from the index. A file with a
+        // conflict is there once for each of its versions.
+        if (ObjectId.TryParse(hash, out ObjectId id) && id.IsArtificial)
+        {
+            return
+            [
+                .. CreateModule(path).GetTreeFiles(id, full: true).Select(file => file.Name).Distinct()
+                    .Order(StringComparer.Ordinal)
+            ];
+        }
+
         ExecutionResult result = CreateModule(path).GitExecutable.Execute(
             new GitArgumentBuilder("ls-tree") { "-r", "--name-only", "-z", hash },
             throwOnErrorExit: false);
@@ -450,6 +469,7 @@ public sealed class GitCommitHistory : ICommitHistory
 
         // Upstream's ShowStashes: the stashes before the commits they were made on (the latest one the log lists, as
         // --all includes refs/stash then), with the "untracked files" commits unless the reflog shows them already.
+        // With the reflog the log lists the stashes itself, and one a filter hides (a stash is a merge) stays hidden.
         if (stashes && !module.IsBareRepository())
         {
             RevisionReader reader = new(module);
@@ -472,7 +492,7 @@ public sealed class GitCommitHistory : ICommitHistory
                     .ToDictionary(pair => pair.Key, pair => untrackedRows[pair.Value]);
             }
 
-            rows = StashRows.Insert(rows, stashRows, untrackedByStash);
+            rows = StashRows.Insert(rows, stashRows, untrackedByStash, onlyListed: reflog);
         }
 
         if (artificial && !module.IsBareRepository())
@@ -630,7 +650,9 @@ public sealed class GitCommitHistory : ICommitHistory
             string user =
                 $"{module.GetEffectiveSetting(SettingKeyString.UserName)} <{module.GetEffectiveSetting(SettingKeyString.UserEmail)}>";
             ObjectId? parent = workTree ? ObjectId.IndexId : head.IsZero ? null : head;
-            string message = workTree ? ArtificialCommits.WorkTreeSubject : ArtificialCommits.IndexSubject;
+
+            // Upstream has no text for them in a repository without commits.
+            string message = head.IsZero ? "" : workTree ? ArtificialCommits.WorkTreeSubject : ArtificialCommits.IndexSubject;
             IReadOnlyList<ObjectId> parents = parent is { } id ? [id] : [];
             return new CommitDetails(
                 Hash: hash,

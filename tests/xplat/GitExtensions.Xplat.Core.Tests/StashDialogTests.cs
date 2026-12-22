@@ -45,6 +45,18 @@ internal sealed class StashDialogTests
     }
 
     [Test]
+    public void FixedGroups_should_be_the_working_directorys_two_groups_and_none_for_a_stash()
+    {
+        StashDialog dialog = new(manageStashes: true);
+        dialog.Load(_stashes);
+        dialog.FixedGroups.Should().BeEmpty();
+
+        dialog.Select(0);
+
+        dialog.FixedGroups.Should().Equal(StashDialog.WorkspaceGroup, StashDialog.IndexGroup);
+    }
+
+    [Test]
     public void Load_should_show_the_working_directory_when_creating_a_stash_or_without_stashes()
     {
         StashDialog creating = new(manageStashes: false);

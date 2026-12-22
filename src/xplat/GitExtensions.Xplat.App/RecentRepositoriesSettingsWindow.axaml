@@ -16,7 +16,7 @@
           <DrawingBrush.Drawing>
             <DrawingGroup>
               <GeometryDrawing Brush="{DynamicResource SystemControlBackgroundAltHighBrush}" Geometry="M0,0 H1000 V20 H0 Z" />
-              <GeometryDrawing Brush="{DynamicResource SystemControlForegroundBaseLowBrush}" Geometry="M0,19.33 H1000 V20 H0 Z" />
+              <GeometryDrawing Brush="{DynamicResource ControlBackgroundBrush}" Geometry="M0,19.33 H1000 V20 H0 Z" />
             </DrawingGroup>
           </DrawingBrush.Drawing>
         </DrawingBrush>
@@ -34,21 +34,28 @@
       <Setter Property="Padding" Value="4,0" />
       <Setter Property="Height" Value="20" />
     </Style>
+    <!-- The end of the lists' first column, which shows the combobox's width. -->
+    <Style Selector="Rectangle.columnLine">
+      <Setter Property="Width" Value="0.67" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+      <Setter Property="Fill" Value="{DynamicResource ControlBackgroundBrush}" />
+    </Style>
   </Window.Styles>
   <!-- Upstream's FormRecentReposSettings: the menus' settings on the left, the top and recent repositories as the menus
        would show them on the right (anchored ones bold, missing ones red), OK and Cancel at the bottom right. -->
   <DockPanel Margin="0,0,8,0">
-    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="3">
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="3,3,3,6">
       <Button x:Name="Ok" Command="{Binding OkCommand}" Content="OK" MinWidth="75" IsDefault="True" />
       <Button x:Name="Abort" Command="{Binding CancelCommand}" Content="Cancel" MinWidth="75" IsCancel="True" />
     </StackPanel>
-    <Grid DockPanel.Dock="Left" Width="496" ColumnDefinitions="288,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,*"
-          Margin="11,8" RowSpacing="1" ColumnSpacing="6">
-      <TextBlock x:Name="maxRecentRepositories" Text="Maximum number of top repositories" VerticalAlignment="Center" TextWrapping="Wrap" />
+    <Grid DockPanel.Dock="Left" Width="496" ColumnDefinitions="284.67,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,*"
+          Margin="11,9,11,8" RowSpacing="1.33" ColumnSpacing="6">
+      <TextBlock x:Name="maxRecentRepositories" Text="Maximum number of top repositories" Margin="3,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
       <NumericUpDown x:Name="_NO_TRANSLATE_maxRecentRepositories" Value="{Binding MaxTopRepositories}" Grid.Column="1" Minimum="0" Maximum="1000000"
                      Increment="1" FormatString="0" />
       <TextBlock x:Name="lblRecentRepositoriesHistorySize" Grid.Row="1" Text="Maximum number of recent repositories"
-                 VerticalAlignment="Center" TextWrapping="Wrap" />
+                 Margin="3,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
       <NumericUpDown x:Name="_NO_TRANSLATE_RecentRepositoriesHistorySize" Value="{Binding HistorySize}" Grid.Row="1" Grid.Column="1" Minimum="10"
                      Maximum="999" Increment="1" FormatString="0" />
       <CheckBox x:Name="hideTopRepositoriesFromRecentList" IsChecked="{Binding HideTopRepositoriesFromRecentList}" Grid.Row="2" Grid.ColumnSpan="2"
@@ -56,25 +63,31 @@
       <CheckBox x:Name="sortTopRepos" IsChecked="{Binding SortTopRepos}" Grid.Row="3" Grid.ColumnSpan="2" Content="Sort top repositories alphabetically" />
       <CheckBox x:Name="sortRecentRepos" IsChecked="{Binding SortRecentRepos}" Grid.Row="4" Grid.ColumnSpan="2" Content="Sort recent repositories alphabetically" />
       <HeaderedContentControl x:Name="shorteningGB" Grid.Row="5" Grid.ColumnSpan="2" Header="Shortening strategy"
-                              Classes="groupBox">
-        <StackPanel Spacing="2">
+                              Classes="groupBox" Margin="0,2,0,0">
+        <StackPanel Margin="0,-3,0,10">
           <RadioButton x:Name="dontShortenRB" IsChecked="{Binding Shortening, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:ShorteningRecentRepoPathStrategy.None}}" GroupName="Shortening" Content="Do not shorten" />
           <RadioButton x:Name="middleDotRB" IsChecked="{Binding Shortening, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:ShorteningRecentRepoPathStrategy.MiddleDots}}" GroupName="Shortening" Content="Replace middle part with dots" />
           <RadioButton x:Name="mostSigDirRB" IsChecked="{Binding Shortening, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:ShorteningRecentRepoPathStrategy.MostSignDir}}" GroupName="Shortening" Content="The most significant directory" />
         </StackPanel>
       </HeaderedContentControl>
       <TextBlock x:Name="comboMinWidthLabel" Grid.Row="6" Text="Combobox minimum width (0 = Autosize)"
-                 VerticalAlignment="Center" TextWrapping="Wrap" />
-      <NumericUpDown x:Name="comboMinWidthEdit" Value="{Binding ComboMinWidth}" Grid.Row="6" Grid.Column="1" Minimum="0" Maximum="800" Increment="1"
+                 Margin="3,3,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
+      <NumericUpDown x:Name="comboMinWidthEdit" Value="{Binding ComboMinWidth}" Grid.Row="6" Grid.Column="1" Margin="0,3,0,0" Minimum="0" Maximum="800" Increment="1"
                      FormatString="0" />
-      <TextBlock x:Name="comboMinWidthNote" Grid.Row="7" Grid.ColumnSpan="2" Margin="12,0,0,0" TextWrapping="Wrap"
+      <TextBlock x:Name="comboMinWidthNote" Grid.Row="7" Grid.ColumnSpan="2" Margin="15,0,0,0" TextWrapping="Wrap"
                  Text="NB: The width of the columns helps to visualise how the repository name will be shown in the combobox." />
     </Grid>
     <DockPanel Margin="0,0,0,0">
       <TextBlock x:Name="TopLabel" DockPanel.Dock="Top" Text="Top repositories" Margin="3,6,0,0" />
-      <ListBox x:Name="TopLB" ItemsSource="{Binding TopRows}" DockPanel.Dock="Top" Classes="repositories" Height="121" SelectionMode="Multiple" />
+      <Panel DockPanel.Dock="Top" Height="121">
+        <ListBox x:Name="TopLB" ItemsSource="{Binding TopRows}" Classes="repositories" SelectionMode="Multiple" />
+        <Rectangle x:Name="TopColumnLine" Classes="columnLine" />
+      </Panel>
       <TextBlock x:Name="label1" DockPanel.Dock="Top" Text="Recent repositories" Margin="3,9,0,0" />
-      <ListBox x:Name="RecentLB" ItemsSource="{Binding RecentRows}" Classes="repositories" SelectionMode="Multiple" />
+      <Panel>
+        <ListBox x:Name="RecentLB" ItemsSource="{Binding RecentRows}" Classes="repositories" SelectionMode="Multiple" />
+        <Rectangle x:Name="RecentColumnLine" Classes="columnLine" />
+      </Panel>
     </DockPanel>
   </DockPanel>
 </Window>

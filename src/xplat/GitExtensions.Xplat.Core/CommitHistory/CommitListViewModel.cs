@@ -598,7 +598,7 @@ public sealed class CommitListViewModel : ObservableObject
     {
         if (_graph is null || !ReferenceEquals(_graphRows, _rows))
         {
-            _graph = CommitGraph.Build(_rows);
+            _graph = CommitGraph.Build(_rows, _filter.FirstParent);
             _graph.DrawStyle = BaseDrawStyle;
             _graphRows = _rows;
         }
@@ -993,7 +993,8 @@ public sealed class CommitListViewModel : ObservableObject
     // off the UI thread before the rows are shown. False when a newer read has started meanwhile.
     private async Task<bool> PrepareGraphAsync(IReadOnlyList<CommitRow> rows, int version)
     {
-        CommitGraph graph = await Task.Run(() => CommitGraph.Build(rows));
+        bool onlyFirstParent = _filter.FirstParent;
+        CommitGraph graph = await Task.Run(() => CommitGraph.Build(rows, onlyFirstParent));
         if (version != _loadVersion)
         {
             return false;
