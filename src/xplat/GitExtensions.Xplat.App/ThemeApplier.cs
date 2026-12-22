@@ -77,6 +77,11 @@ public static class ThemeApplier
         SetBrush(app, LineNumberBackgroundKey, colors.Get(AppColor.LineNumberBackground));
         SetBrush(app, SelectionKey, colors.Get(AppColor.Selection));
 
+        // Upstream's OtherColors.PanelBorderColor and BackgroundColor, read again for the current theme: the line around the
+        // panels of the browse and commit windows, and what shows between the commit window's.
+        SetBrush(app, PanelBorderKey, System.Drawing.Color.FromArgb(224, 224, 224).AdaptBackColor());
+        SetBrush(app, PanelGapKey, System.Drawing.Color.FromArgb(251, 251, 251).AdaptBackColor());
+
         // Upstream's system color overrides, where the theme sets them, on the Fluent resources that play their part: the
         // window text, the highlight (Fluent's accent, which selections and focus use) and the disabled text.
         Override(app, TextKey, colors.Get(System.Drawing.KnownColor.WindowText), brush: true);
@@ -311,6 +316,8 @@ public static class ThemeApplier
     }
 
     public const string PanelBackgroundKey = "PanelBackgroundBrush";
+    public const string PanelBorderKey = "PanelBorderBrush";
+    public const string PanelGapKey = "PanelGapBrush";
     public const string ControlBackgroundKey = "ControlBackgroundBrush";
     public const string WindowBackgroundKey = "WindowBackgroundBrush";
     public const string EditorBackgroundKey = "EditorBackgroundBrush";

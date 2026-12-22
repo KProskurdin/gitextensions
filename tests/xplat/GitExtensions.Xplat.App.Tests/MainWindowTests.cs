@@ -836,7 +836,7 @@ internal sealed class MainWindowTests
         host.Child.Should().BeSameAs(revisionInfo);
         host.IsVisible.Should().BeTrue();
         Grid.GetColumn(host).Should().Be(2);
-        Grid.GetColumn(Find<Grid>(window, "RevisionGridContainer")).Should().Be(0);
+        Grid.GetColumn(Find<Border>(window, "RevisionGridContainer")).Should().Be(0);
         Find<TabItem>(window, "CommitInfoTab").IsVisible.Should().BeFalse();
         ToolTip.GetTip(Find<ToolSplitButton>(window, "CommitInfoPositionButton")).Should()
             .Be("Commit info right of graph");
@@ -844,7 +844,7 @@ internal sealed class MainWindowTests
         Click(window, "CommitInfoLeftwardMenuItem");
 
         Grid.GetColumn(host).Should().Be(0);
-        Grid.GetColumn(Find<Grid>(window, "RevisionGridContainer")).Should().Be(2);
+        Grid.GetColumn(Find<Border>(window, "RevisionGridContainer")).Should().Be(2);
 
         // The button itself moves on to the next position, as upstream's: left, then right, then below.
         Click(window, "CommitInfoPositionButton");

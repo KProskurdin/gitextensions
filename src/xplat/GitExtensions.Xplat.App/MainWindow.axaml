@@ -333,173 +333,175 @@
       <!-- Upstream's left panel (RepoObjectsTree.Designer): the toolstrip that collapses the tree and shows or hides each of
            its trees, the search box, and one tree. Its context menu is filled for the node it opens on (upstream's
            contextMenu_Opening), from RepoObjectsTree.ContextActions. -->
-      <DockPanel x:Name="LeftPanel" IsVisible="{Binding IsRepositoryShown}" Grid.Column="0">
-        <StackPanel x:Name="LeftPanelToolStrip" DockPanel.Dock="Top" Classes="toolStrip">
-          <local:ToolButton x:Name="CollapseAllButton" Command="{Binding TreeMenu.RunCollapseAllCommand}" Image="CollapseAll" ToolTip.Tip="Collapse all subnodes" />
-          <local:ToolToggleButton x:Name="ShowBranchesTreeButton" IsChecked="{Binding ShowsBranchesTree, Mode=OneWay}" Command="{Binding ToggleTreeCommand}" CommandParameter="{x:Static repo:RepoObjectKind.BranchesRoot}" Image="BranchLocalRoot" ToolTip.Tip="Branches" />
-          <local:ToolToggleButton x:Name="ShowRemotesTreeButton" IsChecked="{Binding ShowsRemotesTree, Mode=OneWay}" Command="{Binding ToggleTreeCommand}" CommandParameter="{x:Static repo:RepoObjectKind.RemotesRoot}" Image="BranchRemoteRoot" ToolTip.Tip="Remotes" />
-          <local:ToolToggleButton x:Name="ShowWorktreesTreeButton" IsChecked="{Binding ShowsWorktreesTree, Mode=OneWay}" Command="{Binding ToggleTreeCommand}" CommandParameter="{x:Static repo:RepoObjectKind.WorktreesRoot}" Image="WorkTree" ToolTip.Tip="Worktrees" />
-          <local:ToolToggleButton x:Name="ShowTagsTreeButton" IsChecked="{Binding ShowsTagsTree, Mode=OneWay}" Command="{Binding ToggleTreeCommand}" CommandParameter="{x:Static repo:RepoObjectKind.TagsRoot}" Image="TagHorizontal" ToolTip.Tip="Tags" />
-          <local:ToolToggleButton x:Name="ShowSubmodulesTreeButton" IsChecked="{Binding ShowsSubmodulesTree, Mode=OneWay}" Command="{Binding ToggleTreeCommand}" CommandParameter="{x:Static repo:RepoObjectKind.SubmodulesRoot}" Image="FolderSubmodule" ToolTip.Tip="Submodules" />
-          <local:ToolToggleButton x:Name="ShowStashesTreeButton" IsChecked="{Binding ShowsStashesTree, Mode=OneWay}" Command="{Binding ToggleTreeCommand}" CommandParameter="{x:Static repo:RepoObjectKind.StashesRoot}" Image="Stash" ToolTip.Tip="Stashes" />
-        </StackPanel>
-        <DockPanel DockPanel.Dock="Top" Margin="2,0,2,2">
-          <local:ToolButton x:Name="LeftPanelSearchButton" Command="{Binding SearchRepoObjectsCommand}" DockPanel.Dock="Right" Image="Preview" ToolTip.Tip="Search" />
-          <AutoCompleteBox x:Name="LeftPanelSearchBox" AutomationProperties.Name="Search" FilterMode="ContainsOrdinal" MinimumPrefixLength="1" />
+      <Border x:Name="LeftPanel" Classes="panelFrame" IsVisible="{Binding IsRepositoryShown}" Grid.Column="0">
+        <DockPanel Background="{DynamicResource ControlBackgroundBrush}">
+          <StackPanel x:Name="LeftPanelToolStrip" DockPanel.Dock="Top" Classes="toolStrip">
+            <local:ToolButton x:Name="CollapseAllButton" Command="{Binding TreeMenu.RunCollapseAllCommand}" Image="CollapseAll" ToolTip.Tip="Collapse all subnodes" />
+            <local:ToolToggleButton x:Name="ShowBranchesTreeButton" IsChecked="{Binding ShowsBranchesTree, Mode=OneWay}" Command="{Binding ToggleTreeCommand}" CommandParameter="{x:Static repo:RepoObjectKind.BranchesRoot}" Image="BranchLocalRoot" ToolTip.Tip="Branches" />
+            <local:ToolToggleButton x:Name="ShowRemotesTreeButton" IsChecked="{Binding ShowsRemotesTree, Mode=OneWay}" Command="{Binding ToggleTreeCommand}" CommandParameter="{x:Static repo:RepoObjectKind.RemotesRoot}" Image="BranchRemoteRoot" ToolTip.Tip="Remotes" />
+            <local:ToolToggleButton x:Name="ShowWorktreesTreeButton" IsChecked="{Binding ShowsWorktreesTree, Mode=OneWay}" Command="{Binding ToggleTreeCommand}" CommandParameter="{x:Static repo:RepoObjectKind.WorktreesRoot}" Image="WorkTree" ToolTip.Tip="Worktrees" />
+            <local:ToolToggleButton x:Name="ShowTagsTreeButton" IsChecked="{Binding ShowsTagsTree, Mode=OneWay}" Command="{Binding ToggleTreeCommand}" CommandParameter="{x:Static repo:RepoObjectKind.TagsRoot}" Image="TagHorizontal" ToolTip.Tip="Tags" />
+            <local:ToolToggleButton x:Name="ShowSubmodulesTreeButton" IsChecked="{Binding ShowsSubmodulesTree, Mode=OneWay}" Command="{Binding ToggleTreeCommand}" CommandParameter="{x:Static repo:RepoObjectKind.SubmodulesRoot}" Image="FolderSubmodule" ToolTip.Tip="Submodules" />
+            <local:ToolToggleButton x:Name="ShowStashesTreeButton" IsChecked="{Binding ShowsStashesTree, Mode=OneWay}" Command="{Binding ToggleTreeCommand}" CommandParameter="{x:Static repo:RepoObjectKind.StashesRoot}" Image="Stash" ToolTip.Tip="Stashes" />
+          </StackPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="2,0,2,2">
+            <local:ToolButton x:Name="LeftPanelSearchButton" Command="{Binding SearchRepoObjectsCommand}" DockPanel.Dock="Right" Image="Preview" ToolTip.Tip="Search" />
+            <AutoCompleteBox x:Name="LeftPanelSearchBox" AutomationProperties.Name="Search" FilterMode="ContainsOrdinal" MinimumPrefixLength="1" />
+          </DockPanel>
+          <!-- Upstream's output history as a panel below the left panel (OutputHistoryPanelController), with
+               ShowOutputHistoryAsTab off; its hotkey shows and hides it. -->
+          <Border x:Name="OutputHistoryPanel" DockPanel.Dock="Bottom" Height="200" IsVisible="False"
+                  BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+          <TreeView x:Name="BranchTreeView" Background="{DynamicResource PanelBackgroundBrush}">
+            <TreeView.ContextMenu>
+              <!-- Upstream's menuMain in its order; MainWindow.LeftPanel shows the items that apply to the node. -->
+              <ContextMenu x:Name="BranchTreeContextMenu">
+                <MenuItem x:Name="TreeCopyMenuItem" IsVisible="{Binding TreeMenu.Copy.IsVisible}" IsEnabled="{Binding TreeMenu.Copy.IsEnabled}" Header="_Copy to clipboard" Icon="{local:UpstreamIcon CopyToClipboard}" />
+                <MenuItem x:Name="TreeFilterMenuItem" Command="{Binding TreeMenu.RunFilterSelectedCommand}" IsVisible="{Binding TreeMenu.Filter.IsVisible}" IsEnabled="{Binding TreeMenu.Filter.IsEnabled}" Header="_Filter for selected" Icon="{local:UpstreamIcon ShowThisBranchOnly}"
+                          ToolTip.Tip="Filter the revision grid to show selected (underlined) refs (branches and tags) only.&#10;Hold CTRL while clicking to de/select multiple and include descendant tree nodes by additionally holding SHIFT.&#10;Reset the filter via View &gt; Show all branches." />
+                <Separator />
+                <MenuItem x:Name="TreeCheckoutMenuItem" Command="{Binding TreeMenu.RunCheckoutRefCommand}" IsVisible="{Binding TreeMenu.Checkout.IsVisible}" IsEnabled="{Binding TreeMenu.Checkout.IsEnabled}" Header="{Binding TreeMenu.Checkout.Text}" ToolTip.Tip="{Binding TreeMenu.Checkout.Tip}" Icon="{local:UpstreamIcon BranchCheckout}" />
+                <MenuItem x:Name="TreeMergeMenuItem" Command="{Binding TreeMenu.RunMergeRefCommand}" IsVisible="{Binding TreeMenu.Merge.IsVisible}" IsEnabled="{Binding TreeMenu.Merge.IsEnabled}" ToolTip.Tip="{Binding TreeMenu.Merge.Tip}" Header="_Merge into current branch..." Icon="{local:UpstreamIcon Merge}" />
+                <MenuItem x:Name="TreeRebaseMenuItem" Command="{Binding TreeMenu.RunRebaseOnRefCommand}" IsVisible="{Binding TreeMenu.Rebase.IsVisible}" IsEnabled="{Binding TreeMenu.Rebase.IsEnabled}" Header="{Binding TreeMenu.Rebase.Text}" ToolTip.Tip="{Binding TreeMenu.Rebase.Tip}" Icon="{local:UpstreamIcon Rebase}" />
+                <MenuItem x:Name="TreeCreateBranchMenuItem" Command="{Binding TreeMenu.RunCreateBranchFromRefCommand}" IsVisible="{Binding TreeMenu.CreateBranch.IsVisible}" IsEnabled="{Binding TreeMenu.CreateBranch.IsEnabled}" ToolTip.Tip="{Binding TreeMenu.CreateBranch.Tip}" Header="Create _branch..." Icon="{local:UpstreamIcon Branch, Adapt=True}" />
+                <MenuItem x:Name="TreeResetMenuItem" Command="{Binding TreeMenu.RunResetToRefCommand}" IsVisible="{Binding TreeMenu.Reset.IsVisible}" IsEnabled="{Binding TreeMenu.Reset.IsEnabled}" Header="Re_set current branch to here..." Icon="{local:UpstreamIcon ResetCurrentBranchToHere}"
+                          ToolTip.Tip="Reset current branch to here" />
+                <Separator />
+                <MenuItem x:Name="TreeRenameBranchMenuItem" Command="{Binding TreeMenu.RunRenameBranchCommand}" IsVisible="{Binding TreeMenu.RenameBranch.IsVisible}" IsEnabled="{Binding TreeMenu.RenameBranch.IsEnabled}" Header="R_ename branch..." Icon="{local:UpstreamIcon Renamed}"
+                          ToolTip.Tip="Rename this branch" />
+                <MenuItem x:Name="TreeDeleteMenuItem" Command="{Binding TreeMenu.RunDeleteRefCommand}" IsVisible="{Binding TreeMenu.Delete.IsVisible}" IsEnabled="{Binding TreeMenu.Delete.IsEnabled}" Header="{Binding TreeMenu.Delete.Text}" ToolTip.Tip="{Binding TreeMenu.Delete.Tip}" Icon="{local:UpstreamIcon BranchDelete}" />
+                <Separator />
+                <MenuItem x:Name="TreeShowBranchWorktreeMenuItem" Command="{Binding TreeMenu.RunShowBranchWorktreeCommand}" IsVisible="{Binding TreeMenu.ShowBranchWorktree.IsVisible}" IsEnabled="{Binding TreeMenu.ShowBranchWorktree.IsEnabled}" Header="Show _worktree" Icon="{local:UpstreamIcon WorkTree}"
+                          ToolTip.Tip="Select the worktree in which this branch is checked out" />
+                <MenuItem x:Name="TreeManageRemotesMenuItem" Command="{Binding TreeMenu.RunManageRemotesCommand}" IsVisible="{Binding TreeMenu.ManageRemotes.IsVisible}" IsEnabled="{Binding TreeMenu.ManageRemotes.IsEnabled}" Header="_Manage..." Icon="{local:UpstreamIcon Remotes}" ToolTip.Tip="Manage remotes" />
+                <MenuItem x:Name="TreeFetchAllRemotesMenuItem" Command="{Binding TreeMenu.RunFetchAllRemotesCommand}" IsVisible="{Binding TreeMenu.FetchAllRemotes.IsVisible}" IsEnabled="{Binding TreeMenu.FetchAllRemotes.IsEnabled}" Header="Fetch all remotes" Icon="{local:UpstreamIcon PullFetchAll}" />
+                <MenuItem x:Name="TreePruneAllRemotesMenuItem" Command="{Binding TreeMenu.RunPruneAllRemotesCommand}" IsVisible="{Binding TreeMenu.PruneAllRemotes.IsVisible}" IsEnabled="{Binding TreeMenu.PruneAllRemotes.IsEnabled}" Header="Fetch and prune all remotes" Icon="{local:UpstreamIcon PullFetchPruneAll}" />
+                <Separator />
+                <MenuItem x:Name="TreeManageRemoteMenuItem" Command="{Binding TreeMenu.RunManageRemoteCommand}" IsVisible="{Binding TreeMenu.ManageRemote.IsVisible}" IsEnabled="{Binding TreeMenu.ManageRemote.IsEnabled}" Header="_Manage..." Icon="{local:UpstreamIcon Remotes}" ToolTip.Tip="Manage remotes" />
+                <MenuItem x:Name="TreeActivateRemoteMenuItem" Command="{Binding TreeMenu.RunActivateRemoteCommand}" IsVisible="{Binding TreeMenu.ActivateRemote.IsVisible}" IsEnabled="{Binding TreeMenu.ActivateRemote.IsEnabled}" Header="_Activate" Icon="{local:UpstreamIcon EyeOpened}" />
+                <MenuItem x:Name="TreeActivateAndFetchRemoteMenuItem" Command="{Binding TreeMenu.RunActivateAndFetchRemoteCommand}" IsVisible="{Binding TreeMenu.ActivateAndFetchRemote.IsVisible}" IsEnabled="{Binding TreeMenu.ActivateAndFetchRemote.IsEnabled}" Header="A_ctivate and fetch" Icon="{local:UpstreamIcon RemoteEnableAndFetch}" />
+                <MenuItem x:Name="TreeDeactivateRemoteMenuItem" Command="{Binding TreeMenu.RunDeactivateRemoteCommand}" IsVisible="{Binding TreeMenu.DeactivateRemote.IsVisible}" IsEnabled="{Binding TreeMenu.DeactivateRemote.IsEnabled}" Header="_Deactivate" Icon="{local:UpstreamIcon EyeClosed}" />
+                <MenuItem x:Name="TreeFetchRemoteMenuItem" Command="{Binding TreeMenu.RunFetchRemoteCommand}" IsVisible="{Binding TreeMenu.FetchRemote.IsVisible}" IsEnabled="{Binding TreeMenu.FetchRemote.IsEnabled}" Header="_Fetch" Icon="{local:UpstreamIcon PullFetch}" />
+                <MenuItem x:Name="TreePruneRemoteMenuItem" Command="{Binding TreeMenu.RunPruneRemoteCommand}" IsVisible="{Binding TreeMenu.PruneRemote.IsVisible}" IsEnabled="{Binding TreeMenu.PruneRemote.IsEnabled}" Header="Fetch and _prune" Icon="{local:UpstreamIcon PullFetchPrune}" />
+                <MenuItem x:Name="TreeOpenRemoteUrlMenuItem" Command="{Binding TreeMenu.RunOpenRemoteUrlCommand}" IsVisible="{Binding TreeMenu.OpenRemoteUrl.IsVisible}" IsEnabled="{Binding TreeMenu.OpenRemoteUrl.IsEnabled}" Header="Open remote Url" Icon="{local:UpstreamIcon Globe}"
+                          ToolTip.Tip="Redirects you to the actual repository page" />
+                <Separator />
+                <MenuItem x:Name="TreeOpenSubmoduleMenuItem" Command="{Binding TreeMenu.RunOpenSubmoduleProjectCommand}" IsVisible="{Binding TreeMenu.OpenSubmodule.IsVisible}" IsEnabled="{Binding TreeMenu.OpenSubmodule.IsEnabled}" Header="_Open" Icon="{local:UpstreamIcon FolderOpen}"
+                          ToolTip.Tip="Open selected submodule" />
+                <MenuItem x:Name="TreeOpenSubmoduleNewInstanceMenuItem" Command="{Binding TreeMenu.RunOpenSubmoduleInNewInstanceCommand}" IsVisible="{Binding TreeMenu.OpenSubmoduleNewInstance.IsVisible}" IsEnabled="{Binding TreeMenu.OpenSubmoduleNewInstance.IsEnabled}" Header="O_pen" Icon="{local:UpstreamIcon GitExtensionsLogo16}"
+                          ToolTip.Tip="Open selected submodule in a new instance" />
+                <MenuItem x:Name="TreeManageSubmodulesMenuItem" Command="{Binding TreeMenu.RunManageSubmodulesCommand}" IsVisible="{Binding TreeMenu.ManageSubmodules.IsVisible}" IsEnabled="{Binding TreeMenu.ManageSubmodules.IsEnabled}" Header="_Manage..." Icon="{local:UpstreamIcon SubmodulesManage}"
+                          ToolTip.Tip="Manage submodules" />
+                <MenuItem x:Name="TreeUpdateSubmoduleMenuItem" Command="{Binding TreeMenu.RunUpdateSubmoduleCommand}" IsVisible="{Binding TreeMenu.UpdateSubmodule.IsVisible}" IsEnabled="{Binding TreeMenu.UpdateSubmodule.IsEnabled}" Header="_Update" Icon="{local:UpstreamIcon SubmodulesUpdate}"
+                          ToolTip.Tip="Update selected submodule recursively" />
+                <MenuItem x:Name="TreeSynchronizeSubmoduleMenuItem" Command="{Binding TreeMenu.RunSynchronizeSubmodulesCommand}" IsVisible="{Binding TreeMenu.SynchronizeSubmodule.IsVisible}" IsEnabled="{Binding TreeMenu.SynchronizeSubmodule.IsEnabled}" Header="Synchronize" Icon="{local:UpstreamIcon SubmodulesSync}"
+                          ToolTip.Tip="Synchronize selected submodule recursively" />
+                <MenuItem x:Name="TreeResetSubmoduleMenuItem" Command="{Binding TreeMenu.RunResetSubmoduleCommand}" IsVisible="{Binding TreeMenu.ResetSubmodule.IsVisible}" IsEnabled="{Binding TreeMenu.ResetSubmodule.IsEnabled}" Header="_Reset" Icon="{local:UpstreamIcon ResetWorkingDirChanges}"
+                          ToolTip.Tip="Reset selected submodule" />
+                <MenuItem x:Name="TreeStashSubmoduleMenuItem" Command="{Binding TreeMenu.RunStashSubmoduleCommand}" IsVisible="{Binding TreeMenu.StashSubmodule.IsVisible}" IsEnabled="{Binding TreeMenu.StashSubmodule.IsEnabled}" Header="_Stash" Icon="{local:UpstreamIcon Stash}"
+                          ToolTip.Tip="Stash changes in selected submodule" />
+                <MenuItem x:Name="TreeCommitSubmoduleMenuItem" Command="{Binding TreeMenu.RunCommitSubmoduleCommand}" IsVisible="{Binding TreeMenu.CommitSubmodule.IsVisible}" IsEnabled="{Binding TreeMenu.CommitSubmodule.IsEnabled}" Header="_Commit" Icon="{local:UpstreamIcon RepoStateDirtySubmodules}"
+                          ToolTip.Tip="Commit changes in selected submodule" />
+                <Separator />
+                <MenuItem x:Name="TreeFetchAndCheckoutMenuItem" Command="{Binding TreeMenu.RunFetchAndCheckoutCommand}" IsVisible="{Binding TreeMenu.FetchAndCheckout.IsVisible}" IsEnabled="{Binding TreeMenu.FetchAndCheckout.IsEnabled}" Header="_Fetch &amp; Checkout" Icon="{local:UpstreamIcon BranchCheckout}"
+                          ToolTip.Tip="Fetch then checkout this remote branch" />
+                <MenuItem x:Name="TreeFetchAndMergeMenuItem" Command="{Binding TreeMenu.RunFetchAndMergeCommand}" IsVisible="{Binding TreeMenu.FetchAndMerge.IsVisible}" IsEnabled="{Binding TreeMenu.FetchAndMerge.IsEnabled}" Header="Fetch &amp; Merge (_Pull)" Icon="{local:UpstreamIcon Pull}"
+                          ToolTip.Tip="Fetch then merge this remote branch into current branch" />
+                <MenuItem x:Name="TreeFetchAndRebaseMenuItem" Command="{Binding TreeMenu.RunFetchAndRebaseCommand}" IsVisible="{Binding TreeMenu.FetchAndRebase.IsVisible}" IsEnabled="{Binding TreeMenu.FetchAndRebase.IsEnabled}" Header="Fetch &amp; Re_base" Icon="{local:UpstreamIcon Rebase}"
+                          ToolTip.Tip="Fetch then rebase current branch on this remote branch" />
+                <MenuItem x:Name="TreeFetchAndCreateBranchMenuItem" Command="{Binding TreeMenu.RunFetchAndCreateBranchCommand}" IsVisible="{Binding TreeMenu.FetchAndCreateBranch.IsVisible}" IsEnabled="{Binding TreeMenu.FetchAndCreateBranch.IsEnabled}" Header="Fetc_h &amp; Create Branch" Icon="{local:UpstreamIcon Branch}"
+                          ToolTip.Tip="Fetch then create a local branch from the remote branch" />
+                <MenuItem x:Name="TreeFetchBranchMenuItem" Command="{Binding TreeMenu.RunFetchBranchCommand}" IsVisible="{Binding TreeMenu.FetchBranch.IsVisible}" IsEnabled="{Binding TreeMenu.FetchBranch.IsEnabled}" Header="Fe_tch" Icon="{local:UpstreamIcon Stage}"
+                          ToolTip.Tip="Fetch this remote branch" />
+                <Separator />
+                <MenuItem x:Name="TreeCreateBranchInFolderMenuItem" Command="{Binding TreeMenu.RunCreateBranchInFolderCommand}" IsVisible="{Binding TreeMenu.CreateBranchInFolder.IsVisible}" IsEnabled="{Binding TreeMenu.CreateBranchInFolder.IsEnabled}" Header="Create Branch..." Icon="{local:UpstreamIcon BranchCreate}"
+                          ToolTip.Tip="Create a local branch" />
+                <MenuItem x:Name="TreeDeleteAllBranchesMenuItem" Command="{Binding TreeMenu.RunDeleteAllBranchesCommand}" IsVisible="{Binding TreeMenu.DeleteAllBranches.IsVisible}" IsEnabled="{Binding TreeMenu.DeleteAllBranches.IsEnabled}" Header="Delete All" Icon="{local:UpstreamIcon BranchDelete}"
+                          ToolTip.Tip="Delete all child branches, which must all be fully merged in its upstream branch or in HEAD" />
+                <Separator />
+                <MenuItem x:Name="TreeStashAllMenuItem" Command="{Binding TreeMenu.RunStashAllCommand}" IsVisible="{Binding TreeMenu.StashAll.IsVisible}" IsEnabled="{Binding TreeMenu.StashAll.IsEnabled}" Header="_Stash" />
+                <MenuItem x:Name="TreeStashStagedMenuItem" Command="{Binding TreeMenu.RunStashStagedCommand}" IsVisible="{Binding TreeMenu.StashStaged.IsVisible}" IsEnabled="{Binding TreeMenu.StashStaged.IsEnabled}" Header="S_tash staged" />
+                <MenuItem x:Name="TreeManageStashesMenuItem" Command="{Binding TreeMenu.RunManageStashesCommand}" IsVisible="{Binding TreeMenu.ManageStashes.IsVisible}" IsEnabled="{Binding TreeMenu.ManageStashes.IsEnabled}" Header="_Manage stashes..." />
+                <Separator />
+                <MenuItem x:Name="TreeOpenStashMenuItem" Command="{Binding TreeMenu.RunOpenStashCommand}" IsVisible="{Binding TreeMenu.OpenStash.IsVisible}" IsEnabled="{Binding TreeMenu.OpenStash.IsEnabled}" Header="_Open stash" ToolTip.Tip="Open this stash" />
+                <MenuItem x:Name="TreeApplyStashMenuItem" Command="{Binding TreeMenu.RunApplyStashCommand}" IsVisible="{Binding TreeMenu.ApplyStash.IsVisible}" IsEnabled="{Binding TreeMenu.ApplyStash.IsEnabled}" Header="_Apply stash" ToolTip.Tip="Apply this stash" />
+                <MenuItem x:Name="TreePopStashMenuItem" Command="{Binding TreeMenu.RunPopStashCommand}" IsVisible="{Binding TreeMenu.PopStash.IsVisible}" IsEnabled="{Binding TreeMenu.PopStash.IsEnabled}" Header="_Pop stash" ToolTip.Tip="Pop this stash" />
+                <MenuItem x:Name="TreeDropStashMenuItem" Command="{Binding TreeMenu.RunDropStashCommand}" IsVisible="{Binding TreeMenu.DropStash.IsVisible}" IsEnabled="{Binding TreeMenu.DropStash.IsEnabled}" Header="_Drop stash..." ToolTip.Tip="Drop this stash" />
+                <Separator />
+                <MenuItem x:Name="TreeCreateWorktreeMenuItem" Command="{Binding TreeMenu.RunCreateWorktreeCommand}" IsVisible="{Binding TreeMenu.CreateWorktree.IsVisible}" IsEnabled="{Binding TreeMenu.CreateWorktree.IsEnabled}" Header="_Create worktree..." />
+                <MenuItem x:Name="TreePruneWorktreesMenuItem" Command="{Binding TreeMenu.RunPruneWorktreesCommand}" IsVisible="{Binding TreeMenu.PruneWorktrees.IsVisible}" IsEnabled="{Binding TreeMenu.PruneWorktrees.IsEnabled}" Header="_Prune worktrees" />
+                <MenuItem x:Name="TreeManageWorktreesMenuItem" Command="{Binding TreeMenu.RunManageWorktreesCommand}" IsVisible="{Binding TreeMenu.ManageWorktrees.IsVisible}" IsEnabled="{Binding TreeMenu.ManageWorktrees.IsEnabled}" Header="_Manage worktrees..." />
+                <Separator />
+                <MenuItem x:Name="TreeOpenWorktreeMenuItem" Command="{Binding TreeMenu.RunOpenWorktreeCommand}" IsVisible="{Binding TreeMenu.OpenWorktree.IsVisible}" IsEnabled="{Binding TreeMenu.OpenWorktree.IsEnabled}" Header="_Open worktree" Icon="{local:UpstreamIcon FolderOpen}"
+                          ToolTip.Tip="Open this worktree" />
+                <MenuItem x:Name="TreeDeleteWorktreeMenuItem" Command="{Binding TreeMenu.RunDeleteWorktreeCommand}" IsVisible="{Binding TreeMenu.DeleteWorktree.IsVisible}" IsEnabled="{Binding TreeMenu.DeleteWorktree.IsEnabled}" Header="_Delete worktree..." ToolTip.Tip="Delete this worktree" />
+                <Separator />
+                <MenuItem x:Name="TreeCopyWorktreePathMenuItem" Command="{Binding TreeMenu.RunCopyWorktreePathCommand}" IsVisible="{Binding TreeMenu.CopyWorktreePath.IsVisible}" IsEnabled="{Binding TreeMenu.CopyWorktreePath.IsEnabled}" Header="Copy _path" Icon="{local:UpstreamIcon CopyToClipboard}"
+                          ToolTip.Tip="Copy the worktree path to clipboard" />
+                <MenuItem x:Name="TreeShowWorktreeInFolderMenuItem" Command="{Binding TreeMenu.RunShowWorktreeInFolderCommand}" IsVisible="{Binding TreeMenu.ShowWorktreeInFolder.IsVisible}" IsEnabled="{Binding TreeMenu.ShowWorktreeInFolder.IsEnabled}" Header="Show _in folder" Icon="{local:UpstreamIcon BrowseFileExplorer}"
+                          ToolTip.Tip="Show the worktree in File Explorer" />
+                <MenuItem x:Name="TreeShowWorktreeBranchMenuItem" Command="{Binding TreeMenu.RunShowWorktreeBranchCommand}" IsVisible="{Binding TreeMenu.ShowWorktreeBranch.IsVisible}" IsEnabled="{Binding TreeMenu.ShowWorktreeBranch.IsEnabled}" Header="Show _branch" Icon="{local:UpstreamIcon BranchLocal}"
+                          ToolTip.Tip="Select the branch checked out in this worktree" />
+                <Separator />
+                <MenuItem x:Name="TreeCollapseMenuItem" Command="{Binding TreeMenu.RunCollapseNodesCommand}" IsVisible="{Binding TreeMenu.Collapse.IsVisible}" IsEnabled="{Binding TreeMenu.Collapse.IsEnabled}" Header="Collapse" Icon="{local:UpstreamIcon CollapseAll}" ToolTip.Tip="Collapse all subnodes" />
+                <MenuItem x:Name="TreeExpandMenuItem" Command="{Binding TreeMenu.RunExpandNodesCommand}" IsVisible="{Binding TreeMenu.Expand.IsVisible}" IsEnabled="{Binding TreeMenu.Expand.IsEnabled}" Header="Expand" Icon="{local:UpstreamIcon ExpandAll}" ToolTip.Tip="Expand all subnodes" />
+                <Separator />
+                <MenuItem x:Name="TreeMoveUpMenuItem" Command="{Binding TreeMenu.RunMoveTreeUpCommand}" IsVisible="{Binding TreeMenu.MoveUp.IsVisible}" IsEnabled="{Binding TreeMenu.MoveUp.IsEnabled}" Header="Move Up" Icon="{local:UpstreamIcon ArrowUp}" ToolTip.Tip="Move node up" />
+                <MenuItem x:Name="TreeMoveDownMenuItem" Command="{Binding TreeMenu.RunMoveTreeDownCommand}" IsVisible="{Binding TreeMenu.MoveDown.IsVisible}" IsEnabled="{Binding TreeMenu.MoveDown.IsEnabled}" Header="Move Down" Icon="{local:UpstreamIcon ArrowDown}" ToolTip.Tip="Move node down" />
+                <Separator />
+                <!-- Upstream's left panel sort menus (GitRefsSortByContextMenuItem, GitRefsSortOrderContextMenuItem). -->
+                <MenuItem x:Name="SortByMenuItem" IsVisible="{Binding TreeMenu.SortBy.IsVisible}" IsEnabled="{Binding TreeMenu.SortBy.IsEnabled}" Header="_Sort by" Icon="{local:UpstreamIcon SortBy}" />
+                <MenuItem x:Name="SortOrderMenuItem" IsVisible="{Binding TreeMenu.SortOrder.IsVisible}" IsEnabled="{Binding TreeMenu.SortOrder.IsEnabled}" Header="Sort _order" Icon="{local:UpstreamIcon SortBy}" />
+                <Separator />
+                <MenuItem x:Name="TreeRunScriptMenuItem" IsVisible="{Binding TreeMenu.RunScript.IsVisible}" Header="Run script" Icon="{local:UpstreamIcon Console}" />
+              </ContextMenu>
+            </TreeView.ContextMenu>
+            <TreeView.Styles>
+              <Style Selector="TreeViewItem" x:DataType="repo:RepoObjectNode">
+                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+              </Style>
+              <!-- Upstream's BaseRevisionNode: a node whose commit the grid does not show has gray text. -->
+              <!-- Upstream's NodeBase.GetFontStyle: the nodes marked for the multi-selection are underlined. -->
+              <Style Selector="TextBlock.multiSelected">
+                <Setter Property="TextDecorations" Value="Underline" />
+              </Style>
+              <!-- Upstream's SubmoduleFolderNode.GetFontStyle: the submodule tree's folders are in italics. -->
+              <Style Selector="TextBlock.italic">
+                <Setter Property="FontStyle" Value="Italic" />
+              </Style>
+              <!-- Upstream's WorktreeNode.ApplyStyle: a worktree that is gone, or that git would prune, in gray text. -->
+              <Style Selector="TextBlock.hiddenRef, TextBlock.dimmed">
+                <Setter Property="Foreground" Value="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
+              </Style>
+              <!-- Transparent, not null, so that the whole row takes the pointer for its tooltip; a local value would beat the
+                   search match's style. -->
+              <Style Selector="StackPanel.repoObject">
+                <Setter Property="Background" Value="Transparent" />
+              </Style>
+              <!-- Upstream's AddTreeNodeToSearchResult: a search match on the Info color in the InfoText color. -->
+              <Style Selector="StackPanel.repoObject.searchMatch">
+                <Setter Property="Background" Value="{DynamicResource InfoBackgroundBrush}" />
+              </Style>
+              <Style Selector="StackPanel.repoObject.searchMatch > TextBlock">
+                <Setter Property="Foreground" Value="{DynamicResource InfoSystemTextBrush}" />
+              </Style>
+            </TreeView.Styles>
+            <TreeView.ItemTemplate>
+              <TreeDataTemplate x:DataType="repo:RepoObjectNode" ItemsSource="{Binding Children}">
+                <StackPanel Orientation="Horizontal" Spacing="4" Classes="repoObject" ToolTip.Tip="{Binding ToolTip}"
+                            Classes.searchMatch="{Binding IsSearchMatch}">
+                  <Image Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" Width="16" Height="16"
+                         VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Text}" VerticalAlignment="Center" Classes.hiddenRef="{Binding IsHidden}"
+                             Classes.dimmed="{Binding IsDimmed}"
+                             Classes.multiSelected="{Binding IsMultiSelected}" Classes.italic="{Binding IsItalic}"
+                             FontWeight="{Binding IsBold, Converter={x:Static local:BoldConverter.Instance}}" />
+                </StackPanel>
+              </TreeDataTemplate>
+            </TreeView.ItemTemplate>
+          </TreeView>
         </DockPanel>
-        <!-- Upstream's output history as a panel below the left panel (OutputHistoryPanelController), with
-             ShowOutputHistoryAsTab off; its hotkey shows and hides it. -->
-        <Border x:Name="OutputHistoryPanel" DockPanel.Dock="Bottom" Height="200" IsVisible="False"
-                BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" />
-        <TreeView x:Name="BranchTreeView">
-          <TreeView.ContextMenu>
-            <!-- Upstream's menuMain in its order; MainWindow.LeftPanel shows the items that apply to the node. -->
-            <ContextMenu x:Name="BranchTreeContextMenu">
-              <MenuItem x:Name="TreeCopyMenuItem" IsVisible="{Binding TreeMenu.Copy.IsVisible}" IsEnabled="{Binding TreeMenu.Copy.IsEnabled}" Header="_Copy to clipboard" Icon="{local:UpstreamIcon CopyToClipboard}" />
-              <MenuItem x:Name="TreeFilterMenuItem" Command="{Binding TreeMenu.RunFilterSelectedCommand}" IsVisible="{Binding TreeMenu.Filter.IsVisible}" IsEnabled="{Binding TreeMenu.Filter.IsEnabled}" Header="_Filter for selected" Icon="{local:UpstreamIcon ShowThisBranchOnly}"
-                        ToolTip.Tip="Filter the revision grid to show selected (underlined) refs (branches and tags) only.&#10;Hold CTRL while clicking to de/select multiple and include descendant tree nodes by additionally holding SHIFT.&#10;Reset the filter via View &gt; Show all branches." />
-              <Separator />
-              <MenuItem x:Name="TreeCheckoutMenuItem" Command="{Binding TreeMenu.RunCheckoutRefCommand}" IsVisible="{Binding TreeMenu.Checkout.IsVisible}" IsEnabled="{Binding TreeMenu.Checkout.IsEnabled}" Header="{Binding TreeMenu.Checkout.Text}" ToolTip.Tip="{Binding TreeMenu.Checkout.Tip}" Icon="{local:UpstreamIcon BranchCheckout}" />
-              <MenuItem x:Name="TreeMergeMenuItem" Command="{Binding TreeMenu.RunMergeRefCommand}" IsVisible="{Binding TreeMenu.Merge.IsVisible}" IsEnabled="{Binding TreeMenu.Merge.IsEnabled}" ToolTip.Tip="{Binding TreeMenu.Merge.Tip}" Header="_Merge into current branch..." Icon="{local:UpstreamIcon Merge}" />
-              <MenuItem x:Name="TreeRebaseMenuItem" Command="{Binding TreeMenu.RunRebaseOnRefCommand}" IsVisible="{Binding TreeMenu.Rebase.IsVisible}" IsEnabled="{Binding TreeMenu.Rebase.IsEnabled}" Header="{Binding TreeMenu.Rebase.Text}" ToolTip.Tip="{Binding TreeMenu.Rebase.Tip}" Icon="{local:UpstreamIcon Rebase}" />
-              <MenuItem x:Name="TreeCreateBranchMenuItem" Command="{Binding TreeMenu.RunCreateBranchFromRefCommand}" IsVisible="{Binding TreeMenu.CreateBranch.IsVisible}" IsEnabled="{Binding TreeMenu.CreateBranch.IsEnabled}" ToolTip.Tip="{Binding TreeMenu.CreateBranch.Tip}" Header="Create _branch..." Icon="{local:UpstreamIcon Branch, Adapt=True}" />
-              <MenuItem x:Name="TreeResetMenuItem" Command="{Binding TreeMenu.RunResetToRefCommand}" IsVisible="{Binding TreeMenu.Reset.IsVisible}" IsEnabled="{Binding TreeMenu.Reset.IsEnabled}" Header="Re_set current branch to here..." Icon="{local:UpstreamIcon ResetCurrentBranchToHere}"
-                        ToolTip.Tip="Reset current branch to here" />
-              <Separator />
-              <MenuItem x:Name="TreeRenameBranchMenuItem" Command="{Binding TreeMenu.RunRenameBranchCommand}" IsVisible="{Binding TreeMenu.RenameBranch.IsVisible}" IsEnabled="{Binding TreeMenu.RenameBranch.IsEnabled}" Header="R_ename branch..." Icon="{local:UpstreamIcon Renamed}"
-                        ToolTip.Tip="Rename this branch" />
-              <MenuItem x:Name="TreeDeleteMenuItem" Command="{Binding TreeMenu.RunDeleteRefCommand}" IsVisible="{Binding TreeMenu.Delete.IsVisible}" IsEnabled="{Binding TreeMenu.Delete.IsEnabled}" Header="{Binding TreeMenu.Delete.Text}" ToolTip.Tip="{Binding TreeMenu.Delete.Tip}" Icon="{local:UpstreamIcon BranchDelete}" />
-              <Separator />
-              <MenuItem x:Name="TreeShowBranchWorktreeMenuItem" Command="{Binding TreeMenu.RunShowBranchWorktreeCommand}" IsVisible="{Binding TreeMenu.ShowBranchWorktree.IsVisible}" IsEnabled="{Binding TreeMenu.ShowBranchWorktree.IsEnabled}" Header="Show _worktree" Icon="{local:UpstreamIcon WorkTree}"
-                        ToolTip.Tip="Select the worktree in which this branch is checked out" />
-              <MenuItem x:Name="TreeManageRemotesMenuItem" Command="{Binding TreeMenu.RunManageRemotesCommand}" IsVisible="{Binding TreeMenu.ManageRemotes.IsVisible}" IsEnabled="{Binding TreeMenu.ManageRemotes.IsEnabled}" Header="_Manage..." Icon="{local:UpstreamIcon Remotes}" ToolTip.Tip="Manage remotes" />
-              <MenuItem x:Name="TreeFetchAllRemotesMenuItem" Command="{Binding TreeMenu.RunFetchAllRemotesCommand}" IsVisible="{Binding TreeMenu.FetchAllRemotes.IsVisible}" IsEnabled="{Binding TreeMenu.FetchAllRemotes.IsEnabled}" Header="Fetch all remotes" Icon="{local:UpstreamIcon PullFetchAll}" />
-              <MenuItem x:Name="TreePruneAllRemotesMenuItem" Command="{Binding TreeMenu.RunPruneAllRemotesCommand}" IsVisible="{Binding TreeMenu.PruneAllRemotes.IsVisible}" IsEnabled="{Binding TreeMenu.PruneAllRemotes.IsEnabled}" Header="Fetch and prune all remotes" Icon="{local:UpstreamIcon PullFetchPruneAll}" />
-              <Separator />
-              <MenuItem x:Name="TreeManageRemoteMenuItem" Command="{Binding TreeMenu.RunManageRemoteCommand}" IsVisible="{Binding TreeMenu.ManageRemote.IsVisible}" IsEnabled="{Binding TreeMenu.ManageRemote.IsEnabled}" Header="_Manage..." Icon="{local:UpstreamIcon Remotes}" ToolTip.Tip="Manage remotes" />
-              <MenuItem x:Name="TreeActivateRemoteMenuItem" Command="{Binding TreeMenu.RunActivateRemoteCommand}" IsVisible="{Binding TreeMenu.ActivateRemote.IsVisible}" IsEnabled="{Binding TreeMenu.ActivateRemote.IsEnabled}" Header="_Activate" Icon="{local:UpstreamIcon EyeOpened}" />
-              <MenuItem x:Name="TreeActivateAndFetchRemoteMenuItem" Command="{Binding TreeMenu.RunActivateAndFetchRemoteCommand}" IsVisible="{Binding TreeMenu.ActivateAndFetchRemote.IsVisible}" IsEnabled="{Binding TreeMenu.ActivateAndFetchRemote.IsEnabled}" Header="A_ctivate and fetch" Icon="{local:UpstreamIcon RemoteEnableAndFetch}" />
-              <MenuItem x:Name="TreeDeactivateRemoteMenuItem" Command="{Binding TreeMenu.RunDeactivateRemoteCommand}" IsVisible="{Binding TreeMenu.DeactivateRemote.IsVisible}" IsEnabled="{Binding TreeMenu.DeactivateRemote.IsEnabled}" Header="_Deactivate" Icon="{local:UpstreamIcon EyeClosed}" />
-              <MenuItem x:Name="TreeFetchRemoteMenuItem" Command="{Binding TreeMenu.RunFetchRemoteCommand}" IsVisible="{Binding TreeMenu.FetchRemote.IsVisible}" IsEnabled="{Binding TreeMenu.FetchRemote.IsEnabled}" Header="_Fetch" Icon="{local:UpstreamIcon PullFetch}" />
-              <MenuItem x:Name="TreePruneRemoteMenuItem" Command="{Binding TreeMenu.RunPruneRemoteCommand}" IsVisible="{Binding TreeMenu.PruneRemote.IsVisible}" IsEnabled="{Binding TreeMenu.PruneRemote.IsEnabled}" Header="Fetch and _prune" Icon="{local:UpstreamIcon PullFetchPrune}" />
-              <MenuItem x:Name="TreeOpenRemoteUrlMenuItem" Command="{Binding TreeMenu.RunOpenRemoteUrlCommand}" IsVisible="{Binding TreeMenu.OpenRemoteUrl.IsVisible}" IsEnabled="{Binding TreeMenu.OpenRemoteUrl.IsEnabled}" Header="Open remote Url" Icon="{local:UpstreamIcon Globe}"
-                        ToolTip.Tip="Redirects you to the actual repository page" />
-              <Separator />
-              <MenuItem x:Name="TreeOpenSubmoduleMenuItem" Command="{Binding TreeMenu.RunOpenSubmoduleProjectCommand}" IsVisible="{Binding TreeMenu.OpenSubmodule.IsVisible}" IsEnabled="{Binding TreeMenu.OpenSubmodule.IsEnabled}" Header="_Open" Icon="{local:UpstreamIcon FolderOpen}"
-                        ToolTip.Tip="Open selected submodule" />
-              <MenuItem x:Name="TreeOpenSubmoduleNewInstanceMenuItem" Command="{Binding TreeMenu.RunOpenSubmoduleInNewInstanceCommand}" IsVisible="{Binding TreeMenu.OpenSubmoduleNewInstance.IsVisible}" IsEnabled="{Binding TreeMenu.OpenSubmoduleNewInstance.IsEnabled}" Header="O_pen" Icon="{local:UpstreamIcon GitExtensionsLogo16}"
-                        ToolTip.Tip="Open selected submodule in a new instance" />
-              <MenuItem x:Name="TreeManageSubmodulesMenuItem" Command="{Binding TreeMenu.RunManageSubmodulesCommand}" IsVisible="{Binding TreeMenu.ManageSubmodules.IsVisible}" IsEnabled="{Binding TreeMenu.ManageSubmodules.IsEnabled}" Header="_Manage..." Icon="{local:UpstreamIcon SubmodulesManage}"
-                        ToolTip.Tip="Manage submodules" />
-              <MenuItem x:Name="TreeUpdateSubmoduleMenuItem" Command="{Binding TreeMenu.RunUpdateSubmoduleCommand}" IsVisible="{Binding TreeMenu.UpdateSubmodule.IsVisible}" IsEnabled="{Binding TreeMenu.UpdateSubmodule.IsEnabled}" Header="_Update" Icon="{local:UpstreamIcon SubmodulesUpdate}"
-                        ToolTip.Tip="Update selected submodule recursively" />
-              <MenuItem x:Name="TreeSynchronizeSubmoduleMenuItem" Command="{Binding TreeMenu.RunSynchronizeSubmodulesCommand}" IsVisible="{Binding TreeMenu.SynchronizeSubmodule.IsVisible}" IsEnabled="{Binding TreeMenu.SynchronizeSubmodule.IsEnabled}" Header="Synchronize" Icon="{local:UpstreamIcon SubmodulesSync}"
-                        ToolTip.Tip="Synchronize selected submodule recursively" />
-              <MenuItem x:Name="TreeResetSubmoduleMenuItem" Command="{Binding TreeMenu.RunResetSubmoduleCommand}" IsVisible="{Binding TreeMenu.ResetSubmodule.IsVisible}" IsEnabled="{Binding TreeMenu.ResetSubmodule.IsEnabled}" Header="_Reset" Icon="{local:UpstreamIcon ResetWorkingDirChanges}"
-                        ToolTip.Tip="Reset selected submodule" />
-              <MenuItem x:Name="TreeStashSubmoduleMenuItem" Command="{Binding TreeMenu.RunStashSubmoduleCommand}" IsVisible="{Binding TreeMenu.StashSubmodule.IsVisible}" IsEnabled="{Binding TreeMenu.StashSubmodule.IsEnabled}" Header="_Stash" Icon="{local:UpstreamIcon Stash}"
-                        ToolTip.Tip="Stash changes in selected submodule" />
-              <MenuItem x:Name="TreeCommitSubmoduleMenuItem" Command="{Binding TreeMenu.RunCommitSubmoduleCommand}" IsVisible="{Binding TreeMenu.CommitSubmodule.IsVisible}" IsEnabled="{Binding TreeMenu.CommitSubmodule.IsEnabled}" Header="_Commit" Icon="{local:UpstreamIcon RepoStateDirtySubmodules}"
-                        ToolTip.Tip="Commit changes in selected submodule" />
-              <Separator />
-              <MenuItem x:Name="TreeFetchAndCheckoutMenuItem" Command="{Binding TreeMenu.RunFetchAndCheckoutCommand}" IsVisible="{Binding TreeMenu.FetchAndCheckout.IsVisible}" IsEnabled="{Binding TreeMenu.FetchAndCheckout.IsEnabled}" Header="_Fetch &amp; Checkout" Icon="{local:UpstreamIcon BranchCheckout}"
-                        ToolTip.Tip="Fetch then checkout this remote branch" />
-              <MenuItem x:Name="TreeFetchAndMergeMenuItem" Command="{Binding TreeMenu.RunFetchAndMergeCommand}" IsVisible="{Binding TreeMenu.FetchAndMerge.IsVisible}" IsEnabled="{Binding TreeMenu.FetchAndMerge.IsEnabled}" Header="Fetch &amp; Merge (_Pull)" Icon="{local:UpstreamIcon Pull}"
-                        ToolTip.Tip="Fetch then merge this remote branch into current branch" />
-              <MenuItem x:Name="TreeFetchAndRebaseMenuItem" Command="{Binding TreeMenu.RunFetchAndRebaseCommand}" IsVisible="{Binding TreeMenu.FetchAndRebase.IsVisible}" IsEnabled="{Binding TreeMenu.FetchAndRebase.IsEnabled}" Header="Fetch &amp; Re_base" Icon="{local:UpstreamIcon Rebase}"
-                        ToolTip.Tip="Fetch then rebase current branch on this remote branch" />
-              <MenuItem x:Name="TreeFetchAndCreateBranchMenuItem" Command="{Binding TreeMenu.RunFetchAndCreateBranchCommand}" IsVisible="{Binding TreeMenu.FetchAndCreateBranch.IsVisible}" IsEnabled="{Binding TreeMenu.FetchAndCreateBranch.IsEnabled}" Header="Fetc_h &amp; Create Branch" Icon="{local:UpstreamIcon Branch}"
-                        ToolTip.Tip="Fetch then create a local branch from the remote branch" />
-              <MenuItem x:Name="TreeFetchBranchMenuItem" Command="{Binding TreeMenu.RunFetchBranchCommand}" IsVisible="{Binding TreeMenu.FetchBranch.IsVisible}" IsEnabled="{Binding TreeMenu.FetchBranch.IsEnabled}" Header="Fe_tch" Icon="{local:UpstreamIcon Stage}"
-                        ToolTip.Tip="Fetch this remote branch" />
-              <Separator />
-              <MenuItem x:Name="TreeCreateBranchInFolderMenuItem" Command="{Binding TreeMenu.RunCreateBranchInFolderCommand}" IsVisible="{Binding TreeMenu.CreateBranchInFolder.IsVisible}" IsEnabled="{Binding TreeMenu.CreateBranchInFolder.IsEnabled}" Header="Create Branch..." Icon="{local:UpstreamIcon BranchCreate}"
-                        ToolTip.Tip="Create a local branch" />
-              <MenuItem x:Name="TreeDeleteAllBranchesMenuItem" Command="{Binding TreeMenu.RunDeleteAllBranchesCommand}" IsVisible="{Binding TreeMenu.DeleteAllBranches.IsVisible}" IsEnabled="{Binding TreeMenu.DeleteAllBranches.IsEnabled}" Header="Delete All" Icon="{local:UpstreamIcon BranchDelete}"
-                        ToolTip.Tip="Delete all child branches, which must all be fully merged in its upstream branch or in HEAD" />
-              <Separator />
-              <MenuItem x:Name="TreeStashAllMenuItem" Command="{Binding TreeMenu.RunStashAllCommand}" IsVisible="{Binding TreeMenu.StashAll.IsVisible}" IsEnabled="{Binding TreeMenu.StashAll.IsEnabled}" Header="_Stash" />
-              <MenuItem x:Name="TreeStashStagedMenuItem" Command="{Binding TreeMenu.RunStashStagedCommand}" IsVisible="{Binding TreeMenu.StashStaged.IsVisible}" IsEnabled="{Binding TreeMenu.StashStaged.IsEnabled}" Header="S_tash staged" />
-              <MenuItem x:Name="TreeManageStashesMenuItem" Command="{Binding TreeMenu.RunManageStashesCommand}" IsVisible="{Binding TreeMenu.ManageStashes.IsVisible}" IsEnabled="{Binding TreeMenu.ManageStashes.IsEnabled}" Header="_Manage stashes..." />
-              <Separator />
-              <MenuItem x:Name="TreeOpenStashMenuItem" Command="{Binding TreeMenu.RunOpenStashCommand}" IsVisible="{Binding TreeMenu.OpenStash.IsVisible}" IsEnabled="{Binding TreeMenu.OpenStash.IsEnabled}" Header="_Open stash" ToolTip.Tip="Open this stash" />
-              <MenuItem x:Name="TreeApplyStashMenuItem" Command="{Binding TreeMenu.RunApplyStashCommand}" IsVisible="{Binding TreeMenu.ApplyStash.IsVisible}" IsEnabled="{Binding TreeMenu.ApplyStash.IsEnabled}" Header="_Apply stash" ToolTip.Tip="Apply this stash" />
-              <MenuItem x:Name="TreePopStashMenuItem" Command="{Binding TreeMenu.RunPopStashCommand}" IsVisible="{Binding TreeMenu.PopStash.IsVisible}" IsEnabled="{Binding TreeMenu.PopStash.IsEnabled}" Header="_Pop stash" ToolTip.Tip="Pop this stash" />
-              <MenuItem x:Name="TreeDropStashMenuItem" Command="{Binding TreeMenu.RunDropStashCommand}" IsVisible="{Binding TreeMenu.DropStash.IsVisible}" IsEnabled="{Binding TreeMenu.DropStash.IsEnabled}" Header="_Drop stash..." ToolTip.Tip="Drop this stash" />
-              <Separator />
-              <MenuItem x:Name="TreeCreateWorktreeMenuItem" Command="{Binding TreeMenu.RunCreateWorktreeCommand}" IsVisible="{Binding TreeMenu.CreateWorktree.IsVisible}" IsEnabled="{Binding TreeMenu.CreateWorktree.IsEnabled}" Header="_Create worktree..." />
-              <MenuItem x:Name="TreePruneWorktreesMenuItem" Command="{Binding TreeMenu.RunPruneWorktreesCommand}" IsVisible="{Binding TreeMenu.PruneWorktrees.IsVisible}" IsEnabled="{Binding TreeMenu.PruneWorktrees.IsEnabled}" Header="_Prune worktrees" />
-              <MenuItem x:Name="TreeManageWorktreesMenuItem" Command="{Binding TreeMenu.RunManageWorktreesCommand}" IsVisible="{Binding TreeMenu.ManageWorktrees.IsVisible}" IsEnabled="{Binding TreeMenu.ManageWorktrees.IsEnabled}" Header="_Manage worktrees..." />
-              <Separator />
-              <MenuItem x:Name="TreeOpenWorktreeMenuItem" Command="{Binding TreeMenu.RunOpenWorktreeCommand}" IsVisible="{Binding TreeMenu.OpenWorktree.IsVisible}" IsEnabled="{Binding TreeMenu.OpenWorktree.IsEnabled}" Header="_Open worktree" Icon="{local:UpstreamIcon FolderOpen}"
-                        ToolTip.Tip="Open this worktree" />
-              <MenuItem x:Name="TreeDeleteWorktreeMenuItem" Command="{Binding TreeMenu.RunDeleteWorktreeCommand}" IsVisible="{Binding TreeMenu.DeleteWorktree.IsVisible}" IsEnabled="{Binding TreeMenu.DeleteWorktree.IsEnabled}" Header="_Delete worktree..." ToolTip.Tip="Delete this worktree" />
-              <Separator />
-              <MenuItem x:Name="TreeCopyWorktreePathMenuItem" Command="{Binding TreeMenu.RunCopyWorktreePathCommand}" IsVisible="{Binding TreeMenu.CopyWorktreePath.IsVisible}" IsEnabled="{Binding TreeMenu.CopyWorktreePath.IsEnabled}" Header="Copy _path" Icon="{local:UpstreamIcon CopyToClipboard}"
-                        ToolTip.Tip="Copy the worktree path to clipboard" />
-              <MenuItem x:Name="TreeShowWorktreeInFolderMenuItem" Command="{Binding TreeMenu.RunShowWorktreeInFolderCommand}" IsVisible="{Binding TreeMenu.ShowWorktreeInFolder.IsVisible}" IsEnabled="{Binding TreeMenu.ShowWorktreeInFolder.IsEnabled}" Header="Show _in folder" Icon="{local:UpstreamIcon BrowseFileExplorer}"
-                        ToolTip.Tip="Show the worktree in File Explorer" />
-              <MenuItem x:Name="TreeShowWorktreeBranchMenuItem" Command="{Binding TreeMenu.RunShowWorktreeBranchCommand}" IsVisible="{Binding TreeMenu.ShowWorktreeBranch.IsVisible}" IsEnabled="{Binding TreeMenu.ShowWorktreeBranch.IsEnabled}" Header="Show _branch" Icon="{local:UpstreamIcon BranchLocal}"
-                        ToolTip.Tip="Select the branch checked out in this worktree" />
-              <Separator />
-              <MenuItem x:Name="TreeCollapseMenuItem" Command="{Binding TreeMenu.RunCollapseNodesCommand}" IsVisible="{Binding TreeMenu.Collapse.IsVisible}" IsEnabled="{Binding TreeMenu.Collapse.IsEnabled}" Header="Collapse" Icon="{local:UpstreamIcon CollapseAll}" ToolTip.Tip="Collapse all subnodes" />
-              <MenuItem x:Name="TreeExpandMenuItem" Command="{Binding TreeMenu.RunExpandNodesCommand}" IsVisible="{Binding TreeMenu.Expand.IsVisible}" IsEnabled="{Binding TreeMenu.Expand.IsEnabled}" Header="Expand" Icon="{local:UpstreamIcon ExpandAll}" ToolTip.Tip="Expand all subnodes" />
-              <Separator />
-              <MenuItem x:Name="TreeMoveUpMenuItem" Command="{Binding TreeMenu.RunMoveTreeUpCommand}" IsVisible="{Binding TreeMenu.MoveUp.IsVisible}" IsEnabled="{Binding TreeMenu.MoveUp.IsEnabled}" Header="Move Up" Icon="{local:UpstreamIcon ArrowUp}" ToolTip.Tip="Move node up" />
-              <MenuItem x:Name="TreeMoveDownMenuItem" Command="{Binding TreeMenu.RunMoveTreeDownCommand}" IsVisible="{Binding TreeMenu.MoveDown.IsVisible}" IsEnabled="{Binding TreeMenu.MoveDown.IsEnabled}" Header="Move Down" Icon="{local:UpstreamIcon ArrowDown}" ToolTip.Tip="Move node down" />
-              <Separator />
-              <!-- Upstream's left panel sort menus (GitRefsSortByContextMenuItem, GitRefsSortOrderContextMenuItem). -->
-              <MenuItem x:Name="SortByMenuItem" IsVisible="{Binding TreeMenu.SortBy.IsVisible}" IsEnabled="{Binding TreeMenu.SortBy.IsEnabled}" Header="_Sort by" Icon="{local:UpstreamIcon SortBy}" />
-              <MenuItem x:Name="SortOrderMenuItem" IsVisible="{Binding TreeMenu.SortOrder.IsVisible}" IsEnabled="{Binding TreeMenu.SortOrder.IsEnabled}" Header="Sort _order" Icon="{local:UpstreamIcon SortBy}" />
-              <Separator />
-              <MenuItem x:Name="TreeRunScriptMenuItem" IsVisible="{Binding TreeMenu.RunScript.IsVisible}" Header="Run script" Icon="{local:UpstreamIcon Console}" />
-            </ContextMenu>
-          </TreeView.ContextMenu>
-          <TreeView.Styles>
-            <Style Selector="TreeViewItem" x:DataType="repo:RepoObjectNode">
-              <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-            </Style>
-            <!-- Upstream's BaseRevisionNode: a node whose commit the grid does not show has gray text. -->
-            <!-- Upstream's NodeBase.GetFontStyle: the nodes marked for the multi-selection are underlined. -->
-            <Style Selector="TextBlock.multiSelected">
-              <Setter Property="TextDecorations" Value="Underline" />
-            </Style>
-            <!-- Upstream's SubmoduleFolderNode.GetFontStyle: the submodule tree's folders are in italics. -->
-            <Style Selector="TextBlock.italic">
-              <Setter Property="FontStyle" Value="Italic" />
-            </Style>
-            <!-- Upstream's WorktreeNode.ApplyStyle: a worktree that is gone, or that git would prune, in gray text. -->
-            <Style Selector="TextBlock.hiddenRef, TextBlock.dimmed">
-              <Setter Property="Foreground" Value="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
-            </Style>
-            <!-- Transparent, not null, so that the whole row takes the pointer for its tooltip; a local value would beat the
-                 search match's style. -->
-            <Style Selector="StackPanel.repoObject">
-              <Setter Property="Background" Value="Transparent" />
-            </Style>
-            <!-- Upstream's AddTreeNodeToSearchResult: a search match on the Info color in the InfoText color. -->
-            <Style Selector="StackPanel.repoObject.searchMatch">
-              <Setter Property="Background" Value="{DynamicResource InfoBackgroundBrush}" />
-            </Style>
-            <Style Selector="StackPanel.repoObject.searchMatch > TextBlock">
-              <Setter Property="Foreground" Value="{DynamicResource InfoSystemTextBrush}" />
-            </Style>
-          </TreeView.Styles>
-          <TreeView.ItemTemplate>
-            <TreeDataTemplate x:DataType="repo:RepoObjectNode" ItemsSource="{Binding Children}">
-              <StackPanel Orientation="Horizontal" Spacing="4" Classes="repoObject" ToolTip.Tip="{Binding ToolTip}"
-                          Classes.searchMatch="{Binding IsSearchMatch}">
-                <Image Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" Width="16" Height="16"
-                       VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Text}" VerticalAlignment="Center" Classes.hiddenRef="{Binding IsHidden}"
-                           Classes.dimmed="{Binding IsDimmed}"
-                           Classes.multiSelected="{Binding IsMultiSelected}" Classes.italic="{Binding IsItalic}"
-                           FontWeight="{Binding IsBold, Converter={x:Static local:BoldConverter.Instance}}" />
-              </StackPanel>
-            </TreeDataTemplate>
-          </TreeView.ItemTemplate>
-        </TreeView>
-      </DockPanel>
+      </Border>
 
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
 
@@ -716,121 +718,123 @@
             <!-- Upstream's RevisionsSplitContainer: the grid, and the commit info beside it when CommitInfoPosition puts it
                  left or right of the grid (LayoutRevisionInfo sets the columns). -->
             <Grid x:Name="RevisionsSplitGrid" ColumnDefinitions="*,0,0">
-              <Grid x:Name="RevisionGridContainer" Grid.Column="0" RowDefinitions="Auto,*">
-                <!-- Upstream's EmptyRepoControl, in place of the grid while the repository has no commit; its buttons are
-                     hidden in a bare repository. -->
-                <StackPanel x:Name="EmptyRepoPanel" Grid.Row="1" IsVisible="{Binding IsEmptyRepository}"
-                            HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="20">
-                  <TextBlock x:Name="lblEmptyRepository" Text="This repository does not yet contain any commits."
-                             HorizontalAlignment="Center" />
-                  <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center"
-                              IsVisible="{Binding CanStartEmptyRepository}">
-                    <Button x:Name="btnEditGitIgnore" Command="{Binding EditGitIgnoreCommand}" Content="Edit .gitignore"
-                            MinWidth="134" HorizontalContentAlignment="Center" />
-                    <Button x:Name="btnOpenCommitForm" Command="{Binding CommitCommand}" Content="Commit" MinWidth="134"
-                            HorizontalContentAlignment="Center" />
+              <Border x:Name="RevisionGridContainer" Classes="panelFrame" Grid.Column="0">
+                <Grid RowDefinitions="Auto,*">
+                  <!-- Upstream's EmptyRepoControl, in place of the grid while the repository has no commit; its buttons are
+                       hidden in a bare repository. -->
+                  <StackPanel x:Name="EmptyRepoPanel" Grid.Row="1" IsVisible="{Binding IsEmptyRepository}"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="20">
+                    <TextBlock x:Name="lblEmptyRepository" Text="This repository does not yet contain any commits."
+                               HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center"
+                                IsVisible="{Binding CanStartEmptyRepository}">
+                      <Button x:Name="btnEditGitIgnore" Command="{Binding EditGitIgnoreCommand}" Content="Edit .gitignore"
+                              MinWidth="134" HorizontalContentAlignment="Center" />
+                      <Button x:Name="btnOpenCommitForm" Command="{Binding CommitCommand}" Content="Commit" MinWidth="134"
+                              HorizontalContentAlignment="Center" />
+                    </StackPanel>
                   </StackPanel>
-                </StackPanel>
-                <ListBox x:Name="CommitList" Grid.Row="1" Classes="revisionGrid" SelectionMode="Multiple" ItemTemplate="{StaticResource RevisionRowTemplate}"
-                         IsVisible="{Binding !IsEmptyRepository}">
-                  <ListBox.ContextMenu>
-                    <ContextMenu x:Name="CommitContextMenu">
-                      <!-- Upstream's grid menu in the order RevisionGridControl's _contextMenuItems puts it in at run time
-                           (not its designer's); the branch and tag submenus are filled when it opens
-                           (MainWindow.GridMenu.cs), and items that do not apply are hidden, as upstream's. For a
-                           right-clicked label, the "advanced" items move under "Other actions". -->
-                      <MenuItem x:Name="GridResetChangesMenuItem" Command="{Binding ResetChangesCommand}" Header="_Reset changes" Icon="{local:UpstreamIcon ResetWorkingDirChanges}" IsVisible="{Binding GridMenu.IsArtificialItemVisible}" IsEnabled="{Binding GridMenu.IsArtificialItemVisible}" />
-                      <MenuItem x:Name="GridCommitMenuItem" Command="{Binding CommitCommand}" Header="_Commit" Icon="{local:UpstreamIcon RepoStateDirty}" IsVisible="{Binding GridMenu.IsArtificialItemVisible}" IsEnabled="{Binding GridMenu.IsArtificialItemVisible}" />
-                      <MenuItem x:Name="MarkBadMenuItem" Command="{Binding MarkBisectCommand}" CommandParameter="{x:Static git:GitBisectOption.Bad}" Header="Mark revision as bad" Icon="{local:UpstreamIcon BisectBad}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsCommitSelected}" />
-                      <MenuItem x:Name="MarkGoodMenuItem" Command="{Binding MarkBisectCommand}" CommandParameter="{x:Static git:GitBisectOption.Good}" Header="Mark revision as good" Icon="{local:UpstreamIcon BisectGood}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsCommitSelected}" />
-                      <MenuItem x:Name="BisectSkipMenuItem" Command="{Binding MarkBisectCommand}" CommandParameter="{x:Static git:GitBisectOption.Skip}" Header="Skip revision" Icon="{local:UpstreamIcon BisectSkip}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsCommitSelected}" />
-                      <MenuItem x:Name="StopBisectMenuItem" Command="{Binding StopBisectCommand}" Header="Stop bisect" Icon="{local:UpstreamIcon BisectStop}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsOpen}" />
-                      <Separator x:Name="BisectSeparator" IsVisible="{Binding IsBisecting}" />
-                      <MenuItem x:Name="CopyToClipboardMenuItem" Header="_Copy to clipboard" Icon="{local:UpstreamIcon CopyToClipboard}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" IsEnabled="{Binding GridMenu.IsCommitItemVisible}">
-                        <MenuItem Header="-" />
-                      </MenuItem>
-                      <Separator x:Name="CopySeparator" />
-                      <MenuItem x:Name="ApplyStashMenuItem" Command="{Binding ApplySelectedStashCommand}" Header="Appl_y stash" Icon="{local:UpstreamIcon Stash}" IsVisible="{Binding GridMenu.IsStashItemVisible}" IsEnabled="{Binding GridMenu.IsStashItemVisible}" />
-                      <MenuItem x:Name="PopStashMenuItem" Command="{Binding PopSelectedStashCommand}" Header="Pop _stash" Icon="{local:UpstreamIcon Stash}" IsVisible="{Binding GridMenu.IsStashItemVisible}" IsEnabled="{Binding GridMenu.IsStashItemVisible}" />
-                      <MenuItem x:Name="GridDropStashMenuItem" Command="{Binding DropSelectedStashCommand}" Header="_Drop stash..." Icon="{local:UpstreamIcon Stash}" IsVisible="{Binding GridMenu.IsStashItemVisible}" IsEnabled="{Binding GridMenu.IsStashItemVisible}" />
-                      <Separator x:Name="StashSeparator" />
-                      <MenuItem x:Name="GridCheckoutBranchMenuItem" Header="Chec_kout branch..." Icon="{local:UpstreamIcon BranchCheckout}" IsVisible="{Binding GridMenu.IsCheckoutBranchVisible}" IsEnabled="{Binding GridMenu.IsCheckoutBranchVisible}" />
-                      <MenuItem x:Name="GridPushBranchMenuItem" Header="Pus_h branch..." Icon="{local:UpstreamIcon Push}" IsVisible="{Binding GridMenu.IsPushBranchVisible}" IsEnabled="{Binding GridMenu.IsPushBranchVisible}" />
-                      <MenuItem x:Name="GridMergeBranchMenuItem" Header="_Merge into current branch..." Icon="{local:UpstreamIcon Merge}" IsVisible="{Binding GridMenu.IsMergeBranchVisible}" IsEnabled="{Binding GridMenu.IsMergeBranchVisible}" />
-                      <MenuItem x:Name="GridRebaseOnMenuItem" Header="_Rebase current branch on" Icon="{local:UpstreamIcon Rebase}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" IsEnabled="{Binding GridMenu.IsWorkTreeCommitItemVisible}">
-                        <MenuItem x:Name="RebaseOnCommitMenuItem" Command="{Binding RebaseOnCommitCommand}" Header="_Selected commit" IsEnabled="{Binding GridMenu.CanRebaseOn}" />
-                        <MenuItem x:Name="RebaseInteractiveMenuItem" Command="{Binding RebaseInteractiveCommand}" Header="Selected commit _interactively..." IsEnabled="{Binding GridMenu.CanRebaseInteractive}" />
-                        <Separator />
-                        <MenuItem x:Name="RebaseAdvancedMenuItem" Command="{Binding RebaseAdvancedCommand}" Header="Selected commit with _advanced options..." IsEnabled="{Binding GridMenu.CanRebaseOn}" />
-                      </MenuItem>
-                      <MenuItem x:Name="ResetCurrentBranchMenuItem" Command="{Binding ResetCurrentBranchCommand}" Header="Reset c_urrent branch to here..."
-                                Icon="{local:UpstreamIcon ResetCurrentBranchToHere}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
-                      <Separator x:Name="BranchSeparator" />
-                      <MenuItem x:Name="GridSelectInLeftPanelMenuItem" Command="{Binding SelectInLeftPanelCommand}" CommandParameter="{Binding GridMenu.SingleSelectInLeftPanel}" Header="Se_lect in left panel" Icon="{local:UpstreamIcon FileTree}" IsVisible="{Binding GridMenu.IsSelectInLeftPanelVisible}" IsEnabled="{Binding GridMenu.IsSelectInLeftPanelVisible}" />
-                      <MenuItem x:Name="CreateBranchHereMenuItem" Command="{Binding CreateBranchCommand}" Header="Create new branch here (_x)..." Icon="{local:UpstreamIcon BranchCreate}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
-                      <MenuItem x:Name="ResetAnotherBranchMenuItem" Command="{Binding ResetAnotherBranchCommand}" Header="Reset an_other branch to here..."
-                                Icon="{local:UpstreamIcon ResetAnotherBranchToHere}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" IsEnabled="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
-                      <MenuItem x:Name="GridRenameBranchMenuItem" Header="R_ename branch..." Icon="{local:UpstreamIcon Renamed}" IsVisible="{Binding GridMenu.IsRenameBranchVisible}" IsEnabled="{Binding GridMenu.IsRenameBranchVisible}" />
-                      <MenuItem x:Name="GridDeleteBranchMenuItem" Header="_Delete branch..." Icon="{local:UpstreamIcon BranchDelete}" IsVisible="{Binding GridMenu.IsDeleteBranchVisible}" IsEnabled="{Binding GridMenu.CanDeleteBranch}" />
-                      <Separator x:Name="BranchModificationSeparator" />
-                      <MenuItem x:Name="CreateTagHereMenuItem" Command="{Binding CreateTagCommand}" Header="Create new ta_g here..." Icon="{local:UpstreamIcon TagCreate}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" />
-                      <MenuItem x:Name="GridDeleteTagMenuItem" Header="_Delete tag..." Icon="{local:UpstreamIcon TagDelete}" IsVisible="{Binding GridMenu.IsDeleteTagVisible}" IsEnabled="{Binding GridMenu.IsDeleteTagVisible}" />
-                      <Separator x:Name="CommitSeparator" />
-                      <MenuItem x:Name="CheckoutCommitMenuItem" Command="{Binding CheckoutCommitCommand}" Header="Checkout _this commit..." Icon="{local:UpstreamIcon Checkout}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
-                      <MenuItem x:Name="RevertMenuItem" Command="{Binding RevertCommand}" Header="Re_vert this commit..." Icon="{local:UpstreamIcon RevertCommit}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
-                      <MenuItem x:Name="CherryPickMenuItem" Command="{Binding CherryPickCommand}" Header="Cherr_y pick this commit..."
-                                Icon="{local:UpstreamIcon CherryPick}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
-                      <MenuItem x:Name="ArchiveCommitMenuItem" Command="{Binding ArchiveCommand}" Header="Arch_ive this commit..."
-                                Icon="{local:UpstreamIcon ArchiveRevision}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" />
-                      <MenuItem x:Name="GridAdvancedMenuItem" Header="_Advanced" Icon="{local:UpstreamIcon Advanced}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" IsEnabled="{Binding GridMenu.IsWorkTreeCommitItemVisible}">
-                        <MenuItem x:Name="EditCommitMenuItem" Command="{Binding RewriteSelectedCommitCommand}" CommandParameter="{x:Static ops:RewriteCommit.Edit}" Header="_Edit commit" />
-                        <MenuItem x:Name="EditCommitWithFixupMenuItem" Command="{Binding EditSelectedCommitWithFixupCommand}" Header="E_dit commit by creating a fixup commit and squash-rebase..." />
-                        <MenuItem x:Name="RewordCommitMenuItem" Command="{Binding RewriteSelectedCommitCommand}" CommandParameter="{x:Static ops:RewriteCommit.Reword}" Header="_Reword commit" />
-                        <MenuItem x:Name="FixupCommitMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CreateFixupCommit}" Header="Create a _fixup commit..." />
-                        <MenuItem x:Name="SquashCommitMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CreateSquashCommit}" Header="Create a _squash commit..." />
-                        <MenuItem x:Name="AmendCommitMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CreateAmendCommit}" Header="Create an _amend commit..." IsVisible="{Binding GridMenu.IsAmendVisible}" IsEnabled="{Binding GridMenu.IsAmendVisible}" />
-                        <MenuItem x:Name="AdvancedHelpMenuItem" Command="{Binding RewriteCommitHelpCommand}" Header="Get _help on how to use these features" />
-                      </MenuItem>
-                      <Separator x:Name="CompareSeparator" />
-                      <MenuItem x:Name="GridCompareMenuItem" Header="Com_pare" Icon="{local:UpstreamIcon Diff}">
-                        <MenuItem x:Name="OpenCommitsWithDiffToolMenuItem" Header="Open selected commits with _difftool" IsEnabled="{Binding GridMenu.CanCompareSelectedCommits}"
-                                  Command="{Binding GridDiffToolsMenu.OpenCommand}" ItemsSource="{Binding GridDiffToolsMenu.Entries, Converter={x:Static local:MenuEntriesConverter.Instance}}" />
-                        <Separator />
-                        <MenuItem x:Name="CompareToBranchMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareToBranch}" Header="Compare _to branch..." />
-                        <MenuItem x:Name="CompareWithCurrentBranchMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareToCurrentBranch}" Header="Compare with _current branch" IsEnabled="{Binding GridMenu.CanCompareWithCurrentBranch}" />
-                        <MenuItem x:Name="SelectAsBaseMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.SelectAsBaseToCompare}" Header="Select _as BASE to compare" />
-                        <MenuItem x:Name="CompareToBaseMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareToBase}" Header="Compare to _BASE" IsEnabled="{Binding GridMenu.CanCompareToBase}" />
-                        <MenuItem x:Name="CompareToWorkingDirectoryMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareToWorkingDirectory}" Header="Compare to _working directory" IsEnabled="{Binding GridMenu.CanCompareToWorkingDirectory}" />
-                        <MenuItem x:Name="CompareSelectedCommitsMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareSelectedCommits}" Header="Compare _selected commits" IsEnabled="{Binding GridMenu.CanCompareSelectedCommits}" />
-                      </MenuItem>
-                      <Separator x:Name="NavigateSeparator" />
-                      <MenuItem x:Name="GridNavigateMenuItem" Header="_Navigate" Icon="{local:UpstreamIcon GotoCommit}">
-                        <MenuItem Header="-" />
-                      </MenuItem>
-                      <MenuItem x:Name="GridViewMenuItem" Header="View" Icon="{local:UpstreamIcon AdvancedSettings}">
-                        <MenuItem Header="-" />
-                      </MenuItem>
-                      <MenuItem x:Name="RunScriptMenuItem" Header="Run _script" Icon="{local:UpstreamIcon Console}" />
-                      <MenuItem x:Name="OpenBuildReportMenuItem" Command="{Binding OpenBuildReportCommand}" Header="View _build report in a browser" Icon="{local:UpstreamIcon Integration}" IsVisible="{Binding GridMenu.IsBuildReportVisible}" IsEnabled="{Binding GridMenu.IsBuildReportVisible}" />
-                      <MenuItem x:Name="OpenPullRequestPageMenuItem" Command="{Binding OpenPullRequestPageCommand}" Header="Vie_w pull request in a browser" Icon="{local:UpstreamIcon PullRequest}" IsVisible="{Binding GridMenu.IsPullRequestVisible}" IsEnabled="{Binding GridMenu.IsPullRequestVisible}" />
-                      <MenuItem x:Name="OtherActionsMenuItem" Header="_Other actions" IsVisible="False" />
-                    </ContextMenu>
-                  </ListBox.ContextMenu>
-                </ListBox>
-                <!-- Upstream's quick search label: what was typed into the grid, red when nothing matches. -->
-                <Border x:Name="QuickSearchPanel" Grid.Row="1" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="False"
-                        Background="{DynamicResource SystemControlBackgroundBaseLowBrush}" Padding="7,5,5,5" IsHitTestVisible="False">
-                  <TextBlock x:Name="QuickSearchText" FontWeight="Bold" FontSize="14" />
-                </Border>
-              </Grid>
+                  <ListBox x:Name="CommitList" Grid.Row="1" Classes="revisionGrid" SelectionMode="Multiple" ItemTemplate="{StaticResource RevisionRowTemplate}"
+                           IsVisible="{Binding !IsEmptyRepository}">
+                    <ListBox.ContextMenu>
+                      <ContextMenu x:Name="CommitContextMenu">
+                        <!-- Upstream's grid menu in the order RevisionGridControl's _contextMenuItems puts it in at run time
+                             (not its designer's); the branch and tag submenus are filled when it opens
+                             (MainWindow.GridMenu.cs), and items that do not apply are hidden, as upstream's. For a
+                             right-clicked label, the "advanced" items move under "Other actions". -->
+                        <MenuItem x:Name="GridResetChangesMenuItem" Command="{Binding ResetChangesCommand}" Header="_Reset changes" Icon="{local:UpstreamIcon ResetWorkingDirChanges}" IsVisible="{Binding GridMenu.IsArtificialItemVisible}" IsEnabled="{Binding GridMenu.IsArtificialItemVisible}" />
+                        <MenuItem x:Name="GridCommitMenuItem" Command="{Binding CommitCommand}" Header="_Commit" Icon="{local:UpstreamIcon RepoStateDirty}" IsVisible="{Binding GridMenu.IsArtificialItemVisible}" IsEnabled="{Binding GridMenu.IsArtificialItemVisible}" />
+                        <MenuItem x:Name="MarkBadMenuItem" Command="{Binding MarkBisectCommand}" CommandParameter="{x:Static git:GitBisectOption.Bad}" Header="Mark revision as bad" Icon="{local:UpstreamIcon BisectBad}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsCommitSelected}" />
+                        <MenuItem x:Name="MarkGoodMenuItem" Command="{Binding MarkBisectCommand}" CommandParameter="{x:Static git:GitBisectOption.Good}" Header="Mark revision as good" Icon="{local:UpstreamIcon BisectGood}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsCommitSelected}" />
+                        <MenuItem x:Name="BisectSkipMenuItem" Command="{Binding MarkBisectCommand}" CommandParameter="{x:Static git:GitBisectOption.Skip}" Header="Skip revision" Icon="{local:UpstreamIcon BisectSkip}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsCommitSelected}" />
+                        <MenuItem x:Name="StopBisectMenuItem" Command="{Binding StopBisectCommand}" Header="Stop bisect" Icon="{local:UpstreamIcon BisectStop}" IsVisible="{Binding IsBisecting}" IsEnabled="{Binding IsOpen}" />
+                        <Separator x:Name="BisectSeparator" IsVisible="{Binding IsBisecting}" />
+                        <MenuItem x:Name="CopyToClipboardMenuItem" Header="_Copy to clipboard" Icon="{local:UpstreamIcon CopyToClipboard}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" IsEnabled="{Binding GridMenu.IsCommitItemVisible}">
+                          <MenuItem Header="-" />
+                        </MenuItem>
+                        <Separator x:Name="CopySeparator" />
+                        <MenuItem x:Name="ApplyStashMenuItem" Command="{Binding ApplySelectedStashCommand}" Header="Appl_y stash" Icon="{local:UpstreamIcon Stash}" IsVisible="{Binding GridMenu.IsStashItemVisible}" IsEnabled="{Binding GridMenu.IsStashItemVisible}" />
+                        <MenuItem x:Name="PopStashMenuItem" Command="{Binding PopSelectedStashCommand}" Header="Pop _stash" Icon="{local:UpstreamIcon Stash}" IsVisible="{Binding GridMenu.IsStashItemVisible}" IsEnabled="{Binding GridMenu.IsStashItemVisible}" />
+                        <MenuItem x:Name="GridDropStashMenuItem" Command="{Binding DropSelectedStashCommand}" Header="_Drop stash..." Icon="{local:UpstreamIcon Stash}" IsVisible="{Binding GridMenu.IsStashItemVisible}" IsEnabled="{Binding GridMenu.IsStashItemVisible}" />
+                        <Separator x:Name="StashSeparator" />
+                        <MenuItem x:Name="GridCheckoutBranchMenuItem" Header="Chec_kout branch..." Icon="{local:UpstreamIcon BranchCheckout}" IsVisible="{Binding GridMenu.IsCheckoutBranchVisible}" IsEnabled="{Binding GridMenu.IsCheckoutBranchVisible}" />
+                        <MenuItem x:Name="GridPushBranchMenuItem" Header="Pus_h branch..." Icon="{local:UpstreamIcon Push}" IsVisible="{Binding GridMenu.IsPushBranchVisible}" IsEnabled="{Binding GridMenu.IsPushBranchVisible}" />
+                        <MenuItem x:Name="GridMergeBranchMenuItem" Header="_Merge into current branch..." Icon="{local:UpstreamIcon Merge}" IsVisible="{Binding GridMenu.IsMergeBranchVisible}" IsEnabled="{Binding GridMenu.IsMergeBranchVisible}" />
+                        <MenuItem x:Name="GridRebaseOnMenuItem" Header="_Rebase current branch on" Icon="{local:UpstreamIcon Rebase}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" IsEnabled="{Binding GridMenu.IsWorkTreeCommitItemVisible}">
+                          <MenuItem x:Name="RebaseOnCommitMenuItem" Command="{Binding RebaseOnCommitCommand}" Header="_Selected commit" IsEnabled="{Binding GridMenu.CanRebaseOn}" />
+                          <MenuItem x:Name="RebaseInteractiveMenuItem" Command="{Binding RebaseInteractiveCommand}" Header="Selected commit _interactively..." IsEnabled="{Binding GridMenu.CanRebaseInteractive}" />
+                          <Separator />
+                          <MenuItem x:Name="RebaseAdvancedMenuItem" Command="{Binding RebaseAdvancedCommand}" Header="Selected commit with _advanced options..." IsEnabled="{Binding GridMenu.CanRebaseOn}" />
+                        </MenuItem>
+                        <MenuItem x:Name="ResetCurrentBranchMenuItem" Command="{Binding ResetCurrentBranchCommand}" Header="Reset c_urrent branch to here..."
+                                  Icon="{local:UpstreamIcon ResetCurrentBranchToHere}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
+                        <Separator x:Name="BranchSeparator" />
+                        <MenuItem x:Name="GridSelectInLeftPanelMenuItem" Command="{Binding SelectInLeftPanelCommand}" CommandParameter="{Binding GridMenu.SingleSelectInLeftPanel}" Header="Se_lect in left panel" Icon="{local:UpstreamIcon FileTree}" IsVisible="{Binding GridMenu.IsSelectInLeftPanelVisible}" IsEnabled="{Binding GridMenu.IsSelectInLeftPanelVisible}" />
+                        <MenuItem x:Name="CreateBranchHereMenuItem" Command="{Binding CreateBranchCommand}" Header="Create new branch here (_x)..." Icon="{local:UpstreamIcon BranchCreate}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
+                        <MenuItem x:Name="ResetAnotherBranchMenuItem" Command="{Binding ResetAnotherBranchCommand}" Header="Reset an_other branch to here..."
+                                  Icon="{local:UpstreamIcon ResetAnotherBranchToHere}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" IsEnabled="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
+                        <MenuItem x:Name="GridRenameBranchMenuItem" Header="R_ename branch..." Icon="{local:UpstreamIcon Renamed}" IsVisible="{Binding GridMenu.IsRenameBranchVisible}" IsEnabled="{Binding GridMenu.IsRenameBranchVisible}" />
+                        <MenuItem x:Name="GridDeleteBranchMenuItem" Header="_Delete branch..." Icon="{local:UpstreamIcon BranchDelete}" IsVisible="{Binding GridMenu.IsDeleteBranchVisible}" IsEnabled="{Binding GridMenu.CanDeleteBranch}" />
+                        <Separator x:Name="BranchModificationSeparator" />
+                        <MenuItem x:Name="CreateTagHereMenuItem" Command="{Binding CreateTagCommand}" Header="Create new ta_g here..." Icon="{local:UpstreamIcon TagCreate}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" />
+                        <MenuItem x:Name="GridDeleteTagMenuItem" Header="_Delete tag..." Icon="{local:UpstreamIcon TagDelete}" IsVisible="{Binding GridMenu.IsDeleteTagVisible}" IsEnabled="{Binding GridMenu.IsDeleteTagVisible}" />
+                        <Separator x:Name="CommitSeparator" />
+                        <MenuItem x:Name="CheckoutCommitMenuItem" Command="{Binding CheckoutCommitCommand}" Header="Checkout _this commit..." Icon="{local:UpstreamIcon Checkout}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
+                        <MenuItem x:Name="RevertMenuItem" Command="{Binding RevertCommand}" Header="Re_vert this commit..." Icon="{local:UpstreamIcon RevertCommit}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
+                        <MenuItem x:Name="CherryPickMenuItem" Command="{Binding CherryPickCommand}" Header="Cherr_y pick this commit..."
+                                  Icon="{local:UpstreamIcon CherryPick}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" />
+                        <MenuItem x:Name="ArchiveCommitMenuItem" Command="{Binding ArchiveCommand}" Header="Arch_ive this commit..."
+                                  Icon="{local:UpstreamIcon ArchiveRevision}" IsEnabled="{Binding IsCommitSelected}" IsVisible="{Binding GridMenu.IsCommitItemVisible}" />
+                        <MenuItem x:Name="GridAdvancedMenuItem" Header="_Advanced" Icon="{local:UpstreamIcon Advanced}" IsVisible="{Binding GridMenu.IsWorkTreeCommitItemVisible}" IsEnabled="{Binding GridMenu.IsWorkTreeCommitItemVisible}">
+                          <MenuItem x:Name="EditCommitMenuItem" Command="{Binding RewriteSelectedCommitCommand}" CommandParameter="{x:Static ops:RewriteCommit.Edit}" Header="_Edit commit" />
+                          <MenuItem x:Name="EditCommitWithFixupMenuItem" Command="{Binding EditSelectedCommitWithFixupCommand}" Header="E_dit commit by creating a fixup commit and squash-rebase..." />
+                          <MenuItem x:Name="RewordCommitMenuItem" Command="{Binding RewriteSelectedCommitCommand}" CommandParameter="{x:Static ops:RewriteCommit.Reword}" Header="_Reword commit" />
+                          <MenuItem x:Name="FixupCommitMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CreateFixupCommit}" Header="Create a _fixup commit..." />
+                          <MenuItem x:Name="SquashCommitMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CreateSquashCommit}" Header="Create a _squash commit..." />
+                          <MenuItem x:Name="AmendCommitMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CreateAmendCommit}" Header="Create an _amend commit..." IsVisible="{Binding GridMenu.IsAmendVisible}" IsEnabled="{Binding GridMenu.IsAmendVisible}" />
+                          <MenuItem x:Name="AdvancedHelpMenuItem" Command="{Binding RewriteCommitHelpCommand}" Header="Get _help on how to use these features" />
+                        </MenuItem>
+                        <Separator x:Name="CompareSeparator" />
+                        <MenuItem x:Name="GridCompareMenuItem" Header="Com_pare" Icon="{local:UpstreamIcon Diff}">
+                          <MenuItem x:Name="OpenCommitsWithDiffToolMenuItem" Header="Open selected commits with _difftool" IsEnabled="{Binding GridMenu.CanCompareSelectedCommits}"
+                                    Command="{Binding GridDiffToolsMenu.OpenCommand}" ItemsSource="{Binding GridDiffToolsMenu.Entries, Converter={x:Static local:MenuEntriesConverter.Instance}}" />
+                          <Separator />
+                          <MenuItem x:Name="CompareToBranchMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareToBranch}" Header="Compare _to branch..." />
+                          <MenuItem x:Name="CompareWithCurrentBranchMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareToCurrentBranch}" Header="Compare with _current branch" IsEnabled="{Binding GridMenu.CanCompareWithCurrentBranch}" />
+                          <MenuItem x:Name="SelectAsBaseMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.SelectAsBaseToCompare}" Header="Select _as BASE to compare" />
+                          <MenuItem x:Name="CompareToBaseMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareToBase}" Header="Compare to _BASE" IsEnabled="{Binding GridMenu.CanCompareToBase}" />
+                          <MenuItem x:Name="CompareToWorkingDirectoryMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareToWorkingDirectory}" Header="Compare to _working directory" IsEnabled="{Binding GridMenu.CanCompareToWorkingDirectory}" />
+                          <MenuItem x:Name="CompareSelectedCommitsMenuItem" Command="{Binding RunGridCommand}" CommandParameter="{x:Static core:GridCommand.CompareSelectedCommits}" Header="Compare _selected commits" IsEnabled="{Binding GridMenu.CanCompareSelectedCommits}" />
+                        </MenuItem>
+                        <Separator x:Name="NavigateSeparator" />
+                        <MenuItem x:Name="GridNavigateMenuItem" Header="_Navigate" Icon="{local:UpstreamIcon GotoCommit}">
+                          <MenuItem Header="-" />
+                        </MenuItem>
+                        <MenuItem x:Name="GridViewMenuItem" Header="View" Icon="{local:UpstreamIcon AdvancedSettings}">
+                          <MenuItem Header="-" />
+                        </MenuItem>
+                        <MenuItem x:Name="RunScriptMenuItem" Header="Run _script" Icon="{local:UpstreamIcon Console}" />
+                        <MenuItem x:Name="OpenBuildReportMenuItem" Command="{Binding OpenBuildReportCommand}" Header="View _build report in a browser" Icon="{local:UpstreamIcon Integration}" IsVisible="{Binding GridMenu.IsBuildReportVisible}" IsEnabled="{Binding GridMenu.IsBuildReportVisible}" />
+                        <MenuItem x:Name="OpenPullRequestPageMenuItem" Command="{Binding OpenPullRequestPageCommand}" Header="Vie_w pull request in a browser" Icon="{local:UpstreamIcon PullRequest}" IsVisible="{Binding GridMenu.IsPullRequestVisible}" IsEnabled="{Binding GridMenu.IsPullRequestVisible}" />
+                        <MenuItem x:Name="OtherActionsMenuItem" Header="_Other actions" IsVisible="False" />
+                      </ContextMenu>
+                    </ListBox.ContextMenu>
+                  </ListBox>
+                  <!-- Upstream's quick search label: what was typed into the grid, red when nothing matches. -->
+                  <Border x:Name="QuickSearchPanel" Grid.Row="1" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="False"
+                          Background="{DynamicResource SystemControlBackgroundBaseLowBrush}" Padding="7,5,5,5" IsHitTestVisible="False">
+                    <TextBlock x:Name="QuickSearchText" FontWeight="Bold" FontSize="14" />
+                  </Border>
+                </Grid>
+              </Border>
               <GridSplitter x:Name="RevisionInfoSplitter" Grid.Column="1" ResizeDirection="Columns" IsVisible="False" />
-              <Border x:Name="RevisionInfoHost" Grid.Column="2" IsVisible="False" Padding="0,4,0,0" />
+              <Border x:Name="RevisionInfoHost" Classes="panelFrame" Grid.Column="2" IsVisible="False" Padding="0,4,0,0" />
             </Grid>
           </DockPanel>
 
           <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
 
-          <TabControl x:Name="DetailTabs" Grid.Row="2">
+          <TabControl x:Name="DetailTabs" Classes="framed" Grid.Row="2">
             <local:PageTab x:Name="CommitInfoTab">
               <local:PageTab.Header>
                 <StackPanel Classes="tabHeader">

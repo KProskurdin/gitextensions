@@ -434,6 +434,8 @@ after a stage or unstage as upstream's `StoreNextItemToSelect` (core `FileStatus
 staged, upstream's question offers to stage all (or the filtered) files, an empty commit or Cancel; a merge asks once more;
 conflicts and a missing message stop the commit with upstream's messages. "Commit & push" pushes as upstream's push dialog
 with `pushOnShow`: its rules and scripts, and the dialog when the push did not go through.
+The four panels have upstream's line around them (`OtherColors.PanelBorderColor`, the style `Border.panelFrame`, which the
+browse window's panels have too), on its lighter background.
 The window opens at upstream's size with the first file of the lists selected and its diff shown, and the focus where
 upstream's `LoadUnstagedOutput` puts it the first time: the unstaged files, else the message, else "Amend commit".
 Differences:

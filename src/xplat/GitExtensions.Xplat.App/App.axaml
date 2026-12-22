@@ -83,6 +83,16 @@
       <Setter Property="BorderBrush" Value="{DynamicResource TabBorderBrush}" />
       <Setter Property="BorderThickness" Value="0,1,0,0" />
     </Style>
+    <!-- The browse window's tabs, whose page is framed like the panels around it. -->
+    <Style Selector="TabControl.framed /template/ ContentPresenter#PART_SelectedContentHost">
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <!-- The line around the panels that a splitter divides: upstream's split panels in PanelBorderColor, which their padding
+         of one pixel leaves visible. The gaps between them have the window's color. -->
+    <Style Selector="Border.panelFrame">
+      <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
     <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter">
       <Setter Property="ZIndex" Value="1" />
     </Style>

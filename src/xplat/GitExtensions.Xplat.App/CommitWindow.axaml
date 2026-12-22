@@ -6,7 +6,7 @@
         x:Class="GitExtensions.Xplat.App.CommitWindow"
         x:DataType="repo:CommitViewModel"
         Title="{Binding Title}"
-        Width="918" Height="644">
+        Width="918" Height="644" Background="{DynamicResource PanelGapBrush}">
   <!-- Mirrors upstream FormCommit: unstaged files above staged files on the left, the selected file's diff on the right,
        and the commit message below the diff. Bound to CommitViewModel (PLAN.md principle 6); the lists' trees and filters,
        the diff, auto-completion and the spelling check stay in the view. -->
@@ -22,426 +22,436 @@
       <Setter Property="BoxShadow" Value="none" />
     </Style>
   </Window.Styles>
-  <DockPanel Margin="6,5,6,1" LastChildFill="True">
+  <DockPanel LastChildFill="True">
     <!-- Upstream's commitStatusStrip: the committer (and author), the branch and where it pushes, the staged count, and
          the line and column of the caret in the message. The operation messages, which upstream shows in its process
          dialog, follow the committer. -->
-    <DockPanel DockPanel.Dock="Bottom" Margin="-1,5,13,0" MinHeight="22">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
-        <!-- Upstream's toolStripProgressBar1, while files are staged or unstaged. -->
-        <ProgressBar x:Name="StageProgress" IsVisible="{Binding IsStageProgressVisible}" Maximum="{Binding StageProgressMaximum}"
-                     Value="{Binding StageProgressValue}" Width="150" MinWidth="150" Height="15" MinHeight="15" Minimum="0"
-                     VerticalAlignment="Center" Margin="0,0,8,0" />
-        <Image Source="{local:UpstreamImage Branch, Adapt=True}" Width="16" Height="16" VerticalAlignment="Center" />
-        <TextBlock x:Name="BranchNameText" VerticalAlignment="Center" Text="{Binding BranchText}" />
-        <!-- As upstream, where the branch pushes is a link to the branch's pull behavior in the remotes window. -->
-        <HyperlinkButton x:Name="RemoteNameLink" Classes="plain" Padding="0" VerticalAlignment="Center" Margin="0,0,25,0"
-                         Command="{Binding OpenRemotesCommand}">
-          <TextBlock x:Name="RemoteNameText" Text="{Binding PushToText}" />
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource ControlBackgroundBrush}" Padding="5,0,19,1">
+      <DockPanel MinHeight="22">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+          <!-- Upstream's toolStripProgressBar1, while files are staged or unstaged. -->
+          <ProgressBar x:Name="StageProgress" IsVisible="{Binding IsStageProgressVisible}" Maximum="{Binding StageProgressMaximum}"
+                       Value="{Binding StageProgressValue}" Width="150" MinWidth="150" Height="15" MinHeight="15" Minimum="0"
+                       VerticalAlignment="Center" Margin="0,0,8,0" />
+          <Image Source="{local:UpstreamImage Branch, Adapt=True}" Width="16" Height="16" VerticalAlignment="Center" />
+          <TextBlock x:Name="BranchNameText" VerticalAlignment="Center" Text="{Binding BranchText}" />
+          <!-- As upstream, where the branch pushes is a link to the branch's pull behavior in the remotes window. -->
+          <HyperlinkButton x:Name="RemoteNameLink" Classes="plain" Padding="0" VerticalAlignment="Center" Margin="0,0,25,0"
+                           Command="{Binding OpenRemotesCommand}">
+            <TextBlock x:Name="RemoteNameText" Text="{Binding PushToText}" />
+          </HyperlinkButton>
+          <TextBlock Text="Staged" VerticalAlignment="Center" />
+          <TextBlock x:Name="StagedCountText" Text="{Binding StagedCountText}" Width="40" VerticalAlignment="Center" />
+          <TextBlock Text="Ln" VerticalAlignment="Center" />
+          <TextBlock x:Name="CaretLineText" Text="0" Width="40" VerticalAlignment="Center" />
+          <TextBlock Text="Col" VerticalAlignment="Center" />
+          <TextBlock x:Name="CaretColumnText" Text="0" Width="40" VerticalAlignment="Center" />
+        </StackPanel>
+        <!-- As upstream, the committer is a link to the Git config settings page. -->
+        <HyperlinkButton x:Name="CommitterLink" Classes="plain" DockPanel.Dock="Left" Padding="0" VerticalAlignment="Center"
+                         Command="{Binding OpenCommitterSettingsCommand}"
+                         ToolTip.Tip="Click to change committer information.">
+          <TextBlock x:Name="CommitterText" Text="{Binding CommitterText}" />
         </HyperlinkButton>
-        <TextBlock Text="Staged" VerticalAlignment="Center" />
-        <TextBlock x:Name="StagedCountText" Text="{Binding StagedCountText}" Width="40" VerticalAlignment="Center" />
-        <TextBlock Text="Ln" VerticalAlignment="Center" />
-        <TextBlock x:Name="CaretLineText" Text="0" Width="40" VerticalAlignment="Center" />
-        <TextBlock Text="Col" VerticalAlignment="Center" />
-        <TextBlock x:Name="CaretColumnText" Text="0" Width="40" VerticalAlignment="Center" />
-      </StackPanel>
-      <!-- As upstream, the committer is a link to the Git config settings page. -->
-      <HyperlinkButton x:Name="CommitterLink" Classes="plain" DockPanel.Dock="Left" Padding="0" VerticalAlignment="Center"
-                       Command="{Binding OpenCommitterSettingsCommand}"
-                       ToolTip.Tip="Click to change committer information.">
-        <TextBlock x:Name="CommitterText" Text="{Binding CommitterText}" />
-      </HyperlinkButton>
-      <TextBlock x:Name="StatusText" Text="{Binding StatusText}" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-    </DockPanel>
-    <Grid x:Name="SplitMainGrid" ColumnDefinitions="380,6,*">
+        <TextBlock x:Name="StatusText" Text="{Binding StatusText}" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+    <Grid x:Name="SplitMainGrid" Margin="6,5" ColumnDefinitions="380,6,*">
       <!-- The parts upstream's splitters start with. -->
       <Grid x:Name="SplitLeftGrid" Grid.Column="0" RowDefinitions="45*,6,55*">
-        <DockPanel Grid.Row="0" LastChildFill="True">
-          <!-- Upstream's toolbarSelectionFilter (Ctrl+F): a regular expression that selects unstaged files. -->
-          <StackPanel x:Name="toolbarSelectionFilter" DockPanel.Dock="Top" Classes="toolStrip"
-                      IsVisible="{Binding SelectionFilter.IsVisible}">
-            <TextBlock Text="{x:Static repo:SelectionFilterViewModel.LabelText}" VerticalAlignment="Center" Margin="2,0,6,0" />
-            <ComboBox x:Name="selectionFilter" IsEditable="True" MinWidth="121" ItemsSource="{Binding SelectionFilter.History}"
-                      Text="{Binding SelectionFilter.Text}" ToolTip.Tip="{Binding SelectionFilter.ToolTip}" />
-          </StackPanel>
-          <!-- Upstream's FileStatusList toolbar: refresh (the working directory list only), the group-by choices and the
-               settings; then the filter box. -->
-          <StackPanel DockPanel.Dock="Top" Classes="toolStrip">
-            <local:ToolButton x:Name="UnstagedRefreshButton" Command="{Binding RefreshCommand}" Image="ReloadRevisions" ToolTip.Tip="Refresh artificial commit" />
-            <Rectangle Classes="toolSeparator" />
-            <local:ToolSplitButton x:Name="UnstagedAsTreeButton" Image="{Binding Grouping.TreeImage}" ToolTip.Tip="Toggle flat list / tree"
-                                   Command="{Binding Grouping.ToggleTreeCommand}">
-              <local:ToolSplitButton.Flyout>
-                <MenuFlyout>
-                  <MenuItem x:Name="UnstagedPathTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FilePath}}"
-                            Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FilePath}"
-                            Header="Group by file _path - tree" ToggleType="CheckBox"
-                            Icon="{local:UpstreamIcon FolderClosed}" />
-                  <MenuItem x:Name="UnstagedPathFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FilePathFlat}}"
-                            Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FilePathFlat}"
-                            Header="Group by _file path - flat" ToggleType="CheckBox" />
-                  <MenuItem x:Name="UnstagedExtensionTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FileExtension}}"
-                            Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FileExtension}"
-                            Header="Group by file _extension - tree" ToggleType="CheckBox"
-                            Icon="{local:UpstreamIcon File}" />
-                  <MenuItem x:Name="UnstagedExtensionFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FileExtensionFlat}}"
-                            Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FileExtensionFlat}"
-                            Header="Group by file e_xtension - flat" ToggleType="CheckBox" />
-                  <MenuItem x:Name="UnstagedStatusTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FileStatus}}"
-                            Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FileStatus}"
-                            Header="Group by file _status - tree" ToggleType="CheckBox"
-                            Icon="{local:UpstreamIcon FileStatusModified}" />
-                  <MenuItem x:Name="UnstagedStatusFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FileStatusFlat}}"
-                            Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FileStatusFlat}"
-                            Header="Group by file s_tatus - flat" ToggleType="CheckBox" />
-                  <Separator />
-                  <MenuItem x:Name="UnstagedDenseTreeMenuItem" IsChecked="{Binding Grouping.DenseTree, Mode=OneWay}"
-                            IsEnabled="{Binding Grouping.CanDenseTree}" Command="{Binding Grouping.ToggleDenseTreeCommand}"
-                            Header="_Dense tree (merge single item with its folder node)"
-                            ToggleType="CheckBox" />
-                  <MenuItem x:Name="UnstagedGroupNodesInFlatListMenuItem" IsChecked="{Binding Grouping.ShowGroupNodesInFlatList, Mode=OneWay}"
-                            IsEnabled="{Binding Grouping.CanShowGroupNodesInFlatList}"
-                            Command="{Binding Grouping.ToggleShowGroupNodesInFlatListCommand}"
-                            Header="Show _group nodes in flat list (if multiple)"
-                            ToggleType="CheckBox" />
-                </MenuFlyout>
-              </local:ToolSplitButton.Flyout>
-            </local:ToolSplitButton>
-            <Rectangle Classes="toolSeparator" />
-            <local:ToolToggleButton x:Name="UnstagedByPathButton" IsChecked="{Binding Grouping.IsByPath, Mode=OneWay}"
-                                    Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static git:DiffListSortType.FilePath}"
-                                    Image="FolderClosed" ToolTip.Tip="Group by file path" />
-            <local:ToolToggleButton x:Name="UnstagedByExtensionButton" IsChecked="{Binding Grouping.IsByExtension, Mode=OneWay}"
-                                    Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static git:DiffListSortType.FileExtension}"
-                                    Image="File" ToolTip.Tip="Group by file type (extension)" />
-            <local:ToolToggleButton x:Name="UnstagedByStatusButton" IsChecked="{Binding Grouping.IsByStatus, Mode=OneWay}"
-                                    Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static git:DiffListSortType.FileStatus}"
-                                    Image="FileStatusModified" ToolTip.Tip="Group by diff status" />
-            <Rectangle Classes="toolSeparator" />
-            <local:ToolDropDownButton x:Name="UnstagedSettingsButton" Image="Settings" ToolTip.Tip="Settings">
-              <local:ToolDropDownButton.Flyout>
-                <MenuFlyout>
-                  <MenuItem x:Name="UnstagedShowIgnoredMenuItem" IsChecked="{Binding ShowIgnored, Mode=OneWay}"
-                            Command="{Binding ToggleListSettingCommand}" CommandParameter="{x:Static repo:CommitListSetting.ShowIgnored}"
-                            Header="Show _ignored files" ToggleType="CheckBox" />
-                  <MenuItem x:Name="UnstagedShowSkipWorktreeMenuItem" IsChecked="{Binding ShowSkipWorktree, Mode=OneWay}"
-                            Command="{Binding ToggleListSettingCommand}" CommandParameter="{x:Static repo:CommitListSetting.ShowSkipWorktree}"
-                            Header="Show s_kip-worktree files" ToggleType="CheckBox" />
-                  <MenuItem x:Name="UnstagedShowAssumeUnchangedMenuItem" IsChecked="{Binding ShowAssumeUnchanged, Mode=OneWay}"
-                            Command="{Binding ToggleListSettingCommand}" CommandParameter="{x:Static repo:CommitListSetting.ShowAssumeUnchanged}"
-                            Header="Show _assumed-unchanged files" ToggleType="CheckBox" />
-                  <MenuItem x:Name="UnstagedShowUntrackedMenuItem" IsChecked="{Binding ShowUntracked, Mode=OneWay}"
-                            Command="{Binding ToggleListSettingCommand}" CommandParameter="{x:Static repo:CommitListSetting.ShowUntracked}"
-                            Header="Show _untracked files" ToggleType="CheckBox" />
-                  <Separator />
-                  <MenuItem x:Name="UnstagedEditGitIgnoreMenuItem" Command="{Binding EditIgnoredFilesCommand}" CommandParameter="{x:False}"
-                            Header="_Edit ignored files" Icon="{local:UpstreamIcon EditGitIgnore}" />
-                  <MenuItem x:Name="UnstagedEditLocallyIgnoredMenuItem" Command="{Binding EditIgnoredFilesCommand}" CommandParameter="{x:True}"
-                            Header="Edit _locally ignored files" Icon="{local:UpstreamIcon EditGitIgnore}" />
-                  <Separator />
-                  <MenuItem x:Name="UnstagedRefreshOnFormFocusMenuItem" IsChecked="{Binding RefreshOnFocus, Mode=OneWay}"
-                            Command="{Binding ToggleRefreshOnFocusCommand}"
-                            Header="_Refresh artificial commits on form focus"
-                            ToggleType="CheckBox" />
-                </MenuFlyout>
-              </local:ToolDropDownButton.Flyout>
-            </local:ToolDropDownButton>
-          </StackPanel>
-          <local:FileFilterBox x:Name="UnstagedFilterBox" DockPanel.Dock="Top" Margin="0,0,0,2" />
-          <Panel>
-            <ListBox x:Name="UnstagedList" SelectionMode="Multiple">
-              <ListBox.ContextMenu>
-              <local:FileStatusListMenu x:Name="UnstagedFilesMenu" />
-              </ListBox.ContextMenu>
-              <ListBox.DataTemplates>
-                <DataTemplate x:DataType="repo:FileChange">
-                  <!-- Upstream's status image, then the path below its folder, which follows "Truncate long filenames"
-                       (FilePathTrimming). -->
-                  <local:FileRowPanel Margin="{Binding $parent[ListBoxItem].(local:FileRows.Indent)}" Lines="{Binding $parent[ListBoxItem].(local:FileRows.Lines)}">
-                    <Image DockPanel.Dock="Left" Width="16" Height="16"
-                           Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
-                    <local:FileRowText GrayPart="{Binding $parent[ListBoxItem].(local:FileRows.OldText)}" FullText="{Binding $parent[ListBoxItem].(local:FileRows.Text), Converter={x:Static local:FilePathTrimming.Text}}"
-                               TextTrimming="{DynamicResource FilePathTrimming}" ToolTip.Tip="{Binding Path}" />
-                  </local:FileRowPanel>
-                </DataTemplate>
-                <!-- Upstream's folder node, or an extension or status group node. -->
-                <DataTemplate x:DataType="local:FileTreeRow">
-                  <local:FileRowPanel Margin="{Binding Indent}" Lines="{Binding Lines}">
-                    <local:ExpanderArrow DockPanel.Dock="Left" IsExpanded="{Binding IsExpanded}" IsVisible="{Binding HasExpander}" Margin="-14,0,2,0" />
-                    <Image DockPanel.Dock="Left" Width="16" Height="16"
-                           Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
-                    <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
-                  </local:FileRowPanel>
-                </DataTemplate>
-              </ListBox.DataTemplates>
-            </ListBox>
-            <!-- Upstream's NoFiles label: gray text at the top of the list while it is empty. -->
-            <TextBlock x:Name="UnstagedNoFilesText" Text="There are no unstaged changes" Classes="noFiles" IsHitTestVisible="False"
-                       Foreground="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
-          </Panel>
-        </DockPanel>
-        <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
-        <DockPanel Grid.Row="2" LastChildFill="True">
-          <!-- Upstream's toolbarStaged between the lists: Unstage all and Unstage on the left, Stage and Stage all on the
-               right. -->
-          <DockPanel DockPanel.Dock="Top" Margin="2,1">
-            <local:ToolButton x:Name="StageAllButton" IsEnabled="{Binding CanStageAll}" DockPanel.Dock="Right" Image="{Binding StageAllImage}"
-                              ToolTip.Tip="{Binding StageAllTip}" Command="{Binding StageAllFilesCommand}" CommandParameter="{x:False}" />
-            <Rectangle DockPanel.Dock="Right" Classes="toolSeparator" />
-            <local:ToolButton x:Name="StageButton" IsEnabled="{Binding CanStage}" Command="{Binding StageCommand}" DockPanel.Dock="Right" Image="Stage" Text="_Stage" />
-            <local:ToolButton x:Name="UnstageAllButton" IsEnabled="{Binding CanUnstageAll}" DockPanel.Dock="Left" Image="{Binding UnstageAllImage}"
-                              ToolTip.Tip="{Binding UnstageAllTip}" Command="{Binding StageAllFilesCommand}" CommandParameter="{x:True}" />
-            <Rectangle DockPanel.Dock="Left" Classes="toolSeparator" />
-            <local:ToolButton x:Name="UnstageButton" IsEnabled="{Binding CanUnstage}" Command="{Binding UnstageCommand}" DockPanel.Dock="Left" Image="Unstage" Text="_Unstage" />
-            <Panel />
+        <Border Classes="panelFrame" Grid.Row="0" Background="{DynamicResource ControlBackgroundBrush}">
+          <DockPanel LastChildFill="True">
+            <!-- Upstream's toolbarSelectionFilter (Ctrl+F): a regular expression that selects unstaged files. -->
+            <StackPanel x:Name="toolbarSelectionFilter" DockPanel.Dock="Top" Classes="toolStrip"
+                        IsVisible="{Binding SelectionFilter.IsVisible}">
+              <TextBlock Text="{x:Static repo:SelectionFilterViewModel.LabelText}" VerticalAlignment="Center" Margin="2,0,6,0" />
+              <ComboBox x:Name="selectionFilter" IsEditable="True" MinWidth="121" ItemsSource="{Binding SelectionFilter.History}"
+                        Text="{Binding SelectionFilter.Text}" ToolTip.Tip="{Binding SelectionFilter.ToolTip}" />
+            </StackPanel>
+            <!-- Upstream's FileStatusList toolbar: refresh (the working directory list only), the group-by choices and the
+                 settings; then the filter box. -->
+            <StackPanel DockPanel.Dock="Top" Classes="toolStrip">
+              <local:ToolButton x:Name="UnstagedRefreshButton" Command="{Binding RefreshCommand}" Image="ReloadRevisions" ToolTip.Tip="Refresh artificial commit" />
+              <Rectangle Classes="toolSeparator" />
+              <local:ToolSplitButton x:Name="UnstagedAsTreeButton" Image="{Binding Grouping.TreeImage}" ToolTip.Tip="Toggle flat list / tree"
+                                     Command="{Binding Grouping.ToggleTreeCommand}">
+                <local:ToolSplitButton.Flyout>
+                  <MenuFlyout>
+                    <MenuItem x:Name="UnstagedPathTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FilePath}}"
+                              Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FilePath}"
+                              Header="Group by file _path - tree" ToggleType="CheckBox"
+                              Icon="{local:UpstreamIcon FolderClosed}" />
+                    <MenuItem x:Name="UnstagedPathFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FilePathFlat}}"
+                              Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FilePathFlat}"
+                              Header="Group by _file path - flat" ToggleType="CheckBox" />
+                    <MenuItem x:Name="UnstagedExtensionTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FileExtension}}"
+                              Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FileExtension}"
+                              Header="Group by file _extension - tree" ToggleType="CheckBox"
+                              Icon="{local:UpstreamIcon File}" />
+                    <MenuItem x:Name="UnstagedExtensionFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FileExtensionFlat}}"
+                              Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FileExtensionFlat}"
+                              Header="Group by file e_xtension - flat" ToggleType="CheckBox" />
+                    <MenuItem x:Name="UnstagedStatusTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FileStatus}}"
+                              Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FileStatus}"
+                              Header="Group by file _status - tree" ToggleType="CheckBox"
+                              Icon="{local:UpstreamIcon FileStatusModified}" />
+                    <MenuItem x:Name="UnstagedStatusFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FileStatusFlat}}"
+                              Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FileStatusFlat}"
+                              Header="Group by file s_tatus - flat" ToggleType="CheckBox" />
+                    <Separator />
+                    <MenuItem x:Name="UnstagedDenseTreeMenuItem" IsChecked="{Binding Grouping.DenseTree, Mode=OneWay}"
+                              IsEnabled="{Binding Grouping.CanDenseTree}" Command="{Binding Grouping.ToggleDenseTreeCommand}"
+                              Header="_Dense tree (merge single item with its folder node)"
+                              ToggleType="CheckBox" />
+                    <MenuItem x:Name="UnstagedGroupNodesInFlatListMenuItem" IsChecked="{Binding Grouping.ShowGroupNodesInFlatList, Mode=OneWay}"
+                              IsEnabled="{Binding Grouping.CanShowGroupNodesInFlatList}"
+                              Command="{Binding Grouping.ToggleShowGroupNodesInFlatListCommand}"
+                              Header="Show _group nodes in flat list (if multiple)"
+                              ToggleType="CheckBox" />
+                  </MenuFlyout>
+                </local:ToolSplitButton.Flyout>
+              </local:ToolSplitButton>
+              <Rectangle Classes="toolSeparator" />
+              <local:ToolToggleButton x:Name="UnstagedByPathButton" IsChecked="{Binding Grouping.IsByPath, Mode=OneWay}"
+                                      Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static git:DiffListSortType.FilePath}"
+                                      Image="FolderClosed" ToolTip.Tip="Group by file path" />
+              <local:ToolToggleButton x:Name="UnstagedByExtensionButton" IsChecked="{Binding Grouping.IsByExtension, Mode=OneWay}"
+                                      Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static git:DiffListSortType.FileExtension}"
+                                      Image="File" ToolTip.Tip="Group by file type (extension)" />
+              <local:ToolToggleButton x:Name="UnstagedByStatusButton" IsChecked="{Binding Grouping.IsByStatus, Mode=OneWay}"
+                                      Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static git:DiffListSortType.FileStatus}"
+                                      Image="FileStatusModified" ToolTip.Tip="Group by diff status" />
+              <Rectangle Classes="toolSeparator" />
+              <local:ToolDropDownButton x:Name="UnstagedSettingsButton" Image="Settings" ToolTip.Tip="Settings">
+                <local:ToolDropDownButton.Flyout>
+                  <MenuFlyout>
+                    <MenuItem x:Name="UnstagedShowIgnoredMenuItem" IsChecked="{Binding ShowIgnored, Mode=OneWay}"
+                              Command="{Binding ToggleListSettingCommand}" CommandParameter="{x:Static repo:CommitListSetting.ShowIgnored}"
+                              Header="Show _ignored files" ToggleType="CheckBox" />
+                    <MenuItem x:Name="UnstagedShowSkipWorktreeMenuItem" IsChecked="{Binding ShowSkipWorktree, Mode=OneWay}"
+                              Command="{Binding ToggleListSettingCommand}" CommandParameter="{x:Static repo:CommitListSetting.ShowSkipWorktree}"
+                              Header="Show s_kip-worktree files" ToggleType="CheckBox" />
+                    <MenuItem x:Name="UnstagedShowAssumeUnchangedMenuItem" IsChecked="{Binding ShowAssumeUnchanged, Mode=OneWay}"
+                              Command="{Binding ToggleListSettingCommand}" CommandParameter="{x:Static repo:CommitListSetting.ShowAssumeUnchanged}"
+                              Header="Show _assumed-unchanged files" ToggleType="CheckBox" />
+                    <MenuItem x:Name="UnstagedShowUntrackedMenuItem" IsChecked="{Binding ShowUntracked, Mode=OneWay}"
+                              Command="{Binding ToggleListSettingCommand}" CommandParameter="{x:Static repo:CommitListSetting.ShowUntracked}"
+                              Header="Show _untracked files" ToggleType="CheckBox" />
+                    <Separator />
+                    <MenuItem x:Name="UnstagedEditGitIgnoreMenuItem" Command="{Binding EditIgnoredFilesCommand}" CommandParameter="{x:False}"
+                              Header="_Edit ignored files" Icon="{local:UpstreamIcon EditGitIgnore}" />
+                    <MenuItem x:Name="UnstagedEditLocallyIgnoredMenuItem" Command="{Binding EditIgnoredFilesCommand}" CommandParameter="{x:True}"
+                              Header="Edit _locally ignored files" Icon="{local:UpstreamIcon EditGitIgnore}" />
+                    <Separator />
+                    <MenuItem x:Name="UnstagedRefreshOnFormFocusMenuItem" IsChecked="{Binding RefreshOnFocus, Mode=OneWay}"
+                              Command="{Binding ToggleRefreshOnFocusCommand}"
+                              Header="_Refresh artificial commits on form focus"
+                              ToggleType="CheckBox" />
+                  </MenuFlyout>
+                </local:ToolDropDownButton.Flyout>
+              </local:ToolDropDownButton>
+            </StackPanel>
+            <local:FileFilterBox x:Name="UnstagedFilterBox" DockPanel.Dock="Top" Margin="0,0,0,2" />
+            <Panel>
+              <ListBox x:Name="UnstagedList" SelectionMode="Multiple">
+                <ListBox.ContextMenu>
+                <local:FileStatusListMenu x:Name="UnstagedFilesMenu" />
+                </ListBox.ContextMenu>
+                <ListBox.DataTemplates>
+                  <DataTemplate x:DataType="repo:FileChange">
+                    <!-- Upstream's status image, then the path below its folder, which follows "Truncate long filenames"
+                         (FilePathTrimming). -->
+                    <local:FileRowPanel Margin="{Binding $parent[ListBoxItem].(local:FileRows.Indent)}" Lines="{Binding $parent[ListBoxItem].(local:FileRows.Lines)}">
+                      <Image DockPanel.Dock="Left" Width="16" Height="16"
+                             Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
+                      <local:FileRowText GrayPart="{Binding $parent[ListBoxItem].(local:FileRows.OldText)}" FullText="{Binding $parent[ListBoxItem].(local:FileRows.Text), Converter={x:Static local:FilePathTrimming.Text}}"
+                                 TextTrimming="{DynamicResource FilePathTrimming}" ToolTip.Tip="{Binding Path}" />
+                    </local:FileRowPanel>
+                  </DataTemplate>
+                  <!-- Upstream's folder node, or an extension or status group node. -->
+                  <DataTemplate x:DataType="local:FileTreeRow">
+                    <local:FileRowPanel Margin="{Binding Indent}" Lines="{Binding Lines}">
+                      <local:ExpanderArrow DockPanel.Dock="Left" IsExpanded="{Binding IsExpanded}" IsVisible="{Binding HasExpander}" Margin="-14,0,2,0" />
+                      <Image DockPanel.Dock="Left" Width="16" Height="16"
+                             Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
+                      <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+                    </local:FileRowPanel>
+                  </DataTemplate>
+                </ListBox.DataTemplates>
+              </ListBox>
+              <!-- Upstream's NoFiles label: gray text at the top of the list while it is empty. -->
+              <TextBlock x:Name="UnstagedNoFilesText" Text="There are no unstaged changes" Classes="noFiles" IsHitTestVisible="False"
+                         Foreground="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
+            </Panel>
           </DockPanel>
-          <!-- Upstream's FileStatusList toolbar: refresh (the working directory list only), the group-by choices and the
-               settings; then the filter box. -->
-          <StackPanel DockPanel.Dock="Top" Classes="toolStrip">
-            <local:ToolSplitButton x:Name="StagedAsTreeButton" Image="{Binding Grouping.TreeImage}" ToolTip.Tip="Toggle flat list / tree"
-                                   Command="{Binding Grouping.ToggleTreeCommand}">
-              <local:ToolSplitButton.Flyout>
-                <MenuFlyout>
-                  <MenuItem x:Name="StagedPathTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FilePath}}"
-                            Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FilePath}"
-                            Header="Group by file _path - tree" ToggleType="CheckBox"
-                            Icon="{local:UpstreamIcon FolderClosed}" />
-                  <MenuItem x:Name="StagedPathFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FilePathFlat}}"
-                            Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FilePathFlat}"
-                            Header="Group by _file path - flat" ToggleType="CheckBox" />
-                  <MenuItem x:Name="StagedExtensionTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FileExtension}}"
-                            Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FileExtension}"
-                            Header="Group by file _extension - tree" ToggleType="CheckBox"
-                            Icon="{local:UpstreamIcon File}" />
-                  <MenuItem x:Name="StagedExtensionFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FileExtensionFlat}}"
-                            Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FileExtensionFlat}"
-                            Header="Group by file e_xtension - flat" ToggleType="CheckBox" />
-                  <MenuItem x:Name="StagedStatusTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FileStatus}}"
-                            Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FileStatus}"
-                            Header="Group by file _status - tree" ToggleType="CheckBox"
-                            Icon="{local:UpstreamIcon FileStatusModified}" />
-                  <MenuItem x:Name="StagedStatusFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FileStatusFlat}}"
-                            Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FileStatusFlat}"
-                            Header="Group by file s_tatus - flat" ToggleType="CheckBox" />
-                  <Separator />
-                  <MenuItem x:Name="StagedDenseTreeMenuItem" IsChecked="{Binding Grouping.DenseTree, Mode=OneWay}"
-                            IsEnabled="{Binding Grouping.CanDenseTree}" Command="{Binding Grouping.ToggleDenseTreeCommand}"
-                            Header="_Dense tree (merge single item with its folder node)"
-                            ToggleType="CheckBox" />
-                  <MenuItem x:Name="StagedGroupNodesInFlatListMenuItem" IsChecked="{Binding Grouping.ShowGroupNodesInFlatList, Mode=OneWay}"
-                            IsEnabled="{Binding Grouping.CanShowGroupNodesInFlatList}"
-                            Command="{Binding Grouping.ToggleShowGroupNodesInFlatListCommand}"
-                            Header="Show _group nodes in flat list (if multiple)"
-                            ToggleType="CheckBox" />
-                </MenuFlyout>
-              </local:ToolSplitButton.Flyout>
-            </local:ToolSplitButton>
-            <Rectangle Classes="toolSeparator" />
-            <local:ToolToggleButton x:Name="StagedByPathButton" IsChecked="{Binding Grouping.IsByPath, Mode=OneWay}"
-                                    Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static git:DiffListSortType.FilePath}"
-                                    Image="FolderClosed" ToolTip.Tip="Group by file path" />
-            <local:ToolToggleButton x:Name="StagedByExtensionButton" IsChecked="{Binding Grouping.IsByExtension, Mode=OneWay}"
-                                    Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static git:DiffListSortType.FileExtension}"
-                                    Image="File" ToolTip.Tip="Group by file type (extension)" />
-            <local:ToolToggleButton x:Name="StagedByStatusButton" IsChecked="{Binding Grouping.IsByStatus, Mode=OneWay}"
-                                    Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static git:DiffListSortType.FileStatus}"
-                                    Image="FileStatusModified" ToolTip.Tip="Group by diff status" />
-            <Rectangle Classes="toolSeparator" />
-            <local:ToolDropDownButton x:Name="StagedSettingsButton" Image="Settings" ToolTip.Tip="Settings">
-              <local:ToolDropDownButton.Flyout>
-                <MenuFlyout>
-                  <!-- Upstream enables these only for the working directory's list. -->
-                  <MenuItem x:Name="StagedShowSkipWorktreeMenuItem" Header="Show s_kip-worktree files" ToggleType="CheckBox"
-                            IsEnabled="False" />
-                  <MenuItem x:Name="StagedShowUntrackedMenuItem" Header="Show _untracked files" ToggleType="CheckBox" IsChecked="True"
-                            IsEnabled="False" />
-                  <Separator />
-                  <MenuItem x:Name="StagedEditGitIgnoreMenuItem" Command="{Binding EditIgnoredFilesCommand}" CommandParameter="{x:False}"
-                            Header="_Edit ignored files" Icon="{local:UpstreamIcon EditGitIgnore}" />
-                  <MenuItem x:Name="StagedEditLocallyIgnoredMenuItem" Command="{Binding EditIgnoredFilesCommand}" CommandParameter="{x:True}"
-                            Header="Edit _locally ignored files" Icon="{local:UpstreamIcon EditGitIgnore}" />
-                </MenuFlyout>
-              </local:ToolDropDownButton.Flyout>
-            </local:ToolDropDownButton>
-          </StackPanel>
-          <local:FileFilterBox x:Name="StagedFilterBox" DockPanel.Dock="Top" Margin="0,0,0,2" />
-          <Panel>
-            <ListBox x:Name="StagedList" SelectionMode="Multiple">
-              <ListBox.ContextMenu>
-              <local:FileStatusListMenu x:Name="StagedFilesMenu" />
-              </ListBox.ContextMenu>
-              <ListBox.DataTemplates>
-                <DataTemplate x:DataType="repo:FileChange">
-                  <!-- Upstream's status image, then the path below its folder, which follows "Truncate long filenames"
-                       (FilePathTrimming). -->
-                  <local:FileRowPanel Margin="{Binding $parent[ListBoxItem].(local:FileRows.Indent)}" Lines="{Binding $parent[ListBoxItem].(local:FileRows.Lines)}">
-                    <Image DockPanel.Dock="Left" Width="16" Height="16"
-                           Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
-                    <local:FileRowText GrayPart="{Binding $parent[ListBoxItem].(local:FileRows.OldText)}" FullText="{Binding $parent[ListBoxItem].(local:FileRows.Text), Converter={x:Static local:FilePathTrimming.Text}}"
-                               TextTrimming="{DynamicResource FilePathTrimming}" ToolTip.Tip="{Binding Path}" />
-                  </local:FileRowPanel>
-                </DataTemplate>
-                <!-- Upstream's folder node, or an extension or status group node. -->
-                <DataTemplate x:DataType="local:FileTreeRow">
-                  <local:FileRowPanel Margin="{Binding Indent}" Lines="{Binding Lines}">
-                    <local:ExpanderArrow DockPanel.Dock="Left" IsExpanded="{Binding IsExpanded}" IsVisible="{Binding HasExpander}" Margin="-14,0,2,0" />
-                    <Image DockPanel.Dock="Left" Width="16" Height="16"
-                           Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
-                    <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
-                  </local:FileRowPanel>
-                </DataTemplate>
-              </ListBox.DataTemplates>
-            </ListBox>
-            <!-- Upstream's NoFiles label: gray text at the top of the list while it is empty. -->
-            <TextBlock x:Name="StagedNoFilesText" Text="There are no staged changes" Classes="noFiles" IsHitTestVisible="False"
-                       Foreground="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
-          </Panel>
-        </DockPanel>
+        </Border>
+        <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+        <Border Classes="panelFrame" Grid.Row="2" Background="{DynamicResource ControlBackgroundBrush}">
+          <DockPanel LastChildFill="True">
+            <!-- Upstream's toolbarStaged between the lists: Unstage all and Unstage on the left, Stage and Stage all on the
+                 right. -->
+            <DockPanel DockPanel.Dock="Top" Margin="2,1">
+              <local:ToolButton x:Name="StageAllButton" IsEnabled="{Binding CanStageAll}" DockPanel.Dock="Right" Image="{Binding StageAllImage}"
+                                ToolTip.Tip="{Binding StageAllTip}" Command="{Binding StageAllFilesCommand}" CommandParameter="{x:False}" />
+              <Rectangle DockPanel.Dock="Right" Classes="toolSeparator" />
+              <local:ToolButton x:Name="StageButton" IsEnabled="{Binding CanStage}" Command="{Binding StageCommand}" DockPanel.Dock="Right" Image="Stage" Text="_Stage" />
+              <local:ToolButton x:Name="UnstageAllButton" IsEnabled="{Binding CanUnstageAll}" DockPanel.Dock="Left" Image="{Binding UnstageAllImage}"
+                                ToolTip.Tip="{Binding UnstageAllTip}" Command="{Binding StageAllFilesCommand}" CommandParameter="{x:True}" />
+              <Rectangle DockPanel.Dock="Left" Classes="toolSeparator" />
+              <local:ToolButton x:Name="UnstageButton" IsEnabled="{Binding CanUnstage}" Command="{Binding UnstageCommand}" DockPanel.Dock="Left" Image="Unstage" Text="_Unstage" />
+              <Panel />
+            </DockPanel>
+            <!-- Upstream's FileStatusList toolbar: refresh (the working directory list only), the group-by choices and the
+                 settings; then the filter box. -->
+            <StackPanel DockPanel.Dock="Top" Classes="toolStrip">
+              <local:ToolSplitButton x:Name="StagedAsTreeButton" Image="{Binding Grouping.TreeImage}" ToolTip.Tip="Toggle flat list / tree"
+                                     Command="{Binding Grouping.ToggleTreeCommand}">
+                <local:ToolSplitButton.Flyout>
+                  <MenuFlyout>
+                    <MenuItem x:Name="StagedPathTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FilePath}}"
+                              Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FilePath}"
+                              Header="Group by file _path - tree" ToggleType="CheckBox"
+                              Icon="{local:UpstreamIcon FolderClosed}" />
+                    <MenuItem x:Name="StagedPathFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FilePathFlat}}"
+                              Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FilePathFlat}"
+                              Header="Group by _file path - flat" ToggleType="CheckBox" />
+                    <MenuItem x:Name="StagedExtensionTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FileExtension}}"
+                              Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FileExtension}"
+                              Header="Group by file _extension - tree" ToggleType="CheckBox"
+                              Icon="{local:UpstreamIcon File}" />
+                    <MenuItem x:Name="StagedExtensionFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FileExtensionFlat}}"
+                              Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FileExtensionFlat}"
+                              Header="Group by file e_xtension - flat" ToggleType="CheckBox" />
+                    <MenuItem x:Name="StagedStatusTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FileStatus}}"
+                              Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FileStatus}"
+                              Header="Group by file _status - tree" ToggleType="CheckBox"
+                              Icon="{local:UpstreamIcon FileStatusModified}" />
+                    <MenuItem x:Name="StagedStatusFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:DiffListSortType.FileStatusFlat}}"
+                              Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static git:DiffListSortType.FileStatusFlat}"
+                              Header="Group by file s_tatus - flat" ToggleType="CheckBox" />
+                    <Separator />
+                    <MenuItem x:Name="StagedDenseTreeMenuItem" IsChecked="{Binding Grouping.DenseTree, Mode=OneWay}"
+                              IsEnabled="{Binding Grouping.CanDenseTree}" Command="{Binding Grouping.ToggleDenseTreeCommand}"
+                              Header="_Dense tree (merge single item with its folder node)"
+                              ToggleType="CheckBox" />
+                    <MenuItem x:Name="StagedGroupNodesInFlatListMenuItem" IsChecked="{Binding Grouping.ShowGroupNodesInFlatList, Mode=OneWay}"
+                              IsEnabled="{Binding Grouping.CanShowGroupNodesInFlatList}"
+                              Command="{Binding Grouping.ToggleShowGroupNodesInFlatListCommand}"
+                              Header="Show _group nodes in flat list (if multiple)"
+                              ToggleType="CheckBox" />
+                  </MenuFlyout>
+                </local:ToolSplitButton.Flyout>
+              </local:ToolSplitButton>
+              <Rectangle Classes="toolSeparator" />
+              <local:ToolToggleButton x:Name="StagedByPathButton" IsChecked="{Binding Grouping.IsByPath, Mode=OneWay}"
+                                      Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static git:DiffListSortType.FilePath}"
+                                      Image="FolderClosed" ToolTip.Tip="Group by file path" />
+              <local:ToolToggleButton x:Name="StagedByExtensionButton" IsChecked="{Binding Grouping.IsByExtension, Mode=OneWay}"
+                                      Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static git:DiffListSortType.FileExtension}"
+                                      Image="File" ToolTip.Tip="Group by file type (extension)" />
+              <local:ToolToggleButton x:Name="StagedByStatusButton" IsChecked="{Binding Grouping.IsByStatus, Mode=OneWay}"
+                                      Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static git:DiffListSortType.FileStatus}"
+                                      Image="FileStatusModified" ToolTip.Tip="Group by diff status" />
+              <Rectangle Classes="toolSeparator" />
+              <local:ToolDropDownButton x:Name="StagedSettingsButton" Image="Settings" ToolTip.Tip="Settings">
+                <local:ToolDropDownButton.Flyout>
+                  <MenuFlyout>
+                    <!-- Upstream enables these only for the working directory's list. -->
+                    <MenuItem x:Name="StagedShowSkipWorktreeMenuItem" Header="Show s_kip-worktree files" ToggleType="CheckBox"
+                              IsEnabled="False" />
+                    <MenuItem x:Name="StagedShowUntrackedMenuItem" Header="Show _untracked files" ToggleType="CheckBox" IsChecked="True"
+                              IsEnabled="False" />
+                    <Separator />
+                    <MenuItem x:Name="StagedEditGitIgnoreMenuItem" Command="{Binding EditIgnoredFilesCommand}" CommandParameter="{x:False}"
+                              Header="_Edit ignored files" Icon="{local:UpstreamIcon EditGitIgnore}" />
+                    <MenuItem x:Name="StagedEditLocallyIgnoredMenuItem" Command="{Binding EditIgnoredFilesCommand}" CommandParameter="{x:True}"
+                              Header="Edit _locally ignored files" Icon="{local:UpstreamIcon EditGitIgnore}" />
+                  </MenuFlyout>
+                </local:ToolDropDownButton.Flyout>
+              </local:ToolDropDownButton>
+            </StackPanel>
+            <local:FileFilterBox x:Name="StagedFilterBox" DockPanel.Dock="Top" Margin="0,0,0,2" />
+            <Panel>
+              <ListBox x:Name="StagedList" SelectionMode="Multiple">
+                <ListBox.ContextMenu>
+                <local:FileStatusListMenu x:Name="StagedFilesMenu" />
+                </ListBox.ContextMenu>
+                <ListBox.DataTemplates>
+                  <DataTemplate x:DataType="repo:FileChange">
+                    <!-- Upstream's status image, then the path below its folder, which follows "Truncate long filenames"
+                         (FilePathTrimming). -->
+                    <local:FileRowPanel Margin="{Binding $parent[ListBoxItem].(local:FileRows.Indent)}" Lines="{Binding $parent[ListBoxItem].(local:FileRows.Lines)}">
+                      <Image DockPanel.Dock="Left" Width="16" Height="16"
+                             Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
+                      <local:FileRowText GrayPart="{Binding $parent[ListBoxItem].(local:FileRows.OldText)}" FullText="{Binding $parent[ListBoxItem].(local:FileRows.Text), Converter={x:Static local:FilePathTrimming.Text}}"
+                                 TextTrimming="{DynamicResource FilePathTrimming}" ToolTip.Tip="{Binding Path}" />
+                    </local:FileRowPanel>
+                  </DataTemplate>
+                  <!-- Upstream's folder node, or an extension or status group node. -->
+                  <DataTemplate x:DataType="local:FileTreeRow">
+                    <local:FileRowPanel Margin="{Binding Indent}" Lines="{Binding Lines}">
+                      <local:ExpanderArrow DockPanel.Dock="Left" IsExpanded="{Binding IsExpanded}" IsVisible="{Binding HasExpander}" Margin="-14,0,2,0" />
+                      <Image DockPanel.Dock="Left" Width="16" Height="16"
+                             Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
+                      <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+                    </local:FileRowPanel>
+                  </DataTemplate>
+                </ListBox.DataTemplates>
+              </ListBox>
+              <!-- Upstream's NoFiles label: gray text at the top of the list while it is empty. -->
+              <TextBlock x:Name="StagedNoFilesText" Text="There are no staged changes" Classes="noFiles" IsHitTestVisible="False"
+                         Foreground="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
+            </Panel>
+          </DockPanel>
+        </Border>
       </Grid>
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
       <Grid x:Name="SplitRightGrid" Grid.Column="2" RowDefinitions="*,6,192">
-        <DockPanel Grid.Row="0" LastChildFill="True">
-          <!-- Upstream's SolveMergeconflicts button, over the diff while conflicts are unresolved. -->
-          <Panel>
-            <local:DiffView x:Name="Diff" />
-            <Button x:Name="SolveConflictsButton" IsVisible="{Binding HasConflicts}" Command="{Binding SolveConflictsCommand}" HorizontalAlignment="Left" VerticalAlignment="Top"
-                    Margin="14,12" Width="188" Height="42" BorderThickness="0" CornerRadius="0">
-              <local:IconTextPanel>
-                <Image Source="{local:UpstreamImage SolveMerge}" Width="16" Height="16" />
-                <TextBlock Text="There are unresolved merge conflicts" TextWrapping="Wrap" Width="140" />
-              </local:IconTextPanel>
-            </Button>
-          </Panel>
-        </DockPanel>
+        <Border Classes="panelFrame" Grid.Row="0" Background="{DynamicResource ControlBackgroundBrush}">
+          <DockPanel LastChildFill="True">
+            <!-- Upstream's SolveMergeconflicts button, over the diff while conflicts are unresolved. -->
+            <Panel>
+              <local:DiffView x:Name="Diff" />
+              <Button x:Name="SolveConflictsButton" IsVisible="{Binding HasConflicts}" Command="{Binding SolveConflictsCommand}" HorizontalAlignment="Left" VerticalAlignment="Top"
+                      Margin="14,12" Width="188" Height="42" BorderThickness="0" CornerRadius="0">
+                <local:IconTextPanel>
+                  <Image Source="{local:UpstreamImage SolveMerge}" Width="16" Height="16" />
+                  <TextBlock Text="There are unresolved merge conflicts" TextWrapping="Wrap" Width="140" />
+                </local:IconTextPanel>
+              </Button>
+            </Panel>
+          </DockPanel>
+        </Border>
         <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
         <!-- Upstream's bottom panel: the column of commit buttons on the left (flowCommitButtons), and on the right the
              message toolstrip (toolbarCommit) above the message box. -->
-        <Grid Grid.Row="2" ColumnDefinitions="Auto,*" RowDefinitions="Auto,*" ClipToBounds="True">
-          <!-- Upstream's column is 171 pixels for its 9-point font; here it grows with a larger font. -->
-          <StackPanel x:Name="CommitButtons" Grid.RowSpan="2" MinWidth="171" Margin="6,6,6,0" Spacing="6">
-            <StackPanel.Styles>
-              <Style Selector="StackPanel#CommitButtons > Button, StackPanel#AmendPanel > Button">
-                <Setter Property="HorizontalAlignment" Value="Stretch" />
-                <Setter Property="HorizontalContentAlignment" Value="Left" />
-                <Setter Property="MinHeight" Value="26" />
-              </Style>
-            </StackPanel.Styles>
-            <Button x:Name="CommitButton" IsEnabled="{Binding IsIdle}" Command="{Binding CommitCommand}"
-                    ToolTip.Tip="{local:CommandShortcutText 'Commit the staged changes ({0}+Enter)'}" />
-            <Button x:Name="CommitAndPushButton" Classes.warning="{Binding IsPushForced}" IsVisible="{Binding ShowCommitAndPush}" IsEnabled="{Binding IsIdle}"
-                    Command="{Binding CommitAndPushCommand}" />
-            <CheckBox x:Name="StageInSuperprojectCheck" Content="Stage _in Superproject" IsVisible="{Binding IsStageInSuperprojectVisible}"
-                      IsChecked="{Binding StageInSuperproject}"
-                      ToolTip.Tip="Stage current submodule in superproject after commit" />
-            <CheckBox x:Name="AmendCheck" Content="_Amend commit" IsChecked="{Binding Amend}" IsEnabled="{Binding IsAmendEnabled}" />
-            <!-- Upstream's AmendPanel, shown while Amend is checked. -->
-            <StackPanel x:Name="AmendPanel" Margin="12,0,0,0" Spacing="6" IsVisible="{Binding Amend}">
-              <CheckBox x:Name="ResetAuthorCheck" Content="R_eset author" IsChecked="{Binding ResetAuthor}" />
-              <Button x:Name="ResetSoftButton" Classes.warning="{Binding IsResetSoftUnconfirmed}" IsEnabled="{Binding CanResetSoft}" Command="{Binding ResetSoftCommand}"
-                      ToolTip.Tip="Perform a soft reset to the previous commit; leaves working directory and index untouched" />
+        <Border Classes="panelFrame" Grid.Row="2" Background="{DynamicResource ControlBackgroundBrush}">
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,*" ClipToBounds="True">
+            <!-- Upstream's column is 171 pixels for its 9-point font; here it grows with a larger font. -->
+            <StackPanel x:Name="CommitButtons" Grid.RowSpan="2" MinWidth="171" Margin="6,6,6,0" Spacing="6">
+              <StackPanel.Styles>
+                <Style Selector="StackPanel#CommitButtons > Button, StackPanel#AmendPanel > Button">
+                  <Setter Property="HorizontalAlignment" Value="Stretch" />
+                  <Setter Property="HorizontalContentAlignment" Value="Left" />
+                  <Setter Property="MinHeight" Value="26" />
+                </Style>
+              </StackPanel.Styles>
+              <Button x:Name="CommitButton" IsEnabled="{Binding IsIdle}" Command="{Binding CommitCommand}"
+                      ToolTip.Tip="{local:CommandShortcutText 'Commit the staged changes ({0}+Enter)'}" />
+              <Button x:Name="CommitAndPushButton" Classes.warning="{Binding IsPushForced}" IsVisible="{Binding ShowCommitAndPush}" IsEnabled="{Binding IsIdle}"
+                      Command="{Binding CommitAndPushCommand}" />
+              <CheckBox x:Name="StageInSuperprojectCheck" Content="Stage _in Superproject" IsVisible="{Binding IsStageInSuperprojectVisible}"
+                        IsChecked="{Binding StageInSuperproject}"
+                        ToolTip.Tip="Stage current submodule in superproject after commit" />
+              <CheckBox x:Name="AmendCheck" Content="_Amend commit" IsChecked="{Binding Amend}" IsEnabled="{Binding IsAmendEnabled}" />
+              <!-- Upstream's AmendPanel, shown while Amend is checked. -->
+              <StackPanel x:Name="AmendPanel" Margin="12,0,0,0" Spacing="6" IsVisible="{Binding Amend}">
+                <CheckBox x:Name="ResetAuthorCheck" Content="R_eset author" IsChecked="{Binding ResetAuthor}" />
+                <Button x:Name="ResetSoftButton" Classes.warning="{Binding IsResetSoftUnconfirmed}" IsEnabled="{Binding CanResetSoft}" Command="{Binding ResetSoftCommand}"
+                        ToolTip.Tip="Perform a soft reset to the previous commit; leaves working directory and index untouched" />
+              </StackPanel>
+              <Button x:Name="StashStagedButton" IsVisible="{Binding IsStashStagedVisible}" Command="{Binding StashStagedCommand}" />
+              <Button x:Name="ResetAllButton" IsVisible="{Binding ShowResetAll}" IsEnabled="{Binding HasChanges}"
+                      Command="{Binding ResetChangesCommand}" CommandParameter="{x:False}" />
+              <Button x:Name="ResetUnstagedButton" IsVisible="{Binding ShowResetUnstaged}" IsEnabled="{Binding HasUnstagedChanges}"
+                      Command="{Binding ResetChangesCommand}" CommandParameter="{x:True}" />
             </StackPanel>
-            <Button x:Name="StashStagedButton" IsVisible="{Binding IsStashStagedVisible}" Command="{Binding StashStagedCommand}" />
-            <Button x:Name="ResetAllButton" IsVisible="{Binding ShowResetAll}" IsEnabled="{Binding HasChanges}"
-                    Command="{Binding ResetChangesCommand}" CommandParameter="{x:False}" />
-            <Button x:Name="ResetUnstagedButton" IsVisible="{Binding ShowResetUnstaged}" IsEnabled="{Binding HasUnstagedChanges}"
-                    Command="{Binding ResetChangesCommand}" CommandParameter="{x:True}" />
-          </StackPanel>
-          <!-- Upstream's toolbarCommit: Commit message, Commit templates and Create branch, with Options on the right. -->
-          <!-- The items that do not fit go into the "»" drop-down at the end, as upstream's; Options stays. -->
-          <local:OverflowToolStrip x:Name="MessageToolStrip" Grid.Column="1" Margin="1,1,2,1" Classes="toolStrip">
-            <local:ToolDropDownButton x:Name="OptionsButton" local:OverflowToolStrip.IsRightAligned="True" Text="_Options">
-              <local:ToolDropDownButton.Flyout>
-                <MenuFlyout FlyoutPresenterClasses="dropDown">
-                  <MenuItem x:Name="CloseAfterEachCommitMenuItem" IsChecked="{Binding CloseAfterEachCommit, Mode=TwoWay}" Header="Close dialog after each commit" ToggleType="CheckBox" />
-                  <MenuItem x:Name="CloseAfterAllCommittedMenuItem" IsChecked="{Binding CloseAfterAllCommitted, Mode=TwoWay}" Header="Close dialog when all changes are committed" ToggleType="CheckBox" />
-                  <MenuItem x:Name="RefreshOnFocusMenuItem" IsChecked="{Binding RefreshOnFocus, Mode=TwoWay}" Header="Refresh dialog on form focus" ToggleType="CheckBox" />
-                  <MenuItem x:Name="SelectStagedOnEnterMessageMenuItem" IsChecked="{Binding SelectStagedOnEnterMessage, Mode=TwoWay}" Header="Select staged on entering message editor" ToggleType="CheckBox" />
-                  <Separator />
-                  <MenuItem x:Name="SignOffMenuItem" IsChecked="{Binding SignOff, Mode=TwoWay}" Header="Sign-off commit" ToggleType="CheckBox" />
-                  <!-- Upstream's author label: checked and enabled while an author is set; clicking it clears the author. -->
-                  <MenuItem x:Name="AuthorLabelMenuItem" Header="Author: (Format: &quot;name &lt;mail&gt;&quot;)" ToggleType="CheckBox"
-                            IsChecked="{Binding IsAuthorSet, Mode=OneWay}" IsEnabled="{Binding IsAuthorSet}" Command="{Binding ClearAuthorCommand}" />
-                  <MenuItem StaysOpenOnClick="True">
-                    <MenuItem.Header>
-                      <TextBox x:Name="CommitAuthorBox" Width="260" Text="{Binding Author}" />
-                    </MenuItem.Header>
-                  </MenuItem>
-                  <MenuItem x:Name="NoVerifyMenuItem" IsChecked="{Binding NoVerify, Mode=TwoWay}" Header="No verify" ToggleType="CheckBox" />
-                  <Separator />
-                  <MenuItem StaysOpenOnClick="True">
-                    <MenuItem.Header>
-                      <ComboBox x:Name="GpgSignComboBox" Width="260" SelectedIndex="{Binding GpgSignIndex}">
-                        <ComboBoxItem Content="Git default GPG signing" />
-                        <ComboBoxItem Content="Do not sign commit" />
-                        <ComboBoxItem Content="Sign with default GPG" />
-                        <ComboBoxItem Content="Sign with specific GPG" />
-                      </ComboBox>
-                    </MenuItem.Header>
-                  </MenuItem>
-                  <MenuItem x:Name="GpgKeyMenuItem" StaysOpenOnClick="True" IsVisible="{Binding IsGpgKeyVisible}">
-                    <MenuItem.Header>
-                      <TextBox x:Name="GpgKeyBox" Width="260" Text="{Binding GpgKey}" />
-                    </MenuItem.Header>
-                  </MenuItem>
-                </MenuFlyout>
-              </local:ToolDropDownButton.Flyout>
-            </local:ToolDropDownButton>
-              <!-- Upstream's "Commit message" menu: earlier messages, the submodule change list and "Show only my messages". -->
-              <local:ToolDropDownButton x:Name="CommitMessageMenuButton" IsEnabled="{Binding CanChangeMessage}" Image="WorkingDirChanges" Text="Commit _message">
+            <!-- Upstream's toolbarCommit: Commit message, Commit templates and Create branch, with Options on the right. -->
+            <!-- The items that do not fit go into the "»" drop-down at the end, as upstream's; Options stays. -->
+            <local:OverflowToolStrip x:Name="MessageToolStrip" Grid.Column="1" Margin="1,1,2,1" Classes="toolStrip">
+              <local:ToolDropDownButton x:Name="OptionsButton" local:OverflowToolStrip.IsRightAligned="True" Text="_Options">
                 <local:ToolDropDownButton.Flyout>
-                  <local:PopulatingMenuFlyout FlyoutPresenterClasses="dropDown" Placement="BottomEdgeAlignedLeft" />
+                  <MenuFlyout FlyoutPresenterClasses="dropDown">
+                    <MenuItem x:Name="CloseAfterEachCommitMenuItem" IsChecked="{Binding CloseAfterEachCommit, Mode=TwoWay}" Header="Close dialog after each commit" ToggleType="CheckBox" />
+                    <MenuItem x:Name="CloseAfterAllCommittedMenuItem" IsChecked="{Binding CloseAfterAllCommitted, Mode=TwoWay}" Header="Close dialog when all changes are committed" ToggleType="CheckBox" />
+                    <MenuItem x:Name="RefreshOnFocusMenuItem" IsChecked="{Binding RefreshOnFocus, Mode=TwoWay}" Header="Refresh dialog on form focus" ToggleType="CheckBox" />
+                    <MenuItem x:Name="SelectStagedOnEnterMessageMenuItem" IsChecked="{Binding SelectStagedOnEnterMessage, Mode=TwoWay}" Header="Select staged on entering message editor" ToggleType="CheckBox" />
+                    <Separator />
+                    <MenuItem x:Name="SignOffMenuItem" IsChecked="{Binding SignOff, Mode=TwoWay}" Header="Sign-off commit" ToggleType="CheckBox" />
+                    <!-- Upstream's author label: checked and enabled while an author is set; clicking it clears the author. -->
+                    <MenuItem x:Name="AuthorLabelMenuItem" Header="Author: (Format: &quot;name &lt;mail&gt;&quot;)" ToggleType="CheckBox"
+                              IsChecked="{Binding IsAuthorSet, Mode=OneWay}" IsEnabled="{Binding IsAuthorSet}" Command="{Binding ClearAuthorCommand}" />
+                    <MenuItem StaysOpenOnClick="True">
+                      <MenuItem.Header>
+                        <TextBox x:Name="CommitAuthorBox" Width="260" Text="{Binding Author}" />
+                      </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem x:Name="NoVerifyMenuItem" IsChecked="{Binding NoVerify, Mode=TwoWay}" Header="No verify" ToggleType="CheckBox" />
+                    <Separator />
+                    <MenuItem StaysOpenOnClick="True">
+                      <MenuItem.Header>
+                        <ComboBox x:Name="GpgSignComboBox" Width="260" SelectedIndex="{Binding GpgSignIndex}">
+                          <ComboBoxItem Content="Git default GPG signing" />
+                          <ComboBoxItem Content="Do not sign commit" />
+                          <ComboBoxItem Content="Sign with default GPG" />
+                          <ComboBoxItem Content="Sign with specific GPG" />
+                        </ComboBox>
+                      </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem x:Name="GpgKeyMenuItem" StaysOpenOnClick="True" IsVisible="{Binding IsGpgKeyVisible}">
+                      <MenuItem.Header>
+                        <TextBox x:Name="GpgKeyBox" Width="260" Text="{Binding GpgKey}" />
+                      </MenuItem.Header>
+                    </MenuItem>
+                  </MenuFlyout>
                 </local:ToolDropDownButton.Flyout>
               </local:ToolDropDownButton>
-              <!-- Upstream's "Commit templates" menu: the plugins' templates, then the user's own. -->
-              <local:ToolDropDownButton x:Name="CommitTemplatesButton" IsEnabled="{Binding CanChangeMessage}" Image="CommitTemplates" Text="Commit _templates">
-                <local:ToolDropDownButton.Flyout>
-                  <local:PopulatingMenuFlyout FlyoutPresenterClasses="dropDown" Placement="BottomEdgeAlignedLeft" />
-                </local:ToolDropDownButton.Flyout>
-              </local:ToolDropDownButton>
-              <local:ToolButton x:Name="CreateBranchButton" Image="BranchCreate" Text="Create _branch" Command="{Binding CreateBranchCommand}" />
-          </local:OverflowToolStrip>
-          <Panel Grid.Column="1" Grid.Row="1">
-            <TextBox x:Name="CommitMessageBox" AcceptsReturn="True" TextWrapping="Wrap"
-                     FontFamily="{DynamicResource CommitFontFamily}" FontWeight="{DynamicResource CommitFontWeight}" FontStyle="{DynamicResource CommitFontStyle}" FontSize="{DynamicResource CommitFontSize}" PlaceholderText="{Binding MessagePlaceholder}"
-                     Text="{Binding Message}" IsEnabled="{Binding CanChangeMessage}" />
-            <!-- Upstream EditNetSpell's AutoComplete list and AutoCompleteToolTip: inside the message box, below the caret,
-                 the list sorted, in the message's font, as wide as its longest word and kept inside the box
-                 (CommitWindow.AutoComplete.cs). The layer takes no pointer input itself; the message box keeps the focus. -->
-            <Canvas x:Name="AutoCompleteLayer" ClipToBounds="True">
-              <ListBox x:Name="AutoCompleteList" IsVisible="False" Focusable="False" Padding="0" BorderThickness="1"
-                       BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                       Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
-                       FontFamily="{DynamicResource CommitFontFamily}" FontWeight="{DynamicResource CommitFontWeight}"
-                       FontStyle="{DynamicResource CommitFontStyle}" FontSize="{DynamicResource CommitFontSize}"
-                       ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.AllowAutoHide="False">
-                <ListBox.Styles>
-                  <Style Selector="ListBoxItem">
-                    <Setter Property="Padding" Value="2,0" />
-                    <Setter Property="MinHeight" Value="0" />
-                    <Setter Property="Focusable" Value="False" />
-                  </Style>
-                  <!-- The Windows list box's selection: the system highlight with its text color. -->
-                  <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-                    <Setter Property="Background" Value="{DynamicResource GridSelectionBrush}" />
-                    <Setter Property="Foreground" Value="{DynamicResource GridSelectionTextBrush}" />
-                  </Style>
-                </ListBox.Styles>
-              </ListBox>
-              <Border x:Name="AutoCompleteToolTip" IsVisible="False" Background="{DynamicResource ToolTipBackground}"
-                      BorderBrush="{DynamicResource ToolTipBorderBrush}" BorderThickness="1" Padding="6,3">
-                <TextBlock x:Name="AutoCompleteToolTipText" Foreground="{DynamicResource ToolTipForeground}" />
-              </Border>
-            </Canvas>
-            <!-- Upstream's modifyCommitMessageButton, under the first line of a fixup or squash commit's read-only message. -->
-            <Button x:Name="modifyCommitMessageButton" Content="Modify the commit m_essage" MinWidth="149" MinHeight="25"
-                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,24,0,0"
-                    HorizontalContentAlignment="Center" Foreground="{DynamicResource SystemControlHyperlinkTextBrush}"
-                    BorderBrush="{DynamicResource SystemControlHyperlinkTextBrush}"
-                    IsVisible="{Binding IsModifyMessageVisible}"
-                    Command="{Binding ModifyMessageCommand}" />
-          </Panel>
-        </Grid>
+                <!-- Upstream's "Commit message" menu: earlier messages, the submodule change list and "Show only my messages". -->
+                <local:ToolDropDownButton x:Name="CommitMessageMenuButton" IsEnabled="{Binding CanChangeMessage}" Image="WorkingDirChanges" Text="Commit _message">
+                  <local:ToolDropDownButton.Flyout>
+                    <local:PopulatingMenuFlyout FlyoutPresenterClasses="dropDown" Placement="BottomEdgeAlignedLeft" />
+                  </local:ToolDropDownButton.Flyout>
+                </local:ToolDropDownButton>
+                <!-- Upstream's "Commit templates" menu: the plugins' templates, then the user's own. -->
+                <local:ToolDropDownButton x:Name="CommitTemplatesButton" IsEnabled="{Binding CanChangeMessage}" Image="CommitTemplates" Text="Commit _templates">
+                  <local:ToolDropDownButton.Flyout>
+                    <local:PopulatingMenuFlyout FlyoutPresenterClasses="dropDown" Placement="BottomEdgeAlignedLeft" />
+                  </local:ToolDropDownButton.Flyout>
+                </local:ToolDropDownButton>
+                <local:ToolButton x:Name="CreateBranchButton" Image="BranchCreate" Text="Create _branch" Command="{Binding CreateBranchCommand}" />
+            </local:OverflowToolStrip>
+            <Panel Grid.Column="1" Grid.Row="1">
+              <TextBox x:Name="CommitMessageBox" AcceptsReturn="True" TextWrapping="Wrap"
+                       FontFamily="{DynamicResource CommitFontFamily}" FontWeight="{DynamicResource CommitFontWeight}" FontStyle="{DynamicResource CommitFontStyle}" FontSize="{DynamicResource CommitFontSize}" PlaceholderText="{Binding MessagePlaceholder}"
+                       Text="{Binding Message}" IsEnabled="{Binding CanChangeMessage}" />
+              <!-- Upstream EditNetSpell's AutoComplete list and AutoCompleteToolTip: inside the message box, below the caret,
+                   the list sorted, in the message's font, as wide as its longest word and kept inside the box
+                   (CommitWindow.AutoComplete.cs). The layer takes no pointer input itself; the message box keeps the focus. -->
+              <Canvas x:Name="AutoCompleteLayer" ClipToBounds="True">
+                <ListBox x:Name="AutoCompleteList" IsVisible="False" Focusable="False" Padding="0" BorderThickness="1"
+                         BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                         Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                         FontFamily="{DynamicResource CommitFontFamily}" FontWeight="{DynamicResource CommitFontWeight}"
+                         FontStyle="{DynamicResource CommitFontStyle}" FontSize="{DynamicResource CommitFontSize}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.AllowAutoHide="False">
+                  <ListBox.Styles>
+                    <Style Selector="ListBoxItem">
+                      <Setter Property="Padding" Value="2,0" />
+                      <Setter Property="MinHeight" Value="0" />
+                      <Setter Property="Focusable" Value="False" />
+                    </Style>
+                    <!-- The Windows list box's selection: the system highlight with its text color. -->
+                    <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+                      <Setter Property="Background" Value="{DynamicResource GridSelectionBrush}" />
+                      <Setter Property="Foreground" Value="{DynamicResource GridSelectionTextBrush}" />
+                    </Style>
+                  </ListBox.Styles>
+                </ListBox>
+                <Border x:Name="AutoCompleteToolTip" IsVisible="False" Background="{DynamicResource ToolTipBackground}"
+                        BorderBrush="{DynamicResource ToolTipBorderBrush}" BorderThickness="1" Padding="6,3">
+                  <TextBlock x:Name="AutoCompleteToolTipText" Foreground="{DynamicResource ToolTipForeground}" />
+                </Border>
+              </Canvas>
+              <!-- Upstream's modifyCommitMessageButton, under the first line of a fixup or squash commit's read-only message. -->
+              <Button x:Name="modifyCommitMessageButton" Content="Modify the commit m_essage" MinWidth="149" MinHeight="25"
+                      HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,24,0,0"
+                      HorizontalContentAlignment="Center" Foreground="{DynamicResource SystemControlHyperlinkTextBrush}"
+                      BorderBrush="{DynamicResource SystemControlHyperlinkTextBrush}"
+                      IsVisible="{Binding IsModifyMessageVisible}"
+                      Command="{Binding ModifyMessageCommand}" />
+            </Panel>
+          </Grid>
+        </Border>
       </Grid>
     </Grid>
   </DockPanel>
