@@ -16,10 +16,10 @@
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
         <Button x:Name="CheckoutButton" MinWidth="75" IsDefault="True" VerticalAlignment="Center"
                 Command="{Binding CheckoutCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="4">
+          <local:IconTextPanel>
             <Image Source="{local:UpstreamImage Checkout}" Width="16" Height="16" />
             <AccessText Text="_Checkout" VerticalAlignment="Center" />
-          </StackPanel>
+          </local:IconTextPanel>
         </Button>
       </StackPanel>
     </Border>

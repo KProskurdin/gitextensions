@@ -81,6 +81,6 @@ internal sealed class SmallDialogViewModels3Tests
         host.Result.Should().Be(true);
         viewModel.DontShowAgain.Should().BeTrue();
         viewModel.Caption.Should().Be("Git Extensions");
-        viewModel.DontShowAgainText.Should().Be(Confirmations.DontShowAgain);
+        viewModel.DontShowAgainText.Should().Be("_Don't show me this message again");
     }
 }

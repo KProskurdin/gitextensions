@@ -64,15 +64,12 @@ internal sealed class RepoObjectMenuViewModelTests
     }
 
     [Test]
-    public void A_tag_should_get_the_tag_texts_and_delete_on_the_remote_only_with_remotes()
+    public void A_tag_should_get_the_tag_texts()
     {
         RepoObjectMenuViewModel menu = New();
 
-        menu.Refresh(Input(_tag, remoteCount: 0));
-        menu.DeleteRemoteTag.IsVisible.Should().BeFalse();
-        menu.Refresh(Input(_tag, remoteCount: 1));
+        menu.Refresh(Input(_tag));
 
-        menu.DeleteRemoteTag.IsOffered.Should().BeTrue();
         (menu.Checkout.Text, menu.Rebase.Text, menu.Delete.Text).Should().Be(("T:" + RepoObjectMenuViewModel.CheckoutTagText,
             "T:" + RepoObjectMenuViewModel.RebaseOnTagText, "T:" + RepoObjectMenuViewModel.DeleteTagText));
         menu.Merge.Tip.Should().Be("T:" + RepoObjectMenuViewModel.MergeTagTooltip);
@@ -281,8 +278,8 @@ internal sealed class RepoObjectMenuViewModelTests
     private static RepoObjectMenuViewModel New(Func<string, bool>? directoryExists = null)
         => new(text => "T:" + text, directoryExists ?? (_ => false));
 
-    private RepoObjectMenuInput Input(RepoObjectNode node, bool isOpen = true, int remoteCount = 1,
+    private RepoObjectMenuInput Input(RepoObjectNode node, bool isOpen = true,
         bool hasRemoteWebUrl = false)
-        => new(_roots, node, isOpen, SelectedRevisionCount: 1, remoteCount, hasRemoteWebUrl, IsBareRepository: false,
+        => new(_roots, node, isOpen, SelectedRevisionCount: 1, hasRemoteWebUrl, IsBareRepository: false,
             GitRefsSortBy.Default);
 }

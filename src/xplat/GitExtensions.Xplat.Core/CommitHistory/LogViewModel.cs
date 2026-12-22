@@ -112,7 +112,7 @@ public sealed partial class LogViewModel : DialogViewModel
         IReadOnlyList<DiffGroup> groups = await Task.Run(() =>
         {
             GitModule module = GitModules.Open(_repositoryPath);
-            return DiffGroups.Calculate(module, revisions, module.GetCurrentCheckout(), describe,
+            return DiffGroups.CalculateAsync(module, revisions, module.GetCurrentCheckout(), describe,
                 showSkipWorktreeFiles: ShowSkipWorktreeFiles, showUntrackedFiles: ShowUntrackedFiles);
         });
         if (selection == _selections)

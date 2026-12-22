@@ -54,6 +54,11 @@ public sealed partial class MenuEntry : ObservableObject
     public bool IsBold { get; init; }
 
     /// <summary>
+    ///  Upstream's caption of a part of the menu (<c>MenuUtil.SetAsCaptionMenuItem</c>): in italics.
+    /// </summary>
+    public bool IsCaption { get; init; }
+
+    /// <summary>
     ///  Shown in the theme's gray, as upstream shows what the grid does not show.
     /// </summary>
     public bool IsDimmed { get; init; }

@@ -17,10 +17,10 @@
               VerticalContentAlignment="Center" Content="Cancel" IsCancel="True" Command="{Binding CancelCommand}" />
       <Button x:Name="SaveButton" MinWidth="160" MinHeight="27" HorizontalContentAlignment="Center"
               VerticalContentAlignment="Center" Command="{Binding SaveCommand}">
-        <StackPanel Orientation="Horizontal" Spacing="4">
+        <local:IconTextPanel>
           <Image Source="{local:UpstreamImage Save}" Width="16" Height="16" />
           <AccessText x:Name="Save" Text="Save" VerticalAlignment="Center" />
-        </StackPanel>
+        </local:IconTextPanel>
       </Button>
     </StackPanel>
     <Grid x:Name="splitContainer1" ColumnDefinitions="*,4,270">
@@ -32,7 +32,7 @@
                   VerticalContentAlignment="Center" Content="Add pattern" Command="{Binding AddPatternCommand}" />
         </StackPanel>
         <!-- Upstream's editor is a FileViewer, with line numbers; its text follows the view model's in code-behind. -->
-        <ae:TextEditor x:Name="_NO_TRANSLATE_GitIgnoreEdit" ShowLineNumbers="True" WordWrap="False"
+        <ae:TextEditor x:Name="_NO_TRANSLATE_GitIgnoreEdit" local:EditorLineNumbers.IsShown="True" WordWrap="False"
                        IsReadOnly="{Binding IsReadOnly}" Background="{DynamicResource EditorBackgroundBrush}"
                        HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                        FontFamily="{DynamicResource DiffFontFamily}" FontWeight="{DynamicResource DiffFontWeight}"

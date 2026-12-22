@@ -1,30 +1,114 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:core="using:GitExtensions.Xplat.Core.CommitHistory"
+             xmlns:fl="using:GitExtensions.Xplat.Core.Diff"
+             xmlns:fgc="using:GitCommands"
              xmlns:local="using:GitExtensions.Xplat.App"
              x:Class="GitExtensions.Xplat.App.CommitDiffView"
              x:DataType="core:CommitDiffViewModel">
   <!-- Upstream's CommitDiff: the commit's information above (splitContainer1, its panel 200 pixels), its changed files
-       (260 pixels) beside the selected file's diff (splitContainer2). Bound to CommitDiffViewModel (PLAN.md principle 6),
-       the data context of the root grid so the window around keeps its own. -->
+       (260 pixels, upstream's FileStatusList) beside the selected file's diff (splitContainer2). Bound to CommitDiffViewModel
+       (PLAN.md principle 6), the data context of the root grid so the window around keeps its own. -->
   <Grid x:Name="LayoutRoot" RowDefinitions="200,5,*">
     <local:CommitInfoView x:Name="CommitInfo" />
     <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
     <Grid Grid.Row="2" ColumnDefinitions="260,5,*">
-      <ListBox x:Name="DiffFiles" ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedFile, Mode=TwoWay}">
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="core:CommitFile">
-            <!-- The path follows upstream's "Truncate long filenames" (FilePathTrimming). -->
-            <DockPanel>
-              <!-- Upstream's FileStatusList image for the file's status, as the Diff tab's. -->
-              <Image DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,4,0"
-                     Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
-              <TextBlock Text="{Binding Path, Converter={x:Static local:FilePathTrimming.Text}}"
-                         TextTrimming="{DynamicResource FilePathTrimming}" ToolTip.Tip="{Binding Path}" />
-            </DockPanel>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
+      <DockPanel>
+        <StackPanel x:Name="DiffFilesToolbar" DockPanel.Dock="Top" Classes="toolStrip" x:DataType="fl:FileListToolbarViewModel"
+                    DataContext="{x:Null}">
+          <local:ToolButton x:Name="DiffFilesCollapseGroupsButton" Command="{Binding CollapseGroupsCommand}" IsVisible="{Binding IsCollapseGroupsVisible}" Image="CollapseAll"
+                            ToolTip.Tip="Collapse all groups, otherwise expand the selected group" />
+          <Rectangle Classes="toolSeparator" IsVisible="{Binding #DiffFilesCollapseGroupsButton.IsVisible}" />
+          <local:ToolSplitButton x:Name="DiffFilesAsTreeButton" Image="{Binding Grouping.TreeImage}" Command="{Binding Grouping.ToggleTreeCommand}" ToolTip.Tip="Toggle flat list / tree">
+            <local:ToolSplitButton.Flyout>
+              <MenuFlyout>
+                <MenuItem x:Name="DiffFilesPathTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FilePath}}"
+                    Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FilePath}"
+                    Header="Group by file _path - tree" ToggleType="CheckBox"
+                          Icon="{local:UpstreamIcon FolderClosed}" />
+                <MenuItem x:Name="DiffFilesPathFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FilePathFlat}}"
+                    Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FilePathFlat}"
+                    Header="Group by _file path - flat" ToggleType="CheckBox" />
+                <MenuItem x:Name="DiffFilesExtensionTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FileExtension}}"
+                    Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileExtension}"
+                    Header="Group by file _extension - tree" ToggleType="CheckBox"
+                          Icon="{local:UpstreamIcon File}" />
+                <MenuItem x:Name="DiffFilesExtensionFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FileExtensionFlat}}"
+                    Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileExtensionFlat}"
+                    Header="Group by file e_xtension - flat" ToggleType="CheckBox" />
+                <MenuItem x:Name="DiffFilesStatusTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FileStatus}}"
+                    Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileStatus}"
+                    Header="Group by file _status - tree" ToggleType="CheckBox"
+                          Icon="{local:UpstreamIcon FileStatusModified}" />
+                <MenuItem x:Name="DiffFilesStatusFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FileStatusFlat}}"
+                    Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileStatusFlat}"
+                    Header="Group by file s_tatus - flat" ToggleType="CheckBox" />
+                <Separator />
+                <MenuItem x:Name="DiffFilesDenseTreeMenuItem" IsChecked="{Binding Grouping.DenseTree, Mode=OneWay}"
+                    IsEnabled="{Binding Grouping.CanDenseTree}" Command="{Binding Grouping.ToggleDenseTreeCommand}"
+                    Header="_Dense tree (merge single item with its folder node)"
+                          ToggleType="CheckBox" />
+                <MenuItem x:Name="DiffFilesGroupNodesInFlatListMenuItem" IsChecked="{Binding Grouping.ShowGroupNodesInFlatList, Mode=OneWay}"
+                    IsEnabled="{Binding Grouping.CanShowGroupNodesInFlatList}"
+                    Command="{Binding Grouping.ToggleShowGroupNodesInFlatListCommand}"
+                    Header="Show _group nodes in flat list (if multiple)"
+                          ToggleType="CheckBox" />
+              </MenuFlyout>
+            </local:ToolSplitButton.Flyout>
+          </local:ToolSplitButton>
+          <Rectangle Classes="toolSeparator" />
+          <local:ToolToggleButton x:Name="DiffFilesByPathButton" IsChecked="{Binding Grouping.IsByPath, Mode=OneWay}"
+                    Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FilePath}"
+                    Image="FolderClosed" ToolTip.Tip="Group by file path" />
+          <local:ToolToggleButton x:Name="DiffFilesByExtensionButton" IsChecked="{Binding Grouping.IsByExtension, Mode=OneWay}"
+                    Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileExtension}"
+                    Image="File" ToolTip.Tip="Group by file type (extension)" />
+          <local:ToolToggleButton x:Name="DiffFilesByStatusButton" IsChecked="{Binding Grouping.IsByStatus, Mode=OneWay}"
+                    Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileStatus}"
+                    Image="FileStatusModified" ToolTip.Tip="Group by diff status" />
+          <Rectangle Classes="toolSeparator" />
+          <!-- Its menu is filled by FileListSettingsMenu. -->
+          <local:ToolDropDownButton x:Name="DiffFilesSettingsButton" Image="Settings" ToolTip.Tip="Settings" />
+        </StackPanel>
+        <local:FileFilterBox x:Name="DiffFilesFilterBox" DockPanel.Dock="Top" Margin="0,0,0,2" />
+        <Panel>
+          <ListBox x:Name="DiffFiles" SelectionMode="Multiple">
+          <ListBox.DataTemplates>
+            <DataTemplate x:DataType="core:CommitFile">
+              <!-- Upstream's status image, then the path, which follows "Truncate long filenames"
+                   (FilePathTrimming). -->
+              <local:FileRowPanel Margin="{Binding $parent[ListBoxItem].(local:FileRows.Indent)}" Lines="{Binding $parent[ListBoxItem].(local:FileRows.Lines)}">
+                <Image DockPanel.Dock="Left" Width="16" Height="16"
+                       Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
+                <local:FileRowText GrayPart="{Binding $parent[ListBoxItem].(local:FileRows.OldText)}" FullText="{Binding $parent[ListBoxItem].(local:FileRows.Text), Converter={x:Static local:FilePathTrimming.Text}}"
+                           TextTrimming="{DynamicResource FilePathTrimming}" ToolTip.Tip="{Binding Path}" />
+              </local:FileRowPanel>
+            </DataTemplate>
+            <!-- Upstream's folder node, or an extension or status group node: the expander, the image and the text;
+                 a click expands or collapses it. -->
+            <DataTemplate x:DataType="local:FileTreeRow">
+              <local:FileRowPanel Margin="{Binding Indent}" Lines="{Binding Lines}">
+                <local:ExpanderArrow DockPanel.Dock="Left" IsExpanded="{Binding IsExpanded}" IsVisible="{Binding HasExpander}" Margin="-14,0,2,0" />
+                <Image DockPanel.Dock="Left" Width="16" Height="16"
+                       Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
+                <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+              </local:FileRowPanel>
+            </DataTemplate>
+            <!-- Upstream's group node (several diff groups): the expander, the group's icon, its count and
+                 summary; a click expands or collapses it. -->
+            <DataTemplate x:DataType="local:DiffGroupHeader">
+              <local:FileRowPanel ToolTip.Tip="{Binding Text}">
+                <Image DockPanel.Dock="Left" Width="16" Height="16"
+                       Source="{Binding Group.Icon, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
+                <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+              </local:FileRowPanel>
+            </DataTemplate>
+          </ListBox.DataTemplates>
+          </ListBox>
+          <TextBlock x:Name="DiffFilesNoFilesText" Margin="4,2" IsHitTestVisible="False" IsVisible="False"
+                     Foreground="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
+        </Panel>
+      </DockPanel>
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
       <local:DiffView x:Name="DiffText" Grid.Column="2" ViewModel="{Binding Diff}" />
     </Grid>

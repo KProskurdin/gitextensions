@@ -18,8 +18,8 @@
              its tooltip; upstream's multi-line indicator (MultilineIndicator) at the cell's right end for a message with
              a body, the text cut before it. -->
         <Grid Grid.Column="1" ColumnDefinitions="*,Auto" Background="Transparent" ToolTip.Tip="{Binding MessageTooltip}">
-          <StackPanel Classes="message" Orientation="Horizontal" VerticalAlignment="Center" ClipToBounds="True">
-            <ItemsControl Classes="refLabels" ItemsSource="{Binding GridLabels}">
+          <DockPanel Classes="message" VerticalAlignment="Center" ClipToBounds="True">
+            <ItemsControl DockPanel.Dock="Left" Classes="refLabels" ItemsSource="{Binding GridLabels}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <StackPanel Orientation="Horizontal" />
@@ -34,7 +34,7 @@
             </ItemsControl>
             <!-- The counts bind to the row's Changes as their data context: a commit's row has none, and a path through null is
                  a binding error Avalonia logs for every row, despite FallbackValue; a null data context is not. -->
-            <ItemsControl DataContext="{Binding Changes}" x:DataType="core:ArtificialChanges" ItemsSource="{Binding Parts}"
+            <ItemsControl DockPanel.Dock="Left" DataContext="{Binding Changes}" x:DataType="core:ArtificialChanges" ItemsSource="{Binding Parts}"
                           Margin="1,0,0,0" VerticalAlignment="Center">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -52,13 +52,13 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <Image Source="{local:UpstreamImage FixupAndSquashMessageMarker}" Width="16" Height="16" Margin="0,0,4,0"
+            <Image DockPanel.Dock="Left" Source="{local:UpstreamImage FixupAndSquashMessageMarker}" Width="16" Height="16" Margin="0,0,4,0"
                    VerticalAlignment="Center" IsVisible="{Binding IsFixup}" />
-            <TextBlock Text="{Binding Row.Subject}" VerticalAlignment="Center" IsVisible="{Binding !IsArtificial}"
+            <TextBlock DockPanel.Dock="Left" Text="{Binding Row.Subject}" VerticalAlignment="Center" IsVisible="{Binding !IsArtificial}" TextTrimming="CharacterEllipsis"
                        FontWeight="{Binding IsCheckedOut, Converter={x:Static local:BoldConverter.Instance}}" />
-            <TextBlock Classes="commitBody" Text="{Binding BodyText}" VerticalAlignment="Center"
+            <TextBlock Classes="commitBody" Text="{Binding BodyText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                        FontWeight="{Binding IsCheckedOut, Converter={x:Static local:BoldConverter.Instance}}" />
-          </StackPanel>
+          </DockPanel>
           <Border Grid.Column="1" Classes="multilineIndicator" Margin="4,0" Padding="4,5,4,4" VerticalAlignment="Center"
                   IsVisible="{Binding Row.HasMultiLineMessage}">
             <StackPanel Orientation="Horizontal" Spacing="2">
@@ -107,6 +107,9 @@
        (RevisionGraphDrawAlternateBackColor), the selected commit's author's rows tinted (HighlightAuthoredRevisions),
        the selection in the system highlight with its text color, or in InactiveSelectionHighlight while the grid
        has no focus, and the commit body in the gray text color. Later styles win. -->
+  <Style Selector="ListBox.revisionGrid">
+    <Setter Property="local:ScrollBarRoom.IsKept" Value="True" />
+  </Style>
   <Style Selector="ListBox.revisionGrid ListBoxItem">
     <Setter Property="Padding" Value="4,0" />
     <Setter Property="MinHeight" Value="{DynamicResource GridRowHeight}" />
@@ -151,10 +154,10 @@
   <Style Selector="Border.multilineIndicator Rectangle">
     <Setter Property="Fill" Value="{DynamicResource GridMultilineIndicatorDotBrush}" />
   </Style>
-  <Style Selector="ListBox.revisionGrid Grid.nonRelative > TextBlock, ListBox.revisionGrid Grid.nonRelative StackPanel.message > TextBlock">
+  <Style Selector="ListBox.revisionGrid Grid.nonRelative > TextBlock, ListBox.revisionGrid Grid.nonRelative DockPanel.message > TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource GridNonRelativeTextBrush}" />
   </Style>
-  <Style Selector="ListBox.revisionGrid:focus-within ListBoxItem:selected Grid.nonRelative > TextBlock, ListBox.revisionGrid:focus-within ListBoxItem:selected Grid.nonRelative StackPanel.message > TextBlock">
+  <Style Selector="ListBox.revisionGrid:focus-within ListBoxItem:selected Grid.nonRelative > TextBlock, ListBox.revisionGrid:focus-within ListBoxItem:selected Grid.nonRelative DockPanel.message > TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource GridNonRelativeSelectedTextBrush}" />
   </Style>
   <Style Selector="ListBox.revisionGrid Grid.nonRelative TextBlock.commitBody">

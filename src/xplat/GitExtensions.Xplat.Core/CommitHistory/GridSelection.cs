@@ -69,23 +69,26 @@ public sealed class GridSelection
 
     /// <summary>
     ///  What the grid selects after its rows were read again, as upstream's <c>GetToBeSelectedRevisions</c> and
-    ///  <c>SetToBeSelectedFromParents</c>: the commits selected before that it still shows; with none selected before, the
-    ///  row labeled HEAD (upstream's current checkout), else the first row, as a DataGridView does; when it shows none of them, the first shown of the latest selected
-    ///  commit's ancestors (the commit itself first), nothing for a working directory or index row.
+    ///  <c>SetToBeSelectedFromParents</c>: the commits selected before that it still shows; with none selected before,
+    ///  <paramref name="head"/> (upstream's current checkout); when it shows none of them, the first shown of the latest
+    ///  selected commit's ancestors (the commit itself first), nothing for a working directory or index row. With nothing
+    ///  selected before and no HEAD to go by, the first row is selected, as a DataGridView does.
     /// </summary>
     /// <param name="previous">The commits selected before, the earliest selected first.</param>
     /// <param name="shown">The rows the grid shows now.</param>
+    /// <param name="head">The commit HEAD points at, also when the grid's filter hides it; null before the first commit.</param>
     /// <param name="ancestors">Reads a commit's first ancestors (<see cref="Ancestors"/>).</param>
     /// <returns>The commits to select, the earliest selected first.</returns>
     public static async Task<IReadOnlyList<string>> ToBeSelectedAsync(IReadOnlyList<string> previous,
-        IReadOnlyList<CommitRow> shown, Func<string, Task<IReadOnlyList<string>>> ancestors)
+        IReadOnlyList<CommitRow> shown, string? head, Func<string, Task<IReadOnlyList<string>>> ancestors)
     {
         HashSet<string> shownHashes = new(shown.Select(row => row.Hash), StringComparer.OrdinalIgnoreCase);
         if (previous.Count == 0)
         {
-            return (shown.FirstOrDefault(row => row.Labels?.Any(label => label.Kind == RefKind.Head) == true)
-                    ?? shown.FirstOrDefault()) is { } row
-                ? [row.Hash]
+            // A path filter hides HEAD unless it touched the file; upstream then selects the newest shown commit below it.
+            IReadOnlyList<string> selected = head is null ? [] : await ToBeSelectedAsync([head], shown, head, ancestors);
+            return selected.Count > 0 ? selected
+                : shown.Count > 0 ? [shown[0].Hash]
                 : [];
         }
 

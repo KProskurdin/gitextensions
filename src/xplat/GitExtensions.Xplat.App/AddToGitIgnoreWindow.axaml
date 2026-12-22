@@ -27,7 +27,7 @@
         <TextBlock x:Name="_NO_TRANSLATE_filesWillBeIgnored" DockPanel.Dock="Bottom" HorizontalAlignment="Right"
                    Text="{Binding PreviewText}" />
         <Panel>
-          <ListBox x:Name="_NO_TRANSLATE_Preview" ItemsSource="{Binding PreviewItems}" IsEnabled="{Binding IsPreviewReady}" />
+          <ListBox x:Name="_NO_TRANSLATE_Preview" BorderThickness="0.67" BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" ItemsSource="{Binding PreviewItems}" IsEnabled="{Binding IsPreviewReady}" />
           <Border x:Name="noMatchPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="10,5"
                   Background="{DynamicResource PanelBackgroundBrush}" IsVisible="{Binding NoMatch}">
             <StackPanel Orientation="Horizontal" Spacing="0">

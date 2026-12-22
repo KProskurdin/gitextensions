@@ -97,30 +97,28 @@
             <!-- A group's header is not a file: it cannot be selected (a folder row toggles on a click). -->
             <Style Selector="ListBoxItem">
               <Setter Property="IsHitTestVisible" Value="{ReflectionBinding IsSelectable, FallbackValue=True}" />
-              <Setter Property="Padding" Value="4,1" />
-              <Setter Property="MinHeight" Value="0" />
             </Style>
           </ListBox.Styles>
           <ListBox.DataTemplates>
             <!-- Upstream's folder node, or an extension or status group node. -->
             <DataTemplate x:DataType="local:FileTreeRow">
-              <DockPanel Background="Transparent" Margin="{Binding Indent}">
-                <TextBlock DockPanel.Dock="Left" Classes="expander" Background="Transparent" Text="{Binding Expander}" Width="12" VerticalAlignment="Center" />
-                <Image DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,4,0"
+              <local:FileRowPanel Margin="{Binding Indent}" Lines="{Binding Lines}">
+                <local:ExpanderArrow DockPanel.Dock="Left" IsExpanded="{Binding IsExpanded}" IsVisible="{Binding HasExpander}" Margin="-14,0,2,0" />
+                <Image DockPanel.Dock="Left" Width="16" Height="16"
                        Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
                 <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
-              </DockPanel>
+              </local:FileRowPanel>
             </DataTemplate>
             <DataTemplate x:DataType="local:StashFileRow">
               <!-- A file's name below its folder (FileRows), a group's header as it is. -->
-              <DockPanel Margin="{Binding $parent[ListBoxItem].(local:FileRows.Indent)}">
-                <Image DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,4,0"
+              <local:FileRowPanel Margin="{Binding $parent[ListBoxItem].(local:FileRows.Indent)}" Lines="{Binding $parent[ListBoxItem].(local:FileRows.Lines)}">
+                <Image DockPanel.Dock="Left" Width="16" Height="16"
                        Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
-                <TextBlock Text="{Binding Text}" FontWeight="Bold" IsVisible="{Binding IsHeader}"
+                <TextBlock Text="{Binding Text}" IsVisible="{Binding IsHeader}"
                            TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Text}" />
-                <TextBlock Text="{Binding $parent[ListBoxItem].(local:FileRows.Text)}" IsVisible="{Binding IsFile}"
+                <local:FileRowText GrayPart="{Binding $parent[ListBoxItem].(local:FileRows.OldText)}" FullText="{Binding $parent[ListBoxItem].(local:FileRows.Text)}" IsVisible="{Binding IsFile}"
                            TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Text}" />
-              </DockPanel>
+              </local:FileRowPanel>
             </DataTemplate>
           </ListBox.DataTemplates>
         </ListBox>
@@ -130,7 +128,7 @@
       </Panel>
       </DockPanel>
       <AccessText Grid.Row="2" Text="_Message:" Margin="0,6,0,3" />
-      <TextBox x:Name="MessageBox" Classes="info" Text="{Binding Message}" IsReadOnly="{Binding IsMessageReadOnly}" Grid.Row="3" AcceptsReturn="True" TextWrapping="Wrap" />
+      <TextBox x:Name="MessageBox" Classes="info" BorderThickness="0" Padding="0,2" Text="{Binding Message}" IsReadOnly="{Binding IsMessageReadOnly}" Grid.Row="3" AcceptsReturn="True" TextWrapping="Wrap" />
       <!-- Upstream's tableLayoutPanel1: the two options, then a button per row. -->
       <Grid x:Name="OptionsGrid" Grid.Row="4" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
         <CheckBox x:Name="KeepIndexCheck" IsChecked="{Binding KeepIndex}" Content="_Keep index" Margin="3" HorizontalAlignment="Left"

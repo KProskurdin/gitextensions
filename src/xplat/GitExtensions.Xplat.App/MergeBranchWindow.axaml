@@ -11,9 +11,9 @@
   <Window.KeyBindings>
     <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
   </Window.KeyBindings>
-  <Grid Margin="3,0,9,0" ColumnDefinitions="Auto,*" RowDefinitions="*,Auto">
-    <local:HelpImageView x:Name="HelpImage" Grid.RowSpan="2" Margin="3,0,3,2" />
-    <HeaderedContentControl Grid.Column="1" Classes="groupBox" Header="Merge" Margin="3" MinWidth="460" VerticalAlignment="Top">
+  <Grid Margin="3,0,1,0" ColumnDefinitions="Auto,*" RowDefinitions="*,Auto">
+    <local:HelpImageView x:Name="HelpImage" Grid.RowSpan="2" Margin="3,0,3,0" />
+    <HeaderedContentControl Grid.Column="1" Classes="groupBox" Header="Merge" Margin="3" MinWidth="476" VerticalAlignment="Top">
       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
         <AccessText Text="Merge branch" VerticalAlignment="Center" Margin="3,3,12,3" />
         <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="3">
@@ -30,14 +30,14 @@
         <RadioButton x:Name="FastForwardRadio" Grid.Row="2" Grid.ColumnSpan="2" GroupName="FastForward"
                      IsChecked="{Binding Dialog.NoFastForward, Converter={x:Static local:EnumEqualsConverter.Instance},
                                  ConverterParameter={x:False}}"
-                     Content="Keep a single branch line if possible (fast forward)" Margin="3" />
+                     Content="Keep a single branch line if possible (fast forward)" Margin="3,28,3,0" />
         <RadioButton x:Name="NoFastForwardRadio" Grid.Row="3" Grid.ColumnSpan="2" GroupName="FastForward"
                      IsChecked="{Binding Dialog.NoFastForward, Converter={x:Static local:EnumEqualsConverter.Instance},
                                  ConverterParameter={x:True}}"
-                     Content="Always create a new merge commit" Margin="3" />
-        <CheckBox x:Name="NoCommitCheck" Grid.Row="4" Grid.ColumnSpan="2" Content="Do not commit" Margin="3"
+                     Content="Always create a new merge commit" Margin="3,1,3,0" />
+        <CheckBox x:Name="NoCommitCheck" Grid.Row="4" Grid.ColumnSpan="2" Content="Do not commit" Margin="3,1,3,0"
                   IsChecked="{Binding Dialog.NoCommit}" />
-        <CheckBox x:Name="AdvancedCheck" Grid.Row="5" Grid.ColumnSpan="2" Content="Show advanced options" Margin="3"
+        <CheckBox x:Name="AdvancedCheck" Grid.Row="5" Grid.ColumnSpan="2" Content="Show advanced options" Margin="3,1,3,10"
                   IsChecked="{Binding Dialog.Advanced}" />
         <!-- Upstream's advancedPanel. -->
         <Grid x:Name="AdvancedPanel" Grid.Row="6" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*"
@@ -67,6 +67,6 @@
       </Grid>
     </HeaderedContentControl>
     <Button x:Name="MergeButton" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" MinWidth="104" IsDefault="True"
-            Content="_Merge" Margin="3" Command="{Binding MergeCommand}" />
+            Content="_Merge" Margin="3,3,8,8" Command="{Binding MergeCommand}" />
   </Grid>
 </Window>

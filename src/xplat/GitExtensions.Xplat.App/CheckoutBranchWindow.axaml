@@ -26,7 +26,7 @@
     </Border>
     <StackPanel Margin="12,9,12,6" Spacing="0">
       <!-- Upstream's tlpnlBranches. -->
-      <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto">
         <RadioButton x:Name="LocalBranchRadio" GroupName="Kind" Content="Local _branch" Margin="3"
                      IsChecked="{Binding IsRemote, Converter={x:Static local:EnumEqualsConverter.Instance},
                                  ConverterParameter={x:False}}" />
@@ -36,7 +36,14 @@
         <AccessText Grid.Row="1" Text="_Select branch" VerticalAlignment="Center" Margin="3,3,12,3" />
         <ComboBox x:Name="BranchesBox" Grid.Row="1" Grid.Column="1" Margin="3" IsEditable="True" HorizontalAlignment="Stretch"
                   ItemsSource="{Binding Dialog.Branches}" Text="{Binding Dialog.Branch, Mode=TwoWay}" />
-        <TextBlock x:Name="ChangesText" Grid.Row="1" Grid.Column="2" Text="{Binding Changes}" VerticalAlignment="Center"
+        <!-- WinForms' ErrorProvider: a red mark beside the box, its reason in the tooltip. -->
+        <Panel x:Name="BranchErrorMark" Grid.Row="1" Grid.Column="2" Width="16" Height="16" Margin="0,0,3,0"
+               VerticalAlignment="Center" Background="Transparent" ToolTip.Tip="{Binding BranchError}"
+               IsVisible="{Binding BranchError, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <Ellipse Fill="#D8000C" />
+          <TextBlock Text="!" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Panel>
+        <TextBlock x:Name="ChangesText" Grid.Row="1" Grid.Column="3" Text="{Binding Changes}" VerticalAlignment="Center"
                    Margin="3" MinWidth="40" />
       </Grid>
       <Separator Margin="3" />

@@ -1,8 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
+using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Media;
 using GitExtensions.Xplat.Core.Presentation;
 using DialogResult = System.Windows.Forms.DialogResult;
 using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
@@ -20,10 +23,12 @@ namespace GitExtensions.Xplat.App;
 /// </summary>
 public partial class MessageBoxWindow : Window
 {
-    private const string CommandLinkArrow = "➔";
+    // Windows' long, thin arrow beside a command link.
+    private static readonly StreamGeometry _commandLinkArrow = StreamGeometry.Parse("M0,6 H15 M9.5,0.5 L15,6 L9.5,11.5");
 
     // 12 points, as Windows' task dialog.
     private const double CommandLinkFontSize = 16;
+    private const double TaskDialogMaxWidth = 541;
 
     /// <summary>
     ///  The design-time constructor (<see cref="DesignTime"/>): the window's XAML only.
@@ -41,6 +46,7 @@ public partial class MessageBoxWindow : Window
         DataContext = ViewModel;
         InitializeComponent();
         AddButtons();
+        SetUpFrame();
     }
 
     /// <summary>
@@ -54,6 +60,7 @@ public partial class MessageBoxWindow : Window
         DataContext = ViewModel;
         InitializeComponent();
         AddButtons();
+        SetUpFrame();
         Closed += (_, _) => ViewModel.OnClosed();
     }
 
@@ -69,18 +76,26 @@ public partial class MessageBoxWindow : Window
     /// </summary>
     public TaskDialogButton ChosenButton => ViewModel.ChosenButton;
 
+    private void SetUpFrame()
+    {
+        NativeDialogFrame.HideIcon(this);
+        if (!ViewModel.CanClose)
+        {
+            NativeDialogFrame.DisableClose(this);
+        }
+    }
+
     // View concern: the buttons are made from the choices, named as WinForms' results, and press the choice's command.
     private void AddButtons()
     {
         foreach (MessageBoxChoice choice in ViewModel.Choices)
         {
-            // A task dialog's buttons have access keys (WinForms' '&', which the view model turned into Avalonia's '_'); a
-            // message box's are plain text, as WinForms shows them.
+            // The view model turned WinForms' '&' of the access keys into Avalonia's '_'.
             AccessText label = new() { Text = choice.Text };
             Button button = new()
             {
-                Content = choice.TaskButton is null ? choice.Text
-                    : choice.IsCommandLink ? CommandLinkContent(label, choice.Description, choice.TaskButton.Enabled)
+                Content = choice.IsCommandLink
+                    ? CommandLinkContent(label, choice.Description, choice.TaskButton?.Enabled != false)
                     : label,
                 MinWidth = 75,
                 IsEnabled = choice.TaskButton?.Enabled != false,
@@ -99,6 +114,14 @@ public partial class MessageBoxWindow : Window
             {
                 button.Classes.Add("tool");
                 button.Padding = new Thickness(8, 6);
+                button.FocusAdorner = new FuncTemplate<Control>(() => new Rectangle
+                {
+                    // Windows' dotted focus frame, just inside the link's border.
+                    Margin = new Thickness(2),
+                    Stroke = new SolidColorBrush(Colors.Gray),
+                    StrokeThickness = 1,
+                    StrokeDashArray = [1, 1],
+                });
                 if (choice.IsDefault)
                 {
                     // A flat link does not show that Enter presses it, so it opens with the focus frame, as in Windows.
@@ -111,24 +134,29 @@ public partial class MessageBoxWindow : Window
         }
 
         CommandLinksPanel.IsVisible = CommandLinksPanel.Children.Count > 0;
+        if (CommandLinksPanel.IsVisible)
+        {
+            // Windows wraps a task dialog's text earlier than a message box's.
+            Contents.MaxWidth = TaskDialogMaxWidth;
+        }
     }
 
     // Windows draws command links flat, large and in the link color, with an arrow and a frame only under the pointer, and
     // the description under the text in the normal font.
     private static DockPanel CommandLinkContent(AccessText label, string? description, bool isEnabled)
     {
-        TextBlock arrow = new()
+        Avalonia.Controls.Shapes.Path arrow = new()
         {
-            Text = CommandLinkArrow, FontSize = CommandLinkFontSize, Margin = new Thickness(0, 0, 8, 0),
+            Data = _commandLinkArrow, StrokeThickness = 1.3, Width = 16, Height = 12, Margin = new Thickness(0, 5, 8, 0),
+            VerticalAlignment = VerticalAlignment.Top,
         };
+        arrow.Bind(Shape.StrokeProperty, arrow.GetResourceObservable(
+            isEnabled ? ThemeApplier.TextLinkKey : "SystemControlDisabledBaseMediumLowBrush"));
         label.FontSize = CommandLinkFontSize;
         label.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
         if (isEnabled)
         {
-            foreach (TextBlock text in new[] { arrow, label })
-            {
-                text.Bind(TextBlock.ForegroundProperty, text.GetResourceObservable("SystemControlHyperlinkTextBrush"));
-            }
+            label.Bind(TextBlock.ForegroundProperty, label.GetResourceObservable(ThemeApplier.TextLinkKey));
         }
 
         StackPanel texts = new() { Spacing = 2, Children = { label } };

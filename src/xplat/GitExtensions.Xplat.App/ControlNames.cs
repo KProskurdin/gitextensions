@@ -2,7 +2,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-
+using Avalonia.Data;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 
@@ -32,7 +32,9 @@ internal static class ControlNames
         _registered = true;
         Control.LoadedEvent.AddClassHandler<Button>((button, _) => NameButton(button), RoutingStrategies.Direct);
         Control.LoadedEvent.AddClassHandler<MenuItem>((item, _) => NameMenuItem(item), RoutingStrategies.Direct);
+        Control.LoadedEvent.AddClassHandler<TabItem>((item, _) => NameTab(item), RoutingStrategies.Direct);
         Control.LoadedEvent.AddClassHandler<TextBox>((box, _) => NameBox(box), RoutingStrategies.Direct);
+        Control.LoadedEvent.AddClassHandler<AutoCompleteBox>((box, _) => NameBox(box), RoutingStrategies.Direct);
         Control.LoadedEvent.AddClassHandler<ComboBox>((box, _) => NameBox(box), RoutingStrategies.Direct);
         Control.LoadedEvent.AddClassHandler<NumericUpDown>((box, _) => NameBox(box), RoutingStrategies.Direct);
     }
@@ -53,6 +55,30 @@ internal static class ControlNames
         else if (ToolTip.GetTip(button) is string)
         {
             BindName(button, button, ToolTip.TipProperty);
+        }
+        else if (button.Content is Control)
+        {
+            // Better nothing than the class name of its picture.
+            button.SetValue(AutomationProperties.NameProperty, "", BindingPriority.Template);
+        }
+    }
+
+    // A tab is read by its header's text; Avalonia reads its page's class name.
+    private static void NameTab(TabItem item)
+    {
+        if (!NeedsName(item))
+        {
+            return;
+        }
+
+        if (item.Header is string header)
+        {
+            item.SetValue(AutomationProperties.NameProperty, header, BindingPriority.Template);
+        }
+        else if ((item.Header as TextBlock
+                  ?? (item.Header as Panel)?.GetLogicalDescendants().OfType<TextBlock>().FirstOrDefault()) is { } text)
+        {
+            BindName(item, text, TextBlock.TextProperty);
         }
     }
 
@@ -88,6 +114,18 @@ internal static class ControlNames
             }
 
             item = panel;
+        }
+
+        // Without a label, its prompt or tool tip says what to type.
+        AvaloniaProperty? prompt = box switch
+        {
+            TextBox { PlaceholderText.Length: > 0 } => TextBox.PlaceholderTextProperty,
+            ComboBox { PlaceholderText.Length: > 0 } => ComboBox.PlaceholderTextProperty,
+            _ => ToolTip.GetTip(box) is string ? ToolTip.TipProperty : null,
+        };
+        if (prompt is not null)
+        {
+            BindName(box, box, prompt);
         }
     }
 

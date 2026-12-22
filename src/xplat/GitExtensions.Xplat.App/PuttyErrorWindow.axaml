@@ -16,10 +16,10 @@
     </StackPanel>
     <DockPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,18,0,0" LastChildFill="False">
       <Button x:Name="LoadSSHKey" DockPanel.Dock="Left" MinWidth="140" Command="{Binding LoadSshKeyCommand}">
-        <StackPanel Orientation="Horizontal" Spacing="4">
+        <local:IconTextPanel>
           <Image Source="{local:UpstreamImage Putty}" Width="16" Height="16" />
           <AccessText Text="Load SSH key" VerticalAlignment="Center" />
-        </StackPanel>
+        </local:IconTextPanel>
       </Button>
       <Button x:Name="Cancel" DockPanel.Dock="Right" Content="Cancel" MinWidth="77" Margin="6,0,0,0" Command="{Binding CancelCommand}" />
       <Button x:Name="Retry" DockPanel.Dock="Right" Content="Retry" MinWidth="77" Command="{Binding RetryCommand}" />

@@ -39,10 +39,12 @@ internal sealed class CheckoutBranchViewModelTests
         viewModel.Dialog.Branch = "nope";
 
         await viewModel.CheckoutCommand.ExecuteAsync(null);
+        viewModel.BranchError.Should().Be(FakeDialogHost.TranslatedMark + CheckoutBranchDialog.InvalidBranchName);
         viewModel.Dialog.Branch = "main";
+        viewModel.BranchError.Should().BeNull("another branch removes the mark");
         await viewModel.CheckoutCommand.ExecuteAsync(null);
 
-        host.Messages.Should().Equal(FakeDialogHost.TranslatedMark + CheckoutBranchDialog.InvalidBranchName);
+        host.Messages.Should().BeEmpty("upstream marks the box instead");
         checkouts.Should().Equal(1);
         host.Result.Should().Be(true);
     }

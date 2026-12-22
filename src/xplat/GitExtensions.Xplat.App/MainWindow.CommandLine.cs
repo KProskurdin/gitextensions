@@ -105,9 +105,9 @@ public partial class MainWindow
         string currentDirectory = _commandLineDirectory;
         if (request.Verb == "init")
         {
-            return await InitAsync(this, request.Argument(0) is { } folder
-                ? Path.GetFullPath(folder, currentDirectory)
-                : CommandLine.WorkingDirectory(request, currentDirectory)) is not null;
+            // As upstream's, the folder is taken as it was typed: the window refuses a relative one.
+            return await InitAsync(this, request.Argument(0)
+                                         ?? CommandLine.WorkingDirectory(request, currentDirectory)) is not null;
         }
 
         if (CommandLine.WorkingDirectory(request, currentDirectory) is not { } workingDir)

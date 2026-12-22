@@ -13,9 +13,6 @@ namespace GitExtensions.Xplat.App;
 /// </summary>
 public partial class MainWindow
 {
-    // Git's status letter of an untracked file in the Diff tab's list.
-    private const string UntrackedStatus = "?";
-
     // The running git range-diff of the Diff tab, cancelled when another one starts.
     private CancellationTokenSource? _rangeDiffCancellation;
 
@@ -31,8 +28,8 @@ public partial class MainWindow
     public DiffFilesSettingsViewModel DiffFilesSettings
         => _diffFilesSettings ??= new DiffFilesSettingsViewModel(_preferences, new DiffFilesSettingsServices
         {
-            RefreshFiles = RefreshDiffFilesFromSettings,
-            ShowFiles = ShowSelectedCommitFiles,
+            RefreshFiles = ShowSelectionDiff,
+            ShowFiles = ShowWorkTreeFiles,
             RecalculateGroups = ShowSelectionDiff,
             EditIgnoredFiles = EditGitIgnoreAsync,
             ShowError = ex => ShowError(ex.Message),
@@ -61,26 +58,12 @@ public partial class MainWindow
     // Upstream's InitializeContextMenuAndToolbar: "Show untracked files" as git says, read when a repository opens.
     private Task ReadShowUntrackedFilesAsync(string path) => DiffFilesSettings.ReadShowUntrackedAsync(path);
 
-    // The selected row's own files, without the untracked ones while "Show untracked files" is off.
-    private IReadOnlyList<CommitFile>? SelectedCommitFiles()
-        => _commits.Selected is null
-            ? null
-            : DiffFilesSettings.ShowUntracked
-                ? _commits.CommitFiles
-                : [.. _commits.CommitFiles.Where(file => file.Status != UntrackedStatus)];
-
-    // Upstream's RequestRefresh for the two show items: skip-worktree files come only from the calculator's groups.
-    private void RefreshDiffFilesFromSettings()
+    // After "Show untracked files" was read from git: only the working directory's files depend on it.
+    private void ShowWorkTreeFiles()
     {
-        ShowSelectionDiff();
-        ShowSelectedCommitFiles();
-    }
-
-    private void ShowSelectedCommitFiles()
-    {
-        if (_diffGroups is null)
+        if (SelectedRevisions.Any(row => row.Hash == ArtificialCommits.WorkTreeHash))
         {
-            _diffFiles?.Files = SelectedCommitFiles();
+            ShowSelectionDiff();
         }
     }
 }

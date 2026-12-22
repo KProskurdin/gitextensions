@@ -11,7 +11,7 @@
        checked first) and their local tracking branches, and Delete at the bottom right. Bound to
        DeleteRemoteBranchViewModel (PLAN.md principle 6). -->
   <DockPanel>
-    <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+    <Border DockPanel.Dock="Bottom" Classes="dialogFooter"
             Padding="9,8">
       <Grid ColumnDefinitions="Auto,*">
         <Button x:Name="HelpButton" Content="?" Width="24" Padding="0" HorizontalContentAlignment="Center" VerticalAlignment="Center" />

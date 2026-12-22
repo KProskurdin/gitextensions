@@ -121,15 +121,6 @@ public sealed partial class RepoObjectMenuViewModel
     private void RunDeleteRef() => Window.DeleteSelectedRepoObject();
 
     [RelayCommand]
-    private void RunDeleteRemoteTag()
-    {
-        if (Node is { Kind: RepoObjectKind.Tag, Item: string tag })
-        {
-            OnRepository(path => Window.DeleteRemoteTagAsync(path, tag));
-        }
-    }
-
-    [RelayCommand]
     private void RunManageRemotes() => Run(Window.ShowRemotesAsync);
 
     [RelayCommand]

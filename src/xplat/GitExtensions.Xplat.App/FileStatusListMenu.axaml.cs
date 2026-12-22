@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -42,6 +43,7 @@ public partial class FileStatusListMenu : ContextMenu
     private static readonly IFileManager FileManager =
         new SystemFileManager(new SystemProcessLauncher(), HostPlatform.Current);
 
+    private readonly CopyPathsMenuViewModel _copyPaths;
     private FileStatusListMenuBinding? _binding;
 
     public FileStatusListMenu()
@@ -72,8 +74,10 @@ public partial class FileStatusListMenu : ContextMenu
         };
         ToolTip.SetTip(tsmiSkipWorktree, UpstreamTranslation.ByText(SkipWorktreeToolTip));
         ToolTip.SetTip(tsmiAssumeUnchanged, UpstreamTranslation.ByText(AssumeUnchangedToolTip));
-        tsmiCopyPaths.ItemsSource = CopyPathsMenu.Items(ViewModel.CopiedPaths, () => _binding?.RepositoryPath(),
-            CopyTextAsync);
+        _copyPaths = new CopyPathsMenuViewModel(ViewModel.CopiedPaths, () => _binding?.RepositoryPath(), CopyTextAsync,
+            UpstreamTranslation.ByText);
+        tsmiCopyPaths.ItemsSource = CopyPathsMenu.Items(_copyPaths, CommandGesture(Key.C));
+        tsmiSaveAs.InputGesture = CommandGesture(Key.S);
     }
 
     protected override Type StyleKeyOverride => typeof(ContextMenu);
@@ -276,7 +280,25 @@ public partial class FileStatusListMenu : ContextMenu
             {
                 e.Handled = true;
             }
+            else if (CommandGesture(Key.C).Matches(e))
+            {
+                Run(_copyPaths.CopyFullPathsAsync);
+                e.Handled = true;
+            }
+            else if (CommandGesture(Key.S).Matches(e))
+            {
+                ViewModel.Refresh();
+                if (ViewModel.IsSaveAsVisible)
+                {
+                    ViewModel.SaveAsCommand.Execute(null);
+                    e.Handled = true;
+                }
+            }
         }, RoutingStrategies.Tunnel);
+
+    // Upstream's own shortcuts of two items (ShortcutKeys, not hotkeys of the settings): Ctrl, or Cmd on macOS.
+    private static KeyGesture CommandGesture(Key key)
+        => new(key, OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control);
 
     // Upstream's UpdateStatusOfMenuItems: the view model's state; the bold default items, Blame's check and the scripts are
     // the view's.

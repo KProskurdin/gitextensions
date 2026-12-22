@@ -106,7 +106,7 @@ public partial class EditorWindow
         }
 
         window.ReplaceMode = replace;
-        window.ShowFor(this, _path, _scanRegion is not null);
+        window.ShowFor(this, _scanRegion is not null);
     }
 
     private FindWindow NewFindWindow()

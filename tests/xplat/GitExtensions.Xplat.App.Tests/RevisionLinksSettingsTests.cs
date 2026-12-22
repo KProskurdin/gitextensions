@@ -41,7 +41,7 @@ internal sealed class RevisionLinksSettingsTests
         window.Show();
         SettingsWindow settings = OpenSettings(window);
         Find<ListBox>(settings, "RevisionLinksList").ItemCount.Should().Be(0);
-        Find<StackPanel>(settings, "RevisionLinkDetails").IsEnabled.Should().BeFalse();
+        Find<DockPanel>(settings, "RevisionLinkDetails").IsEnabled.Should().BeFalse();
         IEnumerable<MenuItem> templates =
             ((MenuFlyout)Find<SplitButton>(settings, "AddRevisionLinkButton").Flyout!).Items.OfType<MenuItem>();
         templates.Select(item => (item.Header as TextBlock)?.Text).Should().Equal("Add GitHub templates", "Add Azure DevOps templates");

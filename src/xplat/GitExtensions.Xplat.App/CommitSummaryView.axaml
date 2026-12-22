@@ -6,30 +6,49 @@
        their highlight fills the row. -->
   <UserControl.Styles>
     <Style Selector="TextBlock.cell">
-      <Setter Property="Margin" Value="2,4" />
+      <Setter Property="Margin" Value="2,3.33,2,2.66" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <!-- Upstream scales the box a second time in a GitExtensionsDialog, whose rows are higher. -->
+    <Style Selector="Grid.table">
+      <Setter Property="Margin" Value="7,2,7,2.66" />
+    </Style>
+    <!-- Upstream scales the box a second time in a GitExtensionsDialog, whose rows are higher and have more room around
+         them. -->
+    <Style Selector="Window.panel Grid.table">
+      <Setter Property="Margin" Value="11.66,6.33,11.66,8.33" />
+    </Style>
     <Style Selector="Window.panel TextBlock.cell">
-      <Setter Property="Margin" Value="2,5" />
+      <Setter Property="Margin" Value="3.33,4,2,4.66" />
+    </Style>
+    <Style Selector="Window.panel TextBlock.caption">
+      <Setter Property="Margin" Value="4.66,4,2,4.66" />
+    </Style>
+    <Style Selector="Border.gap">
+      <Setter Property="Width" Value="84.66" />
+      <Setter Property="Height" Value="10.66" />
+    </Style>
+    <Style Selector="Window.panel Border.gap">
+      <Setter Property="Width" Value="88" />
+      <Setter Property="Height" Value="16" />
     </Style>
     <Style Selector="Window.panel Border.refs">
       <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
     </Style>
   </UserControl.Styles>
   <HeaderedContentControl x:Name="SummaryGroup" Classes="groupBox" Header="No revision">
-    <Grid ColumnDefinitions="88,*" RowDefinitions="Auto,14,Auto,Auto,Auto,Auto" Margin="7,3,7,5">
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" Classes="table">
+      <Border Classes="gap" Grid.Row="1" />
       <TextBlock x:Name="MessageText" Classes="cell" Grid.ColumnSpan="2" Text="---" FontWeight="Bold" TextWrapping="Wrap"
                  MaxHeight="50" />
-      <TextBlock x:Name="AuthorCaption" Classes="cell" Grid.Row="2" Text="Author:" />
+      <TextBlock x:Name="AuthorCaption" Classes="cell caption" Grid.Row="2" Text="Author:" />
       <TextBlock x:Name="AuthorText" Classes="cell" Grid.Row="2" Grid.Column="1" Text="---" FontWeight="Bold" />
-      <TextBlock x:Name="DateCaption" Classes="cell" Grid.Row="3" Text="Commit date:" />
+      <TextBlock x:Name="DateCaption" Classes="cell caption" Grid.Row="3" Text="Commit date:" />
       <TextBlock x:Name="DateText" Classes="cell" Grid.Row="3" Grid.Column="1" Text="---" />
-      <TextBlock Classes="cell" Grid.Row="4" Text="Branch(es):" />
+      <TextBlock Classes="cell caption" Grid.Row="4" Text="Branch(es):" />
       <Border x:Name="BranchesBorder" Classes="refs" Grid.Row="4" Grid.Column="1">
         <TextBlock x:Name="BranchesText" Classes="cell" Text="---" />
       </Border>
-      <TextBlock Classes="cell" Grid.Row="5" Text="Tag(s):" />
+      <TextBlock Classes="cell caption" Grid.Row="5" Text="Tag(s):" />
       <Border x:Name="TagsBorder" Classes="refs" Grid.Row="5" Grid.Column="1">
         <TextBlock x:Name="TagsText" Classes="cell" Text="---" />
       </Border>

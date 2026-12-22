@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using GitCommands;
 using GitCommands.DiffMergeTools;
@@ -88,6 +89,12 @@ public sealed record ChecklistFacts
     /// </summary>
     public bool DiffToolKnownToGit { get; init; }
 
+    /// <summary>
+    ///  True when a tool is set that upstream has no command for, so only git can say whether it works.
+    /// </summary>
+    public bool HasToolWithoutCommand
+        => IsWithoutCommand(MergeTool, MergeToolCommand) || IsWithoutCommand(DiffTool, DiffToolCommand);
+
     public string? Translation { get; init; }
 
     /// <summary>
@@ -107,6 +114,9 @@ public sealed record ChecklistFacts
     public bool PuttyFilesExist { get; init; }
 
     public string? CredentialHelper { get; init; }
+
+    internal static bool IsWithoutCommand([NotNullWhen(true)] string? tool, string? command)
+        => tool is not null && string.IsNullOrWhiteSpace(command);
 
     /// <summary>
     ///  The installation on Windows; null when it was not read, and the install and shell extension rows are left out.

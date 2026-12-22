@@ -46,7 +46,7 @@
               HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" TabIndex="9" />
     </Grid>
     <Grid x:Name="splitContainer1" ColumnDefinitions="700,5,*">
-      <Border Classes="table">
+      <Border Classes="table workspace">
         <DockPanel Grid.IsSharedSizeScope="True">
           <local:TableRow x:Name="WarningsHeader" DockPanel.Dock="Top">
             <Grid.ColumnDefinitions>

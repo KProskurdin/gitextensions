@@ -62,7 +62,8 @@ public partial class CommitSummaryView : UserControl
             if (any)
             {
                 border.Background = new SolidColorBrush(Color.FromRgb(back.R, back.G, back.B));
-                text.Foreground = Brushes.Black;
+                System.Drawing.Color fore = back.GetTextColor();
+                text.Foreground = new SolidColorBrush(Color.FromRgb(fore.R, fore.G, fore.B));
             }
             else
             {

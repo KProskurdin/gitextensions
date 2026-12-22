@@ -26,6 +26,21 @@ internal sealed class CommitInfoTests
         lines[3].Should().Equal(new InfoSpan("end"));
     }
 
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public void WithoutRevisionLinks_should_leave_only_the_kinds_to_keep_and_all_addresses(bool keepCommits, bool keepRefs)
+    {
+        InfoSpan commit = new("abc", "gitext://gotocommit/abc");
+        InfoSpan branch = new("master", "gitext://gotobranch/master");
+        InfoSpan tag = new("v1", "gitext://gototag/v1");
+        InfoSpan address = new("Ann", "mailto:ann@example.invalid");
+
+        IReadOnlyList<InfoSpan> line = CommitInfoText.WithoutRevisionLinks([commit, branch, tag, address], keepCommits, keepRefs);
+
+        line.Select(span => span.Text).Should().Equal("abc", "master", "v1", "Ann");
+        line.Select(span => span.Link is not null).Should().Equal(keepCommits, keepRefs, keepRefs, true);
+    }
+
     [Test]
     public void Header_should_have_upstreams_rows_with_links_to_the_author_and_the_parents()
     {

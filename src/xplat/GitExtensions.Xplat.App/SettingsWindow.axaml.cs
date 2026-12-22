@@ -81,7 +81,8 @@ public partial class SettingsWindow : Window
 #pragma warning restore CS8618
 
     public SettingsWindow(IAppPreferences preferences, string? repositoryPath,
-        IReadOnlyList<IGitPlugin>? plugins = null, IGitPlugin? selectedPlugin = null, bool pluginsPage = false)
+        IReadOnlyList<IGitPlugin>? plugins = null, IGitPlugin? selectedPlugin = null, bool pluginsPage = false,
+        string? initialPage = null)
     {
         _preferences = preferences;
         _repositoryPath = repositoryPath;
@@ -186,7 +187,7 @@ public partial class SettingsWindow : Window
         ListenToHotkeyBox();
         ShowRevisionLinks();
         ShowBuildServerPage();
-        ShowPageTree(pluginsPage, selectedPlugin);
+        ShowPageTree(pluginsPage, selectedPlugin, initialPage);
     }
 
     public SettingsViewModel ViewModel { get; }

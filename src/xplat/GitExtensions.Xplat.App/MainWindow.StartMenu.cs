@@ -66,6 +66,11 @@ public partial class MainWindow
     {
         IReadOnlyList<MenuEntry> entries = Toolbar.FavouriteRepositoriesMenu(favourites);
         MenuEntries.Fill(FavouritesMenu.Items, entries, this, TrackNewInstanceClick);
+        if (entries.Count == 0)
+        {
+            // Upstream's item keeps its arrow without favorites; an item that has a menu needs something in it here.
+            FavouritesMenu.Items.Add(new MenuItem { IsVisible = false });
+        }
     }
 
     // Upstream's OpenRepo: with Ctrl (Cmd on macOS) held the repository opens in a new instance (a new window on macOS,

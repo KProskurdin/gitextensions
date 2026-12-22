@@ -5,14 +5,13 @@
         x:Class="GitExtensions.Xplat.App.DeleteBranchWindow" Classes="panel"
         x:DataType="vm:DeleteBranchViewModel"
         Title="Delete branch"
-        Width="420" SizeToContent="Height" MinWidth="420" MaxWidth="950" CanMinimize="False" CanMaximize="False"
+        Width="412" SizeToContent="Height" MinWidth="412" MaxWidth="950" CanMinimize="False" CanMaximize="False"
         WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormDeleteBranch: its BranchComboBox (the branches' names with spaces between, and a button for
        upstream's FormSelectMultipleBranches), and Delete at the bottom right. Bound to DeleteBranchViewModel (PLAN.md
        principle 6). -->
   <DockPanel>
-    <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-            Padding="9,8">
+    <Border DockPanel.Dock="Bottom" Classes="dialogFooter" Padding="9,8">
       <Grid ColumnDefinitions="Auto,*">
         <Button x:Name="HelpButton" Content="?" Width="24" Padding="0" HorizontalContentAlignment="Center" VerticalAlignment="Center" />
         <Panel Grid.Column="1">

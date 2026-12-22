@@ -10,16 +10,16 @@
        create a commit", and Revert this commit and Abort at the bottom right. Bound to RevertCommitViewModel (PLAN.md
        principle 6). -->
   <DockPanel>
-    <Border DockPanel.Dock="Bottom" Classes="dialogFooter" Padding="12,7">
+    <Border DockPanel.Dock="Bottom" Classes="dialogFooter" Padding="12,8.33,14,8.33">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
-        <Button x:Name="Revert" Content="_Revert this commit" MinWidth="117" HorizontalContentAlignment="Center"
+        <Button x:Name="Revert" Content="_Revert this commit" MinWidth="116" HorizontalContentAlignment="Center" Height="24" MinHeight="0" Padding="8,0" VerticalContentAlignment="Center"
                 IsDefault="True" TabIndex="0" Command="{Binding RevertCommand}" />
-        <Button x:Name="btnAbort" Content="A_bort" MinWidth="75" HorizontalContentAlignment="Center" IsCancel="True"
+        <Button x:Name="btnAbort" Content="A_bort" MinWidth="73.33" HorizontalContentAlignment="Center" Height="24" MinHeight="0" Padding="8,0" VerticalContentAlignment="Center" IsCancel="True"
                 TabIndex="1" Command="{Binding CancelCommand}" />
       </StackPanel>
     </Border>
     <StackPanel x:Name="tlPnlMain" Margin="15,12" Spacing="4">
-      <TextBlock x:Name="BranchInfo" Text="Revert this commit:" />
+      <TextBlock x:Name="BranchInfo" Margin="3.33,0,0,0" Text="Revert this commit:" />
       <local:CommitSummaryView x:Name="commitSummaryUserControl1" Margin="13,0,0,0" Summary="{Binding Summary}" />
       <Label x:Name="ParentsLabel" Content="This commit is a merge, select _parent:" Target="lvParentsList" Padding="0"
              IsVisible="{Binding IsMerge}" />

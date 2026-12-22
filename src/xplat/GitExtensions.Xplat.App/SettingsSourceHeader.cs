@@ -36,14 +36,18 @@ public sealed class SettingsSourceHeader : StackPanel
     {
         Levels = [.. _levelTexts.Select(level => level.Level).Where(levels.Contains)];
         Margin = new Thickness(0, 4, 0, 8);
-        WrapPanel choices = new() { Orientation = Orientation.Horizontal };
-        choices.Children.Add(new TextBlock
+
+        // Upstream's flow layout: the levels go below the caption when they do not fit beside it.
+        WrapPanel header = new() { Orientation = Orientation.Horizontal };
+        header.Children.Add(new TextBlock
         {
             Text = "Settings source:",
             FontWeight = FontWeight.Bold,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(3, 0, 9, 0),
+            Margin = new Thickness(5, 0.33, 7, 0.33),
         });
+        StackPanel choices = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4) };
+        header.Children.Add(choices);
 
         string group = $"SettingsSource{Interlocked.Increment(ref _headerCount)}";
         foreach ((SettingLevel level, string text) in _levelTexts.Where(level => Levels.Contains(level.Level)))
@@ -52,7 +56,7 @@ public sealed class SettingsSourceHeader : StackPanel
             {
                 TextBlock arrow = new()
                 {
-                    Text = Arrow, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3, 0)
+                    Text = Arrow, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(9, 0, 4, 0)
                 };
                 _arrows.Add(arrow);
                 choices.Children.Add(arrow);
@@ -71,11 +75,11 @@ public sealed class SettingsSourceHeader : StackPanel
             choices.Children.Add(button);
         }
 
-        Children.Add(choices);
+        Children.Add(header);
 
         // Upstream's linePanel under the choices.
-        Border line = new() { Height = 1, Margin = new Thickness(3, 6, 3, 0) };
-        line.Bind(Border.BackgroundProperty, line.GetResourceObservable("SystemControlForegroundBaseLowBrush"));
+        Border line = new() { Height = 2, Margin = new Thickness(0, 2.67, 0, 0) };
+        line.Bind(Border.BackgroundProperty, line.GetResourceObservable("SystemControlForegroundBaseMediumBrush"));
         Children.Add(line);
 
         Show(Levels[0]);

@@ -64,7 +64,8 @@ internal sealed class ThemedImagesTests
             ThemedImages.Named("FileStatusModified", ThemedImages.ListPictures).Should()
                 .BeSameAs(UpstreamImages.Named("FileStatusModified"));
             ThemedImages.Named("Branch", ThemedImages.ToolbarPictures).Should()
-                .BeSameAs(UpstreamImages.Named("Branch"), "upstream's toolbar branch picture is not adapted");
+                .NotBeSameAs(UpstreamImages.Named("Branch"), "upstream's InitMenusAndToolbars adapts the branch button");
+            ThemedImages.Named("Stash", ThemedImages.ToolbarPictures).Should().BeSameAs(UpstreamImages.Named("Stash"));
             ThemedImages.Named("WhitespaceIgnore", ThemedImages.ToolbarPictures).Should()
                 .NotBeSameAs(UpstreamImages.Named("WhitespaceIgnore"));
         }
@@ -88,7 +89,11 @@ internal sealed class ThemedImagesTests
 
         ThemedImages.ListPictures.Should().OnlyContain(name => lists.Contains($"Images.{name}.AdaptLightness()")
                                                                || lists.Contains($"Pad(Images.{name}).AdaptLightness()"));
-        ThemedImages.ToolbarPictures.Should().OnlyContain(name => toolbars.Contains($"Images.{name}.AdaptLightness()"));
+        // The branch button's picture is adapted in place, with a list of others.
+        string browse = Source("CommandsDialogs", "FormBrowse.InitMenusAndToolbars.cs");
+        browse.Should().Contain("branchSelect").And.Contain("ColorHelper.AdaptImageLightness");
+        ThemedImages.ToolbarPictures.Should().OnlyContain(name => name == "Branch"
+                                                                  || toolbars.Contains($"Images.{name}.AdaptLightness()"));
     }
 
     private static string RepositoryRoot([System.Runtime.CompilerServices.CallerFilePath] string testFile = "")

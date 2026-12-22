@@ -25,10 +25,6 @@ public partial class RebaseWindow : Window
     private const string HelpDialogId = "Rebase";
     private const string HelpImageName = "HelpCommandRebase";
 
-    // Upstream's OtherColors.MergeConflictsColor, its MergeToolPanel colors (yellow, or 136,136,0 in dark mode) and the
-    // OrangeRed of the commit being applied.
-    private static readonly IBrush _conflictsBrush = new SolidColorBrush(Color.FromRgb(230, 99, 99));
-
     /// <summary>
     ///  The design-time constructor (<see cref="DesignTime"/>): the window's XAML only.
     /// </summary>
@@ -69,7 +65,10 @@ public partial class RebaseWindow : Window
         HelpImage.Load(preferences, HelpDialogId);
         HelpImage.NoticeText = UpstreamTranslation.ByText(RebaseDialog.HoverShowImageText);
         HelpImage.Image1 = UpstreamImages.Named(HelpImageName);
-        UnresolvedConflictsButton.Background = _conflictsBrush;
+
+        // Upstream's OtherColors.MergeConflictsColor.
+        UnresolvedConflictsButton.Bind(BackgroundProperty,
+            UnresolvedConflictsButton.GetResourceObservable(ThemeApplier.WarningPanelKey));
         ViewModel.PropertyChanged += OnViewModelChanged;
         ViewModel.BranchesShown += (_, _) => BranchesBox.Focus();
         PatchesList.DoubleTapped += (_, _) => UiActions.Run(
@@ -122,6 +121,7 @@ public partial class RebaseWindow : Window
                 ShowDefaultButton(ViewModel.Buttons.Default);
                 break;
             case nameof(RebaseViewModel.Conflicted):
+                // Upstream's own colors for this panel: yellow, or 136,136,0 in dark mode.
                 MergeToolPanel.Background = ViewModel.Conflicted
                     ? new SolidColorBrush(ThemeBrushes.Current.IsDark
                         ? Color.FromRgb(136, 136, 0)

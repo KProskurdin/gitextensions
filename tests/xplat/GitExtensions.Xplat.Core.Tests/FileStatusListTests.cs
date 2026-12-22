@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using GitCommands;
+using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Repository;
 using NUnit.Framework;
 
@@ -61,6 +62,21 @@ internal sealed class FileStatusListTests
             .Should().Be(("src/", $"(2) src/{nl}{nl}a.cs{nl}sub/b.cs"));
         FileStatusList.FolderDescription("", ["a.cs", "src/b.cs"])
             .Should().Be(("/", $"(2) /{nl}{nl}a.cs{nl}src/b.cs"), "a group node is the root folder");
+    }
+
+    // Upstream's GetItemImageKey.
+    [TestCase("100", "FileStatusRenamed")]
+    [TestCase("87", "FileStatusModified")]
+    public void ToFileChange_should_show_a_renamed_file_with_other_content_as_changed(string similarity, string image)
+    {
+        FileChange change = GitRepositoryService.ToFileChange(new GitItemStatus("new.txt")
+        {
+            IsTracked = true, IsRenamed = true, OldName = "old.txt", RenameCopyPercentage = similarity,
+        });
+
+        change.Kind.Should().Be(ChangeKind.Renamed);
+        change.OldPath.Should().Be("old.txt");
+        change.Image.Should().Be(image);
     }
 
     [Test]

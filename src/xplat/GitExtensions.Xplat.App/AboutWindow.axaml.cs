@@ -39,6 +39,7 @@ public partial class AboutWindow : Window
         };
         DataContext = ViewModel;
         InitializeComponent();
+        NativeDialogFrame.HideIcon(this);
         UpstreamTranslation.Apply(this, AboutViewModel.Category);
         logoPictureBox.Source = new Bitmap(AssetLoader.Open(new Uri(LogoUri)));
         ToolTip.SetTip(copyButton, UpstreamTranslation.ByText(Contributors.CopyTooltip));

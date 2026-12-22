@@ -36,7 +36,7 @@ public partial class MainWindow
 
     // The widths the left panel and the commit info had before they were hidden by the layout toggles.
     private GridLength _leftPanelWidth = new(280);
-    private GridLength _commitInfoHeight = new(300);
+    private GridLength _commitInfoHeight = new(292);
 
     // Upstream's width of the commit info beside the grid: room for the avatar and the commit hash, plus a scroll bar.
     private const double RevisionInfoWidth = 490 + 17;

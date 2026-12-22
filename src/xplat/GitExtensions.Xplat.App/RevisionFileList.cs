@@ -51,9 +51,12 @@ internal sealed class RevisionFileList<T>
     /// <param name="oldPath">A file's path before a rename, which the filter also matches.</param>
     /// <param name="groupByRevision">Upstream's <c>GroupByRevision</c>: the group node is shown also for one diff group
     ///  that has files, as the browse window's Diff tab shows "(1) Diff with A ...".</param>
+    /// <param name="textSuffix">Upstream's <c>AppendItemSubmoduleStatus</c>: how many commits a submodule moved, after its
+    ///  name.</param>
     public RevisionFileList(ListBox list, FileFilterBox filter, Panel toolbar, TextBlock noFiles,
         IAppPreferences preferences, Func<T, string> path, Func<T, string> status, Func<T, DiffGroup?>? groupOf = null,
-        Func<T, DiffBranchStatus>? diffStatus = null, Func<T, string?>? oldPath = null, bool groupByRevision = false)
+        Func<T, DiffBranchStatus>? diffStatus = null, Func<T, string?>? oldPath = null, bool groupByRevision = false,
+        Func<T, string?>? textSuffix = null)
     {
         _groupOf = groupOf;
         _groupByRevision = groupByRevision;
@@ -66,7 +69,7 @@ internal sealed class RevisionFileList<T>
         _path = path;
         _tree = new FileTreeRows<T>(list, preferences, path,
             file => FileStatusList.ImageForStatus(status(file), _diffStatus(file)),
-            file => FileStatusList.KindOf(status(file)), Show, oldPath);
+            file => FileStatusList.KindOf(status(file)), Show, oldPath, textSuffix);
         Toolbar = new FileListToolbarViewModel(preferences);
         FileListToolbar.Bind(toolbar, Toolbar);
         Toolbar.Changed += (_, _) => Show();
@@ -75,17 +78,17 @@ internal sealed class RevisionFileList<T>
         _noFiles.IsVisible = false;
         _filter.FilterChanged += (_, _) => Show();
 
-        // Upstream's diff group nodes expand and collapse on a click on their glyph or on a double-click.
+        // Upstream's diff group nodes expand and collapse on a click on their picture or on a double-click.
         _list.AddHandler(InputElement.TappedEvent, (_, e) =>
         {
-            if (IsExpander(e.Source) && HeaderOf(e.Source) is { } header)
+            if (FileTreeRows<T>.IsPlainClickOnImage(e) && HeaderOf(e.Source) is { } header)
             {
                 Toggle(header);
             }
         }, handledEventsToo: true);
         _list.AddHandler(InputElement.DoubleTappedEvent, (_, e) =>
         {
-            if (!IsExpander(e.Source) && HeaderOf(e.Source) is { } header)
+            if (HeaderOf(e.Source) is { } header)
             {
                 Toggle(header);
             }
@@ -101,10 +104,6 @@ internal sealed class RevisionFileList<T>
 
         static DiffGroupHeader? HeaderOf(object? source)
             => (source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as DiffGroupHeader;
-
-        static bool IsExpander(object? source)
-            => (source as Visual)?.FindAncestorOfType<TextBlock>(includeSelf: true)?.Classes
-                .Contains(FileTreeRows<T>.ExpanderClass) == true;
 
         void Toggle(DiffGroupHeader header)
         {
@@ -124,6 +123,12 @@ internal sealed class RevisionFileList<T>
     public FileListToolbarViewModel Toolbar { get; }
 
     /// <summary>
+    ///  The paths upstream's <c>SetDiffsAsync</c> looks for in new files, the most wanted first, before it selects the first
+    ///  file; only the first group's files count.
+    /// </summary>
+    public Func<IReadOnlyList<string?>> Preferred { get; init; } = () => [];
+
+    /// <summary>
     ///  The files to list; null while they are being read (the list is empty, without the NoFiles text).
     /// </summary>
     public IReadOnlyList<T>? Files
@@ -139,9 +144,17 @@ internal sealed class RevisionFileList<T>
             // Upstream's SelectFirstItemOnSetItems: new files select the first shown one unless the selection was kept, so
             // its diff shows at once (not on a filter change, which keeps what it can).
             if (value is not null && _list.SelectedItem is null && _list.ItemsSource is IEnumerable<object> items
-                && items.OfType<T>().FirstOrDefault() is { } first)
+                && items.OfType<T>().ToList() is [{ } first, ..] files)
             {
-                _list.SelectedItem = first;
+                DiffGroup? firstGroup = _groupOf?.Invoke(first);
+                T? preferred = Preferred().OfType<string>()
+                    .Select(path => files.Find(file => _path(file) == path && _groupOf?.Invoke(file) == firstGroup))
+                    .FirstOrDefault(file => file is not null);
+                _list.SelectedItem = preferred ?? first;
+                if (preferred is not null)
+                {
+                    _list.ScrollIntoView(preferred);
+                }
             }
         }
     }
@@ -210,6 +223,9 @@ internal sealed class RevisionFileList<T>
         _list.ItemsSource = items;
         _noFiles.IsVisible = fileCount == 0 && !showGroups;
         _filter.Shown(fileCount);
+
+        // Upstream's SetFileStatusListVisibility: no filter over a list without files, unless the filter left it empty.
+        _filter.IsVisible = !_noFiles.IsVisible || _filter.IsActive;
 
         // Upstream's UpdateToolbar shows the collapse button while the list has diff group nodes, and the diff status
         // filter while it has a BASE group (HasDiffABGroups).
@@ -333,9 +349,6 @@ public sealed class DiffGroupHeader(DiffGroup group, string text, bool isExpande
     public string Text { get; } = text;
 
     public bool IsExpanded { get; } = isExpanded;
-
-    // The tree's expander, as a glyph.
-    public string Expander => IsExpanded ? "▾" : "▸";
 
     // Upstream's group node is not tagged with a path: the menu takes it as the root folder.
     string IFileListNode.Folder => "";

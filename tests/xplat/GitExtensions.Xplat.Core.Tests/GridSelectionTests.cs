@@ -61,7 +61,7 @@ internal sealed class GridSelectionTests
     [Test]
     public async Task ToBeSelectedAsync_should_keep_the_selected_commits_that_are_still_shown()
     {
-        IReadOnlyList<string> select = await GridSelection.ToBeSelectedAsync(["a", "gone", "c"], [_a, _b, _c], NoAncestors);
+        IReadOnlyList<string> select = await GridSelection.ToBeSelectedAsync(["a", "gone", "c"], [_a, _b, _c], "b", NoAncestors);
 
         select.Should().Equal("a", "c");
     }
@@ -69,17 +69,33 @@ internal sealed class GridSelectionTests
     [Test]
     public async Task ToBeSelectedAsync_should_select_HEAD_when_nothing_was_selected()
     {
-        CommitRow head = Row("h") with { Labels = [new RefLabel("HEAD", RefKind.Head)] };
-
-        IReadOnlyList<string> select = await GridSelection.ToBeSelectedAsync([], [_a, head], NoAncestors);
+        IReadOnlyList<string> select = await GridSelection.ToBeSelectedAsync([], [_a, Row("h")], "h", NoAncestors);
 
         select.Should().Equal("h");
     }
 
     [Test]
+    public async Task ToBeSelectedAsync_should_select_the_nearest_shown_ancestor_of_a_HEAD_the_filter_hides()
+    {
+        IReadOnlyList<string> select = await GridSelection.ToBeSelectedAsync(
+            [], [Row(ArtificialCommits.WorkTreeHash), Row(ArtificialCommits.IndexHash), _a, _b, _c], "h",
+            hash => Task.FromResult<IReadOnlyList<string>>(hash == "h" ? ["h", "x", "b", "a"] : []));
+
+        select.Should().Equal(["b"], "a file's history opens on the file's newest commit, not on the working directory");
+    }
+
+    [Test]
+    public async Task ToBeSelectedAsync_should_select_the_first_row_when_there_is_no_HEAD_to_go_by()
+    {
+        (await GridSelection.ToBeSelectedAsync([], [_a, _b], head: null, NoAncestors)).Should().Equal("a");
+        (await GridSelection.ToBeSelectedAsync([], [_a, _b], "h", NoAncestors)).Should().Equal("a");
+        (await GridSelection.ToBeSelectedAsync([], [], head: null, NoAncestors)).Should().BeEmpty();
+    }
+
+    [Test]
     public async Task ToBeSelectedAsync_should_select_the_nearest_shown_ancestor_of_a_commit_no_longer_shown()
     {
-        IReadOnlyList<string> select = await GridSelection.ToBeSelectedAsync(["gone"], [_a, _b, _c],
+        IReadOnlyList<string> select = await GridSelection.ToBeSelectedAsync(["gone"], [_a, _b, _c], "a",
             hash => Task.FromResult<IReadOnlyList<string>>(hash == "gone" ? ["gone", "x", "b", "a"] : []));
 
         select.Should().Equal("b");
@@ -90,7 +106,7 @@ internal sealed class GridSelectionTests
     {
         bool asked = false;
 
-        IReadOnlyList<string> select = await GridSelection.ToBeSelectedAsync([ArtificialCommits.WorkTreeHash], [_a],
+        IReadOnlyList<string> select = await GridSelection.ToBeSelectedAsync([ArtificialCommits.WorkTreeHash], [_a], "a",
             _ =>
             {
                 asked = true;

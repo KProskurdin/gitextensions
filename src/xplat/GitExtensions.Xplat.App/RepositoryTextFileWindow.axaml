@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:GitExtensions.Xplat.App"
         xmlns:ae="using:AvaloniaEdit"
         xmlns:vm="using:GitExtensions.Xplat.Core.Repository"
         x:Class="GitExtensions.Xplat.App.RepositoryTextFileWindow"
@@ -10,7 +11,7 @@
        Bound to RepositoryTextFileViewModel (PLAN.md principle 6). Upstream's editor is a FileViewer, with line numbers;
        its text follows the view model's in code-behind. -->
   <Grid ColumnDefinitions="381,4,*">
-    <ae:TextEditor x:Name="FileText" ShowLineNumbers="True" WordWrap="False"
+    <ae:TextEditor x:Name="FileText" local:EditorLineNumbers.IsShown="True" WordWrap="False"
                    Background="{DynamicResource EditorBackgroundBrush}"
                    HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                    FontFamily="{DynamicResource DiffFontFamily}" FontWeight="{DynamicResource DiffFontWeight}"

@@ -34,6 +34,15 @@ public partial class CheckoutBranchWindow : Window
         // takes the focus.
         ViewModel.PropertyChanged += OnViewModelChanged;
         CustomBranchNameBox.LostFocus += (_, _) => ViewModel.NormaliseCustomName();
+
+        // The focus also leaves the text for the box's own list, where the choice is still to be made.
+        BranchesBox.LostFocus += (_, _) =>
+        {
+            if (!BranchesBox.IsDropDownOpen && !BranchesBox.IsKeyboardFocusWithin)
+            {
+                ViewModel.ValidateBranch();
+            }
+        };
         Opened += (_, _) => BranchesBox.Focus();
     }
 

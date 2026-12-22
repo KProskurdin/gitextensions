@@ -244,6 +244,31 @@ internal sealed class CommitViewModelTests
         _operations.Count.Should().Be(confirms ? 1 : 0);
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ResetSoft_should_lock_amend_and_keep_the_forced_push_until_the_next_commit(bool isForcedWhenAmend)
+    {
+        _preferences.CommitAndPushForcedWhenAmend = isForcedWhenAmend;
+        CommitViewModel viewModel = New(new FakeDialogHost());
+        viewModel.IsPushForced.Should().BeFalse();
+        viewModel.Amend = true;
+        viewModel.IsPushForced.Should().Be(isForcedWhenAmend);
+
+        _confirms = true;
+        Task reset = viewModel.ResetSoftCommand.ExecuteAsync(null);
+        _operations.Complete(0);
+        await reset;
+
+        (viewModel.Amend, viewModel.IsAmendEnabled, viewModel.IsPushForced).Should().Be((false, false, isForcedWhenAmend));
+
+        viewModel.Message = "again";
+        Task commit = viewModel.CommitCommand.ExecuteAsync(null);
+        _operations.Complete(1);
+        await commit;
+
+        (viewModel.IsAmendEnabled, viewModel.IsPushForced).Should().Be((true, false));
+    }
+
     [Test]
     public void A_specific_GPG_key_should_show_its_box_and_the_key_on_the_button()
     {

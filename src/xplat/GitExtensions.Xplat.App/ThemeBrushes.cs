@@ -38,8 +38,7 @@ internal static class ThemeBrushes
         };
     }
 
-    public static IBrush ForegroundFor(DiffLineKind kind)
-        => kind == DiffLineKind.Header ? Current.Header : Current.Context;
+    public static IBrush LineForeground => Current.Context;
 
     /// <summary>
     ///  A syntax definition's color (a name or "#rrggbb"), made readable on the theme's background as upstream's editor
@@ -80,7 +79,6 @@ internal static class ThemeBrushes
             RemovedBackground: Brush(colors.Get(AppColor.AnsiTerminalRedBackNormal)),
             HunkBackground: Brush(colors.Get(AppColor.DiffSection)),
             Removed: Brush(colors.Get(AppColor.AnsiTerminalRedForeNormal)),
-            Header: Brush(dark ? "#8B949E" : "#57606A"),
             Context: Brush(dark ? "#E6EDF3" : "#1F2328"),
             BranchLabel: Brush(colors.Get(AppColor.Branch)),
             RemoteBranchLabel: Brush(colors.Get(AppColor.RemoteBranch)),
@@ -122,7 +120,6 @@ internal static class ThemeBrushes
         IBrush RemovedBackground,
         IBrush HunkBackground,
         IBrush Removed,
-        IBrush Header,
         IBrush Context,
         IBrush BranchLabel,
         IBrush RemoteBranchLabel,

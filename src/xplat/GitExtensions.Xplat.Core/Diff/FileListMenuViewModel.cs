@@ -91,7 +91,16 @@ public sealed partial class FileListMenuViewModel : ObservableObject
 
     public bool IsCollapseRootFoldersVisible => _tree.AnyRootExpanded;
 
-    public bool IsOpenSubmoduleVisible => _context.HasSubmodules && _state is { OpenSubmodule: true };
+    /// <summary>
+    ///  Upstream's item is hidden in the File tree tab, whose list does not know its submodules as such.
+    /// </summary>
+    public bool IsOpenSubmoduleVisible
+        => _context.HasSubmodules && !IsFileTreeTab && _state is { OpenSubmodule: true };
+
+    /// <summary>
+    ///  A double-click opens the selected submodule, also in the File tree tab.
+    /// </summary>
+    public bool HasSubmoduleToOpen => _context.HasSubmodules && OpensSubmodule;
 
     /// <summary>
     ///  Upstream's <c>DisableSubmoduleMenuItemBold</c>: opening the submodule is the double-click's action, except where a
@@ -202,7 +211,9 @@ public sealed partial class FileListMenuViewModel : ObservableObject
 
     public bool IsFileHistoryEnabled => _state is { FileHistory: true } && _context.HasFileHistory;
 
-    public bool IsFileHistoryDefault => HasSelection && _context.HasShowInFileTree && !OpensSubmodule;
+    // Upstream's rule: in the two tabs that can show a file as blame in the File tree tab, unless a submodule opens.
+    public bool IsFileHistoryDefault
+        => HasSelection && (_context.HasShowInFileTree || IsFileTreeTab) && (!OpensSubmodule || IsFileTreeTab);
 
     // Upstream: a tab with a blame view of its own offers Blame for folders too, which toggles that view.
     public bool IsBlameEnabled
@@ -215,6 +226,9 @@ public sealed partial class FileListMenuViewModel : ObservableObject
     public bool IsBlameCheckable => _context.BlameChecked is not null;
 
     public bool IsBlameChecked => _context.BlameChecked ?? false;
+
+    // Of the two tabs with a blame view of their own, the one that has no file tree to show a file in.
+    private bool IsFileTreeTab => IsBlameCheckable && !_context.HasShowInFileTree;
 
     public bool IsFindFileVisible => HasSelection && _context.HasFindFile;
 

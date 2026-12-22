@@ -287,7 +287,7 @@ internal sealed class BrowseCommandsTests
     }
 
     [Test]
-    public void The_copy_entries_should_copy_their_value_and_show_captions_bold_and_disabled()
+    public void The_copy_entries_should_copy_their_value_and_show_disabled_captions()
     {
         CommitRow row = new("aaa1", "aaa1", "subject", "author", "2026-10-03 12:00",
             Labels: [new RefLabel("main", RefKind.Branch)]);
@@ -295,8 +295,8 @@ internal sealed class BrowseCommandsTests
         IReadOnlyList<MenuEntry> entries = BrowseToolbarViewModel.CopyEntries([row], "Branches", "Tags", keep: null,
             _viewModel.CopyTextCommand);
 
-        entries[0].Should().Match<MenuEntry>(entry => entry.Text == "Branches" && entry.IsBold && !entry.IsEnabled);
-        entries[1].Should().Match<MenuEntry>(entry => entry.HasAccessKey && !entry.IsBold && entry.IsEnabled);
+        entries[0].Should().Match<MenuEntry>(entry => entry.Text == "Branches" && entry.IsCaption && !entry.IsEnabled);
+        entries[1].Should().Match<MenuEntry>(entry => entry.HasAccessKey && !entry.IsCaption && entry.IsEnabled);
         entries[1].Command!.Execute(entries[1].CommandParameter);
         entries[0].Command!.Execute(entries[0].CommandParameter);
         _window.Received(1).CopyTextAsync("main");

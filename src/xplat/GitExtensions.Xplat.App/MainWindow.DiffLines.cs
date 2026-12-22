@@ -1,4 +1,3 @@
-using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Diff;
 
@@ -62,22 +61,8 @@ public partial class MainWindow
             return DiffLineAction.None;
         }
 
-        if (GroupFile(file) is { } grouped)
-        {
-            return grouped.Group.IsCombinedDiff || grouped.File.GrepString is not null
-                ? DiffLineAction.None
-                : DiffLinePatching.For(path, file.Path, file.Status, grouped.Group.Second);
-        }
-
-        if (_commits.Selected is not { } row)
-        {
-            return DiffLineAction.None;
-        }
-
-        ObjectId second = row.Hash == ArtificialCommits.WorkTreeHash ? ObjectId.WorkTreeId
-            : row.Hash == ArtificialCommits.IndexHash ? ObjectId.IndexId
-            : ObjectId.TryParse(row.Hash, out ObjectId id) ? id
-            : default;
-        return second.IsZero ? DiffLineAction.None : DiffLinePatching.For(path, file.Path, file.Status, second);
+        return GroupFile(file) is { Group.IsCombinedDiff: false, File.GrepString: null } grouped
+            ? DiffLinePatching.For(path, file.Path, file.Status, grouped.Group.Second)
+            : DiffLineAction.None;
     }
 }

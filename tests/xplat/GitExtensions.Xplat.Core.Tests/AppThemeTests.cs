@@ -49,6 +49,16 @@ internal sealed class AppThemeTests
         colors.SystemColors.Should().BeEmpty("upstream's themes list the system colors only for reference");
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Load_should_give_upstreams_invariant_theme_with_light_system_colors(bool isDark)
+    {
+        AppThemeColors colors = _service.Load(isDark ? ThemeId.DefaultDark : ThemeId.DefaultLight, [], systemIsDark: isDark);
+
+        colors.InvariantTheme.GetNonEmptyColor(KnownColor.Window).ToArgb().Should().Be(Color.White.ToArgb());
+        colors.InvariantTheme.GetNonEmptyColor(KnownColor.WindowText).ToArgb().Should().Be(Color.Black.ToArgb());
+    }
+
     [Test]
     public void Load_should_read_the_system_colors_a_user_theme_overrides()
     {

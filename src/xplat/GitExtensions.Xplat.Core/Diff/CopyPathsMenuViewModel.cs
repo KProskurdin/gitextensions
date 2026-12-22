@@ -38,11 +38,13 @@ public sealed partial class CopyPathsMenuViewModel(Func<IEnumerable<string>> pat
     /// <summary>
     ///  The submenu's items.
     /// </summary>
-    public IReadOnlyList<MenuEntry> Entries()
+    /// <param name="fullPathsGesture">The key shown beside the full paths' item, as the view's key gesture.</param>
+    public IReadOnlyList<MenuEntry> Entries(object? fullPathsGesture = null)
         => [.. _items.Select(item => new MenuEntry((translate ?? (text => text))(item.Text), CopyCommand, item.Kind)
         {
             HasAccessKey = true,
             IsBold = item.IsBold,
+            Gesture = item.Kind == CopyPathsKind.FullNative ? fullPathsGesture : null,
         })];
 
     /// <summary>
@@ -57,6 +59,11 @@ public sealed partial class CopyPathsMenuViewModel(Func<IEnumerable<string>> pat
             CopyPathsKind.FullWsl => Path.Combine(root, path).ToWslPath() ?? Path.Combine(root, path),
             _ => Path.Combine(root, path).ToCygwinPath() ?? Path.Combine(root, path),
         }));
+
+    /// <summary>
+    ///  Copies the full paths as this system writes them, which upstream's Ctrl+C does.
+    /// </summary>
+    public Task CopyFullPathsAsync() => CopyAsync(CopyPathsKind.FullNative);
 
     [RelayCommand]
     private Task CopyAsync(CopyPathsKind kind)

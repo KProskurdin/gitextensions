@@ -9,10 +9,10 @@
   <!-- Upstream's FormResolveConflicts: the unresolved files with their menu, the selected one's description and Merge
        button, the buttons on the right, the local, base and remote names, and the help link. Bound to ConflictsViewModel
        (PLAN.md principle 6). -->
-  <Grid Margin="4" ColumnDefinitions="*,Auto" RowDefinitions="*,Auto,30">
+  <Grid Margin="4" ColumnDefinitions="*,Auto" RowDefinitions="*,Auto,26.66">
     <Grid RowDefinitions="Auto,*,Auto,20">
-      <TextBlock Text="Unresolved merge conflicts" Margin="3" />
-      <Border Grid.Row="1" Classes="table" Margin="3">
+      <TextBlock Text="Unresolved merge conflicts" Margin="5,0,3,0" />
+      <Border Grid.Row="1" Classes="table workspace" Margin="1.33,3,7,1">
         <DockPanel>
           <local:TableRow DockPanel.Dock="Top">
             <TextBlock Text="Filename" />
@@ -74,42 +74,57 @@
           </ListBox>
         </DockPanel>
       </Border>
-      <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="3">
+      <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="-1,2,5,4">
         <Image Source="{local:UpstreamImage Information}" Width="16" Height="16" VerticalAlignment="Center" />
         <TextBlock x:Name="ConflictDescriptionText" Grid.Column="1" Text="{Binding Description}" TextWrapping="Wrap"
                    VerticalAlignment="Center" Margin="6,0" />
-        <Button x:Name="MergeButton" Grid.Column="2" MinWidth="130" IsDefault="True" Command="{Binding MergeCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="4">
+        <Button x:Name="MergeButton" Grid.Column="2" MinWidth="128.66" MinHeight="0" Height="24" Padding="8,0" VerticalContentAlignment="Center" IsDefault="True" Command="{Binding MergeCommand}">
+          <local:IconTextPanel>
             <Image Source="{local:UpstreamImage SelectBranch}" Width="16" Height="16" />
             <TextBlock Text="Merge" VerticalAlignment="Center" />
-          </StackPanel>
+          </local:IconTextPanel>
         </Button>
       </Grid>
     </Grid>
-    <StackPanel Grid.Column="1" Spacing="3" Margin="3">
-      <Button x:Name="OpenMergeToolButton" Content="{Binding OpenInText}" MinWidth="140" HorizontalAlignment="Stretch"
+    <StackPanel Grid.Column="1" Spacing="6.66" Margin="1.33,2.33,2.33,3">
+      <StackPanel.Styles>
+        <Style Selector="Button">
+          <Setter Property="MinHeight" Value="0" />
+          <Setter Property="Height" Value="24" />
+          <Setter Property="MinWidth" Value="138.66" />
+          <Setter Property="Padding" Value="8,0" />
+          <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+      </StackPanel.Styles>
+      <Button x:Name="OpenMergeToolButton" Content="{Binding OpenInText}" HorizontalAlignment="Stretch"
               IsEnabled="{Binding CanOpenMergeTool}" Command="{Binding MergeCommand}" />
-      <Button x:Name="StartMergeToolButton" Content="Start mergetool" MinWidth="140" HorizontalAlignment="Stretch"
+      <Button x:Name="StartMergeToolButton" Content="Start mergetool" HorizontalAlignment="Stretch"
               Command="{Binding StartMergeToolCommand}" />
-      <Button x:Name="RescanButton" Content="Rescan merge conflicts" MinWidth="140" HorizontalAlignment="Stretch"
+      <Button x:Name="RescanButton" Content="Rescan merge conflicts" HorizontalAlignment="Stretch"
               Command="{Binding RescanCommand}" />
-      <Button x:Name="ResetButton" MinWidth="140" HorizontalAlignment="Stretch" Command="{Binding ResetCommand}">
+      <Button x:Name="ResetButton" HorizontalAlignment="Stretch" Command="{Binding ResetCommand}">
         <AccessText Text="_Reset" />
       </Button>
       <ProgressBar x:Name="Progress" Minimum="0" IsVisible="{Binding IsProgressVisible}"
                    Maximum="{Binding ProgressMaximum}" Value="{Binding ProgressValue}" />
     </StackPanel>
-    <Grid Grid.Row="1" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="3">
-      <TextBlock x:Name="LocalLabelText" Text="{Binding LocalLabel}" ToolTip.Tip="{Binding LocalLabelTooltip}"
-                 Margin="0,2,12,2" />
-      <SelectableTextBlock x:Name="LocalNameText" Grid.Column="1" Text="{Binding LocalName}" Margin="0,2" />
-      <TextBlock Grid.Row="1" Text="Base" Margin="0,2,12,2" />
-      <SelectableTextBlock x:Name="BaseNameText" Grid.Row="1" Grid.Column="1" Text="{Binding BaseName}" Margin="0,2" />
-      <TextBlock x:Name="RemoteLabelText" Grid.Row="2" Text="{Binding RemoteLabel}" ToolTip.Tip="{Binding RemoteLabelTooltip}"
-                 Margin="0,2,12,2" />
-      <SelectableTextBlock x:Name="RemoteNameText" Grid.Row="2" Grid.Column="1" Text="{Binding RemoteName}" Margin="0,2" />
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="3,3,3,0">
+      <Grid.Styles>
+        <Style Selector="TextBlock">
+          <Setter Property="Margin" Value="0,3,12,3" />
+        </Style>
+        <Style Selector="SelectableTextBlock">
+          <Setter Property="Margin" Value="0,3" />
+        </Style>
+      </Grid.Styles>
+      <TextBlock x:Name="LocalLabelText" Text="{Binding LocalLabel}" ToolTip.Tip="{Binding LocalLabelTooltip}" />
+      <SelectableTextBlock x:Name="LocalNameText" Grid.Column="1" Text="{Binding LocalName}" />
+      <TextBlock Grid.Row="1" Text="Base" />
+      <SelectableTextBlock x:Name="BaseNameText" Grid.Row="1" Grid.Column="1" Text="{Binding BaseName}" />
+      <TextBlock x:Name="RemoteLabelText" Grid.Row="2" Text="{Binding RemoteLabel}" ToolTip.Tip="{Binding RemoteLabelTooltip}" />
+      <SelectableTextBlock x:Name="RemoteNameText" Grid.Row="2" Grid.Column="1" Text="{Binding RemoteName}" />
     </Grid>
-    <local:HelpLink x:Name="HelpLink" Grid.Row="2" VerticalAlignment="Bottom"
+    <local:HelpLink x:Name="HelpLink" Grid.Row="2" VerticalAlignment="Bottom" Margin="0,0,0,-1.33"
                     Command="{Binding OpenUrlCommand}" />
   </Grid>
 </Window>

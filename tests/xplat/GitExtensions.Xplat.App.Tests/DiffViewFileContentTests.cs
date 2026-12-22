@@ -157,8 +157,9 @@ internal sealed class DiffViewFileContentTests
         Open();
 
         Run(_diff.ShowFileAsync(_repo.Path, "HEAD", staged: false, "text.txt"));
-        _diff.Lines.Select(line => line.Text).Should().Equal("one", "two");
+        _diff.Lines.Select(line => line.Text).Should().Equal("one", "two", "");
         _diff.Lines[1].NewNumber.Should().Be("2");
+        _diff.Lines[2].NewNumber.Should().Be("3", "upstream's editor numbers the empty line after the last line end");
 
         Run(_diff.ShowFileAsync(_repo.Path, "HEAD", staged: false, BinaryFile));
         _diff.Lines.Select(line => line.Text).Should().Contain($"Binary file: {BinaryFile}");

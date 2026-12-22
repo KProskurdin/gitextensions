@@ -13,37 +13,40 @@
   <Window.Styles>
     <!-- Upstream's radio buttons: colored bars of one height. -->
     <Style Selector="RadioButton">
-      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="MinHeight" Value="41.33" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
+    <Style Selector="RadioButton /template/ Border#RootBorder">
+      <Setter Property="Padding" Value="2.66,0,0,0" />
+    </Style>
   </Window.Styles>
-  <StackPanel Margin="5">
-    <TextBlock x:Name="BranchInfoText" Margin="3" Text="{Binding BranchInfo}" />
-    <local:CommitSummaryView x:Name="Summary" Margin="3" Summary="{Binding Summary}" />
+  <StackPanel Margin="6.66,5.66,6.66,5">
+    <TextBlock x:Name="BranchInfoText" Margin="8.66,3,3,0" Text="{Binding BranchInfo}" />
+    <local:CommitSummaryView x:Name="Summary" Margin="3,2.33,3,3" Summary="{Binding Summary}" />
     <HeaderedContentControl Classes="groupBox" Header="Reset type" Margin="3">
-      <StackPanel Spacing="6" Margin="0,4,0,2">
-        <RadioButton x:Name="SoftRadio" GroupName="ResetType" Padding="3" HorizontalAlignment="Stretch"
+      <StackPanel Spacing="5.33" Margin="7.33,7.33,7.33,6">
+        <RadioButton x:Name="SoftRadio" GroupName="ResetType" Padding="5.33,3,3,0" HorizontalAlignment="Stretch"
                      Content="_Soft: leave working directory and index untouched"
                      IsChecked="{Binding Dialog.Mode, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:ResetMode.Soft}}" />
-        <RadioButton x:Name="MixedRadio" GroupName="ResetType" Padding="3" HorizontalAlignment="Stretch"
+        <RadioButton x:Name="MixedRadio" GroupName="ResetType" Padding="5.33,3,3,0" HorizontalAlignment="Stretch"
                      Content="Mi_xed: leave working directory untouched, reset index"
                      IsChecked="{Binding Dialog.Mode, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:ResetMode.Mixed}}" />
-        <RadioButton x:Name="KeepRadio" GroupName="ResetType" Padding="3" HorizontalAlignment="Stretch"
+        <RadioButton x:Name="KeepRadio" GroupName="ResetType" Padding="5.33,3,3,0" HorizontalAlignment="Stretch"
                      Content="_Keep: update working directory to the commit &#10;(abort if there are local changes), reset index"
                      IsChecked="{Binding Dialog.Mode, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:ResetMode.Keep}}" />
-        <RadioButton x:Name="MergeRadio" GroupName="ResetType" Padding="3" HorizontalAlignment="Stretch"
+        <RadioButton x:Name="MergeRadio" GroupName="ResetType" Padding="5.33,3,3,0" HorizontalAlignment="Stretch"
                      Content="_Merge: update working directory to the commit and keep local changes &#10;(abort if there are conflicts), reset index"
                      IsChecked="{Binding Dialog.Mode, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:ResetMode.Merge}}" />
-        <RadioButton x:Name="HardRadio" GroupName="ResetType" Padding="3" HorizontalAlignment="Stretch"
+        <RadioButton x:Name="HardRadio" GroupName="ResetType" Padding="5.33,3,3,0" HorizontalAlignment="Stretch"
                      Content="_Hard: reset working directory and index&#10;(discard ALL local changes, even uncommitted changes)"
                      IsChecked="{Binding Dialog.Mode, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static git:ResetMode.Hard}}" />
       </StackPanel>
     </HeaderedContentControl>
-    <Grid ColumnDefinitions="Auto,*" Margin="3">
+    <Grid ColumnDefinitions="Auto,*" Margin="3,4,5.33,7">
       <Button x:Name="HelpButton" Content="?" Width="24" Padding="0" HorizontalContentAlignment="Center" VerticalAlignment="Center" />
       <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
-        <Button x:Name="OkButton" Content="OK" MinWidth="91" IsDefault="True" Command="{Binding ResetCommand}" />
-        <Button x:Name="CancelButton" Content="Cancel" MinWidth="91" IsCancel="True" Command="{Binding CancelCommand}" />
+        <Button x:Name="OkButton" Content="OK" MinWidth="89.33" Height="24" MinHeight="0" VerticalContentAlignment="Center" IsDefault="True" Command="{Binding ResetCommand}" />
+        <Button x:Name="CancelButton" Content="Cancel" MinWidth="89.33" Height="24" MinHeight="0" VerticalContentAlignment="Center" IsCancel="True" Command="{Binding CancelCommand}" />
       </StackPanel>
     </Grid>
   </StackPanel>

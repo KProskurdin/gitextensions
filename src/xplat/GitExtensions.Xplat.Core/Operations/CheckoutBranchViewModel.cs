@@ -73,6 +73,22 @@ public sealed partial class CheckoutBranchViewModel : DialogViewModel
     public partial string Changes { get; private set; } = "-";
 
     /// <summary>
+    ///  Upstream's <c>Errors</c> mark beside the branch: why the branch cannot be checked out; null for no mark.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? BranchError { get; private set; }
+
+    /// <summary>
+    ///  Upstream's <c>Branches_Validating</c>, when the branch's box is left or the branch is to be checked out: only a
+    ///  listed branch is accepted.
+    /// </summary>
+    public bool ValidateBranch()
+    {
+        BranchError = Dialog.IsBranchListed ? null : Host.Translate(CheckoutBranchDialog.InvalidBranchName);
+        return BranchError is null;
+    }
+
+    /// <summary>
     ///  Upstream's <c>txtCustomBranchName_Leave</c>.
     /// </summary>
     public void NormaliseCustomName() => Dialog.CustomBranchName = NormaliseName(Dialog.CustomBranchName);
@@ -86,6 +102,7 @@ public sealed partial class CheckoutBranchViewModel : DialogViewModel
                 OnPropertyChanged(nameof(IsRemote));
                 break;
             case nameof(CheckoutBranchDialog.Branch):
+                BranchError = null;
                 ShowBranch();
                 break;
             case nameof(CheckoutBranchDialog.ResetOptionText):
@@ -132,6 +149,11 @@ public sealed partial class CheckoutBranchViewModel : DialogViewModel
     private Task CheckoutAsync() => GuardAsync(async () =>
     {
         NormaliseCustomName();
+        if (!ValidateBranch())
+        {
+            return;
+        }
+
         string? error = await Task.Run(() => Dialog.Validate(_module.CheckBranchFormat, Host.Translate));
         if (error is not null)
         {

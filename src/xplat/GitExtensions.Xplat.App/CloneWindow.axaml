@@ -23,10 +23,10 @@
         <Button x:Name="HelpButton" Content="?" Width="24" Padding="0" HorizontalContentAlignment="Center" VerticalAlignment="Center" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
           <Button x:Name="LoadSshKeyButton" Command="{Binding LoadSshKeyCommand}" MinWidth="120" VerticalAlignment="Center" IsVisible="False">
-            <StackPanel Orientation="Horizontal" Spacing="4">
+            <local:IconTextPanel>
               <Image Source="{local:UpstreamImage Putty}" Width="16" Height="16" />
               <AccessText Text="_Load SSH key" VerticalAlignment="Center" />
-            </StackPanel>
+            </local:IconTextPanel>
           </Button>
           <Button x:Name="CloneButton" Command="{Binding CloneCommand}" Content="Clone" MinWidth="75" IsDefault="True" VerticalAlignment="Center" />
         </StackPanel>
@@ -37,18 +37,18 @@
         <AccessText Text="Repository to _clone:" VerticalAlignment="Center" Margin="3,3,12,3" />
         <ComboBox IsEditable="True" x:Name="FromBox" ItemsSource="{Binding FromHistory}" Text="{Binding From}" Grid.Column="1" HorizontalAlignment="Stretch" Margin="3" />
         <Button x:Name="FromBrowseButton" Command="{Binding BrowseFromCommand}" Grid.Column="2" HorizontalAlignment="Stretch" Margin="3">
-          <StackPanel Orientation="Horizontal" Spacing="4">
+          <local:IconTextPanel>
             <Image Source="{local:UpstreamImage BrowseFileExplorer}" Width="16" Height="16" />
             <AccessText Text="_Browse" VerticalAlignment="Center" />
-          </StackPanel>
+          </local:IconTextPanel>
         </Button>
         <AccessText Grid.Row="1" Text="_Destination:" VerticalAlignment="Center" Margin="3,3,12,3" />
         <ComboBox IsEditable="True" x:Name="ToBox" ItemsSource="{Binding Destinations}" Text="{Binding Destination}" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" Margin="3" />
         <Button x:Name="ToBrowseButton" Command="{Binding BrowseDestinationCommand}" Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch" Margin="3">
-          <StackPanel Orientation="Horizontal" Spacing="4">
+          <local:IconTextPanel>
             <Image Source="{local:UpstreamImage BrowseFileExplorer}" Width="16" Height="16" />
             <AccessText Text="B_rowse" VerticalAlignment="Center" />
-          </StackPanel>
+          </local:IconTextPanel>
         </Button>
         <AccessText Grid.Row="2" Text="_Subdirectory to create:" VerticalAlignment="Center" Margin="3,3,12,3" />
         <TextBox x:Name="SubdirectoryBox" Text="{Binding Subdirectory}" Grid.Row="2" Grid.Column="1" Margin="3" />

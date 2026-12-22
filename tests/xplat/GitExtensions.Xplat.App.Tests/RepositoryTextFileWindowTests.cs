@@ -31,7 +31,7 @@ internal sealed class RepositoryTextFileWindowTests
         window.Title.Should().Be("Edit .mailmap");
         Find<TextBlock>(window, "label1").Text.Should().StartWith("Edit the mailmap.");
         TextEditor text = Find<TextEditor>(window, "FileText");
-        text.ShowLineNumbers.Should().BeTrue("as in upstream's editor");
+        EditorLineNumbers.GetIsShown(text).Should().BeTrue("as in upstream's editor");
         text.Text.Should().Be("Old <old@example.com>\n");
         text.Text = "New <new@example.com>";
 

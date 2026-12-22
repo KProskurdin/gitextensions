@@ -41,13 +41,13 @@
     </local:ToolSplitButton>
     <Label x:Name="BranchFilterLabel" Content="_Branches:" Target="{Binding #BranchFilterBox}" ToolTip.Tip="Branch filter"
            VerticalAlignment="Center" Padding="4,0,2,0" />
-    <AutoCompleteBox x:Name="BranchFilterBox" Width="100" MinimumPrefixLength="0" VerticalAlignment="Center"
+    <AutoCompleteBox x:Name="BranchFilterBox" AutomationProperties.Name="Branch filter" Width="100" MinimumPrefixLength="0" VerticalAlignment="Center" BorderBrush="{DynamicResource EditableComboBoxFrameBrush}"
                      ItemsSource="{Binding BranchFilterItems}" Text="{Binding BranchFilterText}">
       <!-- Upstream's box is a combo box: an arrow opens the list. -->
       <AutoCompleteBox.InnerRightContent>
         <Button x:Name="BranchFilterDropDownButton" Classes="tool" Focusable="False" Padding="4,0" VerticalAlignment="Stretch"
                 AutomationProperties.Name="Branch filter">
-          <Path Data="M0,0 L4,4 L8,0" Stroke="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" StrokeThickness="1"
+          <Path Data="M0,0 L3.67,3.67 L7.33,0" Stroke="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" StrokeThickness="1"
                 VerticalAlignment="Center" />
         </Button>
       </AutoCompleteBox.InnerRightContent>
@@ -68,7 +68,7 @@
     <Label x:Name="RevisionFilterLabel" Content="_Filter:" Target="{Binding #RevisionFilterBox}" ToolTip.Tip="Text filter"
            VerticalAlignment="Center" Padding="4,0,2,0" />
     <!-- IsEditable before the Text binding (MVVM.md, Editable lists). -->
-    <ComboBox x:Name="RevisionFilterBox" IsEditable="True" Width="100" VerticalAlignment="Center"
+    <ComboBox x:Name="RevisionFilterBox" AutomationProperties.Name="Text filter" IsEditable="True" Width="100" VerticalAlignment="Center"
               ItemsSource="{Binding RevisionFilterItems}" Text="{Binding RevisionFilterText}" />
     <local:ToolDropDownButton x:Name="RevisionFilterTypeButton" Image="EditFilter" ToolTip.Tip="Filter type">
       <local:ToolDropDownButton.Flyout>

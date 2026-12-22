@@ -215,12 +215,17 @@ public sealed class CheckoutBranchDialog : ObservableObject
         => !alwaysShow && !string.IsNullOrWhiteSpace(Branch) && !IsRemote && (!HasUncommittedChanges || useDefaultAction);
 
     /// <summary>
+    ///  Whether <see cref="Branch"/> is one of the <see cref="Branches"/>, not only a text typed.
+    /// </summary>
+    public bool IsBranchListed => Branches.Contains(Branch.Trim());
+
+    /// <summary>
     ///  Upstream's checks before checking out: an existing branch, and a custom name that git accepts. Returns the error to
     ///  show (its English text passed through <paramref name="translate"/> before the name is filled in), or null.
     /// </summary>
     public string? Validate(Func<string, bool> isValidBranchName, Func<string, string>? translate = null)
     {
-        if (!Branches.Contains(Branch.Trim()))
+        if (!IsBranchListed)
         {
             return Translate(InvalidBranchName);
         }

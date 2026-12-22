@@ -44,7 +44,7 @@ public partial class CommitWindow
         };
 
         // Upstream's OtherColors.MergeConflictsColor.
-        SolveConflictsButton.Background = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(230, 99, 99));
+        SolveConflictsButton.Bind(BackgroundProperty, SolveConflictsButton.GetResourceObservable(ThemeApplier.WarningPanelKey));
 
         // The toolbars' flyouts give their items a data context only when they open (MVVM.md, Flyouts).
         foreach (FlyoutBase? flyout in new[]
@@ -269,6 +269,9 @@ public partial class CommitWindow
             parts.Tree?.EndFill();
             parts.Filter.Shown(shown.Count);
             parts.NoFiles.IsVisible = shown.Count == 0;
+
+            // Upstream's SetFileStatusListVisibility: no filter over a list without files, unless the filter left it empty.
+            parts.Filter.IsVisible = shown.Count > 0 || parts.Filter.IsActive;
             ViewModel.SetShown(parts.Staged, shown, IsFiltered(parts));
         }
     }

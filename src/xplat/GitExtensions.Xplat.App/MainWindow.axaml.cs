@@ -1358,9 +1358,6 @@ public partial class MainWindow : Window, ISettingsWindowHost
             },
             url);
 
-    // Pull and push use the remote the branch tracks, falling back to origin for a branch without one.
-    private string TrackingRemote() => _repository.TrackingRemote ?? RemoteName;
-
     // Upstream's toolbar pull runs the default pull action (Settings > General): the pull dialog, a merge or rebase pull, or
     // a fetch of the branch's remote or of all remotes (with prune). The Rebase box is the merge or rebase choice.
     private void Pull() => Run(() => PullAtOnceAsync(_preferences.DefaultPullAction));
@@ -1938,12 +1935,9 @@ public partial class MainWindow : Window, ISettingsWindowHost
     private async Task ShowSettingsAsync(IGitPlugin? plugin = null, bool pluginsPage = false, Window? owner = null,
         string? page = null)
     {
-        SettingsWindow settings = new(_preferences, RepositoryPath, await LoadPluginsAsync(), plugin, pluginsPage);
-        if (page is not null)
-        {
-            settings.GoToPage(page);
-        }
-
+        // Without upstream's "Plugin Manager", as in the menu.
+        SettingsWindow settings = new(_preferences, RepositoryPath,
+            [.. (await LoadPluginsAsync()).Where(loaded => loaded.Name != PluginManagerName)], plugin, pluginsPage, page);
         bool saved = await settings.ShowDialog<bool>(owner ?? this);
         if (saved)
         {
@@ -2237,16 +2231,6 @@ public partial class MainWindow : Window, ISettingsWindowHost
             .ShowDialog<bool>(owner ?? this);
     }
 
-    // Deleting a tag on the remote removes it for everyone who fetches, so it is confirmed first; the local tag stays.
-    private async Task<bool> DeleteRemoteTagAfterConfirmAsync(string path, string tag)
-    {
-        string remote = TrackingRemote();
-        string message = $"Delete the tag {tag} on {remote}? Everyone who fetches will lose it. The local tag is kept.";
-        return await new ConfirmWindow(message, icon: MessageBoxIcon.Warning, defaultIsCancel: true)
-                   .ShowDialog<bool>(this) &&
-               await _actions.DeleteRemoteTagAsync(path, remote, tag);
-    }
-
     private void ShowFileHistory(Window owner, string path, string file, string? revision, bool showBlame,
         bool filterByRevision = false)
         => BrowseWindows.ShowFileHistory(owner, _preferences, _launcher, path, file, revision,
@@ -2353,19 +2337,12 @@ public partial class MainWindow : Window, ISettingsWindowHost
                 ShowFileTreeIfVisible();
                 UpdateBusyState();
                 break;
-            case nameof(CommitListViewModel.CommitFiles):
-                // While the Diff tab shows upstream's diff groups (several commits, a merge), it lists their files instead.
-                if (_diffGroups is null)
-                {
-                    _diffFiles?.Files = SelectedCommitFiles();
-                }
-
-                break;
             case nameof(CommitListViewModel.VisibleRows):
                 ShowGridRows();
                 break;
 
             case nameof(CommitListViewModel.Filter):
+                FollowFilteredFile();
                 ShowFilterState();
                 break;
             case nameof(CommitListViewModel.RepositoryName):
@@ -2700,46 +2677,20 @@ public partial class MainWindow : Window, ISettingsWindowHost
     // The configured diff tool; the file menu's "Open with difftool" lists the others.
     private async Task OpenCommitFileInDiffToolAsync()
     {
-        if (RepositoryPath is { } path && CommitFilesList.SelectedItem is CommitFile groupItem
-                                       && GroupFile(groupItem) is { } grouped)
+        if (RepositoryPath is { } path && CommitFilesList.SelectedItem is CommitFile file
+                                       && GroupFile(file) is { Group.IsCombinedDiff: false } grouped)
         {
-            if (!grouped.Group.IsCombinedDiff)
-            {
-                await OpenGroupFileInDiffToolAsync(path, grouped.Group, grouped.File, tool: null);
-            }
-
-            return;
-        }
-
-        if (RepositoryPath is { } repositoryPath && _commits.Selected is { } row &&
-            CommitFilesList.SelectedItem is CommitFile file)
-        {
-            (string? hash, bool staged) = DiffSource(row);
-            await _actions.RunDiffToolAsync(repositoryPath, file.Path, hash, staged, tool: null);
+            await OpenGroupFileInDiffToolAsync(path, grouped.Group, grouped.File, tool: null);
         }
     }
 
-    // The diff of a commit file: the working tree's unstaged or staged change for the artificial rows, as upstream's grid.
-    private static (string? Hash, bool Staged) DiffSource(CommitRow row)
-        => row.Hash == ArtificialCommits.WorkTreeHash ? (null, false)
-            : row.Hash == ArtificialCommits.IndexHash ? (null, true)
-            : (row.Hash, false);
-
     private void ShowCommitDiff()
     {
-        if (RepositoryPath is { } repositoryPath && CommitFilesList.SelectedItem is CommitFile groupItem
-                                                 && GroupFile(groupItem) is { } grouped)
+        if (RepositoryPath is { } path && CommitFilesList.SelectedItem is CommitFile file
+                                       && GroupFile(file) is { } grouped)
         {
             new DiffWindow(grouped.File.Path,
-                view => ShowGroupFileDiffAsync(view, repositoryPath, grouped.Group, grouped.File)).Show(this);
-            return;
-        }
-
-        if (RepositoryPath is { } path && _commits.Selected is { } row &&
-            CommitFilesList.SelectedItem is CommitFile file)
-        {
-            (string? hash, bool staged) = DiffSource(row);
-            new DiffWindow(path, hash, file.Path, staged).Show(this);
+                view => ShowGroupFileDiffAsync(view, path, grouped.Group, grouped.File)).Show(this);
         }
     }
 
@@ -2760,19 +2711,10 @@ public partial class MainWindow : Window, ISettingsWindowHost
             return;
         }
 
-        if (RepositoryPath is { } repositoryPath && CommitFilesList.SelectedItem is CommitFile groupItem
-                                                 && GroupFile(groupItem) is { } grouped)
+        if (RepositoryPath is { } path && CommitFilesList.SelectedItem is CommitFile file
+                                       && GroupFile(file) is { } grouped)
         {
-            Run(() => ShowGroupFileDiffAsync(CommitDiff, repositoryPath, grouped.Group, grouped.File));
-            return;
-        }
-
-        if (RepositoryPath is { } path && _commits.Selected is { } row &&
-            CommitFilesList.SelectedItem is CommitFile file)
-        {
-            (string? hash, bool staged) = DiffSource(row);
-            Run(() => CommitDiff.ShowAsync(path, hash, file.Path, staged, file.Path,
-                FileStatusList.IsNew(file.Status)));
+            Run(() => ShowGroupFileDiffAsync(CommitDiff, path, grouped.Group, grouped.File));
         }
     }
 

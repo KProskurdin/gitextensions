@@ -3,7 +3,7 @@
         xmlns:local="using:GitExtensions.Xplat.App"
         xmlns:vm="using:GitExtensions.Xplat.Core.Operations"
         x:Class="GitExtensions.Xplat.App.ResetAnotherBranchWindow"
-        x:DataType="vm:ResetAnotherBranchViewModel"
+        x:DataType="vm:ResetAnotherBranchViewModel" Classes="nativeFields"
         Title="Reset branch"
         Width="790" SizeToContent="Height" MinWidth="535" CanMaximize="False" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormResetAnotherBranch: the warning, the local branch, the commit's summary, "Checkout branch after
@@ -19,27 +19,27 @@
       <Setter Property="Background" Value="{DynamicResource ResetCoralBrush}" />
     </Style>
   </Window.Styles>
-  <StackPanel x:Name="tableLayoutPanel1" Margin="8,8,8,7" Spacing="2">
-    <Grid x:Name="tlpnlWarning" ColumnDefinitions="Auto,*" Margin="3">
+  <StackPanel x:Name="tableLayoutPanel1" Margin="13.33,8,13.33,8">
+    <Grid x:Name="tlpnlWarning" ColumnDefinitions="Auto,*" Margin="3,5.67,3,3">
       <Image x:Name="pictureBox1" Source="{local:UpstreamImage Warning}" Width="16" Height="16" VerticalAlignment="Top"
-             Margin="0,2,6,0" />
+             Margin="0,2,8,0" />
       <TextBlock x:Name="lblResetBranchWarning" Grid.Column="1" TextWrapping="Wrap" />
     </Grid>
-    <Label x:Name="BranchInfo" Content="Reset local _branch:" Target="Branches" Padding="3,6,3,0" />
-    <ComboBox x:Name="Branches" IsEditable="True" HorizontalAlignment="Stretch" Margin="3" TabIndex="2"
+    <Label x:Name="BranchInfo" Content="Reset local _branch:" Target="Branches" Padding="3.66,10,3,0" />
+    <ComboBox x:Name="Branches" IsEditable="True" HorizontalAlignment="Stretch" Margin="5.66,3,5.66,4" TabIndex="2"
               ItemsSource="{Binding BranchNames}" Text="{Binding BranchText, Mode=TwoWay}"
               Classes.unlisted="{Binding IsBranchUnlisted}" />
-    <local:CommitSummaryView x:Name="commitSummaryUserControl" Margin="3,0" TabIndex="3"
+    <local:CommitSummaryView x:Name="commitSummaryUserControl" Margin="-1,0,-1,2.33" TabIndex="3"
                              Summary="{Binding Summary}" />
-    <CheckBox x:Name="cbxCheckoutBranch" Content="Chec_kout branch after reset" Margin="3,0" TabIndex="4"
+    <CheckBox x:Name="cbxCheckoutBranch" Content="Chec_kout branch after reset" Height="24.66" Margin="0.33,0" TabIndex="4"
               IsChecked="{Binding CheckoutAfterReset}" />
-    <CheckBox x:Name="ForceReset" Content="_Force reset for a non-fast-forward reset" Margin="3,0" TabIndex="5"
+    <CheckBox x:Name="ForceReset" Content="_Force reset for a non-fast-forward reset" Height="24.66" Margin="0.33,0" TabIndex="5"
               IsChecked="{Binding Force}" />
-    <StackPanel x:Name="flowLayoutPanel1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="3"
+    <StackPanel x:Name="flowLayoutPanel1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="3,6.66,3,8.66"
                 TabIndex="6">
-      <Button x:Name="Ok" Content="OK" MinWidth="91" HorizontalContentAlignment="Center" IsDefault="True"
+      <Button x:Name="Ok" Content="OK" MinWidth="89.33" Height="24" Padding="8,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" IsDefault="True"
               Command="{Binding ResetCommand}" Classes.refused="{Binding IsMoveRefused}" />
-      <Button x:Name="Cancel" Content="Cancel" MinWidth="91" HorizontalContentAlignment="Center" IsCancel="True"
+      <Button x:Name="Cancel" Content="Cancel" MinWidth="89.33" Height="24" Padding="8,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" IsCancel="True"
               Command="{Binding CancelCommand}" />
     </StackPanel>
   </StackPanel>

@@ -89,7 +89,7 @@ public partial class DiffView
         _scanRegion = selected is [var first, .., var last] && last > first
             ? (LineStart(first), LineStart(last) + _unmarkedLines[last].Text.Length - LineStart(first))
             : null;
-        window.ShowFor(owner, ViewModel.Content.SyntaxPath, _scanRegion is not null);
+        window.ShowFor(owner, _scanRegion is not null);
     }
 
     /// <summary>

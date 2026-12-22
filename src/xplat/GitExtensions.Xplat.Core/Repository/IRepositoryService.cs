@@ -141,6 +141,11 @@ public sealed record FileChange(string Path, ChangeKind Kind, bool Staged)
     /// </summary>
     public bool IsSubmoduleDirty { get; init; }
 
+    /// <summary>
+    ///  Whether a renamed file has other content too: upstream's <c>GetItemImageKey</c> shows it as a changed one.
+    /// </summary>
+    public bool IsRenamedAndChanged { get; init; }
+
     public string Display => $"{Kind}{(Staged ? " (staged)" : "")}: {Path}";
 
     /// <summary>
@@ -154,7 +159,7 @@ public sealed record FileChange(string Path, ChangeKind Kind, bool Staged)
     /// </summary>
     public string Image => IsSubmodule && Kind is ChangeKind.Modified or ChangeKind.Renamed
         ? IsSubmoduleDirty ? "SubmoduleDirty" : "SubmodulesManage"
-        : FileStatusList.ImageFor(Kind);
+        : FileStatusList.ImageFor(IsRenamedAndChanged ? ChangeKind.Modified : Kind);
 }
 
 /// <summary>

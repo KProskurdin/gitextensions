@@ -6,10 +6,86 @@
         xmlns:plugins="using:GitExtensions.Xplat.Core.Plugins"
         xmlns:local="using:GitExtensions.Xplat.App"
         x:Class="GitExtensions.Xplat.App.SettingsWindow"
-        x:DataType="settings:SettingsViewModel"
+        x:DataType="settings:SettingsViewModel" Classes="nativeFields"
         Title="{Binding PageTree.Title}"
         Width="958" Height="729" WindowStartupLocation="CenterOwner">
   <Window.Styles>
+    <!-- Upstream's pages keep a margin around their groups, its designer's check boxes are 24.66 pixels apart and its groups
+         have room inside. Three pages are laid out closer ("close"), two up to the edges ("edge"). -->
+    <Style Selector="StackPanel.page">
+      <Setter Property="Margin" Value="8,10.66,12,8" />
+      <Setter Property="Spacing" Value="7" />
+    </Style>
+    <Style Selector="StackPanel.page.close">
+      <Setter Property="Margin" Value="4.66,7.33,8.33,8" />
+      <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="StackPanel.page.edge">
+      <Setter Property="Margin" Value="0,0,2,8" />
+    </Style>
+    <Style Selector="StackPanel.rows">
+      <Setter Property="Margin" Value="4,2,4,0.66" />
+      <Setter Property="Spacing" Value="0.66" />
+    </Style>
+    <Style Selector="StackPanel.close StackPanel.rows">
+      <Setter Property="Margin" Value="0.66,-1.33,0.66,-2" />
+      <Setter Property="Spacing" Value="-0.66" />
+    </Style>
+    <Style Selector="StackPanel.edge StackPanel.rows">
+      <Setter Property="Margin" Value="-4,-3.33,-1.33,-2" />
+    </Style>
+    <!-- A check box with a picture beside it is in a panel of its own, which is higher. -->
+    <Style Selector="StackPanel.iconRow">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Spacing" Value="8" />
+      <Setter Property="MinHeight" Value="25.33" />
+      <Setter Property="Margin" Value="1.33,0,0,0" />
+    </Style>
+    <!-- A text of two lines, with its box at the first one or between them. -->
+    <Style Selector="CheckBox.twoLines">
+      <Setter Property="Margin" Value="0,2.66,0,2" />
+    </Style>
+    <Style Selector="CheckBox.firstLine">
+      <Setter Property="Margin" Value="0,3.33,0,4.66" />
+    </Style>
+    <Style Selector="CheckBox.firstLine /template/ Grid#RootGrid > Grid">
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Margin" Value="0,-4.66,0,0" />
+    </Style>
+    <Style Selector="Button.low">
+      <Setter Property="Height" Value="22" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <!-- An item of the cascaded menu: a gray mark, as in the system's list of check boxes. -->
+    <Style Selector="CheckBox.menuEntry:indeterminate /template/ Border#NormalRectangle">
+      <Setter Property="Background" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+    </Style>
+    <Style Selector="CheckBox.menuEntry:indeterminate /template/ Path#CheckGlyph">
+      <Setter Property="Data" Value="M5.5 10.586 1.707 6.793A1 1 0 0 0 .293 8.207l4.5 4.5a1 1 0 0 0 1.414 0l11-11A1 1 0 0 0 15.793.293L5.5 10.586Z" />
+    </Style>
+    <Style Selector="StackPanel.rows > Grid, StackPanel.rows > DockPanel">
+      <Setter Property="Margin" Value="3.33,0,0,0" />
+    </Style>
+    <Style Selector="StackPanel.rows > Grid > ComboBox, StackPanel.rows > Grid > TextBox, StackPanel.rows > Grid > NumericUpDown, StackPanel.rows > Grid > Button, StackPanel.rows > DockPanel > ComboBox, StackPanel.rows > DockPanel > TextBox">
+      <Setter Property="Margin" Value="0,2.66" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- The Browse buttons of the SSH page. -->
+    <Style Selector="Button.tall">
+      <Setter Property="Width" Value="77.33" />
+      <Setter Property="Height" Value="33.33" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.rows > Grid > NumericUpDown">
+      <Setter Property="Margin" Value="0,2" />
+    </Style>
+    <Style Selector="StackPanel.rows TextBlock.lines">
+      <Setter Property="LineHeight" Value="16.66" />
+    </Style>
     <!-- The pages are the tab control's items; the tree chooses them, so the tab strip is not shown. -->
     <Style Selector="TabControl#Tabs /template/ ItemsPresenter">
       <Setter Property="IsVisible" Value="False" />
@@ -20,7 +96,6 @@
     </Style>
     <Style Selector="TreeView#SettingsTree TreeViewItem" x:DataType="settings:SettingsPageNode">
       <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-      <Setter Property="MinHeight" Value="20" />
     </Style>
     <!-- Upstream marks the pages the search finds in the system's selection colors. -->
     <Style Selector="StackPanel.found">
@@ -31,12 +106,12 @@
     </Style>
     <!-- WinForms' ListView and ListBox rows: light lines between the columns only. -->
     <Style Selector="Border.list ListBoxItem">
-      <Setter Property="MinHeight" Value="17" />
+      <Setter Property="MinHeight" Value="16.66" />
     </Style>
     <Style Selector="Border.list local|TableRow">
       <Setter Property="LineBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
       <Setter Property="HasRowLine" Value="False" />
-      <Setter Property="MinHeight" Value="19" />
+      <Setter Property="MinHeight" Value="18.66" />
     </Style>
     <!-- Upstream's scripts list (NativeListView) has Explorer's look, as its trees. -->
     <Style Selector="Border.explorer ListBox:focus-within ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
@@ -52,6 +127,10 @@
       <Setter Property="Padding" Value="0" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <!-- Takes keys, so it is white although it is read-only. -->
+    <Style Selector="TextBox.hotkeyBox">
+      <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
     </Style>
     <Style Selector="TextBox.keyInUse">
       <Setter Property="Foreground" Value="{DynamicResource KeyInUseTextBrush}" />
@@ -116,13 +195,12 @@
     </Style>
   </Window.Styles>
   <!-- Upstream's FormSettings: the page tree (SettingsTreeViewUserControl, 200 pixels wide, its search box above it) beside
-       the page, and the buttons under the page. Fluent's tree indents more than WinForms', so it is wider here to fit
-       "Build server integration"; it does not scroll sideways when a deep node is selected. -->
-  <Grid Margin="3" ColumnDefinitions="230,6,*" RowDefinitions="*,Auto">
-    <DockPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="0">
-      <TextBox x:Name="SettingsSearchBox" DockPanel.Dock="Top" Margin="0,8" Text="{Binding PageTree.SearchText}"
+       the page, and the buttons under the page. The tree does not scroll sideways when a deep node is selected. -->
+  <Grid Margin="10,11,10,10" ColumnDefinitions="195,8,*" RowDefinitions="*,Auto">
+    <DockPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Margin="0,0,0,35">
+      <TextBox x:Name="SettingsSearchBox" AutomationProperties.Name="Find" DockPanel.Dock="Top" Margin="0,8.66,0,8" Text="{Binding PageTree.SearchText}"
                PlaceholderText="{Binding PageTree.SearchPlaceholder}" />
-      <TreeView x:Name="SettingsTree" ItemsSource="{Binding PageTree.Roots}"
+      <TreeView x:Name="SettingsTree" BorderThickness="0.67" BorderBrush="{DynamicResource GridBodyBrush}" ItemsSource="{Binding PageTree.Roots}"
                 SelectedItem="{Binding PageTree.SelectedNode, Mode=TwoWay}"
                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
         <TreeView.ItemTemplate>
@@ -149,22 +227,24 @@
       <!-- Upstream's "Checklist" page, on the Git Extensions group's node: a row per check, green when the setting is
            right, red or yellow with a Repair button when not. Upstream's rows are flat buttons that repair as Repair does. -->
       <TabItem x:Name="ChecklistTab" Header="Checklist">
-        <StackPanel Spacing="4" Margin="4,8">
-          <TextBlock Text="{x:Static settings:SettingsChecklist.Introduction}" TextWrapping="Wrap" Margin="0,0,0,6" />
+        <Border BorderBrush="{DynamicResource GroupBoxBorderBrush}" BorderThickness="0.67" Margin="0,6.66,0,8" Padding="12,20,14.66,14" VerticalAlignment="Top">
+        <StackPanel>
+          <TextBlock Text="{x:Static settings:SettingsChecklist.Introduction}" TextWrapping="Wrap" Margin="3.33,0,0,10.66" />
           <ItemsControl x:Name="ChecklistGrid" ItemsSource="{Binding Checklist.Rows}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="settings:ChecklistRow">
-                <Grid ColumnDefinitions="*,6,Auto">
+                <Grid ColumnDefinitions="*,6,84" Margin="0,0,0,5.33">
                   <Button Tag="{Binding Item}"
                           Background="{Binding Background, Converter={x:Static local:DrawingColorBrushConverter.Instance}}"
                           Foreground="{Binding Foreground, Converter={x:Static local:DrawingColorBrushConverter.Instance}}"
-                          BorderThickness="0" CornerRadius="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                          Margin="0,0,0,4"
+                          BorderThickness="0" CornerRadius="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalContentAlignment="Center"
+                          Padding="6,3.33" MinHeight="0"
                           Command="{Binding $parent[TabItem].((settings:SettingsViewModel)DataContext).Checklist.RepairCommand}"
                           CommandParameter="{Binding}">
                     <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
                   </Button>
-                  <Button Grid.Column="2" Content="{x:Static settings:SettingsChecklist.RepairText}" VerticalAlignment="Top"
+                  <Button Grid.Column="2" Content="{x:Static settings:SettingsChecklist.RepairText}" MinHeight="30"
+                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                           IsVisible="{Binding NeedsRepair}"
                           Command="{Binding $parent[TabItem].((settings:SettingsViewModel)DataContext).Checklist.RepairCommand}"
                           CommandParameter="{Binding}" />
@@ -172,26 +252,27 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <CheckBox x:Name="CheckAtStartup" Content="{x:Static settings:SettingsChecklist.CheckAtStartupText}"
+          <CheckBox x:Name="CheckAtStartup" Margin="0,-3.33,0,0" Content="{x:Static settings:SettingsChecklist.CheckAtStartupText}"
                     IsChecked="{Binding Checklist.CheckAtStartup}" />
           <Button x:Name="ChecklistRescanButton" Content="{x:Static settings:SettingsChecklist.SaveAndRescanText}"
-                  HorizontalAlignment="Right" Margin="0,6,0,0" Command="{Binding Checklist.SaveAndRescanCommand}" />
+                  Width="148" Height="33.33" HorizontalAlignment="Right" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Margin="0,3.33,0,0" Command="{Binding Checklist.SaveAndRescanCommand}" />
         </StackPanel>
+        </Border>
       </TabItem>
       <!-- Upstream's root pages: the Git and Plugins groups' introductions. -->
       <TabItem x:Name="GitRootTab" Header="Git Settings">
-        <TextBlock Margin="4,8" TextWrapping="Wrap" Text="Select one of the subnodes to view or edit the Git settings" />
+        <TextBlock Margin="13,13.33" MaxWidth="260" HorizontalAlignment="Left" TextWrapping="Wrap" LineHeight="16.66" Text="Select one of the subnodes to view or edit the Git settings" />
       </TabItem>
       <TabItem x:Name="PluginsRootTab" Header="Plugins Settings">
-        <TextBlock Margin="4,8" TextWrapping="Wrap"
+        <TextBlock Margin="13,13.33" MaxWidth="260" HorizontalAlignment="Left" TextWrapping="Wrap" LineHeight="16.66"
                    Text="Select one of the subnodes to view or edit the settings of a Git Extensions Plugin." />
       </TabItem>
       <!-- Upstream's "Colors" page: its "Revision graph" group, then its "Theme" group, the CSS themes next to the app
            and the user's own, and the colorblind variation. -->
       <TabItem x:Name="ColorsTab" Header="Colors">
-        <StackPanel Spacing="8" Margin="4,8">
+        <StackPanel Classes="page">
           <HeaderedContentControl Classes="groupBox" Header="Revision graph">
-            <StackPanel Spacing="8">
+            <StackPanel Classes="rows">
               <CheckBox x:Name="MulticolorBranches" IsChecked="{Binding MulticolorBranches}" Content="Multicolor branches" />
               <CheckBox x:Name="chkDrawAlternateBackColor" IsChecked="{Binding RevisionGraphDrawAlternateBackColor}" Content="Draw alternate background" />
               <CheckBox x:Name="DrawNonRelativesGray" IsChecked="{Binding RevisionGraphDrawNonRelativesGray}" Content="Draw non relatives graph gray" />
@@ -201,16 +282,16 @@
             </StackPanel>
           </HeaderedContentControl>
           <HeaderedContentControl Classes="groupBox" Header="Theme">
-            <StackPanel Spacing="8">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <ComboBox x:Name="ThemeBox" ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" MinWidth="260" />
+            <StackPanel Classes="rows">
+              <StackPanel Orientation="Horizontal" Spacing="5.33" Margin="0,2.66,0,2">
+                <ComboBox x:Name="ThemeBox" ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" Width="211.33" VerticalAlignment="Center" />
                 <!-- Upstream's sbOpenThemeFolder: the whole button drops down the two theme folders, where the user adds a theme
                      (upstream has no theme editor since 2019). -->
-                <DropDownButton x:Name="sbOpenThemeFolder">
-                  <StackPanel Orientation="Horizontal" Spacing="4">
+                <DropDownButton x:Name="sbOpenThemeFolder" MinWidth="230.66" Height="34.66" Padding="3,0,5,0" HorizontalContentAlignment="Stretch">
+                  <Grid ColumnDefinitions="Auto,*">
                     <Image Source="{local:UpstreamImage BrowseFileExplorer}" Width="16" Height="16" />
-                    <TextBlock Text="Open theme folder" VerticalAlignment="Center" />
-                  </StackPanel>
+                    <TextBlock Grid.Column="1" Text="Open theme folder" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Grid>
                   <DropDownButton.Flyout>
                     <MenuFlyout>
                       <MenuItem x:Name="tsmiApplicationFolder" Header="Application folder" Command="{Binding OpenThemesFolderCommand}" CommandParameter="{x:False}" />
@@ -220,33 +301,36 @@
                 </DropDownButton>
               </StackPanel>
               <CheckBox x:Name="ColorblindCheck" IsChecked="{Binding Colorblind}" Content="Colorblind" />
-              <TextBlock Text="Shared with Git Extensions for Windows: the same theme files (Themes folder) and setting." Opacity="0.7" TextWrapping="Wrap" />
+              <CheckBox x:Name="chkUseSystemVisualStyle" IsChecked="{Binding UseSystemVisualStyle}" IsEnabled="{Binding CanChooseVisualStyle}" Content="Use system-defined visual style (looks bad with dark colors)"
+                        ToolTip.Tip="Used by Git Extensions for Windows, which shares these settings." />
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
       </TabItem>
       <TabItem x:Name="AppearanceTab" Header="Appearance">
-        <StackPanel Spacing="8" Margin="4,8">
+        <StackPanel Classes="page">
           <HeaderedContentControl Classes="groupBox" Header="General">
-            <StackPanel Spacing="8">
+            <StackPanel Classes="rows">
               <CheckBox x:Name="RelativeDateCheck" IsChecked="{Binding RelativeDate}" Content="Show relative date instead of full date" />
               <CheckBox x:Name="ShowRepoBranchCheck" IsChecked="{Binding ShowRepoCurrentBranch}" Content="Show current branch names in the dashboard and the recent repositories dropdown menu" />
+              <CheckBox x:Name="chkEnableAutoScale" IsChecked="{Binding EnableAutoScale}" Content="Auto scale user interface when high DPI is used"
+                        ToolTip.Tip="Used by Git Extensions for Windows, which shares these settings; this app always scales." />
               <!-- Read by the Visual Studio extension, so Windows only. -->
               <CheckBox x:Name="chkShowCurrentBranchInVisualStudio" IsChecked="{Binding ShowCurrentBranchInVisualStudio}" IsVisible="{Binding IsWindows}" Content="Show current branch in Visual Studio" />
-              <StackPanel Orientation="Horizontal" Spacing="8">
+              <Grid ColumnDefinitions="170.66,328">
                 <TextBlock Text="Truncate long filenames" VerticalAlignment="Center" />
-                <ComboBox x:Name="TruncatePathBox" ItemsSource="{Binding TruncatePaths}" SelectedItem="{Binding SelectedTruncatePath}" MinWidth="160" />
-              </StackPanel>
+                <ComboBox x:Name="TruncatePathBox" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding TruncatePaths}" SelectedItem="{Binding SelectedTruncatePath}" />
+              </Grid>
             </StackPanel>
           </HeaderedContentControl>
           <!-- Upstream's "Author images" group. -->
           <HeaderedContentControl Classes="groupBox" Header="Author images">
-            <StackPanel Spacing="8">
+            <StackPanel Classes="rows">
               <CheckBox x:Name="ShowAvatarColumnCheck" IsChecked="{Binding ShowAuthorAvatarColumn}" Content="Show author's avatar column in the commit graph" />
               <CheckBox x:Name="ShowAvatarInCommitInfoCheck" IsChecked="{Binding ShowAuthorAvatarInCommitInfo}" Content="Show author's avatar in the commit info view" />
-              <Grid ColumnDefinitions="Auto,8,328,6,Auto" RowDefinitions="Auto,4,Auto,4,Auto,4,Auto,4,Auto">
+              <Grid ColumnDefinitions="162.66,8,328,8,Auto" RowDefinitions="Auto,0,Auto,0,Auto,0,Auto,0,Auto" Margin="3.33,0,0,1">
                 <TextBlock Grid.Row="0" Text="Cache images (days)" VerticalAlignment="Center" />
-                <NumericUpDown x:Name="AvatarCacheDaysBox" Grid.Row="0" Grid.Column="2" Value="{Binding AvatarCacheDays}" Minimum="0" Maximum="1000" Increment="1" FormatString="0" Width="60" HorizontalAlignment="Left" />
+                <NumericUpDown x:Name="AvatarCacheDaysBox" Grid.Row="0" Grid.Column="2" Value="{Binding AvatarCacheDays}" Minimum="0" Maximum="1000" Increment="1" FormatString="0" MinWidth="0" Width="38" HorizontalAlignment="Left" />
                 <TextBlock Grid.Row="2" Text="Avatar provider" VerticalAlignment="Center" />
                 <ComboBox x:Name="AvatarProviderBox" ItemsSource="{Binding AvatarProviders}" SelectedItem="{Binding SelectedAvatarProvider}" Grid.Row="2" Grid.Column="2" HorizontalAlignment="Stretch" />
                 <local:SettingsToolTipIcon Grid.Row="2" Grid.Column="4" For="{Binding #AvatarProviderBox}" ManualAnchor="author-images-avatar-provider" />
@@ -256,17 +340,17 @@
                 <!-- Upstream's ManageAvatarOptionsDisplay shows the template only for the Custom provider. -->
                 <TextBlock Grid.Row="4" Text="Custom avatar template" VerticalAlignment="Center" IsVisible="{Binding IsCustomAvatar}" />
                 <TextBox x:Name="CustomAvatarTemplateBox" Text="{Binding CustomAvatarTemplate}" IsVisible="{Binding IsCustomAvatar}" Grid.Row="4" Grid.Column="2" />
-                <Button x:Name="ClearImageCacheButton" Grid.Row="8" Grid.Column="2" HorizontalAlignment="Stretch" Command="{Binding ClearImageCacheCommand}" Content="Clear image cache" />
+                <Button x:Name="ClearImageCacheButton" Classes="low" HorizontalContentAlignment="Center" Grid.Row="8" Grid.Column="2" HorizontalAlignment="Stretch" Command="{Binding ClearImageCacheCommand}" Content="Clear image cache" />
               </Grid>
             </StackPanel>
           </HeaderedContentControl>
           <!-- Upstream's "Language" group: upstream's translations (Translation folder), shared with Git Extensions for
                Windows through the same setting. -->
           <HeaderedContentControl Classes="groupBox" Header="Language">
-            <StackPanel Spacing="8">
+            <StackPanel Classes="rows">
               <!-- Upstream's spelling dictionary of every repository that does not choose its own (the commit message box's menu
                    chooses one for a repository). -->
-              <Grid ColumnDefinitions="Auto,8,328,8,Auto" RowDefinitions="Auto,4,Auto">
+              <Grid ColumnDefinitions="162.66,8,328,8,Auto" RowDefinitions="Auto,0,Auto" Margin="3.33,0.66,0,0">
                 <TextBlock Text="Language (restart required)" VerticalAlignment="Center" />
                 <ComboBox x:Name="LanguageBox" Grid.Column="2" ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" HorizontalAlignment="Stretch" />
                 <HyperlinkButton x:Name="HelpTranslateButton" Grid.Column="4" Content="Help translate" NavigateUri="https://github.com/gitextensions/gitextensions/wiki/Translations" />
@@ -279,11 +363,11 @@
           </HeaderedContentControl>
         </StackPanel>
       </TabItem>
-      <!-- Upstream's "Fonts" page: each font's button names it and opens the font dialog. Upstream's caption says "restart
-           required"; here the fonts change when OK is pressed. -->
+      <!-- Upstream's "Fonts" page: each font's button names it and opens the font dialog. The caption is upstream's; here the
+           fonts change when OK is pressed. -->
       <TabItem x:Name="FontsTab" Header="Fonts">
-        <HeaderedContentControl Classes="groupBox" Header="Fonts" Margin="8,14,8,8" VerticalAlignment="Top">
-          <Grid ColumnDefinitions="Auto,Auto">
+        <HeaderedContentControl Classes="groupBox" Header="Fonts (restart required)" Margin="5.66,8.33,8,8" VerticalAlignment="Top">
+          <Grid ColumnDefinitions="Auto,Auto" Margin="4.66,1.66,0,0">
             <ItemsControl x:Name="FontsList" ItemsSource="{Binding Fonts}" Grid.IsSharedSizeScope="True">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="settings:FontChoice">
@@ -292,8 +376,8 @@
                       <ColumnDefinition Width="Auto" SharedSizeGroup="FontLabel" />
                       <ColumnDefinition Width="Auto" MinWidth="106" SharedSizeGroup="FontButton" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Margin="3,0" />
-                    <Button Grid.Column="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="3"
+                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Margin="3,0,6.66,0" />
+                    <Button Grid.Column="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="3,3.33"
                             Padding="5,0" MinHeight="0" VerticalAlignment="Stretch" VerticalContentAlignment="Center"
                             Content="{Binding Current}"
                             AutomationProperties.Name="{Binding Label}"
@@ -315,11 +399,11 @@
         </HeaderedContentControl>
       </TabItem>
       <!-- Upstream's ConsoleStyleSettingsPage (Windows only): the Console tab's terminal program, theme and font. A new terminal
-           uses them, so "(restart required)" is left out. -->
+           uses them already; the caption is upstream's. -->
       <TabItem x:Name="ConsoleStyleTab" Header="Console style">
-        <HeaderedContentControl Classes="groupBox" Header="Console settings" Margin="8,10" VerticalAlignment="Top"
+        <HeaderedContentControl Classes="groupBox" Header="Console settings (restart required)" Margin="6,10,8,10" VerticalAlignment="Top"
                                 DataContext="{Binding ConsoleStylePage}" x:DataType="settings:ConsoleStylePageViewModel">
-          <Grid ColumnDefinitions="113,262,32" RowDefinitions="30,30,30" HorizontalAlignment="Left">
+          <Grid ColumnDefinitions="109.33,260.66,32" RowDefinitions="30,30,30" HorizontalAlignment="Left" Margin="1.66,0,0,6">
             <TextBlock Text="Console emulator" VerticalAlignment="Center" />
             <ComboBox x:Name="cboConsoleEmulator" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
                       ItemsSource="{Binding Emulators}" SelectedItem="{Binding SelectedEmulator}"
@@ -328,7 +412,7 @@
             <ComboBox x:Name="cboStyle" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
                       IsEnabled="{Binding CanChooseTheme}" ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" />
             <TextBlock Grid.Row="2" Text="Font" VerticalAlignment="Center" />
-            <Button x:Name="consoleFontChangeButton" Grid.Row="2" Grid.Column="1" Height="23" HorizontalAlignment="Stretch"
+            <Button x:Name="consoleFontChangeButton" Grid.Row="2" Grid.Column="1" Height="21.33" HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Padding="5,0" MinHeight="0"
                     Content="{Binding FontText}"
                     FontFamily="{Binding Font, Converter={x:Static local:FontSettingConverters.Family}}"
@@ -347,35 +431,35 @@
       <!-- Upstream's "General" page in its groups and order. The window's other settings that upstream keeps elsewhere
            (the commit window's "close after commit", the recent repositories' count) end its "Behaviour" group. -->
       <TabItem x:Name="GeneralTab" Header="General">
-        <StackPanel Spacing="8" Margin="4,8">
+        <StackPanel Classes="page">
           <HeaderedContentControl Classes="groupBox" Header="Performance">
-            <StackPanel Spacing="8">
+            <StackPanel Classes="rows">
               <CheckBox x:Name="ShowCommitCountCheck" IsChecked="{Binding ShowGitStatusInBrowseToolbar}" Content="Show number of changed files on commit button" />
               <CheckBox x:Name="ShowArtificialCountCheck" IsChecked="{Binding ShowGitStatusForArtificialCommits}" Content="Show number of changed files for artificial commits" />
               <CheckBox x:Name="ShowSubmoduleStatusCheck" IsChecked="{Binding ShowSubmoduleStatus}" IsEnabled="{Binding CanShowSubmoduleStatus}" Content="Show submodule status in browse menu" />
               <CheckBox x:Name="ShowStashCountCheck" IsChecked="{Binding ShowStashCount}" Content="Show stash count on status bar in browse window" />
               <CheckBox x:Name="ShowAheadBehindCheck" IsChecked="{Binding ShowAheadBehindData}" Content="Show ahead and behind information on status bar in browse window" />
               <CheckBox x:Name="CheckUncommittedChangesCheck" IsChecked="{Binding CheckForUncommittedChangesInCheckoutBranch}" Content="Check for uncommitted changes in checkout branch dialog" />
-              <StackPanel Orientation="Horizontal" Spacing="8">
+              <Grid ColumnDefinitions="396,Auto" Margin="0">
                 <CheckBox x:Name="CommitsLimitCheck" IsChecked="{Binding LimitCommits}" Content="Limit number of commits to be loaded" />
-                <NumericUpDown x:Name="CommitsLimitBox" Value="{Binding MaxRevisionGraphCommits}" IsEnabled="{Binding LimitCommits}" Minimum="1" Maximum="10000000" Increment="1000" FormatString="N0" Width="110" />
-              </StackPanel>
+                <NumericUpDown x:Name="CommitsLimitBox" Grid.Column="1" Value="{Binding MaxRevisionGraphCommits}" IsEnabled="{Binding LimitCommits}" Minimum="1" Maximum="10000000" Increment="1000" FormatString="N0" MinWidth="0" Width="85" />
+              </Grid>
             </StackPanel>
           </HeaderedContentControl>
           <HeaderedContentControl Classes="groupBox" Header="Behaviour">
-            <StackPanel Spacing="8">
+            <StackPanel Classes="rows">
               <CheckBox x:Name="CloseProcessDialogCheck" IsChecked="{Binding CloseProcessDialog}" Content="Close Process dialog when process succeeds" />
               <CheckBox x:Name="chkShowGitCommandLine" IsVisible="{Binding IsWindows}" IsChecked="{Binding ShowGitCommandLine}" Content="Show console window when executing git process" />
               <CheckBox x:Name="UseHistogramDiffCheck" IsChecked="{Binding UseHistogramDiffAlgorithm}" Content="Use histogram diff algorithm" />
               <CheckBox x:Name="StashUntrackedFilesCheck" IsChecked="{Binding IncludeUntrackedFilesInAutoStash}" Content="Include untracked files in autostash" />
               <CheckBox x:Name="UpdateSubmodulesCheck" IsChecked="{Binding UpdateSubmodulesOnCheckout}" Content="Update submodules on checkout" IsThreeState="True"
                         ToolTip.Tip="Undecided: ask at each checkout" />
-              <StackPanel Orientation="Horizontal" Spacing="24">
+              <Grid ColumnDefinitions="294.66,Auto" Margin="0">
                 <CheckBox x:Name="FollowRenamesInFileHistoryCheck" IsChecked="{Binding FollowRenames}" Content="Follow renames in file history" />
-                <CheckBox x:Name="FollowRenamesExactCheck" IsChecked="{Binding ExactRenamesOnly}" Content="Follow exact renames and copies only" />
-              </StackPanel>
+                <CheckBox x:Name="FollowRenamesExactCheck" Grid.Column="1" IsChecked="{Binding ExactRenamesOnly}" Content="Follow exact renames and copies only" />
+              </Grid>
               <CheckBox x:Name="StartWithRecentWorkingDirCheck" IsChecked="{Binding StartWithRecentWorkingDir}" Content="Open last working directory on startup" />
-              <Grid ColumnDefinitions="Auto,12,*,8,Auto" RowDefinitions="Auto,6,Auto,6,Auto,6,Auto">
+              <Grid ColumnDefinitions="291.33,0,*,6,Auto" RowDefinitions="Auto,0,Auto,0,Auto,0,Auto" Margin="3.33,0,1,3">
                 <TextBlock Text="Default clone destination" VerticalAlignment="Center" />
                 <ComboBox x:Name="DefaultCloneDestinationBox" Grid.Column="2" IsEditable="True" HorizontalAlignment="Stretch"
                           ItemsSource="{Binding CloneDestinations}" Text="{Binding DefaultCloneDestinationPath, Mode=TwoWay}" />
@@ -383,38 +467,35 @@
                         CommandParameter="{x:Static settings:SettingsPathField.DefaultCloneDestination}"
                         AutomationProperties.Name="Browse Default clone destination" />
                 <TextBlock Grid.Row="2" Text="Default pull action" VerticalAlignment="Center" />
-                <ComboBox x:Name="DefaultPullActionBox" Grid.Row="2" Grid.Column="2" ItemsSource="{Binding PullActions}" SelectedItem="{Binding SelectedPullAction}" MinWidth="150" />
+                <ComboBox x:Name="DefaultPullActionBox" Grid.Row="2" Grid.Column="2" ItemsSource="{Binding PullActions}" SelectedItem="{Binding SelectedPullAction}" Width="120" HorizontalAlignment="Left" />
                 <TextBlock Grid.Row="4" Text="Revision grid quick search timeout [ms]" VerticalAlignment="Center" />
                 <!-- Upstream's ThousandsSeparator: the culture's digit grouping ("4,000"). -->
-                <NumericUpDown x:Name="QuickSearchTimeoutBox" Grid.Row="4" Grid.Column="2" HorizontalAlignment="Left" Value="{Binding RevisionGridQuickSearchTimeout}" Minimum="250" Maximum="10000" Increment="100" FormatString="N0" Width="110" />
-                <TextBlock Grid.Row="6" Text="Recent repositories to keep" VerticalAlignment="Center" />
-                <NumericUpDown x:Name="RecentSizeBox" Grid.Row="6" Grid.Column="2" HorizontalAlignment="Left" Value="{Binding RecentRepositoriesHistorySize}" Minimum="1" Maximum="200" Increment="1" FormatString="0" Width="110" />
+                <NumericUpDown x:Name="QuickSearchTimeoutBox" Grid.Row="4" Grid.Column="2" HorizontalAlignment="Left" Value="{Binding RevisionGridQuickSearchTimeout}" Minimum="250" Maximum="10000" Increment="100" FormatString="N0" MinWidth="0" Width="85" />
               </Grid>
-              <CheckBox x:Name="CloseAfterCommitCheck" IsChecked="{Binding CloseCommitDialogAfterCommit}" Content="Close the commit window after a commit" />
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
       </TabItem>
       <!-- Upstream's "Paths" page (GitSettingsPage: paths and environment). -->
       <TabItem x:Name="GitTab" Header="Paths">
-        <StackPanel Spacing="6" Margin="8,14,8,8">
+        <StackPanel Spacing="5" Margin="8,10.66,11,8">
           <HeaderedContentControl Classes="groupBox" Header="Paths">
-            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" Margin="5.33,2.66,2.66,0">
               <TextBlock x:Name="label50" Grid.ColumnSpan="3" IsVisible="{Binding IsWindows}" Margin="3,0" TextWrapping="Wrap"
                          Text="Set the correct paths to Git for Windows. (WSL Git will automatically be used for WSL repositories.)" />
-              <TextBlock Grid.Row="1" IsVisible="{Binding IsWindows}" VerticalAlignment="Center" Margin="3,0"
+              <TextBlock Grid.Row="1" IsVisible="{Binding IsWindows}" VerticalAlignment="Center" Margin="3,0,7,0"
                          Text="Command used to run git (git.cmd or git.exe)" />
               <TextBlock Grid.Row="1" IsVisible="{Binding !IsWindows}" VerticalAlignment="Center" Margin="3,0"
                          Text="Command used to run git" />
-              <TextBox x:Name="GitCommandBox" Grid.Row="1" Grid.Column="1" Margin="3" VerticalAlignment="Center"
+              <TextBox x:Name="GitCommandBox" Grid.Row="1" Grid.Column="1" Margin="3,2" VerticalAlignment="Center"
                        Text="{Binding GitCommand}" />
-              <Button x:Name="BrowseGitCommandButton" Grid.Row="1" Grid.Column="2" Margin="3" Content="Browse"
+              <Button x:Name="BrowseGitCommandButton" Grid.Row="1" Grid.Column="2" Margin="3,2" Content="Browse"
                       Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.GitCommand}" />
               <TextBlock Grid.Row="2" IsVisible="{Binding IsWindows}" VerticalAlignment="Center" Margin="3,0"
                          Text="Path to linux tools (sh). Leave empty when it is in the path." />
-              <TextBox x:Name="LinuxToolsDirBox" Grid.Row="2" Grid.Column="1" IsVisible="{Binding IsWindows}" Margin="3"
+              <TextBox x:Name="LinuxToolsDirBox" Grid.Row="2" Grid.Column="1" IsVisible="{Binding IsWindows}" Margin="3,2"
                        VerticalAlignment="Center" Text="{Binding LinuxToolsDir}" />
-              <Button x:Name="BrowseLinuxToolsButton" Grid.Row="2" Grid.Column="2" IsVisible="{Binding IsWindows}" Margin="3"
+              <Button x:Name="BrowseLinuxToolsButton" Grid.Row="2" Grid.Column="2" IsVisible="{Binding IsWindows}" Margin="3,2"
                       Content="Browse" Command="{Binding BrowsePathCommand}"
                       CommandParameter="{x:Static settings:SettingsPathField.LinuxToolsDir}" />
               <HyperlinkButton x:Name="downloadGitForWindows" Grid.Row="3" IsVisible="{Binding IsWindows}"
@@ -430,9 +511,9 @@
             </Grid>
           </HeaderedContentControl>
           <HeaderedContentControl Classes="groupBox" Header="Environment">
-            <StackPanel>
-              <TextBlock x:Name="GlobalConfigText" Text="{Binding GlobalConfigText}" Margin="3,0" TextWrapping="Wrap" />
-              <TextBlock x:Name="HomeText" Text="{Binding HomeText}" TextWrapping="Wrap" Margin="3,20,3,9" />
+            <StackPanel Margin="5.33,2.66,2.66,0">
+              <TextBlock x:Name="GlobalConfigText" Text="{Binding GlobalConfigText}" LineHeight="16.66" Margin="3,0" TextWrapping="Wrap" />
+              <TextBlock x:Name="HomeText" Text="{Binding HomeText}" LineHeight="16.66" TextWrapping="Wrap" Margin="3,20,3,10" />
               <!-- Elsewhere HOME is always set, and changing it in the app would also move the app's own settings folders. -->
               <Button x:Name="ChangeHomeButton" IsVisible="{Binding IsWindows}" Content="Change HOME" Width="138" Height="34"
                       VerticalContentAlignment="Center"
@@ -443,39 +524,39 @@
       </TabItem>
       <!-- Upstream's "SSH" page. -->
       <TabItem x:Name="SshTab" Header="SSH">
-        <StackPanel Spacing="8" Margin="4,8">
+        <StackPanel Classes="page edge" Spacing="3.33">
           <HeaderedContentControl Classes="groupBox" Header="Specify which ssh client to use">
-            <Grid ColumnDefinitions="134,*" RowDefinitions="Auto,Auto" RowSpacing="4">
-              <StackPanel Spacing="2">
+            <Grid ColumnDefinitions="144,*" RowDefinitions="50,Auto" RowSpacing="3.33" Margin="-2.66,2,4,2.66">
+              <StackPanel Spacing="0.66" Margin="4,0,0,0">
                 <RadioButton x:Name="PuttyRadio" IsVisible="{Binding IsPuttyOffered}" IsChecked="{Binding SelectedSshClient, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static settings:SshClientKind.Putty}}" GroupName="Ssh" Content="PuTTY" />
                 <RadioButton x:Name="OpenSshRadio" IsChecked="{Binding SelectedSshClient, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static settings:SshClientKind.OpenSsh}}" GroupName="Ssh" Content="OpenSSH" />
               </StackPanel>
-              <Border Grid.Column="1" Background="{DynamicResource InfoBackgroundBrush}" Padding="3,1" VerticalAlignment="Top">
-                <TextBlock TextWrapping="Wrap" Text="{x:Static settings:SettingsViewModel.SshClientText}"
+              <Border Grid.Column="1" Background="{DynamicResource InfoBackgroundBrush}" Padding="3,0">
+                <TextBlock TextWrapping="Wrap" LineHeight="16.5" Text="{x:Static settings:SettingsViewModel.SshClientText}"
                            Foreground="{DynamicResource InfoSystemTextBrush}" />
               </Border>
-              <RadioButton x:Name="OtherSshRadio" Grid.Row="1" VerticalAlignment="Center" IsChecked="{Binding SelectedSshClient, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static settings:SshClientKind.Other}}" GroupName="Ssh" Content="Other ssh client" />
+              <RadioButton x:Name="OtherSshRadio" Margin="4,0,0,0" Grid.Row="1" VerticalAlignment="Center" IsChecked="{Binding SelectedSshClient, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static settings:SshClientKind.Other}}" GroupName="Ssh" Content="Other ssh client" />
               <DockPanel Grid.Row="1" Grid.Column="1">
-                <Button x:Name="BrowseOtherSshButton" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.OtherSsh}" IsEnabled="{Binding IsOtherSsh}" DockPanel.Dock="Right" Content="Browse" Margin="8,0,0,0" />
-                <TextBox x:Name="OtherSshBox" Text="{Binding OtherSsh}" IsEnabled="{Binding IsOtherSsh}" />
+                <Button x:Name="BrowseOtherSshButton" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.OtherSsh}" IsEnabled="{Binding IsOtherSsh}" DockPanel.Dock="Right" Content="Browse" Classes="tall" Margin="6,0,0,0" />
+                <TextBox x:Name="OtherSshBox" VerticalAlignment="Center" Text="{Binding OtherSsh}" IsEnabled="{Binding IsOtherSsh}" />
               </DockPanel>
             </Grid>
           </HeaderedContentControl>
           <!-- Upstream's second group, under the first. -->
               <HeaderedContentControl x:Name="PuttyPanel" IsVisible="{Binding IsPutty}" Classes="groupBox" Header="Configure PuTTY">
-                <StackPanel Spacing="8">
-                  <Grid ColumnDefinitions="126,8,*,8,Auto" RowDefinitions="Auto,6,Auto,6,Auto">
-                    <TextBlock Grid.Row="0" Text="Path to plink" VerticalAlignment="Center" />
-                    <TextBox x:Name="PlinkBox" Text="{Binding Plink}" Grid.Row="0" Grid.Column="2" />
-                    <Button x:Name="BrowsePlinkButton" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.Plink}" Grid.Row="0" Grid.Column="4" Content="Browse" />
-                    <TextBlock Grid.Row="2" Text="Path to puttygen" VerticalAlignment="Center" />
-                    <TextBox x:Name="PuttygenBox" Text="{Binding Puttygen}" Grid.Row="2" Grid.Column="2" />
-                    <Button x:Name="BrowsePuttygenButton" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.Puttygen}" Grid.Row="2" Grid.Column="4" Content="Browse" />
-                    <TextBlock Grid.Row="4" Text="Path to pageant" VerticalAlignment="Center" />
-                    <TextBox x:Name="PageantBox" Text="{Binding Pageant}" Grid.Row="4" Grid.Column="2" />
-                    <Button x:Name="BrowsePageantButton" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.Pageant}" Grid.Row="4" Grid.Column="4" Content="Browse" />
+                <StackPanel Margin="-2.66,2.66,4,2">
+                  <Grid ColumnDefinitions="144,0,*,6,Auto" RowDefinitions="39.33,0,49.33,0,49.33">
+                    <TextBlock Grid.Row="0" Text="Path to plink" Margin="7.33,0,0,0" VerticalAlignment="Center" />
+                    <TextBox x:Name="PlinkBox" VerticalAlignment="Center" Text="{Binding Plink}" Grid.Row="0" Grid.Column="2" />
+                    <Button x:Name="BrowsePlinkButton" Classes="tall" VerticalAlignment="Top" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.Plink}" Grid.Row="0" Grid.Column="4" Content="Browse" />
+                    <TextBlock Grid.Row="2" Text="Path to puttygen" Margin="7.33,0,0,0" VerticalAlignment="Center" />
+                    <TextBox x:Name="PuttygenBox" VerticalAlignment="Center" Text="{Binding Puttygen}" Grid.Row="2" Grid.Column="2" />
+                    <Button x:Name="BrowsePuttygenButton" Classes="tall" Height="42.66" VerticalAlignment="Center" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.Puttygen}" Grid.Row="2" Grid.Column="4" Content="Browse" />
+                    <TextBlock Grid.Row="4" Text="Path to pageant" Margin="7.33,0,0,0" VerticalAlignment="Center" />
+                    <TextBox x:Name="PageantBox" VerticalAlignment="Center" Text="{Binding Pageant}" Grid.Row="4" Grid.Column="2" />
+                    <Button x:Name="BrowsePageantButton" Classes="tall" Height="42.66" VerticalAlignment="Center" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.Pageant}" Grid.Row="4" Grid.Column="4" Content="Browse" />
                   </Grid>
-                  <CheckBox x:Name="AutoStartPageantCheck" Margin="134,0,0,0" IsChecked="{Binding AutoStartPageant}">
+                  <CheckBox x:Name="AutoStartPageantCheck" Margin="144,0,0,0" IsChecked="{Binding AutoStartPageant}">
                     <TextBlock TextWrapping="Wrap" Text="Automatically start authentication client when a private key is configured for a remote" />
                   </CheckBox>
                 </StackPanel>
@@ -483,52 +564,52 @@
         </StackPanel>
       </TabItem>
       <!-- Upstream's "Browse repository window" page: the settings whose features the browse window has, in upstream's
-           groups and order. They apply when saved, so "(restart required)" is left out of the texts. -->
+           groups, order and texts. They apply when saved, although the texts say "(restart required)". -->
       <TabItem x:Name="BrowseRepositoryTab" Header="Browse repository window">
-        <StackPanel Spacing="8" Margin="4,8">
+        <StackPanel Classes="page">
           <HeaderedContentControl Classes="groupBox" Header="General">
-            <StackPanel Spacing="8">
-              <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasConsole}">
-                <TextBlock x:Name="lblDefaultShell" Text="Default shell" VerticalAlignment="Center" Width="280" />
-                <ComboBox x:Name="cboTerminal" Width="220" ItemsSource="{Binding ConsoleShells}"
+            <StackPanel Classes="rows">
+              <Grid ColumnDefinitions="301.33,261" Margin="3.33,0,0,-2.66" IsVisible="{Binding HasConsole}">
+                <TextBlock x:Name="lblDefaultShell" Text="Default shell" VerticalAlignment="Center" />
+                <ComboBox x:Name="cboTerminal" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding ConsoleShells}"
                           SelectedItem="{Binding SelectedConsoleShell}"
                           DisplayMemberBinding="{Binding Name, DataType={x:Type console:ConsoleShell}}" />
-              </StackPanel>
-              <StackPanel Orientation="Horizontal" Spacing="6">
+              </Grid>
+              <StackPanel Classes="iconRow">
                 <CheckBox x:Name="chkUseBrowseForFileHistory" IsChecked="{Binding UseBrowseForFileHistory}" Content="Show file history in the main window" ToolTip.Tip="View help" />
                 <local:SettingsToolTipIcon For="{Binding #chkUseBrowseForFileHistory}" ManualAnchor="general-show-file-history-in-the-main-window" />
               </StackPanel>
-              <StackPanel Orientation="Horizontal" Spacing="6">
+              <StackPanel Classes="iconRow">
                 <CheckBox x:Name="chkUseDiffViewerForBlame" IsChecked="{Binding UseDiffViewerForBlame}" Content="Show blame in diff viewer" ToolTip.Tip="View help" />
                 <local:SettingsToolTipIcon For="{Binding #chkUseDiffViewerForBlame}" ManualAnchor="general-show-blame-in-diff-view" />
               </StackPanel>
               <CheckBox x:Name="chkShowFindInCommitFilesGitGrep" IsChecked="{Binding ShowFindInCommitFilesGitGrep}" Content="Show 'Find in commit files using git-grep'" />
-              <CheckBox x:Name="ShowRevisionTooltipsCheck" IsChecked="{Binding ShowRevisionGridTooltips}" Content="Show revision tooltips" />
+              <CheckBox x:Name="ShowRevisionTooltipsCheck" IsChecked="{Binding ShowRevisionGridTooltips}" Content="Show revision tooltips (restart required)" />
               <DockPanel>
-                <TextBlock x:Name="lblSessionRefsFilters" Text="Agentic session refs filters:" VerticalAlignment="Center" Width="280" Margin="0,0,8,0" />
+                <TextBlock x:Name="lblSessionRefsFilters" Text="Agentic session refs filters:" VerticalAlignment="Center" Width="301.33" />
                 <TextBox x:Name="txtSessionRefsFilters" Text="{Binding SessionRefsFilters}" />
               </DockPanel>
             </StackPanel>
           </HeaderedContentControl>
-          <HeaderedContentControl Classes="groupBox" Header="Tabs">
-            <StackPanel Spacing="8">
-              <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasConsole}">
+          <HeaderedContentControl Classes="groupBox" Header="Tabs (restart required)">
+            <StackPanel Classes="rows">
+              <StackPanel Classes="iconRow" IsVisible="{Binding HasConsole}">
                 <CheckBox x:Name="chkShowConsoleTab" IsChecked="{Binding ShowConsoleTab}" Content="Show the Console tab" ToolTip.Tip="View help" />
                 <local:SettingsToolTipIcon For="{Binding #chkShowConsoleTab}" ManualAnchor="general-show-blame-in-diff-view" />
               </StackPanel>
-              <StackPanel Orientation="Horizontal" Spacing="6">
+              <StackPanel Classes="iconRow">
                 <CheckBox x:Name="chkShowGpgInformation" IsChecked="{Binding ShowGpgInformation}" Content="Show GPG information" ToolTip.Tip="View help" />
                 <local:SettingsToolTipIcon For="{Binding #chkShowGpgInformation}" ManualAnchor="tabs-show-gpg-information" />
               </StackPanel>
               <!-- Upstream's output history settings, read when the browse window opens and the app starts. -->
-              <StackPanel Orientation="Horizontal" Spacing="6">
+              <StackPanel Classes="iconRow">
                 <CheckBox x:Name="chkShowOutputHistoryAsTab" IsChecked="{Binding ShowOutputHistoryAsTab}" Content="Show output history as tab (otherwise as panel)" />
                 <local:SettingsToolTipIcon For="{Binding #chkShowOutputHistoryAsTab}" ManualAnchor="show-output-history-as-tab-otherwise-as-panel" />
               </StackPanel>
-              <StackPanel Orientation="Horizontal" Spacing="8">
+              <Grid ColumnDefinitions="301.33,Auto">
                 <TextBlock x:Name="lblOutputHistoryDepth" Text="Output history depth (0 to disable):" VerticalAlignment="Center" />
-                <NumericUpDown x:Name="OutputHistoryDepthBox" Value="{Binding OutputHistoryDepth}" Minimum="0" Maximum="1000" Increment="1" FormatString="0" Width="130" />
-              </StackPanel>
+                <NumericUpDown x:Name="OutputHistoryDepthBox" Grid.Column="1" TextAlignment="Left" MinWidth="0" Value="{Binding OutputHistoryDepth}" Minimum="0" Maximum="1000" Increment="1" FormatString="0" Width="48" />
+              </Grid>
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
@@ -536,94 +617,98 @@
       <!-- Upstream's "Detailed" page: the revision graph group (the user's settings, global level only), and the push and
            merge window groups (upstream's DetailedSettings, at the chosen level; an undecided box stores nothing). -->
       <TabItem x:Name="DetailedTab" Header="Detailed">
-        <StackPanel Spacing="8" Margin="4,8">
+        <StackPanel Classes="page close" Margin="4.66,16,8.33,8">
           <HeaderedContentControl x:Name="RevisionGraphGroup" Classes="groupBox" Header="Revision graph">
-            <StackPanel Spacing="8">
+            <StackPanel Classes="rows">
               <CheckBox x:Name="MergeGraphLanesCheck" IsChecked="{Binding MergeGraphLanesHavingCommonParent}" Content="Merge graph lanes having common parent" />
               <CheckBox x:Name="GraphDiagonalsCheck" IsChecked="{Binding RenderGraphWithDiagonals}" Content="Render graph with diagonals" />
               <CheckBox x:Name="StraightenDiagonalsCheck" IsChecked="{Binding StraightenGraphDiagonals}" Content="Straighten graph diagonals" />
             </StackPanel>
           </HeaderedContentControl>
           <HeaderedContentControl x:Name="PushWindowGB" Classes="groupBox" Header="Push window">
-            <StackPanel Spacing="8">
+            <StackPanel Classes="rows">
               <CheckBox x:Name="chkRemotesFromServer" IsChecked="{Binding DetailedPage.RemotesFromServer}" Content="Get remote branches directly from the remote" IsThreeState="True" />
             </StackPanel>
           </HeaderedContentControl>
           <HeaderedContentControl x:Name="mergeWindowGroup" Classes="groupBox" Header="Merge window">
-            <StackPanel Spacing="8">
-              <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel Classes="rows">
+              <StackPanel Orientation="Horizontal" Spacing="11" Margin="2,2.66,0,2.66">
                 <CheckBox x:Name="addLogMessages" IsChecked="{Binding DetailedPage.AddMergeLogMessages}" Content="Add log messages" IsThreeState="True" />
-                <TextBox x:Name="nbMessages" Text="{Binding DetailedPage.MergeLogMessagesCount}" Width="100" />
+                <TextBox x:Name="nbMessages" Text="{Binding DetailedPage.MergeLogMessagesCount}" Width="66" VerticalAlignment="Center" />
               </StackPanel>
             </StackPanel>
           </HeaderedContentControl>
           <!-- Upstream's gbxAiDiffPrompt (b862ae895): the prompt around the diffs "Copy AI prompt" puts on the clipboard. -->
           <HeaderedContentControl x:Name="gbxAiDiffPrompt" Classes="groupBox" Header="AI prompt for diff">
-            <StackPanel Spacing="8">
-              <Button x:Name="btnAiDiffPromptDefault" Content="Overwrite with default prompt" Command="{Binding DetailedPage.ResetAiDiffPromptCommand}" />
-              <TextBlock x:Name="lblAiDiffPromptPrefix" Text="Prompt prefix:" />
-              <TextBox x:Name="txtAiDiffPromptPrefix" Text="{Binding DetailedPage.AiDiffPromptPrefix}" AcceptsReturn="True" TextWrapping="NoWrap" Height="80" ScrollViewer.VerticalScrollBarVisibility="Auto" />
-              <TextBlock x:Name="lblAiDiffPromptSuffix" Text="Prompt suffix:" />
-              <TextBox x:Name="txtAiDiffPromptSuffix" Text="{Binding DetailedPage.AiDiffPromptSuffix}" AcceptsReturn="True" TextWrapping="NoWrap" Height="120" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+            <StackPanel Classes="rows">
+              <Button x:Name="btnAiDiffPromptDefault" Classes="low" Margin="0.66,3.33,0,0.66" Content="Overwrite with default prompt" Command="{Binding DetailedPage.ResetAiDiffPromptCommand}" />
+              <TextBlock x:Name="lblAiDiffPromptPrefix" Text="Prompt prefix:" Margin="3.33,3.33,0,2.66" />
+              <TextBox x:Name="txtAiDiffPromptPrefix" Text="{Binding DetailedPage.AiDiffPromptPrefix}" AcceptsReturn="True" TextWrapping="NoWrap" Height="52" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+              <TextBlock x:Name="lblAiDiffPromptSuffix" Text="Prompt suffix:" Margin="3.33,4,0,2.66" />
+              <TextBox x:Name="txtAiDiffPromptSuffix" Text="{Binding DetailedPage.AiDiffPromptSuffix}" AcceptsReturn="True" TextWrapping="NoWrap" Height="78" ScrollViewer.VerticalScrollBarVisibility="Auto" />
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
       </TabItem>
       <!-- Upstream's "Commit dialog" page: the settings whose feature the commit window has, in upstream's order. -->
       <TabItem x:Name="CommitDialogTab" Header="Commit dialog">
-        <StackPanel Spacing="8" Margin="4,8">
+        <StackPanel Classes="page edge">
           <HeaderedContentControl Classes="groupBox" Header="Behaviour">
-            <StackPanel Spacing="8">
+            <StackPanel Classes="rows">
               <CheckBox x:Name="AutocompleteCheck" IsChecked="{Binding ProvideAutocompletion}" Content="Provide auto-completion in commit dialog" />
               <CheckBox x:Name="ShowStagingErrorsCheck" IsChecked="{Binding ShowErrorsWhenStagingFiles}" Content="Show errors when staging files" />
               <CheckBox x:Name="SecondLineEmptyCheck" IsChecked="{Binding EnsureCommitMessageSecondLineEmpty}" Content="Ensure the second line of commit message is empty" />
-              <CheckBox x:Name="ComposeInWindowCheck" IsChecked="{Binding UseFormCommitMessage}" Content="Compose commit messages in Commit dialog (otherwise the message will be requested during commit)" />
-              <StackPanel Orientation="Horizontal" Spacing="8">
+              <CheckBox x:Name="ComposeInWindowCheck" Classes="twoLines" IsChecked="{Binding UseFormCommitMessage}" >
+                <TextBlock Classes="lines" Text="Compose commit messages in Commit dialog&#10;(otherwise the message will be requested during commit)" />
+              </CheckBox>
+              <Grid ColumnDefinitions="348,Auto">
                 <TextBlock Text="Number of previous messages in commit dialog" VerticalAlignment="Center" />
-                <NumericUpDown x:Name="PreviousMessagesBox" Value="{Binding CommitDialogNumberOfPreviousMessages}" Minimum="1" Maximum="999" Increment="1" FormatString="0" Width="110" />
-              </StackPanel>
+                <NumericUpDown x:Name="PreviousMessagesBox" Grid.Column="1" TextAlignment="Left" Value="{Binding CommitDialogNumberOfPreviousMessages}" Minimum="1" Maximum="999" Increment="1" FormatString="0" Width="123" />
+              </Grid>
               <CheckBox x:Name="RememberAmendCheck" IsChecked="{Binding RememberAmendCommitState}" Content="Remember 'Amend commit' checkbox on commit form close" />
-            </StackPanel>
-          </HeaderedContentControl>
-          <HeaderedContentControl Classes="groupBox" Header="Show additional buttons in commit button area">
-            <StackPanel Spacing="8">
+              <HeaderedContentControl Classes="groupBox" Header="Show additional buttons in commit button area">
+            <StackPanel Classes="rows">
               <CheckBox x:Name="ShowCommitAndPushCheck" IsChecked="{Binding ShowCommitAndPush}" Content="Commit &amp; Push" />
               <CheckBox x:Name="ShowResetUnstagedCheck" IsChecked="{Binding ShowResetWorkTreeChanges}" Content="Reset Unstaged Changes" />
               <CheckBox x:Name="ShowResetAllCheck" IsChecked="{Binding ShowResetAllChanges}" Content="Reset All Changes" />
+            </StackPanel>
+              </HeaderedContentControl>
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
       </TabItem>
       <!-- Upstream's "Advanced" page: the settings whose feature the new shell has. -->
       <TabItem x:Name="AdvancedTab" Header="Advanced">
-        <StackPanel Spacing="8" Margin="4,8">
+        <StackPanel Classes="page">
           <HeaderedContentControl Classes="groupBox" Header="Checkout">
-            <StackPanel Spacing="8">
+            <StackPanel Classes="rows">
               <CheckBox x:Name="AlwaysShowCheckoutDlgCheck" IsChecked="{Binding AlwaysShowCheckoutBranchDlg}" Content="Always show checkout dialog" />
-              <CheckBox x:Name="UseLocalChangesActionCheck" IsChecked="{Binding UseDefaultCheckoutBranchAction}">
-                <TextBlock TextWrapping="Wrap" Text="Use last chosen &quot;local changes&quot; action as default action. This action will be performed without warning while checking out branch." />
+              <CheckBox x:Name="UseLocalChangesActionCheck" Classes="firstLine" IsChecked="{Binding UseDefaultCheckoutBranchAction}">
+                <TextBlock TextWrapping="Wrap" Classes="lines" Text="Use last chosen &quot;local changes&quot; action as default action.&#10;This action will be performed without warning while checking out branch." />
               </CheckBox>
             </StackPanel>
           </HeaderedContentControl>
           <HeaderedContentControl Classes="groupBox" Header="General">
-            <StackPanel Spacing="8">
+            <StackPanel Classes="rows">
               <CheckBox x:Name="chkDontSHowHelpImages" IsChecked="{Binding DontShowHelpImages}" Content="Don't show help images" />
               <CheckBox x:Name="chkAlwaysShowAdvOpt" IsChecked="{Binding AlwaysShowAdvOpt}" Content="Always show advanced options" />
-              <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasConsole}">
+              <StackPanel Classes="iconRow" MinHeight="32" Margin="2.66,0,0,0" IsVisible="{Binding HasConsole}">
                 <CheckBox x:Name="chkConsoleEmulator" IsChecked="{Binding UseConsoleEmulatorForCommands}" Content="Use Console Emulator for console output in command dialogs"
                           ToolTip.Tip="Controls how console programs output is displayed in command progress dialogs, like Clone or Pull.&#10;&#10;If yes, embeds the fully functional console emulator. This is experimental and might have side-effects.&#10;If no, redirects select strings from stdout/stderr into an edit box. This is the classic mode.&#10;&#10;Turn off if you experience problems with the console emulator." />
                 <local:SettingsToolTipIcon For="{Binding #chkConsoleEmulator}" ManualAnchor="general-use-console-emulator-for-console-output-in-command-dialogs" />
               </StackPanel>
-              <StackPanel Orientation="Horizontal" Spacing="8">
+              <StackPanel Classes="iconRow" MinHeight="32" Margin="2.66,0,0,0">
                 <CheckBox x:Name="AutoNormaliseCheck" IsChecked="{Binding AutoNormaliseBranchName}" Content="Auto normalise branch name" ToolTip.Tip="Controls whether branch name should be automatically normalised as per git branch naming rules.&#10;If enabled, any illegal symbols will be replaced with the replacement symbol of your choice." />
                 <local:SettingsToolTipIcon For="{Binding #AutoNormaliseCheck}" ManualAnchor="general-auto-normalise-branch-name" />
-                <TextBlock Text="Symbol to use:" VerticalAlignment="Center" Margin="12,0,0,0" />
-                <ComboBox x:Name="NormaliseSymbolBox" ItemsSource="{Binding NormaliseSymbols}" SelectedItem="{Binding SelectedNormaliseSymbol}" MinWidth="90" />
-              </StackPanel>
+                </StackPanel>
+              <Grid ColumnDefinitions="88.66,Auto">
+                <TextBlock Text="Symbol to use:" VerticalAlignment="Center" />
+                <ComboBox x:Name="NormaliseSymbolBox" Grid.Column="1" ItemsSource="{Binding NormaliseSymbols}" SelectedItem="{Binding SelectedNormaliseSymbol}" Width="41" />
+              </Grid>
             </StackPanel>
           </HeaderedContentControl>
           <HeaderedContentControl Classes="groupBox" Header="Commit">
-            <StackPanel Spacing="8">
+            <StackPanel Classes="rows">
               <CheckBox x:Name="CommitAndPushForcedCheck" IsChecked="{Binding CommitAndPushForcedWhenAmend}" Content="Push forced with lease when Commit &amp; Push action is performed with Amend option checked" />
             </StackPanel>
           </HeaderedContentControl>
@@ -632,15 +717,15 @@
       <!-- Upstream's "Diff viewer" page in its groups and order: the diff view's choices, its ruler and the difftool list,
            then the coloring. -->
       <TabItem x:Name="DiffViewerTab" Header="Diff viewer">
-        <StackPanel Spacing="8" Margin="4,8">
+        <StackPanel Classes="page close">
           <HeaderedContentControl Classes="groupBox" Header="General">
-            <StackPanel Spacing="8">
-              <Button x:Name="SaveDiffDefaultsButton" Command="{Binding SaveDiffDefaultsCommand}" Content="Save current view settings as default" HorizontalAlignment="Left"
+            <StackPanel Classes="rows">
+              <Button x:Name="SaveDiffDefaultsButton" Classes="low" Margin="0.66,3.33,0,2" Command="{Binding SaveDiffDefaultsCommand}" Content="Save current view settings as default" HorizontalAlignment="Left"
                       ToolTip.Tip="Saves all current view settings as the default for future sessions.&#10;Note: The checkboxes 'Remember the &quot;xyz&quot; preference' only affect the running instance&#10;as long as the default has not been saved. These preference values are held in memory&#10;and must be explicitly saved to become persistent defaults." />
               <CheckBox x:Name="RememberIgnoreWhitespaceCheck" IsChecked="{Binding RememberIgnoreWhiteSpacePreference}" Content="Remember the 'Ignore whitespaces' preference" />
               <CheckBox x:Name="RememberNonPrintingCheck" IsChecked="{Binding RememberShowNonPrintingCharsPreference}" Content="Remember the 'Show nonprinting characters' preference" />
               <CheckBox x:Name="RememberEntireFileCheck" IsChecked="{Binding RememberShowEntireFilePreference}" Content="Remember the 'Show entire file' preference" />
-              <StackPanel Orientation="Horizontal" Spacing="6">
+              <StackPanel Classes="iconRow" MinHeight="28.66">
                 <CheckBox x:Name="chkRememberDiffAppearancePreference" IsChecked="{Binding RememberDiffDisplayAppearance}" Content="Remember the 'Diff appearance' preference"
                           ToolTip.Tip="Diff appearance: patch (default), Git word-diff or Difftastic." />
                 <local:SettingsToolTipIcon For="{Binding #chkRememberDiffAppearancePreference}" ManualAnchor="diff-appearance" />
@@ -650,30 +735,30 @@
               <CheckBox x:Name="chkOmitUninterestingDiff" IsChecked="{Binding OmitUninterestingDiff}" Content="Omit uninteresting changes from combined diff" />
               <CheckBox x:Name="ContScrollToNextFileOnlyWithAltCheck" IsChecked="{Binding AutomaticContinuousScroll}" Content="Enable automatic continuous scroll (without ALT button)" />
               <CheckBox x:Name="chkOpenSubmoduleDiffInSeparateWindow" IsChecked="{Binding OpenSubmoduleDiffInSeparateWindow}" Content="Open Submodule Diff in separate window" />
-              <StackPanel Orientation="Horizontal" Spacing="6">
+              <StackPanel Classes="iconRow" MinHeight="28.66">
                 <CheckBox x:Name="ShowDiffForAllParentsCheck" IsChecked="{Binding ShowDiffForAllParents}" Content="Show file differences for all parents in browse dialog" />
                 <local:SettingsToolTipIcon For="{Binding #ShowDiffForAllParentsCheck}" ManualAnchor="general-show-file-differences-for-all-parents-in-browse-dialog" />
               </StackPanel>
-              <StackPanel Orientation="Horizontal" Spacing="6">
+              <StackPanel Classes="iconRow" MinHeight="28.66">
                 <CheckBox x:Name="ShowAllDiffToolsCheck" IsChecked="{Binding ShowAvailableDiffTools}" Content="Show all available difftools"
                           ToolTip.Tip="Show all configured difftools in a dropdown.&#10;The primary difftool can still be selected by clicking the main menu entry." />
                 <local:SettingsToolTipIcon For="{Binding #ShowAllDiffToolsCheck}" ManualAnchor="general-show-all-available-difftools" />
               </StackPanel>
-              <Grid ColumnDefinitions="Auto,12,Auto" RowDefinitions="Auto,6,Auto">
+              <Grid ColumnDefinitions="326,0,Auto" RowDefinitions="Auto,0,Auto">
                 <TextBlock Text="Vertical ruler position [chars]" VerticalAlignment="Center" />
-                <NumericUpDown x:Name="VerticalRulerBox" Grid.Column="2" Value="{Binding DiffVerticalRulerPosition}" Minimum="0" Maximum="1000" Increment="1" FormatString="0" Width="110" />
+                <NumericUpDown x:Name="VerticalRulerBox" Grid.Column="2" Value="{Binding DiffVerticalRulerPosition}" Minimum="0" Maximum="1000" Increment="1" FormatString="0" TextAlignment="Left" MinWidth="0" Width="80" />
                 <TextBlock Grid.Row="2" Text="Max file size for diff view [MB]" VerticalAlignment="Center" />
-                <NumericUpDown x:Name="MaxDiffFileSize" Grid.Row="2" Grid.Column="2" Value="{Binding MaxDiffFileSizeMb}" Minimum="0" Maximum="100" Increment="1" FormatString="0" Width="110" />
+                <NumericUpDown x:Name="MaxDiffFileSize" Grid.Row="2" Grid.Column="2" Value="{Binding MaxDiffFileSizeMb}" Minimum="0" Maximum="100" Increment="1" FormatString="0" TextAlignment="Left" MinWidth="0" Width="80" />
               </Grid>
             </StackPanel>
           </HeaderedContentControl>
           <HeaderedContentControl Classes="groupBox" Header="Diff coloring">
-            <StackPanel Spacing="8">
-              <StackPanel Orientation="Horizontal" Spacing="6">
+            <StackPanel Classes="rows">
+              <StackPanel Classes="iconRow" MinHeight="28.66">
                 <CheckBox x:Name="chkUseGitColoring" IsChecked="{Binding UseGitColoring}" Content="Git coloring" ToolTip.Tip="Use Git coloring engine to show moved code etc." />
                 <local:SettingsToolTipIcon For="{Binding #chkUseGitColoring}" ManualAnchor="diff-coloring-git-coloring" />
               </StackPanel>
-              <StackPanel Orientation="Horizontal" Spacing="6">
+              <StackPanel Classes="iconRow" MinHeight="28.66">
                 <CheckBox x:Name="chkUseGEThemeGitColoring" IsChecked="{Binding ReverseGitColoring}" Content="Reverse background color"
                           ToolTip.Tip="Color the background at changes (invert colors)."
                           IsEnabled="{Binding #chkUseGitColoring.IsChecked}" />
@@ -685,22 +770,22 @@
       </TabItem>
       <!-- Upstream's "Blame viewer" page, the blame window's settings. -->
       <TabItem x:Name="BlameViewerTab" Header="Blame viewer">
-        <StackPanel Spacing="8" Margin="4,8">
+        <StackPanel Classes="page close">
           <HeaderedContentControl Classes="groupBox" Header="Blame settings">
-            <StackPanel Spacing="8">
+            <StackPanel Classes="rows" Margin="-2,-4.66,0.66,-5.33">
               <CheckBox x:Name="BlameIgnoreWhitespaceCheck" IsChecked="{Binding BlameIgnoreWhitespace}" Content="Ignore whitespace" />
-              <StackPanel Orientation="Horizontal" Spacing="6">
+              <StackPanel Classes="iconRow" MinHeight="24">
                 <CheckBox x:Name="BlameDetectMoveInFileCheck" IsChecked="{Binding BlameDetectMoveInFile}" Content="Detect moved or copied lines within blamed file" />
                 <local:SettingsToolTipIcon For="{Binding #BlameDetectMoveInFileCheck}" IsWarning="True" ManualAnchor="blame-viewer-blame-settings-detect-move-and-copy-in-this-file" />
               </StackPanel>
-              <StackPanel Orientation="Horizontal" Spacing="6">
+              <StackPanel Classes="iconRow" MinHeight="24">
                 <CheckBox x:Name="BlameDetectMoveInAllFilesCheck" IsChecked="{Binding BlameDetectMoveInAllFiles}" Content="Detect moved or copied lines from all files in same commit" />
                 <local:SettingsToolTipIcon For="{Binding #BlameDetectMoveInAllFilesCheck}" IsWarning="True" ManualAnchor="blame-viewer-blame-settings-detect-move-and-copy-in-all-files" />
               </StackPanel>
             </StackPanel>
           </HeaderedContentControl>
           <HeaderedContentControl Classes="groupBox" Header="Display result settings">
-            <StackPanel Spacing="8">
+            <StackPanel Classes="rows" Margin="-2,-4.66,0.66,-5.33">
               <CheckBox x:Name="BlameDisplayAuthorFirstCheck" IsChecked="{Binding BlameDisplayAuthorFirst}" Content="Display author first" />
               <CheckBox x:Name="BlameShowAuthorCheck" IsChecked="{Binding BlameShowAuthor}" Content="Show author" />
               <CheckBox x:Name="BlameShowAuthorDateCheck" IsChecked="{Binding BlameShowAuthorDate}" Content="Show author date" />
@@ -714,24 +799,24 @@
       </TabItem>
       <!-- Upstream's "Sorting" page: the grid's commit order and the left panel's branch order. -->
       <TabItem x:Name="SortingTab" Header="Sorting">
-        <HeaderedContentControl Classes="groupBox" Header="Sorting" Margin="4,8" VerticalAlignment="Top">
-        <Grid ColumnDefinitions="Auto,8,315,4,Auto" RowDefinitions="Auto,6,Auto,6,Auto,6,Auto,6,Auto">
+        <HeaderedContentControl Classes="groupBox" Header="Sorting" Margin="8,10.66,12,8" VerticalAlignment="Top">
+        <Grid ColumnDefinitions="112.66,0,320,4,Auto" RowDefinitions="27.33,0,27.33,0,27.33,0,26,0,26" Margin="7.33,1.33,4,20">
           <TextBlock Grid.Row="0" Text="Sort revisions by" VerticalAlignment="Center" />
-          <ComboBox x:Name="RevisionSortBox" ItemsSource="{Binding RevisionSorts}" SelectedItem="{Binding SelectedRevisionSort}" Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch" />
+          <ComboBox x:Name="RevisionSortBox" VerticalAlignment="Center" ItemsSource="{Binding RevisionSorts}" SelectedItem="{Binding SelectedRevisionSort}" Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch" />
           <Button x:Name="RevisionSortOrderHelp" Command="{Binding OpenManualCommand}" CommandParameter="sorting-sort-author-date" Grid.Row="0" Grid.Column="4" Classes="tool">
             <Image Source="{local:UpstreamImage Information}" Width="16" Height="16" />
           </Button>
           <TextBlock Grid.Row="2" Text="Sort branches by" VerticalAlignment="Center" />
-          <ComboBox x:Name="BranchesSortByBox" ItemsSource="{Binding RefsSortBys}" SelectedItem="{Binding SelectedRefsSortBy}" Grid.Row="2" Grid.Column="2" HorizontalAlignment="Stretch" />
+          <ComboBox x:Name="BranchesSortByBox" VerticalAlignment="Center" ItemsSource="{Binding RefsSortBys}" SelectedItem="{Binding SelectedRefsSortBy}" Grid.Row="2" Grid.Column="2" HorizontalAlignment="Stretch" />
           <TextBlock Grid.Row="4" Text="Order branches" VerticalAlignment="Center" />
-          <ComboBox x:Name="BranchesOrderBox" ItemsSource="{Binding RefsSortOrders}" SelectedItem="{Binding SelectedRefsSortOrder}" Grid.Row="4" Grid.Column="2" HorizontalAlignment="Stretch" />
+          <ComboBox x:Name="BranchesOrderBox" VerticalAlignment="Center" ItemsSource="{Binding RefsSortOrders}" SelectedItem="{Binding SelectedRefsSortOrder}" Grid.Row="4" Grid.Column="2" HorizontalAlignment="Stretch" />
           <TextBlock Grid.Row="6" Text="Prioritized branches" VerticalAlignment="Center" />
-          <TextBox x:Name="PrioritizedBranchesBox" Text="{Binding PrioritizedBranchNames}" Grid.Row="6" Grid.Column="2" />
+          <TextBox x:Name="PrioritizedBranchesBox" VerticalAlignment="Center" Text="{Binding PrioritizedBranchNames}" Grid.Row="6" Grid.Column="2" />
           <Button x:Name="PrioBranchNamesHelp" Command="{Binding OpenManualCommand}" CommandParameter="sorting-sort-prioritized-branches" Grid.Row="6" Grid.Column="4" Classes="tool">
             <Image Source="{local:UpstreamImage Information}" Width="16" Height="16" />
           </Button>
           <TextBlock Grid.Row="8" Text="Prioritized remotes" VerticalAlignment="Center" />
-          <TextBox x:Name="PrioritizedRemotesBox" Text="{Binding PrioritizedRemoteNames}" Grid.Row="8" Grid.Column="2" />
+          <TextBox x:Name="PrioritizedRemotesBox" VerticalAlignment="Center" Text="{Binding PrioritizedRemoteNames}" Grid.Row="8" Grid.Column="2" />
           <Button x:Name="PrioRemoteNamesHelp" Command="{Binding OpenManualCommand}" CommandParameter="sorting-sort-prioritized-remotes" Grid.Row="8" Grid.Column="4" Classes="tool">
             <Image Source="{local:UpstreamImage Information}" Width="16" Height="16" />
           </Button>
@@ -740,8 +825,8 @@
       </TabItem>
       <!-- Upstream's "Revision links" page: link definitions that turn commit data into links in the commit details. -->
       <TabItem x:Name="RevisionLinksTab" Header="Revision links">
-        <DockPanel Margin="4,8">
-        <Grid ColumnDefinitions="200,12,*">
+        <DockPanel Margin="0,8.66,0.66,3.33">
+        <Grid ColumnDefinitions="189.33,6.33,*">
           <DockPanel Grid.Column="0">
             <TextBlock DockPanel.Dock="Top" Text="Categories" Margin="0,0,0,4" />
             <StackPanel DockPanel.Dock="Bottom" Classes="toolStrip">
@@ -753,7 +838,7 @@
               <Rectangle Classes="toolSeparator" />
               <local:ToolButton x:Name="RemoveRevisionLinkButton" Image="FileStatusRemoved" Text="Remove" Command="{Binding RevisionLinksPage.RemoveCommand}" />
             </StackPanel>
-            <ListBox x:Name="RevisionLinksList" ItemsSource="{Binding RevisionLinksPage.Items}" SelectedItem="{Binding RevisionLinksPage.Selected}">
+            <ListBox x:Name="RevisionLinksList" BorderThickness="0.67" BorderBrush="{DynamicResource GridBodyBrush}" ItemsSource="{Binding RevisionLinksPage.Items}" SelectedItem="{Binding RevisionLinksPage.Selected}">
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="settings:RevisionLinkItem">
                   <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
@@ -762,31 +847,32 @@
             </ListBox>
           </DockPanel>
           <ScrollViewer Grid.Column="2">
-            <StackPanel x:Name="RevisionLinkDetails" DataContext="{x:Null}" Spacing="6" x:DataType="settings:RevisionLinkItem">
-              <Grid ColumnDefinitions="Auto,8,*,12,Auto,12,Auto">
+            <DockPanel x:Name="RevisionLinkDetails" DataContext="{x:Null}" Margin="0,3,0,0" x:DataType="settings:RevisionLinkItem">
+              <StackPanel DockPanel.Dock="Top" Margin="2.66,0,3.33,0">
+              <Grid ColumnDefinitions="Auto,8,268.66,6,Auto,9.33,Auto">
                 <TextBlock Text="Name" VerticalAlignment="Center" />
-                <TextBox x:Name="RevisionLinkNameBox" Grid.Column="2" Text="{Binding Name}" />
+                <TextBox x:Name="RevisionLinkNameBox" VerticalAlignment="Center" Grid.Column="2" Text="{Binding Name}" />
                 <CheckBox x:Name="RevisionLinkEnabledCheck" Grid.Column="4" Content="Enabled" IsChecked="{Binding Enabled}" />
                 <local:HelpLink x:Name="RevisionLinkHelp" Grid.Column="6" VerticalAlignment="Center"
                                  Command="{Binding $parent[Window].((settings:SettingsViewModel)DataContext).OpenManualCommand}"
                                  CommandParameter="revision-links" />
               </Grid>
-              <HeaderedContentControl Classes="groupBox" Header="Remote data">
-              <Grid ColumnDefinitions="Auto,8,*,12,Auto" RowDefinitions="Auto,6,Auto,6,Auto">
+              <HeaderedContentControl Classes="groupBox" Header="Remote data" Margin="0,5.66,0,7">
+              <Grid ColumnDefinitions="Auto,11.33,214.66,6,Auto,*" RowDefinitions="Auto,6.66,Auto,5.33,Auto" Margin="1.33,0.66,0,-2">
                 <TextBlock Grid.Row="0" Text="Use remotes" VerticalAlignment="Center" />
-                <TextBox x:Name="RevisionLinkUseRemotesBox" Grid.Row="0" Grid.Column="2" Text="{Binding UseRemotesPattern}" />
+                <TextBox x:Name="RevisionLinkUseRemotesBox" VerticalAlignment="Center" Grid.Row="0" Grid.Column="2" Text="{Binding UseRemotesPattern}" />
                 <CheckBox x:Name="RevisionLinkFirstRemoteCheck" Grid.Row="0" Grid.Column="4" Content="Only use the first match" IsChecked="{Binding UseOnlyFirstRemote}" />
                 <TextBlock Grid.Row="2" Text="Search in" VerticalAlignment="Center" />
-                <WrapPanel Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="3">
+                <WrapPanel Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="4">
                   <CheckBox x:Name="RevisionLinkUrlCheck" Content="URL" IsChecked="{Binding SearchRemoteUrl}" Margin="0,0,12,0" />
                   <CheckBox x:Name="RevisionLinkPushUrlCheck" Content="Push URL" IsChecked="{Binding SearchRemotePushUrl}" />
                 </WrapPanel>
                 <TextBlock Grid.Row="4" Text="Search pattern" VerticalAlignment="Center" />
-                <TextBox x:Name="RevisionLinkRemotePatternBox" Grid.Row="4" Grid.Column="2" Grid.ColumnSpan="3" Text="{Binding RemoteSearchPattern}" />
+                <TextBox x:Name="RevisionLinkRemotePatternBox" VerticalAlignment="Center" Grid.Row="4" Grid.Column="2" Grid.ColumnSpan="4" Text="{Binding RemoteSearchPattern}" />
               </Grid>
               </HeaderedContentControl>
               <HeaderedContentControl Classes="groupBox" Header="Revision data">
-              <Grid ColumnDefinitions="Auto,8,*" RowDefinitions="Auto,6,Auto,6,Auto">
+              <Grid ColumnDefinitions="Auto,11.33,*" RowDefinitions="Auto,5.66,Auto,5.33,Auto" Margin="1.33,-0.66,0,-2">
                 <TextBlock Grid.Row="0" Text="Search in" VerticalAlignment="Center" />
                 <WrapPanel Grid.Row="0" Grid.Column="2">
                   <CheckBox x:Name="RevisionLinkMessageCheck" Content="Message" IsChecked="{Binding SearchMessage}" Margin="0,0,12,0" />
@@ -794,23 +880,24 @@
                   <CheckBox x:Name="RevisionLinkRemoteBranchCheck" Content="Remote branch name" IsChecked="{Binding SearchRemoteBranches}" />
                 </WrapPanel>
                 <TextBlock Grid.Row="2" Text="Search pattern" VerticalAlignment="Center" />
-                <TextBox x:Name="RevisionLinkSearchPatternBox" Grid.Row="2" Grid.Column="2" Text="{Binding SearchPattern}" />
+                <TextBox x:Name="RevisionLinkSearchPatternBox" VerticalAlignment="Center" Grid.Row="2" Grid.Column="2" Text="{Binding SearchPattern}" />
                 <TextBlock Grid.Row="4" Text="Nested pattern" VerticalAlignment="Center" />
-                <TextBox x:Name="RevisionLinkNestedPatternBox" Grid.Row="4" Grid.Column="2" Text="{Binding NestedSearchPattern}" />
+                <TextBox x:Name="RevisionLinkNestedPatternBox" VerticalAlignment="Center" Grid.Row="4" Grid.Column="2" Text="{Binding NestedSearchPattern}" />
               </Grid>
               </HeaderedContentControl>
-              <TextBlock Text="Links" Margin="0,6,0,0" />
+              <TextBlock Text="Links" Margin="0.66,34,0,3" />
+              </StackPanel>
               <!-- Upstream's LinksGrid: the caption and the URI in cells, and an empty row that becomes a link. -->
-              <Border Classes="grid">
+              <Border Classes="grid workspace" MinHeight="100">
                 <StackPanel>
-                  <Grid ColumnDefinitions="150,*,24">
+                  <Grid ColumnDefinitions="150,*,24" Background="{DynamicResource WindowBackgroundBrush}">
                     <Border Classes="cell"><TextBlock Text="Caption" Margin="5,3" /></Border>
                     <Border Grid.Column="1" Grid.ColumnSpan="2" Classes="cell"><TextBlock Text="URI" Margin="5,3" /></Border>
                   </Grid>
                   <ItemsControl x:Name="RevisionLinkFormatsList" ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="settings:RevisionLinkFormatItem">
-                        <Grid ColumnDefinitions="150,*,24">
+                        <Grid ColumnDefinitions="150,*,24" Background="{DynamicResource WindowBackgroundBrush}">
                           <Border Classes="cell"><TextBox Text="{Binding Caption}" AutomationProperties.Name="Caption" /></Border>
                           <Border Grid.Column="1" Classes="cell"><TextBox Text="{Binding Format}" AutomationProperties.Name="URI" /></Border>
                           <Border Grid.Column="2" Classes="cell">
@@ -822,9 +909,14 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
+                  <Grid x:Name="RevisionLinkEmptyRow" ColumnDefinitions="150,*" Height="22" Background="{DynamicResource WindowBackgroundBrush}"
+                        IsVisible="{Binding !$parent[Window].((settings:SettingsViewModel)DataContext).RevisionLinksPage.HasSelection}">
+                    <Border Classes="cell" />
+                    <Border Grid.Column="1" Classes="cell" />
+                  </Grid>
                 </StackPanel>
               </Border>
-            </StackPanel>
+            </DockPanel>
           </ScrollViewer>
         </Grid>
         </DockPanel>
@@ -834,15 +926,15 @@
            plugin's own settings control for the type. -->
       <TabItem x:Name="BuildServerTab" Header="Build server integration">
         <ScrollViewer>
-          <StackPanel Spacing="8" Margin="4,8">
+          <StackPanel Margin="4,8.66,4,8">
             <TextBlock Text="Git Extensions can integrate with build servers to supply per-commit Continuous Integration information."
-                       TextWrapping="Wrap" Opacity="0.7" />
-            <CheckBox x:Name="EnableBuildServerCheck" Content="Enable build server integration" IsThreeState="True"
+                       TextWrapping="Wrap" Opacity="0.7" Margin="0,0,0,20" />
+            <CheckBox x:Name="EnableBuildServerCheck" Height="22" MinHeight="0" Margin="-2.66,0,0,0" Content="Enable build server integration" IsThreeState="True"
                       IsChecked="{Binding BuildServerPage.IntegrationEnabled}" IsEnabled="{Binding BuildServerPage.IsLoaded}" />
-            <CheckBox x:Name="ShowBuildResultPageCheck" Content="Show build result page" IsThreeState="True"
+            <CheckBox x:Name="ShowBuildResultPageCheck" Height="22" MinHeight="0" Margin="-2.66,0,0,0" Content="Show build result page" IsThreeState="True"
                       IsChecked="{Binding BuildServerPage.ShowBuildResultPage}" IsEnabled="{Binding BuildServerPage.IsLoaded}" />
-            <DockPanel>
-              <TextBlock Text="Build server type" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <DockPanel Margin="0,1.66,0,8">
+              <TextBlock Text="Build server type" VerticalAlignment="Center" Width="97" />
               <ComboBox x:Name="BuildServerTypeBox" HorizontalAlignment="Stretch" ItemsSource="{Binding BuildServerPage.Types}"
                         SelectedItem="{Binding BuildServerPage.SelectedType}" IsEnabled="{Binding BuildServerPage.IsLoaded}" />
             </DockPanel>
@@ -855,44 +947,44 @@
       <!-- Upstream's "Config" page under Git (GitConfigSettingsPage): one column of git's own settings at the level the
            page header chooses, in upstream's order. The tool and editor boxes offer what git and this computer have. -->
       <TabItem x:Name="GitConfigTab" Header="Config">
-        <Grid ColumnDefinitions="Auto,8,*,8,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="4,8">
+        <Grid ColumnDefinitions="Auto,9.33,*,6,120" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="4,24.66,4,8">
           <!-- Upstream's InvalidGitPathGlobal, while git cannot be found. -->
           <TextBlock x:Name="InvalidGitPathText" Grid.Row="0" Grid.Column="4" Grid.RowSpan="2"
                      Text="You need to set the correct path to&#10;git before you can change&#10;global settings." IsVisible="{Binding !GitConfigPage.IsGitFound}" />
           <TextBlock Grid.Row="0" Text="User name" VerticalAlignment="Center" />
-          <TextBox x:Name="UserNameBox" Grid.Row="0" Grid.Column="2" Margin="0,0,0,6" Text="{Binding GitConfigPage.UserName}" IsEnabled="{Binding GitConfigPage.IsGitFound}" />
+          <TextBox x:Name="UserNameBox" Grid.Row="0" Grid.Column="2" Margin="0,2.66,0,2" Width="240" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{Binding GitConfigPage.UserName}" IsEnabled="{Binding GitConfigPage.IsGitFound}" />
           <TextBlock Grid.Row="1" Text="User email" VerticalAlignment="Center" />
-          <TextBox x:Name="UserEmailBox" Grid.Row="1" Grid.Column="2" Margin="0,0,0,6" Text="{Binding GitConfigPage.UserEmail}" IsEnabled="{Binding GitConfigPage.IsGitFound}" />
+          <TextBox x:Name="UserEmailBox" Grid.Row="1" Grid.Column="2" Margin="0,2.66,0,2" Width="240" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{Binding GitConfigPage.UserEmail}" IsEnabled="{Binding GitConfigPage.IsGitFound}" />
           <TextBlock x:Name="lblCredentialHelper" Grid.Row="2" Text="Credential helper" VerticalAlignment="Center" IsVisible="{Binding GitConfigPage.ShowsCredentialHelper}" />
           <ComboBox x:Name="CredentialHelperBox" Grid.Row="2" Grid.Column="2" IsEditable="True"
-                    HorizontalAlignment="Stretch" Margin="0,0,0,6" ItemsSource="{Binding GitConfigPage.CredentialHelpers}" Text="{Binding GitConfigPage.CredentialHelper}" IsVisible="{Binding GitConfigPage.ShowsCredentialHelper}" IsEnabled="{Binding GitConfigPage.CanEditCredentialHelper}" />
+                    HorizontalAlignment="Stretch" Margin="0,2.66,0,2" ItemsSource="{Binding GitConfigPage.CredentialHelpers}" Text="{Binding GitConfigPage.CredentialHelper}" IsVisible="{Binding GitConfigPage.ShowsCredentialHelper}" IsEnabled="{Binding GitConfigPage.CanEditCredentialHelper}" />
           <TextBlock Grid.Row="3" Text="Editor" VerticalAlignment="Center" />
           <ComboBox x:Name="EditorBox" Grid.Row="3" Grid.Column="2" IsEditable="True" HorizontalAlignment="Stretch"
-                    Margin="0,0,0,6" ItemsSource="{Binding GitConfigPage.Editors}" Text="{Binding GitConfigPage.Editor}" IsEnabled="{Binding GitConfigPage.IsGitFound}" />
+                    Margin="0,2.66,0,2" ItemsSource="{Binding GitConfigPage.Editors}" Text="{Binding GitConfigPage.Editor}" IsEnabled="{Binding GitConfigPage.IsGitFound}" />
           <TextBlock Grid.Row="4" Text="Mergetool" VerticalAlignment="Center" />
-          <ComboBox x:Name="MergeToolBox" Grid.Row="4" Grid.Column="2" IsEditable="True" Width="236" HorizontalAlignment="Left"
-                    Margin="0,0,0,6" ItemsSource="{Binding GitConfigPage.MergeTools}" Text="{Binding GitConfigPage.MergeTool}" IsEnabled="{Binding GitConfigPage.IsGitFound}" />
+          <ComboBox x:Name="MergeToolBox" Grid.Row="4" Grid.Column="2" IsEditable="True" Width="240" VerticalAlignment="Center" HorizontalAlignment="Left"
+                    Margin="0,2.66,0,2" ItemsSource="{Binding GitConfigPage.MergeTools}" Text="{Binding GitConfigPage.MergeTool}" IsEnabled="{Binding GitConfigPage.IsGitFound}" />
           <TextBlock Grid.Row="5" Text="Path to mergetool" VerticalAlignment="Center" />
-          <TextBox x:Name="MergeToolPathBox" Grid.Row="5" Grid.Column="2" Margin="0,0,0,6" Text="{Binding GitConfigPage.MergeToolPath}" IsEnabled="{Binding GitConfigPage.HasMergeTool}" />
-          <Button x:Name="BrowseMergeToolButton" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.MergeToolPath}" Grid.Row="5" Grid.Column="4" Content="Browse" Margin="0,0,0,6" AutomationProperties.Name="Browse Path to mergetool" IsEnabled="{Binding GitConfigPage.HasMergeTool}" />
+          <TextBox x:Name="MergeToolPathBox" Grid.Row="5" Grid.Column="2" Margin="0,2.66,0,2" VerticalAlignment="Center" Text="{Binding GitConfigPage.MergeToolPath}" IsEnabled="{Binding GitConfigPage.HasMergeTool}" />
+          <Button x:Name="BrowseMergeToolButton" Height="24" MinHeight="0" Padding="6,0" VerticalContentAlignment="Center" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.MergeToolPath}" Grid.Row="5" Grid.Column="4" Content="Browse" Margin="0,3.33,0,2.66" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" AutomationProperties.Name="Browse Path to mergetool" IsEnabled="{Binding GitConfigPage.HasMergeTool}" />
           <TextBlock Grid.Row="6" Text="Mergetool command" VerticalAlignment="Center" />
-          <TextBox x:Name="MergeToolCommandBox" Grid.Row="6" Grid.Column="2" Margin="0,0,0,6" Text="{Binding GitConfigPage.MergeToolCommand}" IsEnabled="{Binding GitConfigPage.HasMergeTool}" />
-          <Button x:Name="SuggestMergeToolButton" Command="{Binding GitConfigPage.SuggestCommand}" CommandParameter="{x:False}" Grid.Row="6" Grid.Column="4" Content="Suggest" Margin="0,0,0,6" AutomationProperties.Name="Suggest Mergetool command" IsEnabled="{Binding GitConfigPage.HasMergeTool}" />
+          <TextBox x:Name="MergeToolCommandBox" Grid.Row="6" Grid.Column="2" Margin="0,2.66,0,2" VerticalAlignment="Center" Text="{Binding GitConfigPage.MergeToolCommand}" IsEnabled="{Binding GitConfigPage.HasMergeTool}" />
+          <Button x:Name="SuggestMergeToolButton" Height="24" MinHeight="0" Padding="6,0" VerticalContentAlignment="Center" Command="{Binding GitConfigPage.SuggestCommand}" CommandParameter="{x:False}" Grid.Row="6" Grid.Column="4" Content="Suggest" Margin="0,3.33,0,2.66" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" AutomationProperties.Name="Suggest Mergetool command" IsEnabled="{Binding GitConfigPage.HasMergeTool}" />
           <TextBlock Grid.Row="7" Text="Difftool" VerticalAlignment="Center" />
-          <ComboBox x:Name="DiffToolBox" Grid.Row="7" Grid.Column="2" IsEditable="True" Width="236" HorizontalAlignment="Left"
-                    Margin="0,0,0,6" ItemsSource="{Binding GitConfigPage.DiffTools}" Text="{Binding GitConfigPage.DiffTool}" />
+          <ComboBox x:Name="DiffToolBox" Grid.Row="7" Grid.Column="2" IsEditable="True" Width="240" VerticalAlignment="Center" HorizontalAlignment="Left"
+                    Margin="0,2.66,0,2" ItemsSource="{Binding GitConfigPage.DiffTools}" Text="{Binding GitConfigPage.DiffTool}" />
           <TextBlock Grid.Row="8" Text="Path to difftool" VerticalAlignment="Center" />
-          <TextBox x:Name="DiffToolPathBox" Grid.Row="8" Grid.Column="2" Margin="0,0,0,6" Text="{Binding GitConfigPage.DiffToolPath}" IsEnabled="{Binding GitConfigPage.HasDiffTool}" />
-          <Button x:Name="BrowseDiffToolButton" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.DiffToolPath}" Grid.Row="8" Grid.Column="4" Content="Browse" Margin="0,0,0,6" AutomationProperties.Name="Browse Difftool command" IsEnabled="{Binding GitConfigPage.HasDiffTool}" />
+          <TextBox x:Name="DiffToolPathBox" Grid.Row="8" Grid.Column="2" Margin="0,2.66,0,2" VerticalAlignment="Center" Text="{Binding GitConfigPage.DiffToolPath}" IsEnabled="{Binding GitConfigPage.HasDiffTool}" />
+          <Button x:Name="BrowseDiffToolButton" Height="24" MinHeight="0" Padding="6,0" VerticalContentAlignment="Center" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.DiffToolPath}" Grid.Row="8" Grid.Column="4" Content="Browse" Margin="0,3.33,0,2.66" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" AutomationProperties.Name="Browse Difftool command" IsEnabled="{Binding GitConfigPage.HasDiffTool}" />
           <TextBlock Grid.Row="9" Text="Difftool command" VerticalAlignment="Center" />
-          <TextBox x:Name="DiffToolCommandBox" Grid.Row="9" Grid.Column="2" Margin="0,0,0,6" Text="{Binding GitConfigPage.DiffToolCommand}" IsEnabled="{Binding GitConfigPage.HasDiffTool}" />
-          <Button x:Name="SuggestDiffToolButton" Command="{Binding GitConfigPage.SuggestCommand}" CommandParameter="{x:True}" Grid.Row="9" Grid.Column="4" Content="Suggest" Margin="0,0,0,6" AutomationProperties.Name="Suggest Difftool command" IsEnabled="{Binding GitConfigPage.HasDiffTool}" />
+          <TextBox x:Name="DiffToolCommandBox" Grid.Row="9" Grid.Column="2" Margin="0,2.66,0,2" VerticalAlignment="Center" Text="{Binding GitConfigPage.DiffToolCommand}" IsEnabled="{Binding GitConfigPage.HasDiffTool}" />
+          <Button x:Name="SuggestDiffToolButton" Height="24" MinHeight="0" Padding="6,0" VerticalContentAlignment="Center" Command="{Binding GitConfigPage.SuggestCommand}" CommandParameter="{x:True}" Grid.Row="9" Grid.Column="4" Content="Suggest" Margin="0,3.33,0,2.66" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" AutomationProperties.Name="Suggest Difftool command" IsEnabled="{Binding GitConfigPage.HasDiffTool}" />
           <TextBlock Grid.Row="10" Text="Path to commit template" VerticalAlignment="Center" />
-          <TextBox x:Name="CommitTemplateBox" Grid.Row="10" Grid.Column="2" Margin="0,0,0,6" Text="{Binding GitConfigPage.CommitTemplate}" IsEnabled="{Binding GitConfigPage.IsGitFound}" />
-          <Button x:Name="BrowseCommitTemplateButton" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.CommitTemplate}" Grid.Row="10" Grid.Column="4" Content="Browse" Margin="0,0,0,6" AutomationProperties.Name="Browse Path to commit template" IsEnabled="{Binding GitConfigPage.IsGitFound}" />
+          <TextBox x:Name="CommitTemplateBox" Grid.Row="10" Grid.Column="2" Margin="0,2.66,0,2" VerticalAlignment="Center" Text="{Binding GitConfigPage.CommitTemplate}" IsEnabled="{Binding GitConfigPage.IsGitFound}" />
+          <Button x:Name="BrowseCommitTemplateButton" Height="24" MinHeight="0" Padding="6,0" VerticalContentAlignment="Center" Command="{Binding BrowsePathCommand}" CommandParameter="{x:Static settings:SettingsPathField.CommitTemplate}" Grid.Row="10" Grid.Column="4" Content="Browse" Margin="0,3.33,0,2.66" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" AutomationProperties.Name="Browse Path to commit template" IsEnabled="{Binding GitConfigPage.IsGitFound}" />
           <!-- Upstream's groupBoxLineEndings. -->
-          <HeaderedContentControl Grid.Row="11" Grid.ColumnSpan="5" Classes="groupBox" Header="Line endings" Margin="0,0,0,6">
-            <StackPanel Spacing="4">
+          <HeaderedContentControl Grid.Row="11" Grid.ColumnSpan="5" Classes="groupBox" Header="Line endings" Margin="-3.33,2,0,6.66">
+            <StackPanel Classes="rows" Margin="2.66,-2,0,-5.33">
               <RadioButton x:Name="AutoCrlfTrueRadio" GroupName="AutoCrlf" IsChecked="{Binding GitConfigPage.AutoCrlf, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static settings:GitConfigPageViewModel.AutoCrlfTrue}}" />
               <RadioButton x:Name="AutoCrlfInputRadio" GroupName="AutoCrlf" IsChecked="{Binding GitConfigPage.AutoCrlf, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static settings:GitConfigPageViewModel.AutoCrlfInput}}" />
               <RadioButton x:Name="AutoCrlfFalseRadio" GroupName="AutoCrlf" IsChecked="{Binding GitConfigPage.AutoCrlf, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static settings:GitConfigPageViewModel.AutoCrlfFalse}}" />
@@ -900,19 +992,19 @@
             </StackPanel>
           </HeaderedContentControl>
           <TextBlock Grid.Row="12" Text="Files content encoding" VerticalAlignment="Center" />
-          <ComboBox x:Name="FilesEncodingBox" Grid.Row="12" Grid.Column="2" Width="236" HorizontalAlignment="Left" Margin="0,0,0,6" ItemsSource="{Binding GitConfigPage.Encodings}" SelectedItem="{Binding GitConfigPage.FilesEncoding}" />
-          <Button x:Name="ConfigureEncodingButton" Command="{Binding ConfigureEncodingsCommand}" Grid.Row="12" Grid.Column="4" Content="Configure" Margin="0,0,0,6" />
+          <ComboBox x:Name="FilesEncodingBox" Grid.Row="12" Grid.Column="2" Width="240" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="0,2.66,0,2" ItemsSource="{Binding GitConfigPage.Encodings}" SelectedItem="{Binding GitConfigPage.FilesEncoding}" />
+          <Button x:Name="ConfigureEncodingButton" Height="24" MinHeight="0" Padding="6,0" VerticalContentAlignment="Center" Command="{Binding ConfigureEncodingsCommand}" Grid.Row="12" Grid.Column="4" Content="Configure" Margin="0,3.33,0,2.66" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
         </Grid>
       </TabItem>
       <!-- Upstream's "Advanced" page under Git (GitConfigAdvancedSettingsPage): git settings at the level the page header
            chooses, each text ending with its key as upstream adds it, its value in an editable list of the values git knows
            (empty for not set), and upstream's help icon opening git's documentation of the key. -->
       <TabItem x:Name="GitConfigAdvancedTab" Header="Advanced">
-        <ItemsControl x:Name="GitConfigAdvancedPanel" Margin="4,8" ItemsSource="{Binding GitConfigAdvancedPage.Settings}"
+        <ItemsControl x:Name="GitConfigAdvancedPanel" Margin="4,27.33,4,8" ItemsSource="{Binding GitConfigAdvancedPage.Settings}"
                       IsEnabled="{Binding GitConfigPage.IsGitFound}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="settings:GitConfigAdvancedSetting">
-              <Grid ColumnDefinitions="*,6,180,6,Auto" Margin="0,0,0,4" IsVisible="{Binding IsVisible}">
+              <Grid ColumnDefinitions="450,6,80,4,Auto" Margin="0,0,0,4" IsVisible="{Binding IsVisible}">
                 <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextWrapping="Wrap" />
                 <ComboBox Grid.Column="2" Tag="{Binding Key}" IsEditable="True" HorizontalAlignment="Stretch"
                           ItemsSource="{Binding Values}" Text="{Binding Value}"
@@ -928,17 +1020,17 @@
         </ItemsControl>
       </TabItem>
       <TabItem x:Name="ConfirmationsTab" Header="Confirmations">
-        <HeaderedContentControl Classes="groupBox" Header="Confirm actions" Margin="4,8" VerticalAlignment="Top">
+        <HeaderedContentControl Classes="groupBox" Header="Confirm actions" Margin="8,10.66,12,8" VerticalAlignment="Top">
             <!-- Upstream's ConfirmationsSettingsPage: the questions in upstream's groups; checked means the app asks. -->
-            <ItemsControl x:Name="ConfirmationsList" ItemsSource="{Binding ConfirmationGroups}">
+            <ItemsControl x:Name="ConfirmationsList" Margin="4,-10,4,0" ItemsSource="{Binding ConfirmationGroups}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="settings:ConfirmationGroup">
-                  <StackPanel Spacing="2">
-                    <TextBlock Text="{Binding Header}" Margin="0,6,0,2" />
+                  <StackPanel>
+                    <TextBlock Text="{Binding Header}" Margin="3.33,12.66,0,0" />
                     <ItemsControl ItemsSource="{Binding Choices}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="settings:ConfirmationChoice">
-                          <CheckBox Content="{Binding Label}" IsChecked="{Binding CheckState}" IsThreeState="{Binding IsThreeState}" />
+                          <CheckBox Height="24.66" Content="{Binding Label}" IsChecked="{Binding CheckState}" IsThreeState="{Binding IsThreeState}" />
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -951,7 +1043,7 @@
       <TabItem x:Name="ScriptsTab" Header="Scripts">
         <!-- As upstream's scripts settings page: the scripts in the order they run, and under them the selected script's
              values in what looks and works as its PropertyGrid. -->
-        <Grid RowDefinitions="259*,14,285*,3,58" ColumnDefinitions="*,36" Margin="3,8,3,3">
+        <Grid RowDefinitions="259*,14,285*,3,58" ColumnDefinitions="*,36" Margin="3,2.66,3,3">
           <Border Classes="table list explorer">
             <DockPanel>
               <local:TableRow DockPanel.Dock="Top" ColumnDefinitions="200,130,*">
@@ -1091,8 +1183,8 @@
       <TabItem x:Name="HotkeysTab" Header="Hotkeys">
         <!-- Upstream's ControlHotkeys: the windows, the selected one's commands with their keys, and under them the box the
              selected command's new keys are pressed in. -->
-        <Grid ColumnDefinitions="234,6,*" RowDefinitions="Auto,*,Auto,Auto" Margin="3,12,3,0">
-          <TextBlock x:Name="lHotkeyableItems" Text="Hotkeyable Items" Margin="3,0,0,6" />
+        <Grid ColumnDefinitions="234,6,*" RowDefinitions="Auto,*,Auto,Auto" Margin="3,3.33,3,0">
+          <TextBlock x:Name="lHotkeyableItems" Text="Hotkeyable Items" Margin="3,0,0,7.33" />
           <Border Grid.Row="1" Classes="table list" Margin="3,0,0,0">
             <ListBox x:Name="cmbSettings" ItemsSource="{Binding Hotkeys.Groups}" SelectedItem="{Binding Hotkeys.SelectedGroup}">
               <ListBox.ItemTemplate>
@@ -1121,16 +1213,16 @@
               </ListBox>
             </DockPanel>
           </Border>
-          <Grid Grid.Row="2" Grid.ColumnSpan="3" ColumnDefinitions="126,*,6,100,6,100" Margin="3,11,3,0">
+          <Grid Grid.Row="2" Grid.ColumnSpan="3" ColumnDefinitions="126,*,6,100,6,100" Margin="3,8.66,3,0">
             <TextBlock x:Name="lHotkey" Text="Hotkey" VerticalAlignment="Center" />
-            <TextBox x:Name="txtHotkey" Grid.Column="1" IsReadOnly="True" VerticalAlignment="Center"
+            <TextBox x:Name="txtHotkey" Grid.Column="1" IsReadOnly="True" Classes="hotkeyBox" VerticalAlignment="Center"
                      Text="{Binding Hotkeys.KeysText, Mode=OneWay}" Classes.keyInUse="{Binding Hotkeys.AreKeysInUse}" />
-            <Button x:Name="bApply" Grid.Column="3" Content="Apply" HorizontalAlignment="Stretch"
+            <Button x:Name="bApply" Height="24" MinHeight="0" Padding="6,0" VerticalContentAlignment="Center" Grid.Column="3" Content="Apply" HorizontalAlignment="Stretch"
                     Command="{Binding Hotkeys.ApplyKeysCommand}" />
-            <Button x:Name="bClear" Grid.Column="5" Content="Clear" HorizontalAlignment="Stretch"
+            <Button x:Name="bClear" Height="24" MinHeight="0" Padding="6,0" VerticalContentAlignment="Center" Grid.Column="5" Content="Clear" HorizontalAlignment="Stretch"
                     Command="{Binding Hotkeys.ClearKeysCommand}" />
           </Grid>
-          <Button x:Name="bResetToDefaults" Grid.Row="3" Grid.ColumnSpan="3" Margin="0,2,0,0" Width="209"
+          <Button x:Name="bResetToDefaults" Grid.Row="3" Grid.ColumnSpan="3" Margin="0,4,0,7.33" Width="209" Height="24" MinHeight="0" Padding="6,0" VerticalContentAlignment="Center"
                   Content="Reset all Hotkeys to defaults" Command="{Binding Hotkeys.ResetToDefaultsCommand}" />
         </Grid>
       </TabItem>
@@ -1138,62 +1230,61 @@
       <!-- Upstream's ShellExtensionSettingsPage (Windows only): registering the Explorer shell extension, and where each of
            its menu items goes (checked: top level, neither: the cascaded menu, unchecked: not in the menu). -->
       <TabItem x:Name="ShellExtensionTab" Header="Shell extension">
-        <StackPanel Margin="4,8" Spacing="8">
-          <HeaderedContentControl Classes="groupBox" Header="Windows Explorer integration">
-            <StackPanel Spacing="8">
-              <StackPanel x:Name="flpnlExplorerIntegration" Orientation="Horizontal" Spacing="8" IsEnabled="{Binding ShellExtensionPage.FilesExist}">
-                <Button x:Name="RegisterButton" Command="{Binding ShellExtensionPage.RegisterCommand}" IsEnabled="{Binding ShellExtensionPage.CanRegister}">
+        <StackPanel Classes="page">
+          <HeaderedContentControl Classes="groupBox" Header="Windows Explorer integration" IsEnabled="{Binding ShellExtensionPage.FilesExist}">
+            <StackPanel Classes="rows">
+              <StackPanel x:Name="flpnlExplorerIntegration" Orientation="Horizontal" Spacing="7" Margin="0.66,3,0,3.66" IsEnabled="{Binding ShellExtensionPage.FilesExist}">
+                <Button x:Name="RegisterButton" Classes="low" Command="{Binding ShellExtensionPage.RegisterCommand}" IsEnabled="{Binding ShellExtensionPage.CanRegister}">
                   <AccessText Text="_Enable shell extension" />
                 </Button>
-                <Button x:Name="UnregisterButton" Command="{Binding ShellExtensionPage.UnregisterCommand}">
+                <Button x:Name="UnregisterButton" Classes="low" Command="{Binding ShellExtensionPage.UnregisterCommand}">
                   <AccessText Text="_Disable shell extension" />
                 </Button>
               </StackPanel>
             </StackPanel>
           </HeaderedContentControl>
           <HeaderedContentControl Classes="groupBox" Header="Cascaded context menu">
-            <StackPanel Spacing="8">
+            <StackPanel Classes="rows">
               <CheckBox x:Name="cbAlwaysShowAllCommands" IsChecked="{Binding ShellExtensionPage.AlwaysShowAllCommands}" Content="Always show all commands" />
-              <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4">
-                <TextBlock x:Name="lblMenuEntries" Text="Configuration of items in the context menu" VerticalAlignment="Center" />
-                <Button x:Name="menuHelp" Grid.Column="1" Command="{Binding ShellExtensionPage.ShowHelpCommand}" Classes="tool"
+              <Grid ColumnDefinitions="313.33,8.66,*" RowDefinitions="Auto,Auto" RowSpacing="0.66" Margin="0,22.66,0,18">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                <TextBlock x:Name="lblMenuEntries" Margin="3.33,0,0,0" Text="Configuration of items in the context menu" VerticalAlignment="Center" />
+                <Button x:Name="menuHelp" Command="{Binding ShellExtensionPage.ShowHelpCommand}" Classes="tool"
                         ToolTip.Tip="{x:Static settings:ShellExtensionPageViewModel.MenuHelp}">
                   <Image Source="{local:UpstreamImage Information}" Width="16" Height="16" />
                 </Button>
+                </StackPanel>
                 <TextBlock x:Name="label1" Grid.Column="2" Text="Context menu preview:" VerticalAlignment="Center" />
-                <Border Grid.Row="1" Grid.ColumnSpan="2" BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}">
-                  <ItemsControl x:Name="_NO_TRANSLATE_chlMenuEntries" ItemsSource="{Binding ShellExtensionPage.Entries}" Margin="4,2">
+                <!-- As upstream's list: on the window color, the rows 18.66 pixels apart. -->
+                <Border Grid.Row="1" MinHeight="413" BorderThickness="1" Background="{DynamicResource WindowBackgroundBrush}"
+                        BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}">
+                  <ItemsControl x:Name="_NO_TRANSLATE_chlMenuEntries" ItemsSource="{Binding ShellExtensionPage.Entries}" Margin="3,1">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="settings:ShellMenuEntry">
-                        <local:ShellMenuCheckBox Content="{Binding Text}" IsChecked="{Binding State}" IsThreeState="True"
+                        <local:ShellMenuCheckBox Classes="menuEntry" Height="18.66" MinHeight="0" Content="{Binding Text}" IsChecked="{Binding State}" IsThreeState="True"
                                                  AutomationProperties.Name="{Binding Text}" />
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
                 </Border>
-                <TextBlock x:Name="labelPreview" Grid.Row="1" Grid.Column="2" Text="{Binding ShellExtensionPage.Preview}" Margin="4,2" />
+                <TextBlock x:Name="labelPreview" Grid.Row="1" Grid.Column="2" Text="{Binding ShellExtensionPage.Preview}" LineHeight="16.66" Margin="2,2.66" />
               </Grid>
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
       </TabItem>
       <TabItem x:Name="PluginsTab" Header="Plugin">
-        <Grid Margin="4,8">
+        <Grid Margin="4,38.66,4,8">
           <DockPanel LastChildFill="True">
             <TextBlock x:Name="PluginTitleText" DockPanel.Dock="Top" FontWeight="SemiBold" Margin="0,0,0,8"
-                       Text="{Binding PluginsPage.Title}" />
+                       Text="{Binding PluginsPage.Title}" IsVisible="{Binding PluginsPage.IsSkipped}" />
             <ScrollViewer>
               <!-- The plugin's settings, one editor per setting (PluginSettingRowTemplate), or why its file was not loaded. -->
               <StackPanel x:Name="PluginSettingsPanel" Spacing="6">
                 <TextBlock Text="{Binding PluginsPage.SkippedText}" TextWrapping="Wrap" IsVisible="{Binding PluginsPage.IsSkipped}" />
                 <SelectableTextBlock Text="{Binding PluginsPage.SkippedPath}" Opacity="0.7" IsVisible="{Binding PluginsPage.IsSkipped}" />
                 <TextBlock Text="There are no settings available for this plugin." IsVisible="{Binding PluginsPage.HasNoSettings}" />
-                <ItemsControl x:Name="PluginSettingsList" ItemsSource="{Binding PluginsPage.Rows}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <StackPanel Spacing="6" />
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
+                <ItemsControl x:Name="PluginSettingsList" ItemsSource="{Binding PluginsPage.Rows}" Grid.IsSharedSizeScope="True">
                   <ItemsControl.ItemTemplate>
                     <local:PluginSettingRowTemplate />
                   </ItemsControl.ItemTemplate>

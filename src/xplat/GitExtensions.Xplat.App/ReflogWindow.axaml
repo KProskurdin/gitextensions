@@ -15,7 +15,7 @@
                Text="Warning: you've got changes in your working directory that could be lost if you want to reset the current branch to another commit.&#10;Stash them before if you don't want to lose them." />
     <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="4">
       <TextBlock Text="Reference:" VerticalAlignment="Center" />
-      <ComboBox x:Name="ReferencesBox" Width="272" VerticalAlignment="Center" ItemsSource="{Binding References}"
+      <ComboBox x:Name="ReferencesBox" Width="213" VerticalAlignment="Center" ItemsSource="{Binding References}"
                 SelectedItem="{Binding SelectedReference}" />
     </StackPanel>
     <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="4">
@@ -27,18 +27,20 @@
     </StackPanel>
     <Border Classes="table" Grid.Row="2" Grid.ColumnSpan="2" Margin="3">
       <DockPanel Grid.IsSharedSizeScope="True">
-        <local:TableRow DockPanel.Dock="Top">
+        <local:TableRow DockPanel.Dock="Top" MinHeight="28.67">
           <Grid.ColumnDefinitions>
+            <!-- The row headers. -->
+            <ColumnDefinition Width="40" />
             <ColumnDefinition Width="Auto" SharedSizeGroup="Sha" />
             <ColumnDefinition Width="Auto" SharedSizeGroup="Ref" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <!-- Upstream's sortable column headers: a click sorts by the column, again the other way. -->
-          <Button x:Name="ShaHeader" Classes="columnHeader" Content="SHA-1"
+          <Button x:Name="ShaHeader" Grid.Column="1" Classes="columnHeader" Content="SHA-1"
                   Command="{Binding SortByCommand}" CommandParameter="{x:Static repo:ReflogColumn.Sha}" />
-          <Button x:Name="RefHeader" Grid.Column="1" Classes="columnHeader" Content="Ref"
+          <Button x:Name="RefHeader" Grid.Column="2" Classes="columnHeader" Content="Ref"
                   Command="{Binding SortByCommand}" CommandParameter="{x:Static repo:ReflogColumn.Ref}" />
-          <Button x:Name="ActionHeader" Grid.Column="2" Classes="columnHeader" Content="Action"
+          <Button x:Name="ActionHeader" Grid.Column="3" Classes="columnHeader" Content="Action"
                   Command="{Binding SortByCommand}" CommandParameter="{x:Static repo:ReflogColumn.Action}" />
         </local:TableRow>
         <ListBox x:Name="EntryList" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}">
@@ -54,15 +56,19 @@
           </ListBox.ContextMenu>
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="repo:ReflogEntry">
-              <local:TableRow>
+              <local:TableRow MinHeight="24">
                 <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="40" />
                   <ColumnDefinition Width="Auto" SharedSizeGroup="Sha" />
                   <ColumnDefinition Width="Auto" SharedSizeGroup="Ref" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Sha}" />
-                <TextBlock Grid.Column="1" Text="{Binding Ref}" />
-                <TextBlock Grid.Column="2" Text="{Binding Action}" TextTrimming="CharacterEllipsis" />
+                <!-- WinForms' mark of the current row. -->
+                <Path Data="M0,0 L5,5 L0,10 Z" Fill="{DynamicResource GridBodyBrush}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,0,0,0"
+                      IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
+                <TextBlock Grid.Column="1" Text="{Binding Sha}" />
+                <TextBlock Grid.Column="2" Text="{Binding Ref}" />
+                <TextBlock Grid.Column="3" Text="{Binding Action}" />
               </local:TableRow>
             </DataTemplate>
           </ListBox.ItemTemplate>

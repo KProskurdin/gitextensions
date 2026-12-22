@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
@@ -12,6 +13,9 @@ namespace GitExtensions.Xplat.App;
 /// </summary>
 public sealed class PluginSettingRowTemplate : IDataTemplate
 {
+    private const double CheckRowHeight = 20;
+    private const double LinkRowHeight = 18.66;
+
     public Control? Build(object? param) => param is PluginSettingRow row ? CreateSettingControl(row) : null;
 
     public bool Match(object? data) => data is PluginSettingRow;
@@ -22,11 +26,18 @@ public sealed class PluginSettingRowTemplate : IDataTemplate
         switch (row.Kind)
         {
             case PluginSettingKind.Bool:
-                CheckBox check = new() { Content = row.Caption, IsThreeState = true, IsChecked = row.Checked };
+                CheckBox check = new()
+                {
+                    IsThreeState = true, IsChecked = row.Checked, MinHeight = CheckRowHeight, Height = CheckRowHeight,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                };
                 check.IsCheckedChanged += (_, _) => row.Checked = check.IsChecked;
-                return check;
+                return Labeled(row.Caption, check);
             case PluginSettingKind.Choice:
-                ComboBox choice = new() { ItemsSource = row.Choices, SelectedItem = row.Text, MinWidth = 200 };
+                ComboBox choice = new()
+                {
+                    ItemsSource = row.Choices, SelectedItem = row.Text, HorizontalAlignment = HorizontalAlignment.Stretch,
+                };
                 choice.SelectionChanged += (_, _) => row.Text = choice.SelectedItem as string;
                 return Labeled(row.Caption, choice);
             case PluginSettingKind.Number when row.IsWholeNumber:
@@ -36,8 +47,7 @@ public sealed class PluginSettingRowTemplate : IDataTemplate
                     Minimum = 0,
                     Maximum = int.MaxValue,
                     FormatString = "0",
-                    MinWidth = 120,
-                    HorizontalAlignment = HorizontalAlignment.Left,
+                    HorizontalContentAlignment = HorizontalAlignment.Left,
                     PlaceholderText = row.Placeholder,
                     Value = int.TryParse(row.Text, out int stored) ? stored : null,
                 };
@@ -95,12 +105,16 @@ public sealed class PluginSettingRowTemplate : IDataTemplate
                 };
                 return Labeled(row.Caption, new StackPanel { Spacing = 4, Children = { user, password } });
             case PluginSettingKind.Link:
-                return new HyperlinkButton { Content = row.Text, Command = row.ClickCommand };
-            case PluginSettingKind.Note:
-                return new TextBlock
+                return Labeled("", new HyperlinkButton
                 {
-                    Text = row.Text, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Opacity = 0.8
-                };
+                    Content = row.Text, Command = row.ClickCommand, HorizontalAlignment = HorizontalAlignment.Left,
+                    Padding = new Avalonia.Thickness(2.66, 0), MinHeight = LinkRowHeight,
+                });
+            case PluginSettingKind.Note:
+                return Labeled("", new TextBlock
+                {
+                    Text = row.Text, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Avalonia.Thickness(1.33, 2, 0, 2),
+                });
             default:
                 return Labeled(row.Caption,
                     new TextBlock
@@ -112,16 +126,33 @@ public sealed class PluginSettingRowTemplate : IDataTemplate
         }
     }
 
+    // Upstream's SettingsLayout: a caption column as wide as the longest caption, and the editors over the rest.
     private static Control Labeled(string caption, Control editor)
     {
-        Grid grid = new() { ColumnDefinitions = new ColumnDefinitions("220,*") };
+        Grid grid = new()
+        {
+            ColumnDefinitions =
+            [
+                new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "PluginSettingCaption" },
+                new ColumnDefinition(GridLength.Star),
+            ],
+        };
         TextBlock label = new()
         {
             Text = caption,
-            TextWrapping = Avalonia.Media.TextWrapping.Wrap,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Avalonia.Thickness(0, 0, 8, 0),
+            Margin = new Avalonia.Thickness(0, 0, 6, 0),
         };
+        if (editor is not (CheckBox or TextBlock or HyperlinkButton))
+        {
+            editor.Margin = new Avalonia.Thickness(0, 2, 0, 2);
+        }
+
+        if (caption.Length > 0)
+        {
+            AutomationProperties.SetName(editor, caption);
+        }
+
         Grid.SetColumn(editor, 1);
         grid.Children.Add(label);
         grid.Children.Add(editor);

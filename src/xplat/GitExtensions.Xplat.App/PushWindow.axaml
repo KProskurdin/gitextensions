@@ -17,25 +17,25 @@
                      ToolTip.Tip="Remote repository to push to" />
         <ComboBox x:Name="RemotesBox" ItemsSource="{Binding Remotes}" SelectedItem="{Binding Remote}" IsEnabled="{Binding !ToUrl}" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
         <Button x:Name="AddRemoteButton" Command="{Binding ManageRemotesCommand}" IsEnabled="{Binding CanManageRemotes}" Grid.Column="3" HorizontalAlignment="Stretch">
-          <StackPanel Orientation="Horizontal" Spacing="4">
+          <local:IconTextPanel>
             <Image Source="{local:UpstreamImage Remotes}" Width="16" Height="16" />
             <AccessText Text="_Manage remotes" VerticalAlignment="Center" />
-          </StackPanel>
+          </local:IconTextPanel>
         </Button>
         <RadioButton x:Name="PushToUrlRadio" IsChecked="{Binding ToUrl}" Grid.Row="2" GroupName="PushTo" Content="U_rl" ToolTip.Tip="Url to push to" />
         <ComboBox IsEditable="True" x:Name="DestinationBox" ItemsSource="{Binding UrlHistory}" Text="{Binding Destination}"
                   IsEnabled="{Binding ToUrl}" Grid.Row="2" Grid.Column="1"
                   HorizontalAlignment="Stretch" VerticalAlignment="Center" />
         <Button x:Name="BrowseDestinationButton" Command="{Binding BrowseDestinationCommand}"
-                IsEnabled="{Binding ToUrl}" Grid.Row="2" Grid.Column="3" HorizontalAlignment="Stretch">
-          <StackPanel Orientation="Horizontal" Spacing="4">
+                IsEnabled="{Binding ToUrl}" Grid.Row="2" Grid.Column="3" HorizontalAlignment="Left" MinWidth="98">
+          <local:IconTextPanel>
             <Image Source="{local:UpstreamImage BrowseFileExplorer}" Width="16" Height="16" />
             <AccessText Text="Bro_wse..." VerticalAlignment="Center" />
-          </StackPanel>
+          </local:IconTextPanel>
         </Button>
       </Grid>
     </HeaderedContentControl>
-    <TabControl x:Name="PushTabs" SelectedIndex="{Binding SelectedTab}" Grid.Row="1" Margin="0,6,0,0">
+    <TabControl x:Name="PushTabs" Classes="formPages" SelectedIndex="{Binding SelectedTab}" Grid.Row="1" Margin="0,6,0,0">
       <TabItem x:Name="BranchTab" Header="Push branches" ToolTip.Tip="Push branches and commits to remote repository.">
         <StackPanel Margin="6" Spacing="6">
           <Grid ColumnDefinitions="118,*,Auto,*">
@@ -119,16 +119,16 @@
       <Button x:Name="PullButton" Command="{Binding PullCommand}" IsEnabled="{Binding CanPull}" Content="P_ull" MinWidth="101" />
       <!-- Upstream's LoadSSHKey, left of Push, shown when the chosen remote has a PuTTY key. -->
       <Button x:Name="LoadSSHKey" Command="{Binding LoadSshKeyCommand}" Grid.Column="2" MinWidth="137" Margin="0,0,18,0" IsVisible="{Binding ShowLoadSshKey}">
-        <StackPanel Orientation="Horizontal" Spacing="4">
+        <local:IconTextPanel>
           <Image Source="{local:UpstreamImage Putty}" Width="16" Height="16" />
           <AccessText Text="_Load SSH key" VerticalAlignment="Center" />
-        </StackPanel>
+        </local:IconTextPanel>
       </Button>
       <Button x:Name="PushButton" Command="{Binding PushCommand}" Grid.Column="3" MinWidth="101" IsDefault="True">
-        <StackPanel Orientation="Horizontal" Spacing="4">
+        <local:IconTextPanel>
           <Image Source="{local:UpstreamImage ArrowUp}" Width="16" Height="16" />
           <AccessText Text="_Push" VerticalAlignment="Center" />
-        </StackPanel>
+        </local:IconTextPanel>
       </Button>
     </Grid>
   </Grid>

@@ -29,7 +29,7 @@ public sealed partial class ConfirmViewModel : DialogViewModel
         Message = message;
         Caption = caption ?? DefaultCaption;
         OfferDontShowAgain = offerDontShowAgain;
-        DontShowAgainText = dontShowAgainText ?? Settings.Confirmations.DontShowAgain;
+        DontShowAgainText = (dontShowAgainText ?? Settings.Confirmations.DontShowAgain).Replace('&', '_');
     }
 
     /// <summary>
@@ -66,6 +66,9 @@ public sealed partial class ConfirmViewModel : DialogViewModel
 
     public bool OfferDontShowAgain { get; }
 
+    /// <summary>
+    ///  The check box's text, its access key marked as Avalonia does.
+    /// </summary>
     public string DontShowAgainText { get; }
 
     /// <summary>

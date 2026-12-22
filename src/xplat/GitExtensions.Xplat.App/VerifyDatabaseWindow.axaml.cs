@@ -75,6 +75,7 @@ public partial class VerifyDatabaseWindow : Window
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
         mnuLostObjects.Opening += (_, e) => e.Cancel = ViewModel.SelectedRow is null;
         Opened += (_, _) => ViewModel.Reload();
+        ShowSortArrow();
     }
 
     public VerifyDatabaseViewModel ViewModel { get; }
@@ -94,10 +95,23 @@ public partial class VerifyDatabaseWindow : Window
     /// </summary>
     public IReadOnlyList<LostObjectRow> Rows => ViewModel.Rows;
 
+    private void ShowSortArrow()
+    {
+        foreach (Button header in WarningsHeader.Children.OfType<Button>())
+        {
+            bool isSorted = header.CommandParameter is int column && column == ViewModel.SortColumn;
+            header.Classes.Set("ascending", isSorted && !ViewModel.IsDescending);
+            header.Classes.Set("descending", isSorted && ViewModel.IsDescending);
+        }
+    }
+
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         switch (e.PropertyName)
         {
+            case nameof(VerifyDatabaseViewModel.SortColumn) or nameof(VerifyDatabaseViewModel.IsDescending):
+                ShowSortArrow();
+                break;
             case nameof(VerifyDatabaseViewModel.IsLoading):
                 IsEnabled = !ViewModel.IsLoading;
                 Cursor = ViewModel.IsLoading ? new Cursor(StandardCursorType.Wait) : Cursor.Default;
@@ -206,7 +220,9 @@ public partial class VerifyDatabaseWindow : Window
             CompiledBinding.Create<LostObjectRow, bool>(lost => lost.IsSelected, mode: BindingMode.TwoWay));
         grid.Children.Add(check);
         LostObject lostObject = row.Object;
-        AddCell(VerifyDatabaseViewModel.DateColumn, lostObject.Date?.ToString() ?? "");
+
+        // As upstream's DataGridView formats a date and time: without the seconds.
+        AddCell(VerifyDatabaseViewModel.DateColumn, lostObject.Date?.ToString("g") ?? "");
         AddCell(VerifyDatabaseViewModel.TypeColumn, lostObject.RawType);
         AddCell(VerifyDatabaseViewModel.SubjectColumn, lostObject.Subject ?? "");
         AddCell(VerifyDatabaseViewModel.AuthorColumn, lostObject.Author ?? "");
@@ -221,9 +237,12 @@ public partial class VerifyDatabaseWindow : Window
             TextBlock cell = new()
             {
                 Text = text,
-
                 TextWrapping = TextWrapping.NoWrap,
-                TextTrimming = TextTrimming.CharacterEllipsis,
+
+                // Upstream's hashes are cut at the column's edge.
+                TextTrimming = column is VerifyDatabaseViewModel.HashColumn or VerifyDatabaseViewModel.ParentColumn
+                    ? TextTrimming.None
+                    : TextTrimming.CharacterEllipsis,
             };
             Grid.SetColumn(cell, column);
             grid.Children.Add(cell);

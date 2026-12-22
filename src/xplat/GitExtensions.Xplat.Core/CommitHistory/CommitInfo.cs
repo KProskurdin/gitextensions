@@ -163,6 +163,26 @@ public static partial class CommitInfoText
         return true;
     }
 
+    /// <summary>
+    ///  <paramref name="line"/> with its links to revisions as plain text, as upstream renders them where nothing goes to a
+    ///  revision (<c>showRevisionsAsLinks</c>, <c>ShowBranchesAsLinks</c>); addresses and "show all" stay links.
+    /// </summary>
+    /// <param name="keepCommits">Whether links to commits stay.</param>
+    /// <param name="keepRefs">Whether links to branches and tags stay.</param>
+    public static IReadOnlyList<InfoSpan> WithoutRevisionLinks(IReadOnlyList<InfoSpan> line, bool keepCommits, bool keepRefs)
+    {
+        return [.. line.Select(span => TryParseCommand(span.Link, out string command, out _) && !IsKept(command)
+            ? span with { Link = null }
+            : span)];
+
+        bool IsKept(string command) => command switch
+        {
+            "gotocommit" => keepCommits,
+            "gotobranch" or "gototag" => keepRefs,
+            _ => true,
+        };
+    }
+
     // Upstream's TabbedHeaderLabelFormatter pads the label with tabs to line up the values; the shell puts the values in a
     // column instead, so one tab separates them.
     private sealed class TabLabelFormatter : IHeaderLabelFormatter

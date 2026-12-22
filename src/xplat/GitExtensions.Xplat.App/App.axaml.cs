@@ -57,6 +57,7 @@ public partial class App : Application
         ToolTipCloser.Register();
         ControlNames.Register();
         UpstreamGestureText.Register();
+        DisabledImages.Register();
 
         // Upstream's translations: every window's texts that are upstream's English texts, when the window is shown (the
         // windows named after an upstream form translate themselves by their controls' names first).

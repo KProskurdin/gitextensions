@@ -726,11 +726,14 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
     ///  Runs a program (a user script) with its output shown as a remote operation's is, as upstream's FormProcess runs a
     ///  script; the repository is reloaded after it, as upstream notifies a change.
     /// </summary>
-    public Task<bool> RunProgramAsync(string title, string program, string arguments, string workingDirectory)
+    /// <param name="keepOutputOpen">Whether the output stays on screen whatever "Keep dialog open" says (upstream's
+    ///  <c>useDialogSettings: false</c>).</param>
+    public Task<bool> RunProgramAsync(string title, string program, string arguments, string workingDirectory,
+        bool keepOutputOpen = false)
         => RunRemoteAsync(title, $"{title} finished", workingDirectory,
             (output, cancellation) => Task.Run(
                 () => GitOutputRunner.RunAsync(workingDirectory, arguments, output, cancellation, program: program),
-                cancellation));
+                cancellation), keepOutputOpen);
 
     public Task<bool> EditRebaseTodoAsync(string repositoryPath)
         => EditorCommand is { } editor
@@ -778,7 +781,8 @@ public sealed class RepositoryOperationsViewModel : ObservableObject
 
     public Task<bool> StopBisectAsync(string repositoryPath)
         => RunRemoteAsync("Bisect reset", "Bisect stopped", repositoryPath,
-            (output, cancellation) => _operations.StopBisectAsync(repositoryPath, output, cancellation));
+            (output, cancellation) => _operations.StopBisectAsync(repositoryPath, output, cancellation),
+            keepOutputOpen: true);
 
     private static string ShortHash(string commit) => commit.Length > 8 ? commit[..8] : commit;
 

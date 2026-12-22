@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Xplat.Core.Operations;
 using GitExtensions.Xplat.Core.Settings;
@@ -67,7 +68,9 @@ public partial class PushWindow : Window
         };
 
         // View concerns: the URL history loads once the window shows, and Escape closes it.
+        // Upstream's target branch opens with its text selected, as WinForms selects a combo box's text set while it loads.
         Opened += (_, _) => _ = ViewModel.LoadUrlHistoryAsync();
+        RemoteBranchBox.Loaded += (_, _) => RemoteBranchBox.GetVisualDescendants().OfType<TextBox>().FirstOrDefault()?.SelectAll();
         KeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape)

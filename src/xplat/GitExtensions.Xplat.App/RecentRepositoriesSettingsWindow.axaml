@@ -10,6 +10,17 @@
         WindowStartupLocation="CenterOwner">
   <Window.Styles>
     <Style Selector="ListBox.repositories">
+      <Setter Property="Background">
+        <!-- The lines go on below the last row. -->
+        <DrawingBrush TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" SourceRect="0,0,1000,20" DestinationRect="0,0,1000,20">
+          <DrawingBrush.Drawing>
+            <DrawingGroup>
+              <GeometryDrawing Brush="{DynamicResource SystemControlBackgroundAltHighBrush}" Geometry="M0,0 H1000 V20 H0 Z" />
+              <GeometryDrawing Brush="{DynamicResource SystemControlForegroundBaseLowBrush}" Geometry="M0,19.33 H1000 V20 H0 Z" />
+            </DrawingGroup>
+          </DrawingBrush.Drawing>
+        </DrawingBrush>
+      </Setter>
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
     </Style>
@@ -20,9 +31,8 @@
     </Style>
     <!-- Upstream's lists show grid lines. -->
     <Style Selector="ListBox.repositories ListBoxItem">
-      <Setter Property="Padding" Value="4,2" />
-      <Setter Property="BorderThickness" Value="0,0,0,1" />
-      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="Height" Value="20" />
     </Style>
   </Window.Styles>
   <!-- Upstream's FormRecentReposSettings: the menus' settings on the left, the top and recent repositories as the menus

@@ -24,6 +24,7 @@ public partial class SearchWindow : Window
         ViewModel = new SearchViewModel(new WindowDialogHost(this), getCandidates);
         DataContext = ViewModel;
         InitializeComponent();
+        NativeDialogFrame.HideIcon(this);
 
         // View concerns: the text box's keys (it would handle Up, Down and Enter itself), and the double-click.
         txtSearchBox.AddHandler(KeyDownEvent, OnSearchBoxKeyDown, RoutingStrategies.Tunnel);

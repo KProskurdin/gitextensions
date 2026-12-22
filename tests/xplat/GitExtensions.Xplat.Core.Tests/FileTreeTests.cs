@@ -49,12 +49,19 @@ internal sealed class FileTreeTests
     }
 
     [Test]
-    public void ParseText_should_number_each_line_and_ignore_the_last_line_end()
+    public void ParseText_should_number_each_line_and_the_empty_one_after_the_last_line_end()
     {
         IReadOnlyList<DiffLine> lines = DiffParser.ParseText("first\r\nsecond\n");
 
         lines.Should().Equal(
             new DiffLine("first", DiffLineKind.Context, NewNumber: 1) { Ending = LineEnding.CarriageReturnLineFeed },
-            new DiffLine("second", DiffLineKind.Context, NewNumber: 2));
+            new DiffLine("second", DiffLineKind.Context, NewNumber: 2),
+            new DiffLine("", DiffLineKind.Context, NewNumber: 3) { Ending = LineEnding.None });
+    }
+
+    [Test]
+    public void ParseText_should_return_no_lines_for_no_text()
+    {
+        DiffParser.ParseText("").Should().BeEmpty();
     }
 }

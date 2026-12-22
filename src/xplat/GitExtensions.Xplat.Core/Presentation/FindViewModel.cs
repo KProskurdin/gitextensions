@@ -78,13 +78,6 @@ public sealed partial class FindViewModel : DialogViewModel
     public partial bool CanHighlightAll { get; set; } = true;
 
     /// <summary>
-    ///  The viewer's file, named in the title; null for none.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title))]
-    public partial string? FileName { get; set; }
-
-    /// <summary>
     ///  Upstream's <c>ScanRegionChanged</c>: the search keeps to the selection.
     /// </summary>
     [ObservableProperty]
@@ -94,18 +87,13 @@ public sealed partial class FindViewModel : DialogViewModel
     public bool ShowsHighlightAll => CanHighlightAll && !ReplaceMode;
 
     /// <summary>
-    ///  Upstream's <c>UpdateTitleBar</c>.
+    ///  Upstream's <c>UpdateTitleBar</c>; it would add the editor's file, but upstream's viewer never sets one.
     /// </summary>
     public string Title
     {
         get
         {
             string text = Host.Translate(ReplaceMode ? FindAndReplaceText : FindText);
-            if (FileName is not null)
-            {
-                text += " - " + Path.GetFileName(FileName);
-            }
-
             if (SelectionOnly)
             {
                 text += " (" + Host.Translate(SelectionOnlyText) + ")";

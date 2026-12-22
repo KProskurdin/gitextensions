@@ -16,7 +16,7 @@ public partial class MainWindow : IRepoObjectWindow
         RepoObjectNode? node = SelectedRepoObject;
         Uri? url = RemoteWebUrl(node);
         return new RepoObjectMenuInput(_repoObjects, node, IsOpen: RepositoryPath is not null && !IsBusy,
-            SelectedRevisions.Count, _repository.Remotes.Count, HasRemoteWebUrl: url is not null,
+            SelectedRevisions.Count, HasRemoteWebUrl: url is not null,
             IsBareRepository: ShownSubmoduleStructure(RepositoryPath ?? "")?.IsBareRepository ?? false,
             _preferences.RefsSortBy, RepositoryPath, url);
     }
@@ -41,8 +41,6 @@ public partial class MainWindow : IRepoObjectWindow
         => PromptCreateBranchAsync(startPoint: null, namePrefix: $"{folder}/");
 
     Task IBrowseWindow.RenameBranchAsync(string branch) => RenameBranchAsync(branch);
-
-    Task<bool> IRepoObjectWindow.DeleteRemoteTagAsync(string path, string tag) => DeleteRemoteTagAfterConfirmAsync(path, tag);
 
     Task<bool> IBrowseWindow.DeleteBranchesAsync(string path, IReadOnlyList<string> branches)
         => ShowDeleteBranchAsync(path, branches);

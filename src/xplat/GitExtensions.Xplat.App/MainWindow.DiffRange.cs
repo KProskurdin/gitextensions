@@ -9,16 +9,22 @@ namespace GitExtensions.Xplat.App;
 
 /// <summary>
 ///  Upstream's Diff tab (<c>RevisionDiffControl</c>) as upstream's <c>FileStatusDiffCalculator</c> fills it (core
-///  <see cref="DiffGroups"/>): for several selected commits, and for a merge, the files in groups (each parent, the
-///  combined diff, A/B/BASE), each file's diff, diff tool and window between its group's revisions. A commit with one parent
-///  and the artificial rows show their own changes, as before.
+///  <see cref="DiffGroups"/>): the files in groups (each parent, the combined diff, A/B/BASE; the working directory against
+///  the index, the index against HEAD), each file's diff, diff tool and window between its group's revisions.
 /// </summary>
 public partial class MainWindow
 {
-    // The groups the Diff tab shows; null while it shows the selected commit's own files.
-    private IReadOnlyList<DiffGroup>? _diffGroups;
     private int _diffGroupsVersion;
     private RevisionFileList<CommitFile>? _diffFiles;
+
+    // Upstream's _lastExplicitlySelectedItem, FallbackFollowedFile (the file the grid is filtered by) and _prevDiffItem: the
+    // files another commit's list selects, the first one it has.
+    private string? _explicitDiffFile;
+    private string? _followedDiffFile;
+    private string? _previousDiffFile;
+
+    // Whether the list is being filled, so a selection is not the user's.
+    private bool _isFillingDiffFiles;
 
     // Upstream's FileStatusList over the Diff tab's files.
     private void WireDiffFileList()
@@ -26,8 +32,42 @@ public partial class MainWindow
         _diffFiles = new RevisionFileList<CommitFile>(CommitFilesList, DiffFilesFilterBox, DiffFilesToolbar,
             DiffFilesNoFilesText, _preferences, file => file.Path, file => file.Status, file => file.Group,
             file => file.DiffFile?.DiffStatus ?? DiffBranchStatus.Unknown, oldPath: file => file.DiffFile?.OldPath,
-            groupByRevision: true);
+            groupByRevision: true, textSuffix: file => file.DiffFile?.SubmoduleChange)
+        {
+            Preferred = () => [_explicitDiffFile, _followedDiffFile, _previousDiffFile],
+        };
         _diffFiles.Toolbar.RefreshRequested += (_, _) => Run(RefreshArtificialAsync);
+        CommitFilesList.SelectionChanged += (_, _) =>
+        {
+            if (!_isFillingDiffFiles && CommitFilesList.SelectedItem is CommitFile { DiffFile.IsRangeDiff: false } file)
+            {
+                _explicitDiffFile = file.Path;
+            }
+        };
+    }
+
+    // Upstream's FilterChanged handler: the Diff tab follows the file the grid is filtered by.
+    private void FollowFilteredFile()
+    {
+        string path = _commits.Filter.PathFilter.Trim('"');
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            _followedDiffFile = path;
+            _explicitDiffFile = null;
+        }
+    }
+
+    private void FillDiffFiles(IReadOnlyList<CommitFile>? files)
+    {
+        _isFillingDiffFiles = true;
+        try
+        {
+            _diffFiles?.Files = files;
+        }
+        finally
+        {
+            _isFillingDiffFiles = false;
+        }
     }
 
     // Upstream's RefreshArtificial, without the rest of the repository.
@@ -36,7 +76,7 @@ public partial class MainWindow
         if (RepositoryPath is { } path)
         {
             await _repository.RefreshChangesAsync(path);
-            RefreshDiffFilesFromSettings();
+            ShowSelectionDiff();
         }
     }
 
@@ -49,28 +89,25 @@ public partial class MainWindow
         string grep = _gitGrep;
         bool showSkipWorktree = DiffFilesSettings.ShowSkipWorktree;
         bool showUntracked = DiffFilesSettings.ShowUntracked;
-        if (RepositoryPath is not { } path || !(UsesDiffGroups(selected) || (grep.Length > 0 && selected.Count > 0)
-                || (showSkipWorktree && selected.Any(row => row.Hash == ArtificialCommits.WorkTreeHash))))
+        if (CommitFilesList.SelectedItem is CommitFile previous)
         {
-            if (_diffGroups is not null)
-            {
-                _diffGroups = null;
-                _diffFiles?.Files = SelectedCommitFiles();
-            }
+            _previousDiffFile = previous.Path;
+        }
 
+        FillDiffFiles(null);
+        if (RepositoryPath is not { } path || selected.Count == 0)
+        {
             return;
         }
 
         IReadOnlyList<GitRevision> revisions = [.. selected.Select(Revision)];
         Func<ObjectId, string> describe = RevisionDescriber();
-        _diffGroups = [];
-        _diffFiles?.Files = null;
         Run(async () =>
         {
             IReadOnlyList<DiffGroup> groups = await Task.Run(() =>
             {
                 GitModule module = GitModules.Open(path);
-                return DiffGroups.Calculate(module, revisions, module.GetCurrentCheckout(), describe, grep: grep,
+                return DiffGroups.CalculateAsync(module, revisions, module.GetCurrentCheckout(), describe, grep: grep,
                     showSkipWorktreeFiles: showSkipWorktree, showUntrackedFiles: showUntracked);
             });
             if (version != _diffGroupsVersion)
@@ -78,12 +115,11 @@ public partial class MainWindow
                 return;
             }
 
-            _diffGroups = groups;
-            _diffFiles?.Files =
+            FillDiffFiles(
             [
                 .. groups.SelectMany(group => group.Files.Select(file =>
-                    new CommitFile(file.Status, file.Path) { Group = group, DiffFile = file }))
-            ];
+                    new CommitFile(file.Status, file.Path) { Group = group, DiffFile = file, IsSubmodule = file.IsSubmodule }))
+            ]);
         });
     }
 
@@ -119,13 +155,6 @@ public partial class MainWindow
             }
         }
     }
-
-    // Upstream's calculator decides the groups for several commits and for a merge (a stash included); one commit with a
-    // single parent, and an artificial row alone, keep their own list, which is the calculator's one group.
-    // Upstream's RevisionDiffControl always lists FileStatusDiffCalculator's groups, so a commit's files are under its
-    // "(n) Diff with A ..." node; the artificial rows keep their own lists (staged, unstaged).
-    private static bool UsesDiffGroups(IReadOnlyList<CommitRow> selected)
-        => selected.Count > 1 || (selected is [{ } row] && !ArtificialCommits.IsArtificial(row.Hash));
 
     private static GitRevision Revision(CommitRow row) => GridRevisions.Revision(row);
 

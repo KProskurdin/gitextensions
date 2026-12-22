@@ -197,6 +197,9 @@ public sealed class GitRepositoryService : IRepositoryService
     private static IReadOnlyList<SubmoduleInfo> GetSubmodules(GitModule module)
         => [.. module.GetSubmodulesLocalPaths(recursive: false).Select(path => new SubmoduleInfo(path))];
 
+    // Git's similarity of a renamed file that was not changed.
+    private const string UnchangedPercentage = "100";
+
     public static FileChange ToFileChange(GitItemStatus status)
     {
         ChangeKind kind = status switch
@@ -212,6 +215,7 @@ public sealed class GitRepositoryService : IRepositoryService
         return new FileChange(status.Name, kind, Staged: status.Staged == StagedStatus.Index)
         {
             OldPath = status.IsRenamed ? status.OldName : null,
+            IsRenamedAndChanged = kind == ChangeKind.Renamed && (status.IsChanged || status.RenameCopyPercentage != UnchangedPercentage),
             IsSkipWorktree = status.IsSkipWorktree,
             IsAssumeUnchanged = status.IsAssumeUnchanged,
             IsSubmodule = status.IsSubmodule,

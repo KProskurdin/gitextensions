@@ -10,7 +10,7 @@
     <local:ToolButton x:Name="DeleteFilterButton" DockPanel.Dock="Right" Image="DeleteText" IsVisible="{Binding HasText}"
                       Command="{Binding DeleteCommand}" />
     <!-- IsEditable before the Text binding (MVVM.md, Editable lists). -->
-    <ComboBox x:Name="cboFilterComboBox" IsEditable="True" HorizontalAlignment="Stretch" ItemsSource="{Binding Filters}"
+    <ComboBox x:Name="cboFilterComboBox" Classes="filter" IsEditable="True" HorizontalAlignment="Stretch" ItemsSource="{Binding Filters}"
               Text="{Binding Text, Mode=TwoWay}" PlaceholderText="{Binding Placeholder}" ToolTip.Tip="{Binding ErrorTip}" />
   </DockPanel>
 </UserControl>

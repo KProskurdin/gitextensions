@@ -34,7 +34,33 @@ public sealed record RevisionDiffFile(string Status, string Path, string? OldPat
     /// </summary>
     public string Image => IsRangeDiff
         ? DiffGroup.RangeDiffIcon
-        : Repository.FileStatusList.ImageForStatus(Status, DiffStatus);
+        : SubmoduleImage ?? Repository.FileStatusList.ImageForStatus(IsRenamedAndChanged ? "M" : Status, DiffStatus);
+
+    /// <summary>
+    ///  Upstream's <c>GetSubmoduleItemImageKey</c>: a changed submodule's image, by how far it moved and whether it has
+    ///  changes of its own; null for a file, and for an added or removed submodule.
+    /// </summary>
+    public string? SubmoduleImage { get; init; }
+
+    /// <summary>
+    ///  Upstream's <c>AddedAndRemovedString</c> of a submodule, such as " (+2 -1)", which the list shows after its name.
+    /// </summary>
+    public string? SubmoduleChange { get; init; }
+
+    /// <summary>
+    ///  A renamed file that also changed (git's similarity below 100), which upstream shows with the image of a change.
+    /// </summary>
+    public bool IsRenamedAndChanged { get; init; }
+
+    /// <summary>
+    ///  Upstream's <c>GitItemStatus.IsSkipWorktree</c>.
+    /// </summary>
+    public bool IsSkipWorktree { get; init; }
+
+    /// <summary>
+    ///  Upstream's <c>GitItemStatus.IsAssumeUnchanged</c>.
+    /// </summary>
+    public bool IsAssumeUnchanged { get; init; }
 
     /// <summary>
     ///  Upstream's <c>GitItemStatus.IsRangeDiff</c>: not a file but the range diff item, for display only.

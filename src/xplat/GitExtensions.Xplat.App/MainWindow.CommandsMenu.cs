@@ -210,7 +210,12 @@ public partial class MainWindow
 
     // Upstream's FormProcess for a command of a dialog: git with its output shown; the repository is read again after.
     private Task<bool> RunGitWithOutputAsync(string path, string arguments)
-        => _actions.RunProgramAsync("git " + arguments.Split(' ')[0], AppSettings.GitCommand, arguments, path);
+    {
+        // Upstream's FormAddFiles, the only dialog that runs git add, keeps its output on screen.
+        string command = arguments.Split(' ')[0];
+        return _actions.RunProgramAsync("git " + command, AppSettings.GitCommand, arguments, path,
+            keepOutputOpen: command == "add");
+    }
 
     // Upstream's PuttyHelpers.StartPageant and StartPuttygen: the program in the repository, or upstream's error when it
     // is not where the settings say.

@@ -63,6 +63,12 @@ public sealed record AppThemeColors(
     public Theme? Theme { get; init; }
 
     /// <summary>
+    ///  Upstream's light theme with Windows' default system colors, which its color helpers compare the theme with to adapt
+    ///  the colors written in the code.
+    /// </summary>
+    public Theme InvariantTheme { get; init; } = Theme.CreateDefaultTheme();
+
+    /// <summary>
     ///  The color, or <see cref="Color.Empty"/> where the theme leaves a slot unused (e.g. dark's GraphBranch8).
     /// </summary>
     public Color Get(AppColor name) => Colors.TryGetValue(name, out Color color) ? color : Color.Empty;
@@ -183,6 +189,20 @@ public sealed class UpstreamThemeService(IThemeRepository repository) : IAppThem
     }
 
     public AppThemeColors Load(ThemeId id, IReadOnlyList<string> variations, bool systemIsDark)
+    {
+        AppThemeColors colors = LoadColors(id, variations, systemIsDark);
+        try
+        {
+            return colors with { InvariantTheme = repository.GetInvariantTheme() };
+        }
+        catch (Exception ex) when (ex is ThemeException or InvalidOperationException)
+        {
+            // Upstream goes on with the default theme, too.
+            return colors;
+        }
+    }
+
+    private AppThemeColors LoadColors(ThemeId id, IReadOnlyList<string> variations, bool systemIsDark)
     {
         ThemeId resolved = id == ThemeId.WindowsAppColorModeId
             ? systemIsDark ? ThemeId.DefaultDark : ThemeId.DefaultLight

@@ -32,10 +32,10 @@
   <MenuItem x:Name="tsmiCherryPickChanges" Header="Cherr_y pick changes" Icon="{local:UpstreamIcon CherryPick}" IsVisible="{Binding IsCherryPickVisible}" Command="{Binding CherryPickCommand}" />
   <Separator x:Name="sepGit" IsVisible="{Binding HasSelection}" />
   <MenuItem x:Name="tsmiOpenWithDifftool" Header="Open with _difftool" Icon="{local:UpstreamIcon Diff}" IsVisible="{Binding HasSelection}" IsEnabled="{Binding IsOpenWithDifftoolEnabled}" Command="{Binding DiffFirstToSelectedTools.OpenCommand}">
-    <MenuItem x:Name="tsmiSecondDiffCaption" IsEnabled="False" Header="{Binding DiffSecondCaption}" />
-    <MenuItem x:Name="tsmiFirstDiffCaption" IsEnabled="False" Header="{Binding DiffFirstCaption}" />
+    <MenuItem x:Name="tsmiSecondDiffCaption" Classes="groupHeader" IsEnabled="False" Header="{Binding DiffSecondCaption}" />
+    <MenuItem x:Name="tsmiFirstDiffCaption" Classes="groupHeader" IsEnabled="False" Header="{Binding DiffFirstCaption}" />
     <Separator />
-    <MenuItem x:Name="tsmiDiffFirstToSelected" Header="_First -&gt; Second" IsEnabled="{Binding IsDiffFirstToSelectedEnabled}" Command="{Binding DiffFirstToSelectedTools.OpenCommand}" ItemsSource="{Binding DiffFirstToSelectedTools.Entries, Converter={x:Static local:MenuEntriesConverter.Instance}}" />
+    <MenuItem x:Name="tsmiDiffFirstToSelected" FontWeight="Bold" Header="_First -&gt; Second" IsEnabled="{Binding IsDiffFirstToSelectedEnabled}" Command="{Binding DiffFirstToSelectedTools.OpenCommand}" ItemsSource="{Binding DiffFirstToSelectedTools.Entries, Converter={x:Static local:MenuEntriesConverter.Instance}}" />
     <MenuItem x:Name="tsmiDiffSelectedToLocal" Header="_Second -&gt; Working directory" IsVisible="{Binding IsToLocalVisible}" IsEnabled="{Binding IsDiffSelectedToLocalEnabled}" Command="{Binding DiffSelectedToLocalTools.OpenCommand}" ItemsSource="{Binding DiffSelectedToLocalTools.Entries, Converter={x:Static local:MenuEntriesConverter.Instance}}" />
     <MenuItem x:Name="tsmiDiffFirstToLocal" Header="First -&gt; _Working directory" IsVisible="{Binding IsToLocalVisible}" IsEnabled="{Binding IsDiffFirstToLocalEnabled}" Command="{Binding DiffFirstToLocalTools.OpenCommand}" ItemsSource="{Binding DiffFirstToLocalTools.Entries, Converter={x:Static local:MenuEntriesConverter.Instance}}" />
     <Separator x:Name="sepDifftoolRemember" IsVisible="{Binding IsRememberSeparatorVisible}" />

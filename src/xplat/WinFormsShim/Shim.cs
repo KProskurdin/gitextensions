@@ -158,7 +158,16 @@ public class KeysConverter : System.ComponentModel.TypeConverter
             parts.Add("Alt");
         }
 
-        parts.Add((keys & Keys.KeyCode).ToString());
+        // The short names WinForms shows for some keys.
+        parts.Add((keys & Keys.KeyCode) switch
+        {
+            Keys.Delete => "Del",
+            Keys.Insert => "Ins",
+            Keys.PageUp => "PgUp",
+            Keys.PageDown => "PgDn",
+            Keys.Enter => "Enter",
+            Keys key => key.ToString(),
+        });
         return string.Join('+', parts);
     }
 }

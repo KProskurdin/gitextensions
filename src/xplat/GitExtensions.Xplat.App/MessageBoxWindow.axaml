@@ -9,7 +9,7 @@
         WindowStartupLocation="CenterOwner">
   <!-- WinForms' message box and task dialog. Bound to MessageBoxViewModel (PLAN.md principle 6); the buttons are made from
        its choices in code, named as tests and WinForms' results know them. -->
-  <Grid MaxWidth="640" RowDefinitions="*,Auto">
+  <Grid x:Name="Contents" MaxWidth="640" RowDefinitions="*,Auto">
     <StackPanel Classes="messageArea" Classes.plain="{Binding IsPlain}" Classes.narrow="{Binding IsNarrow}" Spacing="12">
       <DockPanel>
         <Image x:Name="MessageIcon" DockPanel.Dock="Left" Width="32" Height="32" Margin="0,0,12,0" VerticalAlignment="Top"

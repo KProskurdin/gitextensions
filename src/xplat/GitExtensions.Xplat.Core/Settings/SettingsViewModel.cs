@@ -374,13 +374,15 @@ public sealed partial class SettingsViewModel : DialogViewModel
                 [.. group.Select(option => new ConfirmationChoice(option, Confirmations.CheckState(preferences, option.Confirmation)))]))
         ];
         Hotkeys = new HotkeysPageViewModel(services.Hotkeys);
+        ChecklistFactsReader checklistFacts = new(preferences, services.GitConfig,
+            services.DiffMergeTools ?? new GitDiffMergeToolCatalog(), services.RepositoryPath, isWindows)
+        {
+            Installation = services.WindowsInstallation,
+        };
         Checklist = new ChecklistPageViewModel(new ChecklistPageServices
         {
-            ReadFacts = services.ReadChecklistFacts ?? new ChecklistFactsReader(preferences, services.GitConfig,
-                services.DiffMergeTools ?? new GitDiffMergeToolCatalog(), services.RepositoryPath, isWindows)
-            {
-                Installation = services.WindowsInstallation,
-            }.ReadAsync,
+            ReadFacts = services.ReadChecklistFacts ?? checklistFacts.ReadWithoutGitsToolsAsync,
+            AskGitForTools = services.ReadChecklistFacts is null ? checklistFacts.AskGitForToolsAsync : null,
             Installation = services.WindowsInstallation,
             Save = () => SaveAsync(close: false),
             GoToPage = GoToPage,
@@ -563,7 +565,15 @@ public sealed partial class SettingsViewModel : DialogViewModel
     public partial string? SelectedLanguage { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanChooseVisualStyle))]
     public partial ThemeOption? SelectedTheme { get; set; }
+
+    /// <summary>
+    ///  Upstream's rule for "Use system-defined visual style": the light theme always uses it, and the operating system's mode
+    ///  decides it itself.
+    /// </summary>
+    public bool CanChooseVisualStyle
+        => SelectedTheme is { } theme && theme.Id != ThemeId.DefaultLight && theme.Id != ThemeId.WindowsAppColorModeId;
 
     [ObservableProperty]
     public partial string? SelectedDictionary { get; set; }
@@ -633,9 +643,6 @@ public sealed partial class SettingsViewModel : DialogViewModel
 
     [ObservableProperty]
     public partial bool FillRefLabels { get; set; }
-
-    [ObservableProperty]
-    public partial bool CloseCommitDialogAfterCommit { get; set; }
 
     [ObservableProperty]
     public partial bool CloseProcessDialog { get; set; }
@@ -856,10 +863,16 @@ public sealed partial class SettingsViewModel : DialogViewModel
     public partial decimal? MaxDiffFileSizeMb { get; set; }
 
     [ObservableProperty]
-    public partial decimal? RecentRepositoriesHistorySize { get; set; }
+    public partial bool ShowRepoCurrentBranch { get; set; }
+
+    /// <summary>
+    ///  Upstream's settings of its WinForms windows, kept for upstream's app.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool EnableAutoScale { get; set; }
 
     [ObservableProperty]
-    public partial bool ShowRepoCurrentBranch { get; set; }
+    public partial bool UseSystemVisualStyle { get; set; }
 
     /// <summary>
     ///  Upstream's "Show current branch in Visual Studio" on the Appearance page, shown on Windows only.
@@ -1063,6 +1076,8 @@ public sealed partial class SettingsViewModel : DialogViewModel
         }
     }
 
+    partial void OnSelectedThemeChanged(ThemeOption? value) => ShowVisualStyle();
+
     partial void OnSelectedSshClientChanged(SshClientKind value)
     {
         if (value == SshClientKind.Putty && !_loading)
@@ -1100,7 +1115,6 @@ public sealed partial class SettingsViewModel : DialogViewModel
         RevisionGraphDrawNonRelativesTextGray = p.RevisionGraphDrawNonRelativesTextGray;
         HighlightAuthoredRevisions = p.HighlightAuthoredRevisions;
         FillRefLabels = p.FillRefLabels;
-        CloseCommitDialogAfterCommit = p.CloseCommitDialogAfterCommit;
         CloseProcessDialog = p.CloseProcessDialog;
         ShowGitCommandLine = p.ShowGitCommandLine;
         StartWithRecentWorkingDir = p.StartWithRecentWorkingDir;
@@ -1170,7 +1184,8 @@ public sealed partial class SettingsViewModel : DialogViewModel
         OmitUninterestingDiff = p.OmitUninterestingDiff;
         DiffVerticalRulerPosition = p.DiffVerticalRulerPosition;
         MaxDiffFileSizeMb = p.MaxDiffFileSizeMb;
-        RecentRepositoriesHistorySize = p.RecentRepositoriesHistorySize;
+        EnableAutoScale = p.EnableAutoScale;
+        ShowVisualStyle();
         ShowRepoCurrentBranch = p.ShowRepoCurrentBranch;
         ShowCurrentBranchInVisualStudio = p.ShowCurrentBranchInVisualStudio;
         if (IsWindows)
@@ -1264,6 +1279,9 @@ public sealed partial class SettingsViewModel : DialogViewModel
         }
     }
 
+    private void ShowVisualStyle()
+        => UseSystemVisualStyle = SelectedTheme?.Id == ThemeId.DefaultLight || _preferences.UseSystemVisualStyle;
+
     private void StoreValues()
     {
         IAppPreferences p = _preferences;
@@ -1279,7 +1297,6 @@ public sealed partial class SettingsViewModel : DialogViewModel
         p.RevisionGraphDrawNonRelativesTextGray = RevisionGraphDrawNonRelativesTextGray;
         p.HighlightAuthoredRevisions = HighlightAuthoredRevisions;
         p.FillRefLabels = FillRefLabels;
-        p.CloseCommitDialogAfterCommit = CloseCommitDialogAfterCommit;
         p.CloseProcessDialog = CloseProcessDialog;
         p.ShowGitCommandLine = ShowGitCommandLine;
         p.StartWithRecentWorkingDir = StartWithRecentWorkingDir;
@@ -1394,7 +1411,12 @@ public sealed partial class SettingsViewModel : DialogViewModel
         p.OmitUninterestingDiff = OmitUninterestingDiff;
         p.DiffVerticalRulerPosition = (int)(DiffVerticalRulerPosition ?? 0);
         p.MaxDiffFileSizeMb = (int)(MaxDiffFileSizeMb ?? Diff.FileContent.DefaultMaxFileSizeMb);
-        p.RecentRepositoriesHistorySize = (int)(RecentRepositoriesHistorySize ?? p.RecentRepositoriesHistorySize);
+        p.EnableAutoScale = EnableAutoScale;
+        if (CanChooseVisualStyle)
+        {
+            p.UseSystemVisualStyle = UseSystemVisualStyle;
+        }
+
         StoreGitAndSshPages();
         p.BlameOptions = new BlameOptions(BlameIgnoreWhitespace, BlameDetectMoveInFile, BlameDetectMoveInAllFiles,
             BlameDisplayAuthorFirst, BlameShowAuthor, BlameShowAuthorDate, BlameShowAuthorTime, BlameShowLineNumbers,

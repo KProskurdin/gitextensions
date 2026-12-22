@@ -35,8 +35,6 @@ public sealed partial class VerifyDatabaseViewModel : DialogViewModel
     private readonly Func<ObjectId, Task<bool>> _createTag;
     private readonly Func<ObjectId, Task<bool>> _createBranch;
     private IReadOnlyList<LostObjectRow> _allRows = [];
-    private int _sortColumn = DateColumn;
-    private bool _descending = true;
     private bool _typeDetected;
     private LostObjectRow? _previewed;
 
@@ -115,6 +113,15 @@ public sealed partial class VerifyDatabaseViewModel : DialogViewModel
     /// </summary>
     [ObservableProperty]
     public partial LostObjectPreview? Preview { get; private set; }
+
+    /// <summary>
+    ///  The column the rows are sorted by; its header has an arrow.
+    /// </summary>
+    [ObservableProperty]
+    public partial int SortColumn { get; private set; } = DateColumn;
+
+    [ObservableProperty]
+    public partial bool IsDescending { get; private set; } = true;
 
     /// <summary>
     ///  The last read of the lost objects, for tests.
@@ -220,8 +227,8 @@ public sealed partial class VerifyDatabaseViewModel : DialogViewModel
 
         IEnumerable<LostObjectRow> rows =
             _allRows.Where(row => VerifyDatabase.IsShown(row.Object, commitsAndTags, others));
-        Func<LostObjectRow, IComparable?> key = row => SortKey(row.Object, _sortColumn);
-        rows = _descending ? rows.OrderByDescending(key) : rows.OrderBy(key);
+        Func<LostObjectRow, IComparable?> key = row => SortKey(row.Object, SortColumn);
+        rows = IsDescending ? rows.OrderByDescending(key) : rows.OrderBy(key);
         LostObjectRow? selected = SelectedRow;
         Rows = [.. rows];
 
@@ -277,8 +284,8 @@ public sealed partial class VerifyDatabaseViewModel : DialogViewModel
     [RelayCommand]
     private void Sort(int column)
     {
-        _descending = _sortColumn == column && !_descending;
-        _sortColumn = column;
+        IsDescending = SortColumn == column && !IsDescending;
+        SortColumn = column;
         ShowRows();
     }
 

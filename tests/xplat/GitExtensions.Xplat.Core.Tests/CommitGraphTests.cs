@@ -168,6 +168,20 @@ internal sealed class CommitGraphTests
             .And.Contain($"NodeDimension = DpiUtil.Scale({GraphPainter.NodeDimension})");
     }
 
+    // Upstream's RevisionGraph.Insert, seen in a file history: HEAD is not among the file's commits.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Build_should_draw_a_lane_from_the_commit_index_only_to_a_shown_head(bool isHeadShown)
+    {
+        CommitRow index = new(ArtificialCommits.IndexHash, "", "Commit index", "", "", [Hash("head")]);
+        CommitRow[] rows = isHeadShown ? [index, Row("head", "a"), Row("a")] : [index, Row("b", "a"), Row("a")];
+
+        CommitGraph graph = CommitGraph.Build(rows);
+
+        IEnumerable<GraphLine> below = GraphPainter.Paint(graph, 0, RowHeight, hasRefs: false, isHead: false).OfType<GraphLine>();
+        below.Any().Should().Be(isHeadShown);
+    }
+
     private static GraphNode Node(CommitGraph graph, int index)
         => GraphPainter.Paint(graph, index, RowHeight, hasRefs: false, isHead: false).OfType<GraphNode>().Single();
 

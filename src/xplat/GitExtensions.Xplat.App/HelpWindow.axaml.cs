@@ -19,5 +19,6 @@ public partial class HelpWindow : Window
     {
         DataContext = new TextViewModel(new WindowDialogHost(this), title, content);
         InitializeComponent();
+        NativeDialogFrame.HideIcon(this);
     }
 }

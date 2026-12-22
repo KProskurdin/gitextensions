@@ -6,10 +6,10 @@
   <!-- Upstream's CommitPickerSmallControl: the commit's short hash, editable, the button that picks it in the choose
        commit window, and how far it is from HEAD. -->
   <Grid x:Name="LayoutRoot" ColumnDefinitions="*,Auto,Auto" VerticalAlignment="Center" x:DataType="core:CommitPickerViewModel">
-    <TextBox x:Name="CommitHashBox" MinWidth="104" VerticalContentAlignment="Center" Text="{Binding HashText}" />
-    <Button x:Name="buttonPickCommit" Grid.Column="1" Padding="3" Margin="3,0,0,0" VerticalAlignment="Center" Command="{Binding PickCommand}">
+    <TextBox x:Name="CommitHashBox" MinWidth="104" VerticalAlignment="Center" VerticalContentAlignment="Center" Text="{Binding HashText}" />
+    <Button x:Name="buttonPickCommit" Grid.Column="1" Width="24" Height="22.66" MinHeight="0" Padding="0" Margin="4,0,0,0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" VerticalAlignment="Center" Command="{Binding PickCommand}">
       <Image Source="{local:UpstreamImage SelectRevision}" Width="16" Height="16" />
     </Button>
-    <TextBlock x:Name="CommitCountText" Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0" Text="{Binding CountText}" />
+    <TextBlock x:Name="CommitCountText" Grid.Column="2" VerticalAlignment="Center" Margin="10,0,0,0" Text="{Binding CountText}" />
   </Grid>
 </UserControl>

@@ -28,10 +28,10 @@
     <Grid Grid.Row="5" Grid.ColumnSpan="3" ColumnDefinitions="*,*,*" Margin="0,14,0,0">
       <Button x:Name="OpenSubmoduleButton" HorizontalAlignment="Stretch" Margin="3" IsDefault="True"
               Command="{Binding OpenSubmoduleCommand}">
-        <StackPanel Orientation="Horizontal" Spacing="4">
+        <local:IconTextPanel>
           <Image Source="{local:UpstreamImage FolderSubmodule}" Width="16" Height="16" />
           <TextBlock Text="Open submodule" VerticalAlignment="Center" />
-        </StackPanel>
+        </local:IconTextPanel>
       </Button>
       <Button x:Name="CheckoutBranchButton" Grid.Column="1" Content="Checkout Branch" HorizontalAlignment="Stretch"
               HorizontalContentAlignment="Center" Margin="3" Command="{Binding CheckoutBranchCommand}" />

@@ -42,27 +42,23 @@ internal static class DiffLinePatching
 
     /// <summary>
     ///  Upstream's <c>SupportLinePatching</c> for a file shown between two revisions (<paramref name="second"/> the working
-    ///  directory's or the index's id for those) with git's status letter: lines of an edited or untracked working directory
-    ///  file are staged, of an edited or added index file unstaged; a commit's lines are applied when the file is in the
+    ///  directory's or the index's id for those) with git's status letter: lines of a new file of the working directory or the
+    ///  index, or of one that is on disk, are staged or unstaged; a commit's lines are applied when the file is in the
     ///  working directory, those of a file the commit adds when it is not.
     /// </summary>
     public static DiffLineAction For(string repositoryPath, string path, string status, ObjectId second)
     {
-        if (second == ObjectId.WorkTreeId)
+        bool isNew = FileStatusList.IsNew(status);
+        bool exists = File.Exists(Path.Combine(repositoryPath, path));
+        if (second.IsArtificial)
         {
-            return status is "M" or "?" ? DiffLineAction.Stage : DiffLineAction.None;
-        }
-
-        if (second == ObjectId.IndexId)
-        {
-            return status is "M" or "A" ? DiffLineAction.Unstage : DiffLineAction.None;
-        }
-
-        return second.IsArtificial || status == "D"
-            ? DiffLineAction.None
-            : FileStatusList.IsNew(status) != File.Exists(Path.Combine(repositoryPath, path))
-                ? DiffLineAction.Apply
+            return !isNew && !exists ? DiffLineAction.None
+                : second == ObjectId.WorkTreeId ? DiffLineAction.Stage
+                : second == ObjectId.IndexId ? DiffLineAction.Unstage
                 : DiffLineAction.None;
+        }
+
+        return isNew != exists ? DiffLineAction.Apply : DiffLineAction.None;
     }
 
     /// <summary>

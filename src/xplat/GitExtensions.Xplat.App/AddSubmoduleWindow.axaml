@@ -21,7 +21,7 @@
     <ComboBox x:Name="Branch" Grid.Row="2" Grid.Column="1" IsEditable="True" HorizontalAlignment="Stretch" TabIndex="6"
               ItemsSource="{Binding RemoteBranches}" Text="{Binding Branch, Mode=TwoWay}" />
     <CheckBox x:Name="chkForce" Grid.Row="3" Content="Force" TabIndex="7" IsChecked="{Binding Force}" />
-    <Button x:Name="Add" Grid.Row="3" Grid.Column="2" Content="Add" IsDefault="True" HorizontalAlignment="Stretch"
+    <Button x:Name="Add" Grid.Row="3" Grid.Column="2" Content="Add" HorizontalAlignment="Stretch"
             HorizontalContentAlignment="Center" TabIndex="8" Command="{Binding AddCommand}" />
   </Grid>
 </Window>

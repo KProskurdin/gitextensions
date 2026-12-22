@@ -93,9 +93,18 @@ public sealed class CommitGraph
             graph.HeadId = IdOf(head.Hash);
         }
 
+        HashSet<string> hashes = [.. rows.Select(row => row.Hash)];
         Dictionary<ObjectId, CommitRow> byId = [];
         foreach (CommitRow row in rows)
         {
+            // Upstream's RevisionGraph.Insert: with HEAD hidden by a filter the commit index has no parent in the graph, so
+            // no lane runs beside the commits below.
+            IReadOnlyList<string> parents = row.ParentHashes ?? [];
+            if (row.Hash == ArtificialCommits.IndexHash && !parents.Any(hashes.Contains))
+            {
+                parents = [];
+            }
+
             ObjectId id = IdOf(row.Hash);
             if (!byId.TryAdd(id, row))
             {
@@ -105,7 +114,7 @@ public sealed class CommitGraph
             // The message and refs are what the lane tooltips show (upstream's LaneInfoProvider and BranchFinder).
             graph.Add(new GitRevision(id)
             {
-                ParentIds = [.. (row.ParentHashes ?? []).Select(IdOf)],
+                ParentIds = [.. parents.Select(IdOf)],
                 Subject = row.Subject,
                 Body = row.Body,
                 HasMultiLineMessage = row.HasMultiLineMessage,

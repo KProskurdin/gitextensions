@@ -1,0 +1,69 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="using:GitExtensions.Xplat.App">
+  <!-- WinForms' tree nodes (TreeView with Explorer's look, as upstream's NativeTreeView): dotted lines, small chevrons, rows
+       of 28 pixels at 150 %, and only the image and the text of the selected node highlighted. The parts have Fluent's names,
+       the brushes are Fluent's resources, set by ThemeApplier. -->
+  <ControlTheme x:Key="TreeExpander" TargetType="ToggleButton">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="Transparent">
+          <Path x:Name="ChevronPath" Data="M0,0 L4,4 L0,8" Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:checked /template/ Path#ChevronPath">
+      <Setter Property="Data" Value="M0,0 L4,4 L8,0" />
+      <Setter Property="Stroke" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type TreeViewItem}" TargetType="TreeViewItem">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0.67" />
+    <Setter Property="Foreground" Value="{DynamicResource TreeViewItemForeground}" />
+    <Setter Property="MinHeight" Value="18.66" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel>
+          <Border Name="PART_LayoutRoot" Classes="TreeViewItemLayoutRoot" Focusable="True" Background="Transparent"
+                  MinHeight="{TemplateBinding MinHeight}" TemplatedControl.IsTemplateFocusTarget="True">
+            <Grid Name="PART_Header" ColumnDefinitions="Auto,*">
+              <local:TreeLines IsHitTestVisible="False" />
+              <ToggleButton Name="PART_ExpandCollapseChevron" Theme="{StaticResource TreeExpander}" Focusable="False"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2.67,0"
+                            IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}" />
+              <Border Name="NodeBorder" Grid.Column="1" HorizontalAlignment="Left" Background="{TemplateBinding Background}"
+                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                <ContentPresenter Name="PART_HeaderPresenter" Focusable="False" Background="Transparent"
+                                  Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                  VerticalAlignment="Center" Margin="{TemplateBinding Padding}" />
+              </Border>
+            </Grid>
+          </Border>
+          <ItemsPresenter Name="PART_ItemsPresenter" IsVisible="{TemplateBinding IsExpanded}"
+                          ItemsPanel="{TemplateBinding ItemsPanel}" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^ /template/ Border#PART_LayoutRoot:pointerover Border#NodeBorder">
+      <Setter Property="Background" Value="{DynamicResource TreeViewItemBackgroundHot}" />
+    </Style>
+    <Style Selector="^:disabled /template/ ContentPresenter#PART_HeaderPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource TreeViewItemForegroundDisabled}" />
+    </Style>
+    <Style Selector="^:selected /template/ Border#NodeBorder">
+      <Setter Property="Background" Value="{DynamicResource TreeViewItemBackgroundSelected}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource TreeViewItemBorderBrushSelected}" />
+    </Style>
+    <Style Selector="^:empty /template/ ToggleButton#PART_ExpandCollapseChevron">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

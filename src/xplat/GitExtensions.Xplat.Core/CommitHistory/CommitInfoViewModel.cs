@@ -53,9 +53,15 @@ public sealed partial class CommitInfoViewModel : ObservableObject
 
     /// <summary>
     ///  Upstream's <c>CommandClicked</c>: a link to a commit, branch or tag (gotocommit, gotobranch, gototag) with the
-    ///  revision it names. Without a handler, as upstream's, such links do nothing.
+    ///  revision it names. Without a handler, as upstream's, the commits in the header and the message are no links.
     /// </summary>
     public event EventHandler<string>? RevisionLinkClicked;
+
+    /// <summary>
+    ///  Upstream's <c>ShowBranchesAsLinks</c>: the branches and tags containing the commit are links; only the browse
+    ///  window's are.
+    /// </summary>
+    public bool ShowBranchesAsLinks { get; set; }
 
     /// <summary>
     ///  Upstream's "Add notes" item of the commit info's menu; the window edits the shown commit's notes.
@@ -159,14 +165,15 @@ public sealed partial class CommitInfoViewModel : ObservableObject
         if (details.Data is { } data)
         {
             data.ChildIds = [.. childHashes.Select(id => ObjectId.Parse(id))];
-            HeaderRows = CommitInfoText.Header(data);
+            HeaderRows = [.. CommitInfoText.Header(data).Select(row => row with { Value = WithLinks(row.Value) })];
         }
         else
         {
             HeaderRows = [];
         }
 
-        MessageLines = details.MessageLines ?? CommitInfoText.Parse(WebUtility.HtmlEncode(details.Message));
+        MessageLines =
+            [.. (details.MessageLines ?? CommitInfoText.Parse(WebUtility.HtmlEncode(details.Message))).Select(WithLinks)];
         Run(LoadRevisionInfoAsync);
     }
 
@@ -294,9 +301,12 @@ public sealed partial class CommitInfoViewModel : ObservableObject
 
         if (load == _revisionInfoLoad)
         {
-            RevisionInfoLines = lines;
+            RevisionInfoLines = [.. lines.Select(WithLinks)];
         }
     }
+
+    private IReadOnlyList<InfoSpan> WithLinks(IReadOnlyList<InfoSpan> line)
+        => CommitInfoText.WithoutRevisionLinks(line, keepCommits: RevisionLinkClicked is not null, keepRefs: ShowBranchesAsLinks);
 
     // An error shows where the information after the message shows, as upstream's control did.
     private void Run(Func<Task> action) => _ = GuardAsync(action);

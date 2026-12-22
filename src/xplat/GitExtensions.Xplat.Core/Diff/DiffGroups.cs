@@ -78,6 +78,9 @@ public static class DiffGroups
 {
     private const string NoPatchArgument = "--no-patch";
 
+    // Git's similarity of a renamed file that did not change.
+    private const string ExactRename = "100";
+
     // Upstream's CombinedDiffHighlightService.GetGitCommandConfiguration.
     private const string CombinedDiffCommand = "diff-tree";
 
@@ -89,7 +92,7 @@ public static class DiffGroups
     /// upstream's "grep" group of the latest selected revision's matching files.</param>
     /// <param name="showSkipWorktreeFiles">Upstream's "Show skip-worktree files".</param>
     /// <param name="showUntrackedFiles">Upstream's "Show untracked files".</param>
-    public static IReadOnlyList<DiffGroup> Calculate(GitModule module, IReadOnlyList<GitRevision> revisions,
+    public static async Task<IReadOnlyList<DiffGroup>> CalculateAsync(GitModule module, IReadOnlyList<GitRevision> revisions,
         ObjectId headId, Func<ObjectId, string> describe, CancellationToken cancellationToken = default, string grep = "",
         bool showSkipWorktreeFiles = false, bool showUntrackedFiles = true)
     {
@@ -104,13 +107,17 @@ public static class DiffGroups
         };
         calculator.SetDiff(revisions, headId, allowMultiDiff: true, showSkipWorktreeFiles, showUntrackedFiles);
         calculator.SetGrep(grep, fileTreeMode: false);
-        return
-        [
-            .. calculator.Calculate([], refreshDiff: true, refreshGrep: grep.Length > 0, cancellationToken)
-                .Select(group => new DiffGroup(group.FirstRev?.ObjectId, group.SecondRev.ObjectId, group.Summary,
-                    FileStatusDiffCalculator.IsGrepItemStatuses(group) ? DiffGroup.GrepIcon : group.IconName,
-                    [.. group.Statuses.Where(item => !item.IsStatusOnly).Select(item => File(item, group))]))
-        ];
+        List<DiffGroup> groups = [];
+        foreach (FileStatusWithDescription group in calculator.Calculate([], refreshDiff: true, refreshGrep: grep.Length > 0,
+                     cancellationToken))
+        {
+            RevisionDiffFile[] files =
+                await Task.WhenAll(group.Statuses.Where(item => !item.IsStatusOnly).Select(item => FileAsync(item, group)));
+            groups.Add(new DiffGroup(group.FirstRev?.ObjectId, group.SecondRev.ObjectId, group.Summary,
+                FileStatusDiffCalculator.IsGrepItemStatuses(group) ? DiffGroup.GrepIcon : group.IconName, files));
+        }
+
+        return groups;
     }
 
     /// <summary>
@@ -162,9 +169,14 @@ public static class DiffGroups
         return GitColoring.ParseRangeDiff(GitModule.ReEncodeStringFromLossless(result.StandardOutput, options.EncodingFor(module)) ?? "");
     }
 
-    private static RevisionDiffFile File(GitItemStatus item, FileStatusWithDescription group)
-        => new(item.IsNew ? "A"
-                : item.IsDeleted ? "D"
+    // Upstream lists a submodule at once and gives it its image and commit counts when their status is read; here the list
+    // waits for them, off the UI thread.
+    private static async Task<RevisionDiffFile> FileAsync(GitItemStatus item, FileStatusWithDescription group)
+    {
+        GitSubmoduleStatus? submodule = item.IsSubmodule ? await item.GetSubmoduleStatusAsync() : null;
+        return new(item.IsDeleted ? "D"
+                : item.IsNew || !item.IsTracked ? "A"
+                : item.IsUnmerged ? "U"
                 : item.IsRenamed ? "R"
                 : item.IsCopied ? "C"
                 : "M",
@@ -175,5 +187,31 @@ public static class DiffGroups
             GrepString = string.IsNullOrWhiteSpace(item.GrepString) ? null : item.GrepString,
             IsSubmodule = item.IsSubmodule,
             IsRangeDiff = item.IsRangeDiff,
+            IsSkipWorktree = item.IsSkipWorktree,
+            IsAssumeUnchanged = item.IsAssumeUnchanged,
+            IsRenamedAndChanged = item.IsRenamed && item.RenameCopyPercentage != ExactRename,
+            SubmoduleImage = item is { IsSubmodule: true, IsNew: false, IsDeleted: false, IsUnmerged: false }
+                ? SubmoduleImage(submodule, item.IsDirty)
+                : null,
+            SubmoduleChange = submodule?.AddedAndRemovedString(),
         };
+    }
+
+    // Upstream's GetSubmoduleItemImageKey.
+    private static string SubmoduleImage(GitSubmoduleStatus? status, bool isDirty)
+        => status is null
+            ? isDirty ? "SubmoduleDirty" : "SubmodulesManage"
+            : (status.Status, status.IsDirty) switch
+            {
+                (SubmoduleStatus.FastForward, true) => "SubmoduleRevisionUpDirty",
+                (SubmoduleStatus.FastForward, false) => "SubmoduleRevisionUp",
+                (SubmoduleStatus.Rewind, true) => "SubmoduleRevisionDownDirty",
+                (SubmoduleStatus.Rewind, false) => "SubmoduleRevisionDown",
+                (SubmoduleStatus.NewerTime, true) => "SubmoduleRevisionSemiUpDirty",
+                (SubmoduleStatus.NewerTime, false) => "SubmoduleRevisionSemiUp",
+                (SubmoduleStatus.OlderTime, true) => "SubmoduleRevisionSemiDownDirty",
+                (SubmoduleStatus.OlderTime, false) => "SubmoduleRevisionSemiDown",
+                (SubmoduleStatus.SameCommit, false) => "FolderSubmodule",
+                _ => "SubmoduleDirty",
+            };
 }

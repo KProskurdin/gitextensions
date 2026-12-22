@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using GitExtensions.Xplat.Core.Diff;
 using GitExtensions.Xplat.Ui;
 
@@ -16,6 +17,10 @@ internal static class CopyPathsMenu
     /// <param name="copy">Puts the text on the clipboard.</param>
     public static List<MenuItem> Items(Func<IEnumerable<string>> paths, Func<string?> repositoryPath,
         Func<string, Task> copy)
-        => [.. new CopyPathsMenuViewModel(paths, repositoryPath, copy, UpstreamTranslation.ByText).Entries()
+        => Items(new CopyPathsMenuViewModel(paths, repositoryPath, copy, UpstreamTranslation.ByText));
+
+    /// <param name="fullPathsGesture">The key that copies the full paths where the menu's list handles it.</param>
+    public static List<MenuItem> Items(CopyPathsMenuViewModel viewModel, KeyGesture? fullPathsGesture = null)
+        => [.. viewModel.Entries(fullPathsGesture)
             .Select(entry => (MenuItem)MenuEntries.Item(entry, Application.Current!))];
 }

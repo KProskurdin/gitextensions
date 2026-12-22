@@ -130,7 +130,7 @@
             <MenuItem x:Name="AdvancedFilterViewMenuItem" Command="{Binding EditFilterCommand}" Header="Advanced filter..." Icon="{local:UpstreamIcon EditFilter}" />
             <Separator />
             <MenuItem x:Name="DrawNonRelativesGrayMenuItem" Header="Draw non relatives gra_y" ToggleType="CheckBox" IsChecked="{Binding DrawNonRelativesGray}" Command="{Binding ToggleCommand}" CommandParameter="{x:Static core:GridViewToggle.DrawNonRelativesGray}" />
-            <MenuItem x:Name="HighlightSelectedBranchMenuItem" Command="{Binding HighlightSelectedBranchCommand}" Header="Highlight selected branch (until refresh)" />
+            <MenuItem x:Name="HighlightSelectedBranchMenuItem" local:UpstreamGestureText.Also="Alt+LButton" Command="{Binding HighlightSelectedBranchCommand}" Header="Highlight selected branch (until refresh)" />
             <Separator />
             <MenuItem Classes="groupHeader" Header="Commits" IsEnabled="False" />
             <MenuItem x:Name="ShowArtificialCommitsMenuItem" Header="Show artificial commits" ToggleType="CheckBox" IsChecked="{Binding ShowArtificialCommits}" Command="{Binding ToggleCommand}" CommandParameter="{x:Static core:GridViewToggle.ArtificialCommits}" />

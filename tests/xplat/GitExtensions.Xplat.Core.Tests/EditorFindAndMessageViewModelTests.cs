@@ -64,7 +64,7 @@ internal sealed class EditorFindAndMessageViewModelTests
     }
 
     [Test]
-    public void FindViewModel_should_title_with_the_file_and_selection_and_raise_the_searches()
+    public void FindViewModel_should_title_with_the_selection_and_raise_the_searches()
     {
         FindViewModel viewModel = new(new FakeDialogHost());
         List<bool> searches = [];
@@ -72,9 +72,8 @@ internal sealed class EditorFindAndMessageViewModelTests
         viewModel.FindNextRequested += (_, backward) => searches.Add(backward);
         viewModel.ReplaceRequested += (_, _) => replaced++;
 
-        viewModel.FileName = Path.Combine("dir", "notes.txt");
         viewModel.SelectionOnly = true;
-        viewModel.Title.Should().Be(FakeDialogHost.TranslatedMark + "Find - notes.txt (" + FakeDialogHost.TranslatedMark
+        viewModel.Title.Should().Be(FakeDialogHost.TranslatedMark + "Find (" + FakeDialogHost.TranslatedMark
                                     + "selection only)");
         viewModel.ShowsHighlightAll.Should().BeTrue();
         viewModel.ReplaceMode = true;

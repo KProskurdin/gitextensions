@@ -145,11 +145,8 @@ public partial class CommitWindow
         }
 
         MenuItem cut = Item("Cut", () => CommitMessageBox.Cut());
-        cut.InputGesture = new KeyGesture(Key.X, Hotkeys.CommandModifier);
         MenuItem copy = Item("Copy", () => CommitMessageBox.Copy());
-        copy.InputGesture = new KeyGesture(Key.C, Hotkeys.CommandModifier);
         MenuItem paste = Item("Paste", () => CommitMessageBox.Paste());
-        paste.InputGesture = new KeyGesture(Key.V, Hotkeys.CommandModifier);
         items.AddRange([cut, copy, paste, Item(DeleteText, DeleteSelection), Item(SelectAllText, () => CommitMessageBox.SelectAll())]);
         items.Add(new Separator());
         items.Add(MenuEntries.Item(ViewModel.DictionaryEntry(

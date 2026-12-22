@@ -18,8 +18,21 @@ public static class UpstreamGestureText
     // The part of Fluent's MenuItem template that shows InputGesture.
     private const string GestureTextPart = "PART_InputGestureText";
 
+    // An item without a shortcut needs less room at its end; App.axaml sets it.
+    private const string NoTextClass = "none";
+
+    /// <summary>
+    ///  A second way to run the item, shown after its shortcut (upstream's "Alt+LButton").
+    /// </summary>
+    public static readonly AttachedProperty<string?> AlsoProperty =
+        AvaloniaProperty.RegisterAttached<MenuItem, string?>("Also", typeof(UpstreamGestureText));
+
     private static readonly ConditionalWeakTable<MenuItem, TextBlock> _parts = [];
     private static bool _registered;
+
+    public static string? GetAlso(MenuItem item) => item.GetValue(AlsoProperty);
+
+    public static void SetAlso(MenuItem item, string? value) => item.SetValue(AlsoProperty, value);
 
     /// <summary>
     ///  Shows upstream's text on every menu item from now on; the app calls it once at startup.
@@ -58,7 +71,7 @@ public static class UpstreamGestureText
     public static string? Format(KeyGesture? gesture)
     {
         if (gesture is null || gesture.KeyModifiers.HasFlag(KeyModifiers.Meta)
-            || !Enum.TryParse(gesture.Key.ToString(), ignoreCase: false, out WinFormsKeys keys))
+            || !Enum.TryParse(gesture.Key.ToString(), ignoreCase: true, out WinFormsKeys keys))
         {
             return null;
         }
@@ -92,7 +105,12 @@ public static class UpstreamGestureText
 
     private static void Show(MenuItem item, TextBlock text)
     {
-        if (Format(item.InputGesture) is { } upstream)
+        string? upstream = Format(item.InputGesture);
+        if (GetAlso(item) is { } also)
+        {
+            text.Text = string.IsNullOrEmpty(upstream) ? also : $"{upstream}, {also}";
+        }
+        else if (upstream is not null)
         {
             text.Text = upstream;
         }
@@ -100,5 +118,7 @@ public static class UpstreamGestureText
         {
             text.ClearValue(TextBlock.TextProperty);
         }
+
+        text.Classes.Set(NoTextClass, string.IsNullOrEmpty(text.Text));
     }
 }

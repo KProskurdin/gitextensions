@@ -19,13 +19,13 @@
        and the selected commit's tabs below it. The commands' state, the toolstrip's texts and the title are bound to
        BrowseToolbarViewModel (PLAN.md section 12.6 step 4). -->
   <DockPanel LastChildFill="True">
-    <Menu x:Name="MainMenu" DockPanel.Dock="Top">
+    <Menu x:Name="MainMenu" DockPanel.Dock="Top" Height="26.67" Padding="3.33,2,0,0">
       <!-- Upstream's menus (FormBrowse.Designer and its Menus folder) in its order, with its texts, access keys and images,
            and the items the new shell has. -->
       <MenuItem Header="_Start">
         <MenuItem x:Name="InitMenuItem" Command="{Binding InitRepositoryCommand}" Header="_Create new repository..." Icon="{local:UpstreamIcon RepoCreate}" IsEnabled="{Binding CanStartRepository}" />
         <MenuItem x:Name="OpenMenuItem" Command="{Binding OpenRepositoryCommand}" Header="_Open..." Icon="{local:UpstreamIcon RepoOpen}" IsEnabled="{Binding CanStartRepository}" />
-        <MenuItem x:Name="FavouritesMenu" Header="_Favorite repositories" Icon="{local:UpstreamImage Star}" />
+        <MenuItem x:Name="FavouritesMenu" Header="_Favorite repositories" Icon="{local:UpstreamIcon Star}" />
         <MenuItem x:Name="RecentMenu" Header="_Recent repositories" Icon="{local:UpstreamIcon RecentRepositories}" />
         <Separator />
         <MenuItem x:Name="CloneMenuItem" Command="{Binding CloneCommand}" Header="C_lone repository..." Icon="{local:UpstreamIcon CloneRepoGit}" IsEnabled="{Binding CanStartRepository}" />
@@ -58,7 +58,7 @@
         <Separator />
         <MenuItem x:Name="GitMaintenanceMenuItem" Header="_Git maintenance" Icon="{local:UpstreamIcon Maintenance}" IsEnabled="{Binding IsOpen}">
           <MenuItem x:Name="CompressGitDatabaseMenuItem" Command="{Binding CompressGitDatabaseCommand}" Header="_Compress git database" Icon="{local:UpstreamIcon CompressGitDatabase}" />
-          <MenuItem x:Name="RecoverLostObjectsMenuItem" Command="{Binding RecoverLostObjectsCommand}" Header="_Recover lost objects..." Icon="{local:UpstreamIcon RecoverLostObjects}" />
+          <MenuItem x:Name="RecoverLostObjectsMenuItem" Command="{Binding RecoverLostObjectsCommand}" Header="_Recover lost objects..." Icon="{local:UpstreamIcon RecoverLostObjects, Adapt=True}" />
           <MenuItem x:Name="DeleteIndexLockMenuItem" Command="{Binding DeleteIndexLockCommand}" Header="_Delete index.lock" Icon="{local:UpstreamIcon DeleteIndexLock}" />
           <MenuItem x:Name="EditLocalGitConfigMenuItem" Command="{Binding EditLocalGitConfigCommand}" Header="_Edit .git/config" Icon="{local:UpstreamIcon EditGitConfig}" />
         </MenuItem>
@@ -108,7 +108,7 @@
         <!-- Upstream's graph styles: gray lanes for commits that are not relatives of the checked-out one, and the selected
              commit's ancestry in color until the next refresh (also Alt+click). -->
         <MenuItem x:Name="DrawNonRelativesGrayMenuItem" Header="Draw non relatives gra_y" ToggleType="CheckBox" IsChecked="{Binding DrawNonRelativesGray}" Command="{Binding ToggleCommand}" CommandParameter="{x:Static core:GridViewToggle.DrawNonRelativesGray}" />
-        <MenuItem x:Name="HighlightSelectedBranchMenuItem" Command="{Binding HighlightSelectedBranchCommand}" Header="Highlight selected branch (until refresh)" />
+        <MenuItem x:Name="HighlightSelectedBranchMenuItem" local:UpstreamGestureText.Also="Alt+LButton" Command="{Binding HighlightSelectedBranchCommand}" Header="Highlight selected branch (until refresh)" />
         <Separator />
         <MenuItem Classes="groupHeader" Header="Commits" IsEnabled="False" />
         <MenuItem x:Name="ShowArtificialCommitsMenuItem" Header="Show artificial commits" ToggleType="CheckBox" IsChecked="{Binding ShowArtificialCommits}" Command="{Binding ToggleCommand}" CommandParameter="{x:Static core:GridViewToggle.ArtificialCommits}" />
@@ -215,7 +215,7 @@
         <MenuItem x:Name="UserManualMenuItem" Command="{Binding OpenUrlCommand}" CommandParameter="{x:Static gc:AppSettings.DocumentationBaseUrl}" Header="User _manual" Icon="{local:UpstreamIcon GotoManual}" />
         <MenuItem x:Name="ChangelogMenuItem" Command="{Binding ShowChangeLogCommand}" Header="_Changelog" Icon="{local:UpstreamIcon Changelog}" />
         <Separator />
-        <MenuItem x:Name="TranslateMenuItem" Command="{Binding OpenUrlCommand}" CommandParameter="{x:Static repo:BrowseToolbarViewModel.TranslateUrl}" Header="_Translate" Icon="{local:UpstreamIcon Translate}" />
+        <MenuItem x:Name="TranslateMenuItem" Command="{Binding OpenUrlCommand}" CommandParameter="{x:Static repo:BrowseToolbarViewModel.TranslateUrl}" Header="_Translate" Icon="{local:UpstreamIcon Translate, Adapt=True}" />
         <Separator />
         <MenuItem x:Name="DonateMenuItem" Command="{Binding DonateCommand}" Header="_Donate" Icon="{local:UpstreamIcon DollarSign}" />
         <MenuItem x:Name="ReportIssueMenuItem" Command="{Binding ReportIssueCommand}" Header="_Report an issue" Icon="{local:UpstreamIcon BugReport}" />
@@ -226,7 +226,7 @@
     <!-- Upstream's toolstrips (FormBrowse.Designer: ToolStripMain, then the filter toolstrip and the scripts' toolstrip),
          in its order, with its images and tooltips, on one row as upstream's ToolStripPanel; the strips at its end overflow
          first. Without a repository they are hidden (upstream's ShowDashboard). -->
-    <Border x:Name="ToolStripPanel" DockPanel.Dock="Top" Background="Transparent" IsVisible="{Binding IsRepositoryShown}" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,0,1" Padding="2,1">
+    <Border x:Name="ToolStripPanel" DockPanel.Dock="Top" Background="Transparent" IsVisible="{Binding IsRepositoryShown}" Padding="2,1">
       <local:ToolStripRow>
         <!-- Upstream's ToolStripMain overflows: the items that do not fit go into the "»" drop-down. -->
         <local:OverflowToolStrip x:Name="MainToolStrip" Classes="toolStrip">
@@ -345,7 +345,7 @@
         </StackPanel>
         <DockPanel DockPanel.Dock="Top" Margin="2,0,2,2">
           <local:ToolButton x:Name="LeftPanelSearchButton" Command="{Binding SearchRepoObjectsCommand}" DockPanel.Dock="Right" Image="Preview" ToolTip.Tip="Search" />
-          <AutoCompleteBox x:Name="LeftPanelSearchBox" FilterMode="ContainsOrdinal" MinimumPrefixLength="1" />
+          <AutoCompleteBox x:Name="LeftPanelSearchBox" AutomationProperties.Name="Search" FilterMode="ContainsOrdinal" MinimumPrefixLength="1" />
         </DockPanel>
         <!-- Upstream's output history as a panel below the left panel (OutputHistoryPanelController), with
              ShowOutputHistoryAsTab off; its hotkey shows and hides it. -->
@@ -369,8 +369,6 @@
               <MenuItem x:Name="TreeRenameBranchMenuItem" Command="{Binding TreeMenu.RunRenameBranchCommand}" IsVisible="{Binding TreeMenu.RenameBranch.IsVisible}" IsEnabled="{Binding TreeMenu.RenameBranch.IsEnabled}" Header="R_ename branch..." Icon="{local:UpstreamIcon Renamed}"
                         ToolTip.Tip="Rename this branch" />
               <MenuItem x:Name="TreeDeleteMenuItem" Command="{Binding TreeMenu.RunDeleteRefCommand}" IsVisible="{Binding TreeMenu.Delete.IsVisible}" IsEnabled="{Binding TreeMenu.Delete.IsEnabled}" Header="{Binding TreeMenu.Delete.Text}" ToolTip.Tip="{Binding TreeMenu.Delete.Tip}" Icon="{local:UpstreamIcon BranchDelete}" />
-              <!-- The new shell's: upstream deletes a remote tag from its push dialog, which the new shell does not have. -->
-              <MenuItem x:Name="TreeDeleteRemoteTagMenuItem" Command="{Binding TreeMenu.RunDeleteRemoteTagCommand}" IsVisible="{Binding TreeMenu.DeleteRemoteTag.IsVisible}" IsEnabled="{Binding TreeMenu.DeleteRemoteTag.IsEnabled}" Header="Delete on _remote..." Icon="{local:UpstreamIcon BranchDelete}" />
               <Separator />
               <MenuItem x:Name="TreeShowBranchWorktreeMenuItem" Command="{Binding TreeMenu.RunShowBranchWorktreeCommand}" IsVisible="{Binding TreeMenu.ShowBranchWorktree.IsVisible}" IsEnabled="{Binding TreeMenu.ShowBranchWorktree.IsEnabled}" Header="Show _worktree" Icon="{local:UpstreamIcon WorkTree}"
                         ToolTip.Tip="Select the worktree in which this branch is checked out" />
@@ -451,8 +449,8 @@
               <MenuItem x:Name="TreeMoveDownMenuItem" Command="{Binding TreeMenu.RunMoveTreeDownCommand}" IsVisible="{Binding TreeMenu.MoveDown.IsVisible}" IsEnabled="{Binding TreeMenu.MoveDown.IsEnabled}" Header="Move Down" Icon="{local:UpstreamIcon ArrowDown}" ToolTip.Tip="Move node down" />
               <Separator />
               <!-- Upstream's left panel sort menus (GitRefsSortByContextMenuItem, GitRefsSortOrderContextMenuItem). -->
-              <MenuItem x:Name="SortByMenuItem" IsVisible="{Binding TreeMenu.SortBy.IsVisible}" IsEnabled="{Binding TreeMenu.SortBy.IsEnabled}" Header="_Sort by" />
-              <MenuItem x:Name="SortOrderMenuItem" IsVisible="{Binding TreeMenu.SortOrder.IsVisible}" IsEnabled="{Binding TreeMenu.SortOrder.IsEnabled}" Header="Sort _order" />
+              <MenuItem x:Name="SortByMenuItem" IsVisible="{Binding TreeMenu.SortBy.IsVisible}" IsEnabled="{Binding TreeMenu.SortBy.IsEnabled}" Header="_Sort by" Icon="{local:UpstreamIcon SortBy}" />
+              <MenuItem x:Name="SortOrderMenuItem" IsVisible="{Binding TreeMenu.SortOrder.IsVisible}" IsEnabled="{Binding TreeMenu.SortOrder.IsEnabled}" Header="Sort _order" Icon="{local:UpstreamIcon SortBy}" />
               <Separator />
               <MenuItem x:Name="TreeRunScriptMenuItem" IsVisible="{Binding TreeMenu.RunScript.IsVisible}" Header="Run script" Icon="{local:UpstreamIcon Console}" />
             </ContextMenu>
@@ -460,7 +458,6 @@
           <TreeView.Styles>
             <Style Selector="TreeViewItem" x:DataType="repo:RepoObjectNode">
               <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-              <Setter Property="MinHeight" Value="20" />
             </Style>
             <!-- Upstream's BaseRevisionNode: a node whose commit the grid does not show has gray text. -->
             <!-- Upstream's NodeBase.GetFontStyle: the nodes marked for the multi-selection are underlined. -->
@@ -654,7 +651,7 @@
       </Grid>
 
       <Grid Grid.Column="2">
-        <Grid x:Name="BrowsePanel" RowDefinitions="*,5,300" IsVisible="{Binding IsRepositoryShown}">
+        <Grid x:Name="BrowsePanel" RowDefinitions="*,5,292" IsVisible="{Binding IsRepositoryShown}">
           <DockPanel Grid.Row="0">
             <!-- Upstream's two notification bars above the grid (InteractiveGitActionControl): a bisect in progress, and a stopped
                  rebase, merge or patch or unresolved conflicts. Texts, buttons and their order come from the core's GitActionBanner.
@@ -962,32 +959,31 @@
                       <DataTemplate x:DataType="core:CommitFile">
                         <!-- Upstream's status image, then the path, which follows "Truncate long filenames"
                              (FilePathTrimming). -->
-                        <DockPanel Margin="{Binding $parent[ListBoxItem].(local:FileRows.Indent)}">
-                          <Image DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,4,0"
+                        <local:FileRowPanel Margin="{Binding $parent[ListBoxItem].(local:FileRows.Indent)}" Lines="{Binding $parent[ListBoxItem].(local:FileRows.Lines)}">
+                          <Image DockPanel.Dock="Left" Width="16" Height="16"
                                  Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
-                          <TextBlock Text="{Binding $parent[ListBoxItem].(local:FileRows.Text), Converter={x:Static local:FilePathTrimming.Text}}"
+                          <local:FileRowText GrayPart="{Binding $parent[ListBoxItem].(local:FileRows.OldText)}" FullText="{Binding $parent[ListBoxItem].(local:FileRows.Text), Converter={x:Static local:FilePathTrimming.Text}}"
                                      TextTrimming="{DynamicResource FilePathTrimming}" ToolTip.Tip="{Binding Path}" />
-                        </DockPanel>
+                        </local:FileRowPanel>
                       </DataTemplate>
                       <!-- Upstream's folder node, or an extension or status group node: the expander, the image and the text;
                            a click expands or collapses it. -->
                       <DataTemplate x:DataType="local:FileTreeRow">
-                        <DockPanel Background="Transparent" Margin="{Binding Indent}">
-                          <TextBlock DockPanel.Dock="Left" Classes="expander" Background="Transparent" Text="{Binding Expander}" Width="12" VerticalAlignment="Center" />
-                          <Image DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,4,0"
+                        <local:FileRowPanel Margin="{Binding Indent}" Lines="{Binding Lines}">
+                          <local:ExpanderArrow DockPanel.Dock="Left" IsExpanded="{Binding IsExpanded}" IsVisible="{Binding HasExpander}" Margin="-14,0,2,0" />
+                          <Image DockPanel.Dock="Left" Width="16" Height="16"
                                  Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
                           <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
-                        </DockPanel>
+                        </local:FileRowPanel>
                       </DataTemplate>
                       <!-- Upstream's group node (several diff groups): the expander, the group's icon, its count and
                            summary; a click expands or collapses it. -->
                       <DataTemplate x:DataType="local:DiffGroupHeader">
-                        <DockPanel Background="Transparent" ToolTip.Tip="{Binding Text}">
-                          <TextBlock DockPanel.Dock="Left" Classes="expander" Background="Transparent" Text="{Binding Expander}" Width="12" VerticalAlignment="Center" />
-                          <Image DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,4,0"
+                        <local:FileRowPanel ToolTip.Tip="{Binding Text}">
+                          <Image DockPanel.Dock="Left" Width="16" Height="16"
                                  Source="{Binding Group.Icon, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
                           <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
-                        </DockPanel>
+                        </local:FileRowPanel>
                       </DataTemplate>
                     </ListBox.DataTemplates>
                   </ListBox>
@@ -1020,7 +1016,7 @@
                 </DockPanel>
                 <!-- Upstream's filter box of the list, which file tree mode keeps. -->
                 <local:FileFilterBox x:Name="FileTreeFilterBox" DockPanel.Dock="Top" Margin="0,0,0,2" />
-                <TreeView x:Name="FileTreeView" SelectionMode="Multiple">
+                <TreeView x:Name="FileTreeView" Classes="files" SelectionMode="Multiple">
                   <TreeView.ContextMenu>
                     <local:FileStatusListMenu x:Name="FileTreeContextMenu" />
                   </TreeView.ContextMenu>
@@ -1031,7 +1027,7 @@
                   </TreeView.Styles>
                   <TreeView.ItemTemplate>
                     <TreeDataTemplate x:DataType="core:FileTreeNode" ItemsSource="{Binding Children}">
-                      <StackPanel Orientation="Horizontal" Spacing="4">
+                      <StackPanel Orientation="Horizontal">
                         <Image Width="16" Height="16"
                                Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
                         <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
@@ -1054,7 +1050,7 @@
                   <TextBlock Text="GPG" />
                 </StackPanel>
               </TabItem.Header>
-              <Grid x:Name="GpgInfo" ColumnDefinitions="38,*" RowDefinitions="*,*">
+              <Grid x:Name="GpgInfo" Background="{DynamicResource ControlBackgroundBrush}" ColumnDefinitions="38,*" RowDefinitions="*,*">
                 <Image x:Name="CommitSignImage" Width="32" Height="32" VerticalAlignment="Top" Margin="0,3" />
                 <TextBox x:Name="CommitGpgText" Grid.Column="1" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
                          BorderThickness="0" Background="Transparent" />

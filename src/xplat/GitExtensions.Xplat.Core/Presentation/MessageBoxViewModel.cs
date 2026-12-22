@@ -60,6 +60,7 @@ public sealed partial class MessageBoxViewModel : DialogViewModel
         };
 
         Result = ClosedResult(buttons);
+        CanClose = Result != DialogResult.None;
         Choices =
         [
             .. results.Select((result, index) => new MessageBoxChoice(TextOf(result), $"{result}Button",
@@ -76,6 +77,7 @@ public sealed partial class MessageBoxViewModel : DialogViewModel
         : base(host)
     {
         _page = page;
+        CanClose = page.AllowCancel || page.Buttons.Count == 0 || page.Buttons.Contains(TaskDialogButton.Cancel);
         Title = string.IsNullOrEmpty(page.Caption) ? DefaultCaption : page.Caption;
         Heading = string.IsNullOrEmpty(page.Heading) ? null : page.Heading;
         Text = page.Text ?? "";
@@ -106,6 +108,12 @@ public sealed partial class MessageBoxViewModel : DialogViewModel
                 (choice as TaskDialogCommandLinkButton)?.DescriptionText))
         ];
     }
+
+    /// <summary>
+    ///  Whether the title bar and Esc close the box: as Windows, only with a Cancel button, OK alone or a task dialog that
+    ///  allows it.
+    /// </summary>
+    public bool CanClose { get; }
 
     /// <summary>
     ///  True for a message box, false for a task dialog, which Windows lays out with less room around the text.
@@ -217,7 +225,10 @@ public sealed partial class MessageBoxViewModel : DialogViewModel
 
     private static string TextOf(DialogResult result) => result switch
     {
-        DialogResult.TryAgain => "Try again",
-        _ => result.ToString(),
+        DialogResult.TryAgain => "_Try Again",
+        DialogResult.OK or DialogResult.Cancel => result.ToString(),
+
+        // The access keys of Windows' own buttons, marked as Avalonia does.
+        _ => $"_{result}",
     };
 }

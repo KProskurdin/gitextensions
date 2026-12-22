@@ -1,7 +1,9 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using NUnit.Framework;
 
 namespace GitExtensions.Xplat.App.Tests;
@@ -20,6 +22,68 @@ internal sealed class UpstreamInputBehaviorTests
     {
         UpstreamGestureText.Format(new KeyGesture(Key.B, KeyModifiers.Meta)).Should().BeNull();
         UpstreamGestureText.Format(null).Should().BeNull();
+    }
+
+    [AvaloniaTest]
+    public void A_menu_item_should_show_its_shortcut_and_a_second_way_to_run_it()
+    {
+        MenuItem withKey = new() { Header = "First", InputGesture = new KeyGesture(Key.Delete) };
+        MenuItem withBoth = new() { Header = "Second", InputGesture = new KeyGesture(Key.F5) };
+        UpstreamGestureText.SetAlso(withBoth, "Alt+LButton");
+        MenuItem onlyOther = new() { Header = "Third" };
+        UpstreamGestureText.SetAlso(onlyOther, "Alt+LButton");
+        Window window = new() { Content = new StackPanel { Children = { withKey, withBoth, onlyOther } } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        ShortcutText(withKey).Should().Be("Del");
+        ShortcutText(withBoth).Should().Be("F5, Alt+LButton");
+        ShortcutText(onlyOther).Should().Be("Alt+LButton");
+        window.Close();
+        return;
+
+        static string? ShortcutText(MenuItem item)
+            => item.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "PART_InputGestureText").Text;
+    }
+
+    [AvaloniaTest]
+    public void A_buttons_picture_should_be_at_its_left_edge_and_the_text_in_the_middle()
+    {
+        Border picture = new() { Width = 16, Height = 16 };
+        Border text = new() { Width = 50, Height = 16 };
+        Button button = new() { Width = 200, Padding = new Thickness(4), Content = new IconTextPanel { Children = { picture, text } } };
+        Window window = new() { Content = new StackPanel { Children = { button } } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        picture.TranslatePoint(default, button)!.Value.X.Should().BeLessThan(8);
+        (text.TranslatePoint(default, button)!.Value.X + (text.Width / 2)).Should().BeApproximately(button.Width / 2, 1);
+
+        button.Width = 80;
+        Dispatcher.UIThread.RunJobs();
+
+        text.TranslatePoint(default, button)!.Value.X.Should()
+            .BeGreaterThanOrEqualTo(picture.TranslatePoint(default, button)!.Value.X + picture.Width, "a narrow button's text is beside the picture, never over it");
+        window.Close();
+    }
+
+    [AvaloniaTest]
+    public void A_trees_levels_should_be_indented_by_the_trees_indent()
+    {
+        TreeViewItem child = new() { Header = "child" };
+        TreeViewItem root = new() { Header = "root", IsExpanded = true, Items = { child } };
+        TreeView tree = new() { Items = { root } };
+        TreeLines.SetIndent(tree, 14);
+        Window window = new() { Content = tree };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        (LinesOf(child).Bounds.Width - LinesOf(root).Bounds.Width).Should().Be(14);
+        window.Close();
+        return;
+
+        static TreeLines LinesOf(TreeViewItem item)
+            => item.GetVisualDescendants().OfType<TreeLines>().First(lines => lines.TemplatedParent == item);
     }
 
     [AvaloniaTest]

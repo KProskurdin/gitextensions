@@ -57,7 +57,7 @@ public class MessageBoxIconTests
 
         question.FindControl<Button>("ConfirmButton")!.IsDefault.Should().Be(!defaultIsCancel);
         Button cancel = question.FindControl<Button>("CancelButton")!;
-        (cancel.IsDefault, cancel.IsCancel, cancel.Content).Should().Be((defaultIsCancel, true, "No"));
+        (cancel.IsDefault, cancel.IsCancel, cancel.Content).Should().Be((defaultIsCancel, false, "_No"));
         question.Close();
     }
 }

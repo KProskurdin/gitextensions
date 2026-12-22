@@ -103,14 +103,14 @@ internal sealed class RevisionFileListTests
         files.GetVisualDescendants().OfType<ListBoxItem>().Where(item => item.DataContext is CommitFile)
             .Select(FileRows.GetIndent).Should().OnlyContain(indent => indent.Left > 0, "a folder's files are indented");
 
-        // The folder sits below the commit's group node, one level in; its glyph starts at its indent.
+        // The folder sits below the commit's group node, one level in; its glyph is on the tree line before its image.
         FileTreeRow folder = files.Items.OfType<FileTreeRow>().Single();
         double indent = folder.Indent.Left;
         ClickRow(window, files, folder, x: indent + 20);
         Rows(files).Should().Equal(["> src", "a.cs", "b.cs"], "a click on the node selects it, as upstream's tree");
         files.SelectedItem.Should().Be(folder);
 
-        ClickRow(window, files, folder, x: indent + 4);
+        ClickRow(window, files, folder, x: indent - 4);
         Rows(files).Should().Equal(["+ src"], "a click on the glyph collapses the folder");
         files.SelectedItem.Should().BeOfType<FileTreeRow>("the folder stays selected");
 
@@ -248,6 +248,7 @@ internal sealed class RevisionFileListTests
         showUntracked.IsChecked = false;
         UiClicks.Raise(showUntracked, MenuItem.ClickEvent);
 
+        WaitUntil(() => Paths(files).Any());
         Paths(files).Should().Equal("z.md");
         window.Close();
     }

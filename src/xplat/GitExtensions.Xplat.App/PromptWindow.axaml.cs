@@ -23,6 +23,7 @@ public partial class PromptWindow : Avalonia.Controls.Window
         DataContext = new PromptViewModel(new WindowDialogHost(this), title, label, acceptText, secondPlaceholder,
             initialValue, allowEmpty, showsCancel);
         InitializeComponent();
+        NativeDialogFrame.HideIcon(this);
         Opened += (_, _) => ValueBox.Focus();
     }
 }

@@ -270,7 +270,11 @@ public sealed partial class StashViewModel : DialogViewModel
 /// <summary>
 ///  An entry of the stash window's "Show:" box: upstream's <c>GitStash.Summary</c>.
 /// </summary>
-public sealed record StashChoice(GitStash Stash, string Text);
+public sealed record StashChoice(GitStash Stash, string Text)
+{
+    // What a screen reader says for the list's value.
+    public override string ToString() => Text;
+}
 
 /// <summary>
 ///  The revisions upstream's <c>LoadGitItemStatuses</c> gives the shown files: HEAD for the working directory, the stash

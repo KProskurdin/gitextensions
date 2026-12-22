@@ -59,7 +59,7 @@ public sealed partial class BrowseToolbarViewModel
 
                     // Upstream's CopyContextMenuItem adapts its branch and author pictures.
                     AdaptsImage = item.Image is "Branch" or "Author",
-                    IsBold = item.Value is null,
+                    IsCaption = item.Value is null,
                     IsEnabled = item.Value is not null,
                 })
         ];

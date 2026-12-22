@@ -132,7 +132,7 @@ internal sealed class SubmoduleFileMenuTests
     }
 
     [AvaloniaTest]
-    public void The_file_tree_tab_offers_the_submodule_items_for_a_submodule_only()
+    public void The_file_tree_tab_does_not_offer_to_open_a_submodule_as_upstreams()
     {
         MainWindow window = new(new GitDiscoveryResult(GitDiscoveryStatus.Found, "git", Version: null));
         window.Show();
@@ -147,7 +147,7 @@ internal sealed class SubmoduleFileMenuTests
         tree.RaiseEvent(new ContextRequestedEventArgs());
         Dispatcher.UIThread.RunJobs();
         tree.ContextMenu!.Close();
-        Find<MenuItem>(tree.ContextMenu!, "openSubmoduleMenuItem").IsVisible.Should().BeTrue();
+        Find<MenuItem>(tree.ContextMenu!, "openSubmoduleMenuItem").IsVisible.Should().BeFalse();
 
         tree.SelectedItem = tree.Items.OfType<FileTreeNode>().Single(node => node.Path == "a.txt");
         Dispatcher.UIThread.RunJobs();

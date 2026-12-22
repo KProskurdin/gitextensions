@@ -143,7 +143,7 @@ internal sealed class EditorWindowTests
         EditorWindow editor = OpenEditor();
         TextEditor box = Find<TextEditor>(editor, "ContentBox");
 
-        box.ShowLineNumbers.Should().BeTrue();
+        EditorLineNumbers.GetIsShown(box).Should().BeTrue();
         box.TextArea.TextView.LineTransformers.OfType<EditorColorizer>().Should().ContainSingle();
         EditorColorizer.ColorOf(GitExtensions.Xplat.Core.Editing.EditorTokenKind.Drop, dark: false).Should()
             .Be(System.Drawing.Color.Red, "upstream's light color for drop");

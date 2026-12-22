@@ -44,10 +44,10 @@
     <Button x:Name="Ok" Grid.Row="6" Grid.Column="1" Width="128" IsDefault="True"
             HorizontalAlignment="Right" HorizontalContentAlignment="Center" VerticalAlignment="Center" TabIndex="10"
             Command="{Binding CreateCommand}">
-      <StackPanel Orientation="Horizontal" Spacing="4">
+      <local:IconTextPanel>
         <Image Source="{local:UpstreamImage TagCreate}" Width="16" Height="16" />
         <TextBlock Text="Create tag" VerticalAlignment="Center" />
-      </StackPanel>
+      </local:IconTextPanel>
     </Button>
   </Grid>
 </Window>

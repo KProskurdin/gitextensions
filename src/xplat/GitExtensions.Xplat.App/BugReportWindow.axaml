@@ -24,19 +24,19 @@
     <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6" Margin="4,6,4,0">
       <Button x:Name="btnCopy" MinWidth="75" HorizontalAlignment="Left" Command="{Binding CopyCommand}"
               ToolTip.Tip="{Binding CopyTip}">
-        <StackPanel Orientation="Horizontal" Spacing="4">
+        <local:IconTextPanel>
           <Image Source="{local:UpstreamImage CopyToClipboard}" Width="16" Height="16" />
           <AccessText Text="_Copy" VerticalAlignment="Center" />
-        </StackPanel>
+        </local:IconTextPanel>
       </Button>
       <Button x:Name="IgnoreButton" Grid.Column="1" Content="_Ignore" MinWidth="75" HorizontalContentAlignment="Center"
               IsVisible="{Binding ShowIgnore}" IsEnabled="{Binding CanIgnore}" Command="{Binding IgnoreCommand}" />
       <Button x:Name="sendAndQuitButton" Grid.Column="2" MinWidth="120" IsEnabled="{Binding CanSend}"
               Command="{Binding SendAndQuitCommand}" ToolTip.Tip="{Binding SendTip}">
-        <StackPanel Orientation="Horizontal" Spacing="4">
+        <local:IconTextPanel>
           <Image Source="{local:UpstreamImage CloneRepoGitHub}" Width="16" Height="16" />
           <AccessText Text="_Send and Quit" VerticalAlignment="Center" />
-        </StackPanel>
+        </local:IconTextPanel>
       </Button>
       <Button x:Name="quitButton" Grid.Column="3" Content="_Quit" MinWidth="75" HorizontalContentAlignment="Center"
               Command="{Binding QuitCommand}" ToolTip.Tip="{Binding QuitTip}" />

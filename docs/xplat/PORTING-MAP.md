@@ -306,8 +306,19 @@ a fast-forward (`git merge-base --is-ancestor`), then upstream's `Commands.Updat
 boxes on the window color; check boxes and radio buttons have WinForms' size; a list's selection follows upstream's active and
 inactive colors. WinForms' `DataGridView` is a `ListBox` with `TableRow` rows and header in a `Border.table`, which draw its
 cell lines; the plugins, which do not see `TableRow`, use `Border.grid` and `Border.cell`. `ControlNames` names buttons, boxes
-and menu items for screen readers. Difference: Avalonia's menu items cannot be opened or run through UI Automation, only with
-the keyboard.
+and menu items for screen readers. What WinForms draws itself is drawn again, compared at 150 % on Windows on 2026-12-22:
+menus as `ToolStripProfessionalRenderer`'s (`MenuTheme.axaml`: the shaded strip under the pictures, framed check marks,
+upstream's shortcut texts by `UpstreamGestureText`), trees with their dotted lines (`TreeTheme.axaml`, `TreeLines`), a file
+list's row highlighted behind its image and text only (`FileRowPanel`, `FileRowText`), disabled pictures as
+`ToolStripRenderer.CreateDisabledImage` (`DisabledImages`, core `DisabledImageShades`), a button's picture at its left edge
+(`IconTextPanel`), the editors' line numbers (`EditorLineNumbers`), rows beside a scroll bar and not under it
+(`ScrollBarRoom`), and a question window without a close button (`NativeDialogFrame`, Windows only). A table's empty part is
+gray where upstream leaves WinForms' default (`Border.workspace`). A style without a state or a class in its selector does
+not change what a control template sets itself, so such styles name one. Differences: Avalonia's menu items cannot be opened
+or run through UI Automation, only with the keyboard. Kept on purpose, as upstream's look is a fault there: links, disabled
+texts and class names readable in the dark theme, the push dialog's tab page dark in the dark theme, "No existing files
+match that pattern." in front of the preview (upstream's is behind it), the reflog's warning and the archive's second commit
+not cut off or drawn over a border; and the sparse working copy window scales with the screen.
 
 **Process window.** The commands upstream runs in `FormProcess` run in it, local ones too (commit, checkout, create,
 rename and delete branch, tag, merge, rebase steps, cherry pick, revert, reset current branch, stash, worktrees, submodules,
@@ -524,7 +535,8 @@ through a Windows codec, shows "Cannot view image"); git's coloring with upstrea
 (patch, git word diff, Difftastic, core `Diff/Difftastic.cs`); the combined diff; inline differences (core
 `Diff/InlineDifferences.cs` over the linked `LinesMatcher`, with the zero-width mark, core `DiffAnchor`); submodule
 diffs (core `Diff/SubmoduleDiff.cs`). Replace is in the editor window only, the one place upstream offers it.
-`ThemeApplier` sets `ColorHelper.ThemeSettings`, which upstream's `DimColor` and `GetTextColor` read. Differences: - A
+`ThemeApplier` sets `ColorHelper.ThemeSettings`, which upstream's `DimColor`, `GetTextColor` and `AdaptBackColor` read;
+its invariant theme is upstream's `invariant.css`, so a color written in the code only needs `AdaptBackColor`. Differences: - A
 line with more than 1,000 syntax runs or marked occurrences keeps its own color: AvaloniaEdit's cost grows with the
 square of a line's colored parts (a 400 KB JSON line took minutes). Upstream colors such a line in full. - A search that
 wraps around goes on in the list's next file, as upstream's `GetNextPatchFile`, while the find window shows. - The
@@ -556,8 +568,8 @@ window (core `Diff/GitGrep.cs`), the range diff, blame in the File tree tab or t
 and the BrowseDiff hotkeys in every list, and in the Diff and File tree tabs also from the file's text, the blame and the
 boxes over the list, as upstream's control takes them (`MainWindow.TabHotkeys.cs`). The toolbar's items follow upstream's
 `FileStatusList.Toolbar.Visibility.<item>` settings, shared with the WinForms app. Differences: - Folder, group and diff
-group nodes are rows of a flat list with an expander glyph, not tree nodes; a click selects, the glyph or a double-click
-toggles. - The status groups follow the shell's status order (conflicts, modified, renamed, added, deleted), where
+group nodes are rows of a flat list, not tree nodes, with lines and glyphs as a tree's; a click selects, the glyph, a
+double-click or a plain click on a top node's picture (upstream's `ShallHandleRootIconClick`) toggles. - The status groups follow the shell's status order (conflicts, modified, renamed, added, deleted), where
 upstream orders them by its image list; extension groups and the File tree tab's files have Windows' icon of their type
 (`FileTypeIcons` over upstream's `FileAssociatedIconProvider`), and upstream's generic file image on the other systems. -
 A group node is upstream's root folder with an empty path:
@@ -725,8 +737,8 @@ elsewhere) and the startup check (core `StartupSettingsCheck`). On Windows the i
 `InstallationFacts`, `IWindowsInstallation`) and upstream's `SolveGitCommand`, `SolveLinuxToolsDir` and
 `GetGitLocations` (core `Platform/WindowsGit.cs`), run at each start as upstream's `Program.Main`. Differences:
 - A tool git starts itself (listed by `git mergetool --tool-help`) counts as configured even when upstream knows no
-  command for it, since upstream knows only its Windows tools; the diff tool falls back to `diff.tool` as the browse
-  window does.
+  command for it, since upstream knows only its Windows tools; the row is red as upstream's until git has answered, which
+  can take many seconds. The diff tool falls back to `diff.tool` as the browse window does.
 - Off Windows the git command comes from the shell's discovery at start (`XplatGitDiscovery`); where upstream asks for git
   and exits without it, the dashboard says git was not found.
 - The editor is solved on every system, as the app is git's editor everywhere; upstream solves it on Windows only.
@@ -854,7 +866,7 @@ is activated again, where upstream refreshes after its modal conflicts dialog.
 `UnlockIndex(includeSubmodules: true)`, Edit .git/config in the editor window with upstream's warning panel, and
 `VerifyDatabaseWindow` (core `LostObjects.cs`: upstream's fsck line parser, options, type guess and LOST_FOUND_ tags) with
 upstream's list, menu and actions. Differences: a zero parent shows empty instead of zeros; the check marks survive a
-filter change (upstream's are lost).
+filter change (upstream's are lost). "View object" shows the text without a diff's colors, as upstream's.
 
 **FormSubmodules and FormAddSubmodule** (`ported`). `SubmodulesWindow` (core `SubmodulesDialog`) and `AddSubmoduleWindow`:
 upstream's forms, `Commands.SubmoduleSync`, `SubmoduleUpdate` and `AddSubmodule`, Remove as upstream's (the folder left),
@@ -1094,7 +1106,8 @@ the shell sets it only for remote git calls. Upstream's installer placement of t
 `ThemePathProvider`'s folder rules because the upstream class asserts GitExtensions.exe in Debug builds. A theme's system
 color overrides (upstream's `SysColorValues`) go to Fluent's text, disabled text and accent resources; "Open theme folder"
 as upstream's Colors page (upstream has had no theme editor since 2019). Not applicable: the other system colors (Fluent
-draws the controls from its light or dark variant), `UseSystemVisualStyle`, and the restart prompt (a theme applies at
+draws the controls from its light or dark variant), what `UseSystemVisualStyle` does (its box follows upstream's rule: on and
+locked for the light theme, locked for the operating system's mode, stored only for the others), and the restart prompt (a theme applies at
 once). Differences: the theme folder itself opens, where upstream selects it in its parent's window; for a portable app
 the user folder item is off, where upstream's does nothing.
 The themes are named as upstream's `FormattedThemeId` ("light", "name, user-defined"); "Windows app color mode" is

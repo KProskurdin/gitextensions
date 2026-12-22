@@ -50,6 +50,7 @@ public partial class DiffView : UserControl
             ShowVerticalRuler();
         };
         DiffList.ScrollChanged += (_, _) => ShowVerticalRuler();
+        DiffList.TextReplaced += (_, _) => GoToFirstChange();
         DiffList.PropertyChanged += (_, e) =>
         {
             if (e.Property == FontSizeProperty || e.Property == FontFamilyProperty)
@@ -118,6 +119,12 @@ public partial class DiffView : UserControl
     ///  The lines on show, as the list displays them.
     /// </summary>
     public IReadOnlyList<DiffLineItem> Lines { get; private set; } = [];
+
+    /// <summary>
+    ///  Upstream's <c>ShowLineNumbers = false</c>, which its compare window sets: a file's text has no line numbers, a diff
+    ///  keeps its own.
+    /// </summary>
+    public bool HidesTextLineNumbers { get; set; }
 
     /// <summary>
     ///  True while a diff is being read.
@@ -383,7 +390,7 @@ public partial class DiffView : UserControl
         [
             .. content.Lines.Select(line => WithAnchors(line, WithDimmedRuns(line, line.ColorRuns is null
                 ? new DiffLineItem(DisplayText(line),
-                    ThemeBrushes.ForegroundFor(line.Kind), ThemeBrushes.BackgroundFor(line.Kind),
+                    ThemeBrushes.LineForeground, ThemeBrushes.BackgroundFor(line.Kind),
                     line.OldNumber?.ToString(CultureInfo.InvariantCulture) ?? "",
                     line.NewNumber?.ToString(CultureInfo.InvariantCulture) ?? "")
                 {
@@ -393,6 +400,7 @@ public partial class DiffView : UserControl
                 : ColoredItem(highlighter, line))))
         ];
         ResetFind();
+        DiffList.ShowsNumbers = content.IsDiff || !HidesTextLineNumbers;
         DiffList.ItemsSource = Lines;
         ShowVerticalRuler();
         ApplyPendingScroll();
@@ -493,7 +501,7 @@ public partial class DiffView : UserControl
     private DiffLineItem ColoredItem(SyntaxHighlighter? highlighter, DiffLine line)
     {
         IReadOnlyList<DiffTextRun>? syntax = Highlight(highlighter, line);
-        return new DiffLineItem(DisplayText(line), ThemeBrushes.ForegroundFor(DiffLineKind.Context), Background: null,
+        return new DiffLineItem(DisplayText(line), ThemeBrushes.LineForeground, Background: null,
             line.OldNumber?.ToString(CultureInfo.InvariantCulture) ?? "",
             line.NewNumber?.ToString(CultureInfo.InvariantCulture) ?? "")
         {
@@ -544,10 +552,10 @@ public partial class DiffView : UserControl
         string number = line.Number?.ToString(CultureInfo.InvariantCulture) ?? "";
         return line.Kind switch
         {
-            GrepLineKind.Function => new DiffLineItem(line.Text, ThemeBrushes.ForegroundFor(DiffLineKind.Header),
+            GrepLineKind.Function => new DiffLineItem(line.Text, ThemeBrushes.LineForeground,
                 ThemeBrushes.BackgroundFor(DiffLineKind.Hunk), NewNumber: number),
-            GrepLineKind.Separator => new DiffLineItem(line.Text, ThemeBrushes.ForegroundFor(DiffLineKind.Header)),
-            _ => new DiffLineItem(line.Text, ThemeBrushes.ForegroundFor(DiffLineKind.Context), NewNumber: number)
+            GrepLineKind.Separator => new DiffLineItem(line.Text, ThemeBrushes.LineForeground),
+            _ => new DiffLineItem(line.Text, ThemeBrushes.LineForeground, NewNumber: number)
             {
                 Runs = MatchRuns(line)
             },
@@ -624,22 +632,33 @@ public partial class DiffView : UserControl
 
     private void OnThemeChanged(object? sender, EventArgs e) => ShowLines();
 
+    // Upstream's GoToFirstChange, for each new text: the caret goes to the first change, which scrolls into view with the
+    // lines around it.
+    private void GoToFirstChange()
+    {
+        DiffContent content = ViewModel.Content;
+        if (content.IsDiff && DiffNavigation.FindChange(content.Lines, from: -1, forward: true) is { } line)
+        {
+            DiffList.PutCaret(line, Math.Max(line - ViewModel.Options.ContextLines - 1, 0));
+        }
+    }
+
     // The syntax colors of a line's code (after the +, - or space of a diff line); a hunk starts the highlighting again, as
-    // its first line may be in the middle of a comment.
+    // its first line may be in the middle of a comment. Upstream's editor colors git's own lines by the file's type too.
     private IReadOnlyList<DiffTextRun>? Highlight(SyntaxHighlighter? highlighter, DiffLine line)
     {
-        if (highlighter is null || line.Kind == DiffLineKind.Header)
+        if (highlighter is null)
         {
             return null;
         }
 
-        if (line.Kind == DiffLineKind.Hunk)
+        bool isGitLine = line.Kind is DiffLineKind.Header or DiffLineKind.Hunk;
+        if (isGitLine)
         {
             highlighter.Reset();
-            return null;
         }
 
-        int prefix = ViewModel.Content.IsDiff && line.Text.Length > 0 ? 1 : 0;
+        int prefix = ViewModel.Content.IsDiff && line.Text.Length > 0 && !isGitLine ? 1 : 0;
         List<DiffTextRun> runs = prefix > 0 ? [new DiffTextRun(line.Text[..prefix], null, false, false)] : [];
         string code = line.Text[prefix..];
         bool marks = ViewModel.Options.ShowNonPrintingChars;
@@ -657,6 +676,11 @@ public partial class DiffView : UserControl
         if (marks)
         {
             runs.Add(new DiffTextRun(EndOfLineMark(line), null, false, false));
+        }
+
+        if (isGitLine)
+        {
+            highlighter.Reset();
         }
 
         return runs;

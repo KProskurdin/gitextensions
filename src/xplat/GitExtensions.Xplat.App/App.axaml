@@ -5,16 +5,31 @@
              Name="Git Extensions"
              RequestedThemeVariant="Default">
   <Application.Resources>
-    <!-- The first installed family wins: upstream's on Windows, macOS', then the usual Linux monospace fonts. FontApplier
-         replaces these with upstream's code and monospace fonts when they are set, and the grid's sizes by the font. -->
-    <FontFamily x:Key="DiffFontFamily">Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
-    <FontFamily x:Key="MonospaceFontFamily">Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
-    <x:Double x:Key="GridRowHeight">26</x:Double>
-    <x:Double x:Key="GridAvatarSize">22</x:Double>
-    <x:Double x:Key="GridCountImageSize">14</x:Double>
-    <x:Double x:Key="GridCountWidth">21</x:Double>
-    <!-- WinForms' menus are as wide as their longest item; Fluent cuts an item that does not fit 456 pixels. -->
-    <x:Double x:Key="FlyoutThemeMaxWidth">1000</x:Double>
+    <ResourceDictionary>
+      <!-- The first installed family wins: upstream's on Windows, macOS', then the usual Linux monospace fonts. FontApplier
+           replaces these with upstream's code and monospace fonts when they are set, and the grid's sizes by the font. -->
+      <FontFamily x:Key="DiffFontFamily">Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
+      <FontFamily x:Key="MonospaceFontFamily">Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
+      <x:Double x:Key="GridRowHeight">26</x:Double>
+      <x:Double x:Key="GridAvatarSize">22</x:Double>
+      <x:Double x:Key="GridCountImageSize">14</x:Double>
+      <x:Double x:Key="GridCountWidth">21</x:Double>
+      <!-- WinForms' menus are as wide as their longest item; Fluent cuts an item that does not fit 456 pixels. -->
+      <x:Double x:Key="FlyoutThemeMaxWidth">1000</x:Double>
+      <!-- WinForms' boxes, menus and lists have square corners; the buttons and check boxes set their own. Their lines are one
+           pixel thin, also at 150 %. -->
+      <CornerRadius x:Key="ControlCornerRadius">0</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
+      <Thickness x:Key="TextControlBorderThemeThickness">0.67</Thickness>
+      <Thickness x:Key="TextControlBorderThemeThicknessFocused">0.67</Thickness>
+      <Thickness x:Key="ComboBoxBorderThemeThickness">0.67</Thickness>
+      <Thickness x:Key="MenuFlyoutPresenterBorderThemeThickness">0.67</Thickness>
+      <Thickness x:Key="MenuFlyoutScrollerMargin">0,0.67</Thickness>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://GitExtensions/MenuTheme.axaml" />
+        <ResourceInclude Source="avares://GitExtensions/TreeTheme.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
   </Application.Resources>
   <Application.Styles>
     <FluentTheme DensityStyle="Compact" />
@@ -33,11 +48,11 @@
     <Style Selector="TabItem">
       <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}" />
       <Setter Property="MinHeight" Value="0" />
-      <Setter Property="Padding" Value="6,3" />
+      <Setter Property="Padding" Value="6,4" />
       <Setter Property="Margin" Value="0,2,-1,0" />
       <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-      <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="Background" Value="{DynamicResource TabHeaderBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource TabBorderBrush}" />
       <Setter Property="Template">
         <ControlTemplate>
           <Border Name="ClassicTabBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
@@ -52,9 +67,9 @@
       <Setter Property="Background" Value="{DynamicResource ButtonBackgroundPointerOver}" />
     </Style>
     <Style Selector="TabItem:selected">
-      <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
+      <Setter Property="Background" Value="{DynamicResource TabHeaderSelectedBrush}" />
       <Setter Property="Margin" Value="-2,0,-3,-1" />
-      <Setter Property="Padding" Value="8,4,8,5" />
+      <Setter Property="Padding" Value="8,5,8,6" />
       <Setter Property="ZIndex" Value="1" />
     </Style>
     <Style Selector="TabItem:disabled">
@@ -63,7 +78,7 @@
     <!-- The line under the headers that the selected one breaks, as WinForms' tab page border. -->
     <Style Selector="TabControl /template/ ContentPresenter#PART_SelectedContentHost">
       <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource TabBorderBrush}" />
       <Setter Property="BorderThickness" Value="0,1,0,0" />
     </Style>
     <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter">
@@ -75,7 +90,8 @@
     <!-- Upstream's tab headers (CommitInfoTabControl's ImageList): a 16-pixel image before the text. -->
     <Style Selector="StackPanel.tabHeader">
       <Setter Property="Orientation" Value="Horizontal" />
-      <Setter Property="Spacing" Value="4" />
+      <Setter Property="Spacing" Value="8" />
+      <Setter Property="Margin" Value="0,1.33,3,1.33" />
     </Style>
     <Style Selector="StackPanel.tabHeader > Image">
       <Setter Property="Width" Value="16" />
@@ -90,10 +106,10 @@
          the "tool" class. -->
     <Style Selector="StackPanel.toolStrip">
       <Setter Property="Orientation" Value="Horizontal" />
-      <Setter Property="Margin" Value="2,1,6,1" />
+      <Setter Property="Margin" Value="2,0,6,0" />
     </Style>
     <Style Selector="local|OverflowToolStrip.toolStrip">
-      <Setter Property="Margin" Value="2,1,6,1" />
+      <Setter Property="Margin" Value="2,0,6,0" />
     </Style>
     <!-- Upstream's overflow drop-down (ToolStripOverflow): the left-out items one below the other, separators lying flat. -->
     <Style Selector="Border.toolStripOverflow">
@@ -112,10 +128,10 @@
       <Setter Property="Margin" Value="0,3" />
     </Style>
     <Style Selector="Rectangle.toolSeparator">
-      <Setter Property="Width" Value="1" />
-      <Setter Property="Height" Value="18" />
-      <Setter Property="Margin" Value="3,0" />
-      <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="Width" Value="0.67" />
+      <Setter Property="Height" Value="18.67" />
+      <Setter Property="Margin" Value="2,0,1.33,0" />
+      <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.tool, ToggleButton.tool, DropDownButton.tool">
@@ -123,7 +139,7 @@
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="Padding" Value="3,2" />
+      <Setter Property="Padding" Value="2.33,1" />
       <Setter Property="MinHeight" Value="0" />
       <Setter Property="MinWidth" Value="0" />
       <Setter Property="VerticalAlignment" Value="Center" />
@@ -147,10 +163,6 @@
     <Style Selector="Button.tool:disabled /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.tool:disabled /template/ ContentPresenter#PART_ContentPresenter, DropDownButton.tool:disabled /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderBrush" Value="Transparent" />
-    </Style>
-    <!-- WinForms grays a disabled button's picture. -->
-    <Style Selector=":is(Button):disabled Image">
-      <Setter Property="Opacity" Value="0.4" />
     </Style>
     <Style Selector="SplitButton.tool">
       <Setter Property="Background" Value="Transparent" />
@@ -176,17 +188,21 @@
       <Setter Property="CornerRadius" Value="0" />
       <Setter Property="MinHeight" Value="0" />
     </Style>
-    <Style Selector="SplitButton.tool /template/ Button#PART_SecondaryButton">
-      <Setter Property="Padding" Value="1,0" />
+    <Style Selector="SplitButton.tool /template/ Button#PART_PrimaryButton">
       <Setter Property="MinWidth" Value="0" />
-      <Setter Property="Width" Value="14" />
+      <Setter Property="Padding" Value="3,1,0,1" />
+    </Style>
+    <Style Selector="SplitButton.tool /template/ Button#PART_SecondaryButton">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Width" Value="12" />
+    </Style>
+    <Style Selector="DropDownButton.tool">
+      <Setter Property="Padding" Value="3,1,1,1" />
     </Style>
     <Style Selector="SplitButton.tool /template/ Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderBrush" Value="Transparent" />
-    </Style>
-    <Style Selector="SplitButton.tool:disabled Image">
-      <Setter Property="Opacity" Value="0.4" />
     </Style>
     <!-- Upstream's GitExtensionsDialog: the buttons in a strip along the bottom, a shade off the window's color, with a line
          above it; the buttons from the right. -->
@@ -205,6 +221,11 @@
     <Style Selector=":is(Panel).messageArea.plain">
       <Setter Property="Margin" Value="16,26" />
     </Style>
+    <!-- Where Windows breaks the lines of a task dialog's text. -->
+    <Style Selector=":is(Panel).messageArea:not(.plain) :is(TextBlock)#MessageText">
+      <Setter Property="MaxWidth" Value="478" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
     <!-- Where Windows breaks the lines of a short message. -->
     <Style Selector=":is(Panel).messageArea.narrow :is(TextBlock)#MessageText">
       <Setter Property="MaxWidth" Value="360" />
@@ -220,10 +241,11 @@
     <!-- WinForms centres a button's text (ButtonBase.TextAlign); Avalonia's ContentControl puts it on the left. A button
          that sets its own alignment keeps it. -->
     <Style Selector="Button:not(.tool)">
-      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="CornerRadius" Value="2.67" />
+      <Setter Property="BorderThickness" Value="0.67" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
-    <Style Selector="Button[IsDefault=True]:not(.tool) /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="Button[IsDefault=True]:not(.tool):not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="BorderBrush" Value="{DynamicResource DefaultButtonBorderBrush}" />
     </Style>
     <!-- WinForms' check boxes and radio buttons: a 13-pixel glyph centred beside its text, where Fluent's is 20. The parts
@@ -292,15 +314,58 @@
       <Setter Property="SelectionBrush" Value="{DynamicResource GridSelectionBrush}" />
       <Setter Property="SelectionForegroundBrush" Value="{DynamicResource GridSelectionTextBrush}" />
     </Style>
+    <!-- WinForms' own heights of the boxes, for the windows whose rows follow them: a text box is 31 pixels high at 150 %,
+         a combo box and a number box 33, where the other windows use 36 for all. -->
+    <Style Selector="Window.nativeFields TextBox">
+      <Setter Property="MinHeight" Value="20.66" />
+      <Setter Property="Padding" Value="4,0" />
+    </Style>
+    <Style Selector="Window.nativeFields ComboBox, Window.nativeFields NumericUpDown">
+      <Setter Property="MinHeight" Value="22" />
+    </Style>
+    <Style Selector="Window.nativeFields ComboBox TextBox, Window.nativeFields NumericUpDown TextBox, Window.nativeFields NumericUpDown /template/ ButtonSpinner, Window.nativeFields NumericUpDown /template/ TextBox#PART_TextBox">
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
     <Style Selector="SelectableTextBlock">
       <Setter Property="SelectionBrush" Value="{DynamicResource GridSelectionBrush}" />
       <Setter Property="SelectionForegroundBrush" Value="{DynamicResource GridSelectionTextBrush}" />
+    </Style>
+    <!-- The system's edit box: a pale frame with a darker bottom line, which is two pixels in the accent color with the
+         focus. -->
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+      <Setter Property="BoxShadow" Value="{DynamicResource TextBoxFocusShadow}" />
     </Style>
     <Style Selector="TextBox[AcceptsReturn=False]">
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="ComboBox">
       <Setter Property="Padding" Value="5,2,0,2" />
+    </Style>
+    <Style Selector="ComboBox:not(.filter) /template/ Border#Background">
+      <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxFrameBrush}" />
+    </Style>
+    <Style Selector="ComboBox[IsEditable=True]:not(.filter) /template/ Border#Background">
+      <Setter Property="BorderBrush" Value="{DynamicResource EditableComboBoxFrameBrush}" />
+    </Style>
+    <!-- With the focus the whole frame has the accent color, not a line under the text. -->
+    <Style Selector="ComboBox[IsEditable=True]:focus-within:not(.filter) /template/ Border#Background">
+      <Setter Property="BorderBrush" Value="{DynamicResource DefaultButtonBorderBrush}" />
+    </Style>
+    <Style Selector="ComboBox TextBox:focus /template/ Border#PART_BorderElement">
+      <Setter Property="BoxShadow" Value="none" />
+    </Style>
+    <Style Selector="ComboBox:disabled:not(.filter) /template/ Border#Background">
+      <Setter Property="Background" Value="{DynamicResource ButtonBackgroundDisabled}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxFrameBrush}" />
+    </Style>
+    <Style Selector="ComboBox TextBox:disabled /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ComboBox:not(.filter) /template/ PathIcon#DropDownGlyph">
+      <Setter Property="Width" Value="7.33" />
+      <Setter Property="Height" Value="7.33" />
+      <Setter Property="Margin" Value="0,0,5,0" />
     </Style>
     <Style Selector="CalendarDatePicker">
       <Setter Property="MinHeight" Value="24" />
@@ -322,9 +387,20 @@
     </Style>
     <!-- Upstream's trees (NativeTreeView) have Explorer's look: a pale highlight with a border, gray without the focus. The
          colors are Fluent's resources, set by ThemeApplier. -->
-    <Style Selector="TreeView:not(:focus-within) TreeViewItem:selected /template/ Border#PART_LayoutRoot">
+    <Style Selector="TreeView:not(:focus-within) TreeViewItem:selected /template/ Border#NodeBorder">
       <Setter Property="Background" Value="{DynamicResource GridInactiveSelectionBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource GridInactiveSelectionBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource TreeLineBrush}" />
+    </Style>
+    <!-- The File tree is upstream's FileStatusList: the selected file's name in the highlight colors. -->
+    <Style Selector="TreeView.files">
+      <Setter Property="local:TreeLines.Indent" Value="14" />
+    </Style>
+    <Style Selector="TreeView.files TreeViewItem > StackPanel > TextBlock">
+      <Setter Property="Padding" Value="4,0,2,0" />
+    </Style>
+    <Style Selector="TreeView.files:focus-within TreeViewItem:selected > StackPanel > TextBlock">
+      <Setter Property="Background" Value="{DynamicResource GridSelectionBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource GridSelectionTextBrush}" />
     </Style>
     <!-- A text box on WinForms' SystemColors.Info (upstream's stash message), also while the pointer is over it or it has
          the focus, where Fluent changes the background. -->
@@ -332,7 +408,7 @@
       <Setter Property="Background" Value="{DynamicResource InfoBackgroundBrush}" />
     </Style>
     <Style Selector="TextBox.info">
-      <Setter Property="Foreground" Value="{DynamicResource InfoSystemTextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
     <!-- WinForms' NumericUpDown, which upstream's number boxes are: the number on the right and two small arrows stacked
          at the right end, where Fluent puts two large buttons side by side. -->
@@ -378,6 +454,10 @@
     <Style Selector="RepeatButton.compactSpin > Path">
       <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
+    <Style Selector="RepeatButton.compactSpin:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
     <Style Selector="RepeatButton.compactSpin:disabled > Path">
       <Setter Property="Fill" Value="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
     </Style>
@@ -387,15 +467,15 @@
         <!-- The top line is drawn on both sides of the caption, so the caption needs no background to hide it. -->
         <ControlTemplate>
           <Grid ColumnDefinitions="7,Auto,*">
-            <Border Grid.ColumnSpan="3" Margin="0,8,0,0" BorderThickness="1,0,1,1"
-                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" Padding="6,13,6,6">
+            <Border Grid.ColumnSpan="3" Margin="0,8,0,0" BorderThickness="0.67,0,0.67,0.67"
+                    BorderBrush="{DynamicResource GroupBoxBorderBrush}" Padding="6,13,6,6">
               <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
             </Border>
-            <Border Height="1" Margin="0,8,0,0" VerticalAlignment="Top"
-                    Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+            <Border Height="0.67" Margin="0,8,0,0" VerticalAlignment="Top"
+                    Background="{DynamicResource GroupBoxBorderBrush}" />
             <ContentPresenter Grid.Column="1" Content="{TemplateBinding Header}" Padding="2,0" VerticalAlignment="Top" />
-            <Border Grid.Column="2" Height="1" Margin="0,8,0,0" VerticalAlignment="Top"
-                    Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+            <Border Grid.Column="2" Height="0.67" Margin="0,8,0,0" VerticalAlignment="Top"
+                    Background="{DynamicResource GroupBoxBorderBrush}" />
           </Grid>
         </ControlTemplate>
       </Setter>
@@ -426,10 +506,26 @@
       <Setter Property="Padding" Value="0" />
       <Setter Property="MinHeight" Value="22" />
     </Style>
+    <!-- The tables whose empty part upstream leaves in WinForms' own gray. -->
+    <Style Selector="Border.workspace">
+      <Setter Property="Background" Value="{DynamicResource WorkspaceBackgroundBrush}" />
+    </Style>
+    <Style Selector="Border.patchList">
+      <Setter Property="Background" Value="{DynamicResource PatchListBackgroundBrush}" />
+    </Style>
+    <Style Selector="Border.workspace ListBox, Border.patchList ListBox">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.workspace ListBoxItem, Border.patchList ListBoxItem">
+      <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
+    </Style>
     <Style Selector="local|TableRow">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="LineBrush" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
       <Setter Property="MinHeight" Value="22" />
+    </Style>
+    <Style Selector="Border.workspace > DockPanel > local|TableRow, Border.patchList > DockPanel > local|TableRow">
+      <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
     </Style>
     <Style Selector="local|TableRow > TextBlock">
       <Setter Property="Margin" Value="4,2" />
@@ -452,6 +548,24 @@
       <Setter Property="HorizontalContentAlignment" Value="Left" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
+    <!-- The sorted column's arrow, as in WinForms' tables. -->
+    <Style Selector="Button.columnHeader.ascending, Button.columnHeader.descending">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="ContentTemplate">
+        <DataTemplate x:DataType="x:Object">
+          <DockPanel>
+            <Path DockPanel.Dock="Right" Classes="sortArrow" Fill="{DynamicResource GridBodyBrush}" VerticalAlignment="Center" Margin="4,0,0,0" />
+            <ContentPresenter Content="{Binding}" />
+          </DockPanel>
+        </DataTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.columnHeader.descending Path.sortArrow">
+      <Setter Property="Data" Value="M0,0 L10,0 L5,5 Z" />
+    </Style>
+    <Style Selector="Button.columnHeader.ascending Path.sortArrow">
+      <Setter Property="Data" Value="M0,5 L10,5 L5,0 Z" />
+    </Style>
     <!-- As WinForms' labels in a disabled group. -->
     <Style Selector="HeaderedContentControl.groupBox:disabled TextBlock, :is(Control).settingsPage:disabled TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
@@ -464,9 +578,118 @@
     <Style Selector="TextBox.errorText">
       <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />
     </Style>
+    <!-- Upstream's lists of files (FileStatusList), whose tree lines join from row to row (FileRowPanel). -->
+    <Style Selector="ListBox.files > ListBoxItem">
+      <Setter Property="Padding" Value="5,0,0,0" />
+      <Setter Property="MinHeight" Value="18.66" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <!-- Only the image and the text of a selected row are highlighted. -->
+    <Style Selector="ListBox.files > ListBoxItem /template/ ContentPresenter#PART_ContentPresenter, ListBox.files > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox.files > ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.files:not(:focus-within) > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <!-- Upstream's buttons with a warning color (OtherColors.AmendButtonForcedColor). -->
+    <Style Selector="Button.warning">
+      <Setter Property="Background" Value="{DynamicResource WarningPanelBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource WarningPanelTextBrush}" />
+    </Style>
+    <Style Selector="ListBox.files local|FileRowPanel > TextBlock">
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Padding" Value="4,1.33,2,1.33" />
+    </Style>
+    <Style Selector="ListBox.files:focus-within > ListBoxItem:selected local|FileRowPanel">
+      <Setter Property="ImageBackground" Value="{DynamicResource TreeViewItemBackgroundSelected}" />
+    </Style>
+    <Style Selector="ListBox.files:not(:focus-within) > ListBoxItem:selected local|FileRowPanel">
+      <Setter Property="ImageBackground" Value="{DynamicResource GridInactiveSelectionBrush}" />
+    </Style>
+    <Style Selector="ListBox.files:focus-within > ListBoxItem:selected local|FileRowPanel > TextBlock">
+      <Setter Property="Background" Value="{DynamicResource GridSelectionBrush}" />
+    </Style>
+    <Style Selector="ListBox.files:not(:focus-within) > ListBoxItem:selected local|FileRowPanel > TextBlock">
+      <Setter Property="Background" Value="{DynamicResource GridInactiveSelectionBrush}" />
+    </Style>
+    <!-- WinForms' toolstrip buttons and the filter boxes have a small filled arrow. -->
+    <Style Selector="DropDownButton.tool /template/ PathIcon#DropDownGlyph, SplitButton.tool /template/ Button#PART_SecondaryButton > PathIcon, ComboBox.filter /template/ PathIcon#DropDownGlyph">
+      <Setter Property="Data" Value="M0,0 L8,0 L4,4 Z" />
+      <Setter Property="Width" Value="6.67" />
+      <Setter Property="Height" Value="3.33" />
+      <Setter Property="Margin" Value="2,0,0,0" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <Style Selector="ComboBox.filter /template/ PathIcon#DropDownGlyph">
+      <Setter Property="Margin" Value="0,0,4.67,0" />
+    </Style>
+    <!-- Upstream's prompts in empty boxes are in gray italics. A state or a class in the selector lets a style change what a
+         template sets itself. -->
+    <Style Selector="TextBox:empty /template/ TextBlock#PART_Placeholder">
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource GridBodyBrush}" />
+    </Style>
+    <Style Selector="local|FileFilterBox ComboBox">
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <!-- WinForms' read-only boxes have the form's color; one that sets its own background keeps it. -->
+    <Style Selector="TextBox[IsReadOnly=True]">
+      <Setter Property="Background" Value="{DynamicResource ControlBackgroundBrush}" />
+    </Style>
+    <Style Selector="TextBox[IsReadOnly=True]:not(.info) /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{Binding $parent[TextBox].Background}" />
+    </Style>
+    <!-- Upstream's links in the commit window's status bar have no line. -->
+    <Style Selector="HyperlinkButton.plain">
+      <Setter Property="TextBlock.TextDecorations" Value="{x:Null}" />
+    </Style>
+    <!-- The focused button is drawn as the default one. -->
+    <Style Selector="Button:focus:not(.tool) /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource DefaultButtonBorderBrush}" />
+    </Style>
+    <!-- WinForms draws a dash in an undecided check box. -->
+    <Style Selector="CheckBox:indeterminate /template/ Path#CheckGlyph">
+      <Setter Property="Data" Value="M0,0 L10,0 L10,1.6 L0,1.6 Z" />
+      <Setter Property="Width" Value="9" />
+    </Style>
+    <!-- Tab pages upstream leaves in the form's color. -->
+    <Style Selector="TabControl.formPages /template/ ContentPresenter#PART_SelectedContentHost">
+      <Setter Property="Background" Value="{DynamicResource TabHeaderSelectedBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
     <!-- Upstream's menu group captions (MenuUtil.SetAsCaptionMenuItem): disabled, in italics. -->
     <Style Selector="MenuItem.groupHeader">
       <Setter Property="FontStyle" Value="Italic" />
+    </Style>
+    <!-- WinForms' MenuStrip. -->
+    <Style Selector="Menu > MenuItem">
+      <Setter Property="Padding" Value="9.33,3" />
+    </Style>
+    <!-- The main menus are a little roomier than the context menus, as WinForms' MenuStrip and ContextMenuStrip. -->
+    <Style Selector="Menu MenuItem MenuItem:not(:separator)">
+      <Setter Property="MinHeight" Value="22.66" />
+      <Setter Property="Padding" Value="1.34,0,0,0" />
+    </Style>
+    <Style Selector="Menu MenuItem MenuItem:not(:separator) /template/ ContentPresenter#PART_HeaderPresenter">
+      <Setter Property="Margin" Value="4,0,0,0" />
+    </Style>
+    <Style Selector="Menu MenuItem MenuItem:not(:separator) /template/ TextBlock#PART_InputGestureText">
+      <Setter Property="Margin" Value="12.67,0,10.67,0" />
+    </Style>
+    <Style Selector="Menu MenuItem MenuItem:not(:separator) /template/ TextBlock#PART_InputGestureText.none">
+      <Setter Property="Margin" Value="18,0,0,0" />
+    </Style>
+    <Style Selector="ContextMenu Separator, MenuItem Separator, MenuFlyoutPresenter Separator">
+      <Setter Property="Height" Value="0.66" />
+      <Setter Property="Margin" Value="26.67,2,0.67,1.33" />
+      <Setter Property="Background" Value="{DynamicResource MenuSeparatorBrush}" />
+    </Style>
+    <Style Selector="Menu MenuItem Separator">
+      <Setter Property="Margin" Value="32,2,0.67,1.33" />
+    </Style>
+    <Style Selector="HeaderedContentControl.groupBox:disabled">
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlDisabledBaseMediumLowBrush}" />
     </Style>
     <!-- A form's background is WinForms' Control color; upstream's GitExtensionsDialog, its browse and file history windows
          and the system's message boxes (the "panel" class) have the panel color, below the button strip where there is

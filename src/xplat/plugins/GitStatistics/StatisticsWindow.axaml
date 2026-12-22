@@ -3,7 +3,7 @@
         xmlns:local="using:GitExtensions.Plugins.GitStatistics"
         x:Class="GitExtensions.Plugins.GitStatistics.StatisticsWindow"
         Title="Statistics"
-        Width="751" Height="465" MinWidth="350" MinHeight="250" WindowStartupLocation="CenterOwner" Classes="panel">
+        Width="751" Height="465" MinWidth="350" MinHeight="250" WindowStartupLocation="CenterOwner">
   <Window.Styles>
     <Style Selector="TextBlock.total">
       <Setter Property="FontWeight" Value="Bold" />
@@ -12,7 +12,7 @@
   </Window.Styles>
   <!-- Upstream FormGitStatistics: four tabs, each with its total, the figures as text and a pie. Texts are named as the form's
        fields, for its translations. -->
-  <TabControl x:Name="Tabs">
+  <TabControl x:Name="Tabs" Classes="formPages">
     <TabItem x:Name="tabPage2" Header="Commits per contributor">
       <DockPanel Margin="6">
         <TextBlock x:Name="TotalCommits" DockPanel.Dock="Top" Classes="total" Text="Total commits" />

@@ -36,20 +36,23 @@ public partial class CommitWindow
 
     private void WireBottomPanel()
     {
-        ResetSoftButton.Content = ToolStripContent.Build("ResetCurrentBranchToHere", ResetSoftText);
-        StashStagedButton.Content = ToolStripContent.Build("Stash", StashStagedText);
-        ResetAllButton.Content = ToolStripContent.Build("ResetWorkingDirChanges", ResetAllText);
-        ResetUnstagedButton.Content = ToolStripContent.Build("ResetWorkingDirChanges", ResetUnstagedText);
+        ResetSoftButton.Content = ToolStripContent.BuildButton("ResetCurrentBranchToHere", ResetSoftText);
+        StashStagedButton.Content = ToolStripContent.BuildButton("Stash", StashStagedText);
+        ResetAllButton.Content = ToolStripContent.BuildButton("ResetWorkingDirChanges", ResetAllText);
+        ResetUnstagedButton.Content = ToolStripContent.BuildButton("ResetWorkingDirChanges", ResetUnstagedText);
         ((MenuFlyout)OptionsButton.Flyout!).Opening += (_, _) => ViewModel.RefreshOptions();
         Activated += (_, _) => ViewModel.RefreshOnActivation();
         CommitMessageBox.GotFocus += (_, _) => SelectStagedOnEnterMessage();
+
+        // Upstream's Amend_CheckedChanged ends as Message_Enter does.
+        AmendCheck.IsCheckedChanged += (_, _) => SelectStagedOnEnterMessage();
     }
 
     // The commit buttons' upstream image and text: a key while the commit is signed, and the push button's text.
     private void ShowCommitButtons()
     {
-        CommitButton.Content = ToolStripContent.Build(ViewModel.CommitIcon, CommitViewModel.CommitText);
-        CommitAndPushButton.Content = ToolStripContent.Build("ArrowUp", ViewModel.CommitAndPushContent);
+        CommitButton.Content = ToolStripContent.BuildButton(ViewModel.CommitIcon, CommitViewModel.CommitText);
+        CommitAndPushButton.Content = ToolStripContent.BuildButton("ArrowUp", ViewModel.CommitAndPushContent);
     }
 
     // Upstream's Message_Enter (CommitDialogSelectStagedOnEnterMessage): a staged file is selected, so its diff shows.

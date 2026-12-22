@@ -23,6 +23,12 @@ public sealed class OverflowToolStrip : Panel
     // around this one); a strip this much too narrow still shows them all.
     private const double RoundingTolerance = 1;
 
+    /// <summary>
+    ///  WinForms' <c>ToolStripItem.Alignment</c> <c>Right</c>: the item stays at the strip's end, before the overflow button.
+    /// </summary>
+    public static readonly AttachedProperty<bool> IsRightAlignedProperty =
+        AvaloniaProperty.RegisterAttached<OverflowToolStrip, Control, bool>("IsRightAligned");
+
     private readonly ToolButton _overflowButton;
     private readonly Popup _popup;
     private readonly StackPanel _overflowItems;
@@ -87,7 +93,15 @@ public sealed class OverflowToolStrip : Panel
     public IReadOnlyList<Control> OverflowItems
         => _popup.IsOpen
             ? [.. _moved.Select(moved => moved.Item)]
-            : [.. Children.Where(child => child.IsVisible).Skip(_shownCount)];
+            : [.. RowItems.Skip(_shownCount)];
+
+    private IEnumerable<Control> RowItems => Children.Where(child => child.IsVisible && !GetIsRightAligned(child));
+
+    private IEnumerable<Control> RightItems => Children.Where(child => child.IsVisible && GetIsRightAligned(child));
+
+    public static bool GetIsRightAligned(Control control) => control.GetValue(IsRightAlignedProperty);
+
+    public static void SetIsRightAligned(Control control, bool value) => control.SetValue(IsRightAlignedProperty, value);
 
     /// <summary>
     ///  Opens the overflow drop-down with the items left out of the row, or closes it.
@@ -141,9 +155,17 @@ public sealed class OverflowToolStrip : Panel
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        List<Control> items = [.. Children.Where(child => child.IsVisible)];
+        List<Control> items = [.. RowItems];
         double height = 0;
-        double total = 0;
+        double right = 0;
+        foreach (Control item in RightItems)
+        {
+            item.Measure(Size.Infinity);
+            right += item.DesiredSize.Width;
+            height = Math.Max(height, item.DesiredSize.Height);
+        }
+
+        double total = right;
         foreach (Control item in items)
         {
             item.Measure(Size.Infinity);
@@ -160,7 +182,7 @@ public sealed class OverflowToolStrip : Panel
         }
 
         height = Math.Max(height, _overflowButton.DesiredSize.Height);
-        double room = availableSize.Width - _overflowButton.DesiredSize.Width;
+        double room = availableSize.Width - _overflowButton.DesiredSize.Width - right;
         double width = 0;
         int shown = 0;
         while (shown < items.Count && width + items[shown].DesiredSize.Width <= room)
@@ -177,14 +199,14 @@ public sealed class OverflowToolStrip : Panel
         }
 
         _shownCount = shown;
-        return new Size(width + _overflowButton.DesiredSize.Width, height);
+        return new Size(width + right + _overflowButton.DesiredSize.Width, height);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
         double x = 0;
         int index = 0;
-        foreach (Control item in Children.Where(child => child.IsVisible))
+        foreach (Control item in RowItems)
         {
             if (index++ < _shownCount)
             {
@@ -201,6 +223,14 @@ public sealed class OverflowToolStrip : Panel
         }
 
         Size button = _overflowButton.DesiredSize;
+        double end = finalSize.Width - (_overflowShown ? button.Width : 0);
+        foreach (Control item in RightItems.Reverse())
+        {
+            end -= item.DesiredSize.Width;
+            item.Arrange(new Rect(end, (finalSize.Height - item.DesiredSize.Height) / 2, item.DesiredSize.Width,
+                item.DesiredSize.Height));
+        }
+
         _overflowButton.Arrange(_overflowShown
             ? new Rect(finalSize.Width - button.Width, (finalSize.Height - button.Height) / 2, button.Width, button.Height)
             : new Rect(finalSize.Width + button.Width, 0, button.Width, button.Height));

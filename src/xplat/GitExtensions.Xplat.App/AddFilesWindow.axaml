@@ -13,7 +13,7 @@
     <Button x:Name="ShowFiles" Grid.Column="2" Content="Show files" MinWidth="94" HorizontalContentAlignment="Center"
             Command="{Binding ShowFilesCommand}" />
     <Button x:Name="AddFiles" Grid.Column="3" Content="Add files" MinWidth="94" HorizontalContentAlignment="Center"
-            IsDefault="True" Command="{Binding AddFilesCommand}" />
+            Command="{Binding AddFilesCommand}" />
     <CheckBox x:Name="force" Grid.Row="1" Grid.Column="1" Content="Force" IsChecked="{Binding Force}" />
   </Grid>
 </Window>

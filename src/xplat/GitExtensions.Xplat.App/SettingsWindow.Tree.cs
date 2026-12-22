@@ -87,7 +87,8 @@ public partial class SettingsWindow
         };
 
     // initialPage: as the window's constructor takes it.
-    private void ShowPageTree(bool pluginsPage, GitExtensions.Extensibility.Plugins.IGitPlugin? selectedPlugin)
+    private void ShowPageTree(bool pluginsPage, GitExtensions.Extensibility.Plugins.IGitPlugin? selectedPlugin,
+        string? initialPage)
     {
         ViewModel.PageTree.PropertyChanged += (_, e) =>
         {
@@ -121,7 +122,15 @@ public partial class SettingsWindow
             }
         };
 
-        ViewModel.PageTree.GoToInitialPage(pluginsPage, selectedPlugin);
+        // Not the last page first: its groups would stay expanded.
+        if (initialPage is not null)
+        {
+            GoToPage(initialPage);
+        }
+        else
+        {
+            ViewModel.PageTree.GoToInitialPage(pluginsPage, selectedPlugin);
+        }
     }
 
     private TabItem? TabOf(SettingsPageNode node)

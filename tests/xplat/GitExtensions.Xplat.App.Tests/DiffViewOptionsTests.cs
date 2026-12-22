@@ -133,7 +133,8 @@ internal sealed class DiffViewOptionsTests
             .OnlyContain(brush => brush == null, "upstream's marker of an added line has its own text color");
         diff.Lines.Single(line => line.Text == " int x = 1;").Runs!.Select(run => run.Foreground).Should()
             .Contain(brush => brush != null, "an unchanged line has the definition's colors");
-        diff.Lines.Single(line => line.Text.StartsWith("@@", StringComparison.Ordinal)).Runs.Should().BeNull();
+        diff.Lines.Single(line => line.Text.StartsWith("@@", StringComparison.Ordinal)).Runs.Should()
+            .NotBeNull("upstream's editor colors git's own lines by the file's type too");
         Dispatcher.UIThread.RunJobs();
         diff.FindControl<DiffTextView>("DiffList")!.Editor.Text.Should().Contain("+// changed", "the editor shows the lines");
 
@@ -207,7 +208,7 @@ internal sealed class DiffViewOptionsTests
     }
 
     [AvaloniaTest]
-    public void The_toolbar_shows_while_the_pointer_is_on_a_diff_and_next_change_selects_the_change()
+    public void The_toolbar_shows_while_the_pointer_is_on_a_diff_and_next_change_goes_on_from_the_first_one()
     {
         File.WriteAllText(Path.Combine(_repo.Path, "a.txt"), "changed\n");
         DiffView diff = Show();
@@ -219,8 +220,11 @@ internal sealed class DiffViewOptionsTests
         Dispatcher.UIThread.RunJobs();
 
         toolbar.IsVisible.Should().BeTrue();
+        diff.Lines[diff.FindControl<DiffTextView>("DiffList")!.SelectedIndex].Text.Should()
+            .StartWith("-", "a diff opens at its first change");
         Click(diff, "NextChangeButton");
-        diff.Lines[diff.FindControl<DiffTextView>("DiffList")!.SelectedIndex].Text.Should().StartWith("-");
+        diff.Lines[diff.FindControl<DiffTextView>("DiffList")!.SelectedIndex].Text.Should()
+            .Be("+changed", "git's line about the missing newline separates it from the removed ones");
 
         diff.ShowText("a.txt", "text");
         toolbar.IsVisible.Should().BeFalse("a file's text has no diff options");
@@ -320,7 +324,7 @@ internal sealed class DiffViewOptionsTests
         try
         {
             diff.ShowText("a.txt", "one\r\ntwo\n");
-            diff.Lines.Select(line => line.Text).Should().Equal(@"one\r\n", @"two\n");
+            diff.Lines.Select(line => line.Text).Should().Equal(@"one\r\n", @"two\n", "");
 
             TestAppBuilder.Preferences.ShowEolMarkerAsGlyph = true;
             diff.ShowText("a.txt", "one\r\ntwo\nlast");

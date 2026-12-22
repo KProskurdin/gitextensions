@@ -69,6 +69,6 @@ internal sealed class BisectTreeTests
             BisectRefs: bisectRefs);
 
     private static RepoObjectMenuInput Input(IReadOnlyList<RepoObjectNode> roots, RepoObjectNode node)
-        => new(roots, node, IsOpen: true, SelectedRevisionCount: 1, RemoteCount: 0, HasRemoteWebUrl: false,
+        => new(roots, node, IsOpen: true, SelectedRevisionCount: 1, HasRemoteWebUrl: false,
             IsBareRepository: false);
 }

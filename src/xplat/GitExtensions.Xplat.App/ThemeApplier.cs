@@ -46,9 +46,16 @@ public static class ThemeApplier
             };
         }
 
+#pragma warning disable SYSLIB5002 // WinForms switches this on in dark mode; without WinForms the app does it itself.
+        // A theme's own defaults are the light system colors: the ones of a dark theme in use would make it dark too.
+        System.Drawing.SystemColors.UseAlternativeColorSet = false;
         AppThemeColors colors =
             AppServices.Themes.Load(preferences.Theme, preferences.ThemeVariations, SystemIsDark(app));
         LastError = colors.Error;
+
+        // Upstream's color helpers fall back to the system colors for what the theme leaves out, such as the window text.
+        System.Drawing.SystemColors.UseAlternativeColorSet = colors.IsDark;
+#pragma warning restore SYSLIB5002
         ThemeBrushes.Use(colors);
         GitUI.Theming.AppColorExtension.ThemeColors = colors.Get;
         GitUI.Theming.AppColorExtension.IsDark = colors.IsDark;
@@ -57,7 +64,7 @@ public static class ThemeApplier
         // from its text color. Without this they use the light default theme, whatever the theme is.
         if (colors.Theme is { } theme)
         {
-            ColorHelper.ThemeSettings = new ThemeSettings(theme, Theme.Default, [.. preferences.ThemeVariations],
+            ColorHelper.ThemeSettings = new ThemeSettings(theme, colors.InvariantTheme, [.. preferences.ThemeVariations],
                 useSystemVisualStyle: false);
         }
 
@@ -85,7 +92,11 @@ public static class ThemeApplier
                 ? System.Drawing.Color.FromArgb(0x20, 0x20, 0x20)
                 : System.Drawing.SystemColors.Control;
         SetBrush(app, GridSelectionKey, SystemColor(colors, System.Drawing.KnownColor.Highlight));
-        SetBrush(app, GridSelectionTextKey, SystemColor(colors, System.Drawing.KnownColor.HighlightText));
+
+        // Upstream's lists take ControlText in dark mode, as WinForms' boxes do, whose HighlightText is black there.
+        SetBrush(app, GridSelectionTextKey, SystemColor(colors, colors.IsDark
+            ? System.Drawing.KnownColor.ControlText
+            : System.Drawing.KnownColor.HighlightText));
         SetBrush(app, GridInactiveSelectionKey, colors.Get(AppColor.InactiveSelectionHighlight));
         SetBrush(app, AuthoredHighlightKey, colors.Get(AppColor.AuthoredHighlight));
         SetBrush(app, AlternateRowKey, panel.MakeDarkerBy(colors.IsDark ? -0.018 : 0.025));
@@ -140,14 +151,16 @@ public static class ThemeApplier
         SetBrush(app, "ButtonBorderBrushPointerOver", highlight);
         SetBrush(app, "ButtonBackgroundPressed", Blend(highlight, buttonFace, 0.25));
         SetBrush(app, "ButtonBorderBrushPressed", highlight);
-        SetBrush(app, "ButtonBackgroundDisabled", control);
-        SetBrush(app, "ButtonBorderBrushDisabled", controlLight);
+        SetBrush(app, "ButtonBackgroundDisabled", colors.IsDark ? control : window.MakeDarkerBy(0.024));
+        SetBrush(app, "ButtonBorderBrushDisabled", colors.IsDark ? controlLight : window.MakeDarkerBy(0.086));
         SetBrush(app, "ButtonForegroundDisabled", grayText);
         SetBrush(app, DefaultButtonBorderKey, highlight);
 
         // Forms, and the lists, trees, tab pages and boxes on them, which Fluent makes half transparent.
         SetBrush(app, ControlBackgroundKey, control);
         SetBrush(app, WindowBackgroundKey, window);
+        SetBrush(app, WorkspaceBackgroundKey, SystemColor(colors, System.Drawing.KnownColor.ControlDark));
+        SetBrush(app, PatchListBackgroundKey, controlLight);
         foreach (string state in (string[])["", "PointerOver", "Focused", "Pressed"])
         {
             SetBrush(app, $"TextControlBackground{state}", window);
@@ -168,8 +181,61 @@ public static class ThemeApplier
         SetBrush(app, "CalendarDatePickerCalendarGlyphForegroundDisabled", grayText);
         SetBrush(app, "RepeatButtonBackgroundDisabled", System.Drawing.Color.Transparent);
 
+        // Upstream's menus (WinForms' ProfessionalColorTable, whose mixes of the system colors these are): the strip under
+        // the pictures shades from left to right and is part of the background here.
+        System.Drawing.Color controlDark = SystemColor(colors, System.Drawing.KnownColor.ControlDark);
+        System.Drawing.Color controlText = SystemColor(colors, System.Drawing.KnownColor.ControlText);
+        SetMenuBackground(app, Blend(control, window, 0.2), Blend(control, window, 0.93), Blend(control, window, 0.15));
+        SetBrush(app, "MenuFlyoutPresenterBorderBrush", Blend(controlText, controlDark, 0.2));
+        SetBrush(app, MenuSeparatorKey, Blend(controlDark, window, 0.7));
+        SetBrush(app, MenuCheckedBackgroundKey, Blend(highlight, window, 0.3));
+        SetBrush(app, MenuCheckedBorderKey, highlight);
+        SetBrush(app, "MenuFlyoutItemForeground", controlText);
+        SetBrush(app, "MenuFlyoutItemForegroundDisabled", grayText);
+
+        // The system's edit and combo boxes: a pale frame with a darker bottom line, in the accent color with the focus. In
+        // dark mode the frame is as gray as the buttons'.
+        System.Drawing.Color frame = colors.IsDark ? buttonBorder : System.Drawing.Color.FromArgb(0xEC, 0xEC, 0xEC);
+        System.Drawing.Color bottomLine = colors.IsDark ? buttonBorder : System.Drawing.Color.FromArgb(0x83, 0x83, 0x83);
+        System.Drawing.Color focusLine = System.Drawing.Color.FromArgb(0x00, 0x67, 0xC0);
+        foreach (string prefix in (string[])["TextControl", "ComboBox"])
+        {
+            SetFrame(app, $"{prefix}BorderBrush", frame, bottomLine);
+            SetFrame(app, $"{prefix}BorderBrushPointerOver", frame, bottomLine);
+        }
+
+        // A combo box has a whole frame, darker when its text can be typed.
+        SetBrush(app, ComboBoxFrameKey, colors.IsDark ? buttonBorder : System.Drawing.Color.FromArgb(0xD2, 0xD2, 0xD2));
+        SetBrush(app, EditableComboBoxFrameKey, colors.IsDark ? buttonBorder : System.Drawing.Color.FromArgb(0x8D, 0x8D, 0x8D));
+        SetFrame(app, "TextControlBorderBrushFocused", frame, focusLine);
+        app.Resources[TextBoxFocusShadowKey] = new Avalonia.Media.BoxShadows(new Avalonia.Media.BoxShadow
+        {
+            IsInset = true, OffsetY = -FocusLineHeight,
+            Color = Avalonia.Media.Color.FromRgb(focusLine.R, focusLine.G, focusLine.B),
+        });
+        SetBrush(app, TreeLineKey, Blend(controlText, window, 0.5));
+
+        // WinForms' LinkLabel is plain blue; in dark mode the app's own is easier to read.
+        System.Drawing.Color link = colors.IsDark ? System.Drawing.Color.Empty : System.Drawing.Color.Blue;
+        Override(app, LinkKey, link, brush: true);
+        SetBrush(app, InfoLinkKey, colors.IsDark
+            ? SystemColor(colors, System.Drawing.KnownColor.ControlText)
+            : System.Drawing.Color.FromArgb(0x00, 0x66, 0xCC));
+        SetBrush(app, TextLinkKey, colors.IsDark
+            ? System.Drawing.Color.FromArgb(0x4C, 0xA0, 0xE0)
+            : System.Drawing.Color.FromArgb(0x00, 0x66, 0xCC));
+        Override(app, "HyperlinkButtonForeground", link, brush: true);
+        Override(app, "HyperlinkButtonForegroundPointerOver", link, brush: true);
+        SetBrush(app, GroupBoxBorderKey, System.Drawing.Color.FromArgb(0xDC, 0xDC, 0xDC));
+
+        // WinForms' tab headers: near the window's color, the chosen one nearer.
+        SetBrush(app, TabHeaderKey, Blend(control, window, 0.8));
+        SetBrush(app, TabHeaderSelectedKey, Blend(control, window, 0.4));
+        SetBrush(app, TabBorderKey, colors.IsDark ? System.Drawing.Color.Black : Blend(controlText, control, 0.045));
+
         // The selected node of Explorer's trees, which upstream's are.
         System.Drawing.Color selectedNode = Blend(highlight, window, 0.2);
+        SetBrush(app, "TreeViewItemBackgroundHot", Blend(highlight, window, 0.1));
         foreach (string state in (string[])["Selected", "SelectedPointerOver", "SelectedPressed"])
         {
             SetBrush(app, $"TreeViewItemBackground{state}", selectedNode);
@@ -246,6 +312,54 @@ public static class ThemeApplier
     public const string WarningPanelKey = "WarningPanelBrush";
     public const string WarningPanelTextKey = "WarningPanelTextBrush";
     public const string DefaultButtonBorderKey = "DefaultButtonBorderBrush";
+    public const string MenuSeparatorKey = "MenuSeparatorBrush";
+    public const string MenuCheckedBackgroundKey = "MenuCheckedBackgroundBrush";
+    public const string MenuCheckedBorderKey = "MenuCheckedBorderBrush";
+    public const string GroupBoxBorderKey = "GroupBoxBorderBrush";
+    public const string TreeLineKey = "TreeLineBrush";
+    public const string LinkKey = "SystemControlHyperlinkTextBrush";
+
+    // The links in texts (WinForms' RichTextBox, whose are not blue in dark mode) and in Windows' task dialogs.
+    public const string InfoLinkKey = "InfoLinkBrush";
+    public const string TextLinkKey = "TextLinkBrush";
+    public const string TabHeaderKey = "TabHeaderBrush";
+
+    // The part of a table without rows (WinForms' DataGridView.BackgroundColor), and upstream's of its patch list.
+    public const string WorkspaceBackgroundKey = "WorkspaceBackgroundBrush";
+    public const string PatchListBackgroundKey = "PatchListBackgroundBrush";
+    public const string TabHeaderSelectedKey = "TabHeaderSelectedBrush";
+    public const string TabBorderKey = "TabBorderBrush";
+    public const string TextBoxFocusShadowKey = "TextBoxFocusShadow";
+    public const string ComboBoxFrameKey = "ComboBoxFrameBrush";
+    public const string EditableComboBoxFrameKey = "EditableComboBoxFrameBrush";
+
+    // The strip under a menu's pictures, from the menu's edge.
+    private const double MenuImageStripWidth = 22;
+
+    private const double FocusLineHeight = 1;
+
+    // Where the bottom line of a box starts, of its height; the sides darken there too.
+    private const double BottomLineStart = 0.95;
+
+    private static void SetMenuBackground(Application app, System.Drawing.Color stripStart, System.Drawing.Color stripEnd,
+        System.Drawing.Color background)
+        => app.Resources["MenuFlyoutPresenterBackground"] = new Avalonia.Media.LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Absolute),
+            EndPoint = new RelativePoint(MenuImageStripWidth, 0, RelativeUnit.Absolute),
+            GradientStops = { Stop(stripStart, 0), Stop(stripEnd, 1), Stop(background, 1) },
+        }.ToImmutable();
+
+    private static void SetFrame(Application app, string key, System.Drawing.Color frame, System.Drawing.Color bottomLine)
+        => app.Resources[key] = new Avalonia.Media.LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = { Stop(frame, 0), Stop(frame, BottomLineStart), Stop(bottomLine, BottomLineStart) },
+        }.ToImmutable();
+
+    private static Avalonia.Media.GradientStop Stop(System.Drawing.Color color, double offset)
+        => new(Avalonia.Media.Color.FromArgb(color.A, color.R, color.G, color.B), offset);
 
     // A system color as the theme sets it, else the system's (on Windows the user's, elsewhere .NET's Windows defaults).
     private static System.Drawing.Color SystemColor(AppThemeColors colors, System.Drawing.KnownColor name)

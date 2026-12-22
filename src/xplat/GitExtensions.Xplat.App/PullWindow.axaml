@@ -2,61 +2,61 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:GitExtensions.Xplat.App"
         xmlns:ops="using:GitExtensions.Xplat.Core.Operations"
-        x:Class="GitExtensions.Xplat.App.PullWindow" Classes="panel"
+        x:Class="GitExtensions.Xplat.App.PullWindow" Classes="panel nativeFields"
         x:DataType="ops:PullViewModel"
         Title="{Binding Title}"
         SizeToContent="Width" Height="525" MinWidth="674" MinHeight="525" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormPull (a GitExtensionsDialog): the help picture on the left, the option groups on the right, and the
        buttons in the strip at the bottom, from the right. -->
   <DockPanel>
-    <Border DockPanel.Dock="Bottom" Classes="dialogFooter">
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
-        <Button x:Name="MergetoolButton" Command="{Binding SolveConflictsCommand}" IsEnabled="{Binding CanSolveConflicts}" Content="_Solve conflicts" MinWidth="141" VerticalAlignment="Center" />
-        <Button x:Name="StashButton" Command="{Binding ManageStashesCommand}" IsEnabled="{Binding CanManageStashes}" Content="Stash _changes" MinWidth="132" VerticalAlignment="Center" />
+    <Border DockPanel.Dock="Bottom" Classes="dialogFooter" Padding="5,7.33,15,7.33">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6.66">
+        <Button x:Name="MergetoolButton" Command="{Binding SolveConflictsCommand}" IsEnabled="{Binding CanSolveConflicts}" Content="_Solve conflicts" MinWidth="139" VerticalAlignment="Center" />
+        <Button x:Name="StashButton" Command="{Binding ManageStashesCommand}" IsEnabled="{Binding CanManageStashes}" Content="Stash _changes" MinWidth="130" VerticalAlignment="Center" />
         <CheckBox x:Name="AutoStashCheck" IsChecked="{Binding AutoStash}" Content="Auto stas_h" VerticalAlignment="Center" />
-        <Border Width="100" />
-        <Button x:Name="PullButton" Command="{Binding PullCommand}" MinWidth="120" IsDefault="True" VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal" Spacing="4">
+        <Border Width="104" />
+        <Button x:Name="PullButton" Command="{Binding PullCommand}" MinWidth="122" IsDefault="True" VerticalAlignment="Center">
+          <local:IconTextPanel>
             <Image Source="{local:UpstreamImage ArrowDown}" Width="16" Height="16" />
             <AccessText x:Name="PullButtonText" Text="{Binding PullButtonText}" VerticalAlignment="Center" />
-          </StackPanel>
+          </local:IconTextPanel>
         </Button>
       </StackPanel>
     </Border>
-    <Grid Margin="9" ColumnDefinitions="Auto,*">
+    <Grid Margin="9,9,15,9" ColumnDefinitions="Auto,*">
       <local:HelpImageView x:Name="HelpImage" Grid.Column="0" Margin="3" />
       <!-- Upstream's option groups are 598 pixels wide; as its help control, the window grows to fit the picture. -->
-      <ScrollViewer Grid.Column="1" Margin="3,0,0,0">
-        <local:FixedDesiredWidth DesiredWidth="604">
-        <StackPanel Spacing="6">
+      <ScrollViewer Grid.Column="1" Margin="4.33,6,0,0">
+        <local:FixedDesiredWidth DesiredWidth="599.33">
+        <StackPanel Spacing="7">
           <HeaderedContentControl Classes="groupBox" Header="Pull from">
-            <Grid ColumnDefinitions="140,8,*,6,150" RowDefinitions="Auto,6,Auto">
+            <Grid ColumnDefinitions="140,1.33,*,8,149" RowDefinitions="Auto,5.66,Auto" Margin="0,-6.33,1.33,16">
               <RadioButton x:Name="PullFromRemoteRadio" GroupName="PullFrom" Content="_Remote"
                            IsChecked="{Binding FromUrl, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:False}}"
                            ToolTip.Tip="Remote repository to pull from" />
               <ComboBox x:Name="RemotesBox" ItemsSource="{Binding Remotes}" SelectedItem="{Binding Remote}" IsEnabled="{Binding !FromUrl}" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
-              <Button x:Name="AddRemoteButton" Command="{Binding ManageRemotesCommand}" IsEnabled="{Binding CanManageRemotes}" Grid.Column="4" HorizontalAlignment="Stretch">
-                <StackPanel Orientation="Horizontal" Spacing="4">
+              <Button x:Name="AddRemoteButton" Height="23.33" MinHeight="0" Padding="6,0" VerticalContentAlignment="Center" Command="{Binding ManageRemotesCommand}" IsEnabled="{Binding CanManageRemotes}" Grid.Column="4" HorizontalAlignment="Stretch">
+                <local:IconTextPanel>
                   <Image Source="{local:UpstreamImage Remotes}" Width="16" Height="16" />
                   <AccessText Text="Mana_ge remotes" VerticalAlignment="Center" />
-                </StackPanel>
+                </local:IconTextPanel>
               </Button>
               <RadioButton x:Name="PullFromUrlRadio" IsChecked="{Binding FromUrl}" Grid.Row="2" GroupName="PullFrom" Content="_URL"
                            ToolTip.Tip="Url to pull from" />
               <ComboBox IsEditable="True" x:Name="UrlBox" ItemsSource="{Binding UrlHistory}" Text="{Binding Url}"
                         IsEnabled="{Binding FromUrl}" Grid.Row="2" Grid.Column="2"
                         HorizontalAlignment="Stretch" VerticalAlignment="Center" />
-              <Button x:Name="BrowseUrlButton" Command="{Binding BrowseUrlCommand}"
-                      IsEnabled="{Binding FromUrl}" Grid.Row="2" Grid.Column="4" HorizontalAlignment="Stretch">
-                <StackPanel Orientation="Horizontal" Spacing="4">
+              <Button x:Name="BrowseUrlButton" Height="23.33" MinHeight="0" Padding="6,0" VerticalContentAlignment="Center" Command="{Binding BrowseUrlCommand}"
+                      IsEnabled="{Binding FromUrl}" Grid.Row="2" Grid.Column="4" MinWidth="98.66" HorizontalAlignment="Left">
+                <local:IconTextPanel>
                   <Image Source="{local:UpstreamImage BrowseFileExplorer}" Width="16" Height="16" />
                   <AccessText Text="_Browse..." VerticalAlignment="Center" />
-                </StackPanel>
+                </local:IconTextPanel>
               </Button>
             </Grid>
           </HeaderedContentControl>
           <HeaderedContentControl Classes="groupBox" Header="Branch">
-            <Grid ColumnDefinitions="140,8,*,156" RowDefinitions="Auto,6,Auto">
+            <Grid ColumnDefinitions="138,5.33,*,155" RowDefinitions="Auto,6,Auto" Margin="2,-2,1.33,12">
               <TextBlock Text="Local branch" VerticalAlignment="Center" Background="Transparent"
                          ToolTip.Tip="Local branch to create or reset to the remote branch selected." />
               <TextBox x:Name="LocalBranchBox" Text="{Binding LocalBranch}" IsEnabled="{Binding FetchOptionsEnabled}" Grid.Column="2" />
@@ -66,7 +66,7 @@
             </Grid>
           </HeaderedContentControl>
           <HeaderedContentControl Classes="groupBox" Header="Merge options">
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="1.33" Margin="0,-3.33,0,-4">
               <RadioButton x:Name="MergeRadio" IsChecked="{Binding Action, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static ops:PullAction.Merge}}" IsEnabled="{Binding CanMergeOrRebase}" GroupName="Action">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                   <Image Source="{local:UpstreamImage Merge}" Width="16" Height="16" />
@@ -84,7 +84,7 @@
             </StackPanel>
           </HeaderedContentControl>
           <HeaderedContentControl Classes="groupBox" Header="Tag options">
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="3" Margin="0,-2.33,0,-2.66">
               <RadioButton x:Name="ReachableTagsRadio" GroupName="Tags"
                            IsChecked="{Binding Tags, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static ops:PullTags.Reachable}}"
                            Content="Follow _tagopt, if not specified, fetch tags reachable from remote HEAD" />
@@ -92,11 +92,11 @@
               <RadioButton x:Name="AllTagsRadio" IsChecked="{Binding Tags, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static ops:PullTags.All}}" IsEnabled="{Binding FetchOptionsEnabled}" GroupName="Tags" Content="Fetch _all tags" />
             </StackPanel>
           </HeaderedContentControl>
-          <CheckBox x:Name="UnshallowCheck" Content="Do_wnload full history" IsChecked="{Binding Unshallow}"
+          <CheckBox x:Name="UnshallowCheck" Margin="5,-4.33,0,-3.33" Content="Do_wnload full history" IsChecked="{Binding Unshallow}"
                     IsVisible="{Binding IsShallow}" />
-          <CheckBox x:Name="PruneCheck" IsChecked="{Binding Prune}" IsEnabled="{Binding FetchOptionsEnabled}" Content="_Prune remote branches"
+          <CheckBox x:Name="PruneCheck" Margin="5,-4.33,0,-7.66" IsChecked="{Binding Prune}" IsEnabled="{Binding FetchOptionsEnabled}" Content="_Prune remote branches"
                     ToolTip.Tip="Removes remote tracking branches that no longer exist on the remote (e.g. if someone else deleted them).&#10;&#10;Actual command line (if checked): --prune --force" />
-          <CheckBox x:Name="PruneTagsCheck" IsChecked="{Binding PruneTags}" IsEnabled="{Binding FetchOptionsEnabled}" Content="Prune remote branches an_d tags"
+          <CheckBox x:Name="PruneTagsCheck" Margin="5,0,0,0" IsChecked="{Binding PruneTags}" IsEnabled="{Binding FetchOptionsEnabled}" Content="Prune remote branches an_d tags"
                     ToolTip.Tip="Before fetching, remove any local tags that no longer exist on the remote if --prune is enabled." />
         </StackPanel>
         </local:FixedDesiredWidth>

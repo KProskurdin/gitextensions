@@ -230,7 +230,7 @@ internal sealed class DiffViewModelTests
 
         _fileReads.Should().Equal(("big.txt", false), ("big.txt", true));
         viewModel.LargeFileText.Should().BeNull();
-        viewModel.Content.Lines.Select(line => line.Text).Should().Equal("a", "b");
+        viewModel.Content.Lines.Select(line => line.Text).Should().Equal("a", "b", "");
     }
 
     [Test]
@@ -264,7 +264,7 @@ internal sealed class DiffViewModelTests
 
         await viewModel.ShowAsync(RepositoryPath, commitHash: null, "a.txt", staged: false, "a.txt", isNew: true);
 
-        viewModel.Content.Lines.Select(line => line.Text).Should().Equal("one", "two", "three");
+        viewModel.Content.Lines.Select(line => line.Text).Should().Equal("one", "two", "three", "");
         viewModel.Content.IsDiff.Should().BeFalse();
         (viewModel.HasOptions, viewModel.HasFileOptions, viewModel.IsCopyPatchVisible, viewModel.IsStageLinesVisible).Should()
             .Be((false, true, false, true));

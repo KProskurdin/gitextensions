@@ -15,6 +15,7 @@ public partial class MainWindow
     private void WireCommitInfo()
     {
         RevisionInfo.Preferences = _preferences;
+        RevisionInfo.ViewModel.ShowBranchesAsLinks = true;
         RevisionInfo.RevisionLinkClicked += (_, revision) => Run(() => GoToRevisionAsync(revision));
         RevisionInfo.AddNotesRequested += (_, _) => AddNotes();
         DetailTabs.SelectionChanged += (_, _) => ShowGpgIfVisible();

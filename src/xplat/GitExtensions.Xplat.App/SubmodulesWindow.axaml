@@ -4,20 +4,20 @@
         xmlns:vm="using:GitExtensions.Xplat.Core.Operations"
         xmlns:git="using:GitCommands"
         x:Class="GitExtensions.Xplat.App.SubmodulesWindow"
-        x:DataType="vm:SubmodulesViewModel"
+        x:DataType="vm:SubmodulesViewModel" Classes="nativeFields"
         Title="Submodules"
         Width="625" Height="297" MinWidth="568" MinHeight="280" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormSubmodules: the submodules (name and status) with Add submodule below them, beside the selected one's
        details (name, remote path, local path, commit, branch with Pull, status) and Synchronize, Update and Remove,
        which upstream lays out from right to left. Bound to SubmodulesViewModel (PLAN.md principle 6). -->
-  <Grid x:Name="splitContainer1" ColumnDefinitions="178,5,*">
-    <Grid x:Name="tableLayoutPanel2" RowDefinitions="*,Auto" Margin="4">
-      <Border Classes="table">
+  <Grid x:Name="splitContainer1" ColumnDefinitions="222,4,*">
+    <Grid x:Name="tableLayoutPanel2" RowDefinitions="*,Auto">
+      <Border Classes="table workspace">
         <DockPanel Grid.IsSharedSizeScope="True">
           <local:TableRow DockPanel.Dock="Top">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
+              <ColumnDefinition Width="Auto" MinWidth="100.66" SharedSizeGroup="Status" />
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="nameDataGridViewTextBoxColumn" Text="Name" />
             <TextBlock x:Name="Status" Grid.Column="1" Text="Status" />
@@ -28,7 +28,7 @@
                 <local:TableRow>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
+                    <ColumnDefinition Width="Auto" MinWidth="100.66" SharedSizeGroup="Status" />
                   </Grid.ColumnDefinitions>
                   <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                   <TextBlock Grid.Column="1" Text="{Binding Status}" VerticalAlignment="Center" />
@@ -38,14 +38,14 @@
           </ListBox>
         </DockPanel>
       </Border>
-      <Button x:Name="AddSubmodule" Grid.Row="1" Content="Add submodule" Margin="0,4,12,0" HorizontalAlignment="Stretch"
+      <Button x:Name="AddSubmodule" Grid.Row="1" Content="Add submodule" Margin="4,4.66,4,4" Width="160" Height="23.33" MinHeight="0" Padding="8,0" VerticalContentAlignment="Center" HorizontalAlignment="Left"
               HorizontalContentAlignment="Center" TabIndex="1" Command="{Binding AddSubmoduleCommand}" />
     </Grid>
     <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
-    <Grid x:Name="tableLayoutPanel3" Grid.Column="2" RowDefinitions="*,Auto" Margin="4">
+    <Grid x:Name="tableLayoutPanel3" Grid.Column="2" RowDefinitions="*,Auto" Margin="5.33,4,4,4">
       <HeaderedContentControl x:Name="groupBox1" Classes="groupBox" Header="Details">
         <Grid x:Name="tableLayoutPanel1" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
-              RowSpacing="6" ColumnSpacing="8">
+              RowSpacing="4.66" ColumnSpacing="10.66" Margin="3.33,0,0,0">
           <TextBlock x:Name="label1" Text="Name" VerticalAlignment="Center" />
           <TextBox x:Name="SubModuleName" Grid.Column="1" IsReadOnly="True"
                    Text="{Binding Selected.Name, Mode=OneWay, FallbackValue={x:Null}}" />
@@ -62,7 +62,7 @@
           <Grid x:Name="tableLayoutPanel4" Grid.Row="4" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
             <TextBox x:Name="SubModuleBranch" IsReadOnly="True"
                      Text="{Binding Selected.Branch, Mode=OneWay, FallbackValue={x:Null}}" />
-            <Button x:Name="Pull" Grid.Column="1" Width="24" Height="24" MinWidth="0" Padding="2"
+            <Button x:Name="Pull" Grid.Column="1" Width="18" Height="18" MinWidth="0" MinHeight="0" Padding="1"
                     VerticalAlignment="Center" Command="{Binding PullCommand}">
               <Image Source="{local:UpstreamImage Pull}" Stretch="Uniform" />
             </Button>
@@ -73,22 +73,23 @@
         </Grid>
       </HeaderedContentControl>
       <StackPanel x:Name="flowLayoutPanel1" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"
-                  Margin="0,4,0,0">
-        <Button x:Name="SynchronizeSubmodule" MinWidth="120" HorizontalContentAlignment="Center" TabIndex="5"
+                  Margin="0,8,0,0">
+        <Button x:Name="SynchronizeSubmodule" MinWidth="114" MinHeight="26.66" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" TabIndex="5"
                 Command="{Binding SynchronizeCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
+          <local:IconTextPanel>
             <Image Source="{local:UpstreamImage SubmodulesSync}" Width="16" Height="16" />
             <TextBlock Text="Synchronize" VerticalAlignment="Center" />
-          </StackPanel>
+          </local:IconTextPanel>
         </Button>
-        <Button x:Name="UpdateSubmodule" MinWidth="120" HorizontalContentAlignment="Center" TabIndex="3"
+        <Button x:Name="UpdateSubmodule" MinWidth="114" MinHeight="26.66" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" TabIndex="3"
                 Command="{Binding UpdateCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
+          <local:IconTextPanel>
             <Image Source="{local:UpstreamImage SubmodulesUpdate}" Width="16" Height="16" />
             <TextBlock Text="Update" VerticalAlignment="Center" />
-          </StackPanel>
+          </local:IconTextPanel>
         </Button>
-        <Button x:Name="RemoveSubmodule" Content="Remove" MinWidth="120" HorizontalContentAlignment="Center" TabIndex="6"
+        <Button x:Name="RemoveSubmodule" Content="Remove" MinWidth="114" MinHeight="26.66" HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center" TabIndex="6"
                 Command="{Binding RemoveCommand}" />
       </StackPanel>
     </Grid>

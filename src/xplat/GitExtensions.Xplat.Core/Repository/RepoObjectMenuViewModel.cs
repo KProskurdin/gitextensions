@@ -11,7 +11,6 @@ namespace GitExtensions.Xplat.Core.Repository;
 /// <param name="Node">The selected node.</param>
 /// <param name="IsOpen">A repository is open and nothing is in progress.</param>
 /// <param name="SelectedRevisionCount">The commits selected in the grid, which Copy takes.</param>
-/// <param name="RemoteCount">The repository's remotes.</param>
 /// <param name="HasRemoteWebUrl">The selected remote's address is a web address.</param>
 /// <param name="IsBareRepository">The repository shown is bare.</param>
 /// <param name="RefsSortBy">The order of the refs (upstream's <c>RefsSortBy</c>).</param>
@@ -22,7 +21,6 @@ public sealed record RepoObjectMenuInput(
     RepoObjectNode? Node,
     bool IsOpen,
     int SelectedRevisionCount = 0,
-    int RemoteCount = 0,
     bool HasRemoteWebUrl = false,
     bool IsBareRepository = false,
     GitRefsSortBy RefsSortBy = GitRefsSortBy.Default,
@@ -95,8 +93,6 @@ public sealed partial class RepoObjectMenuViewModel : ObservableObject
     public MenuItemState RenameBranch { get; } = new();
 
     public MenuItemState Delete { get; }
-
-    public MenuItemState DeleteRemoteTag { get; } = new();
 
     public MenuItemState ManageRemotes { get; } = new();
 
@@ -243,7 +239,6 @@ public sealed partial class RepoObjectMenuViewModel : ObservableObject
         Reset.Show(isRef, enabled: !isCurrent);
         RenameBranch.Show(kind == RepoObjectKind.LocalBranch);
         Delete.Show(isRef, enabled: !isCurrent);
-        DeleteRemoteTag.Show(isTag && input.RemoteCount > 0);
         if (isRef)
         {
             SetText(Checkout, isTag ? CheckoutTagText : isRemoteBranch ? CheckoutRemoteBranchText : CheckoutBranchText,
@@ -349,7 +344,7 @@ public sealed partial class RepoObjectMenuViewModel : ObservableObject
     private IEnumerable<MenuItemState> Items
         =>
         [
-            Copy, Filter, Checkout, Merge, Rebase, CreateBranch, Reset, RenameBranch, Delete, DeleteRemoteTag, ShowBranchWorktree,
+            Copy, Filter, Checkout, Merge, Rebase, CreateBranch, Reset, RenameBranch, Delete, ShowBranchWorktree,
             ManageRemotes, FetchAllRemotes, PruneAllRemotes, ManageRemote, ActivateRemote, ActivateAndFetchRemote,
             DeactivateRemote, FetchRemote, PruneRemote, OpenRemoteUrl, OpenSubmodule, OpenSubmoduleNewInstance,
             ManageSubmodules, UpdateSubmodule, SynchronizeSubmodule, ResetSubmodule, StashSubmodule, CommitSubmodule,

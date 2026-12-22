@@ -16,7 +16,7 @@
       <Button x:Name="BrowsePatch" Grid.Column="2" Content="Browse" MinWidth="100" HorizontalContentAlignment="Center"
               Command="{Binding BrowseCommand}" />
     </Grid>
-    <Border Classes="table" Grid.Row="1">
+    <Border Classes="table workspace" Grid.Row="1">
       <DockPanel>
         <local:TableRow DockPanel.Dock="Top" ColumnDefinitions="*,110,50">
           <Button x:Name="FileNameA" Content="Filename" Classes="columnHeader"

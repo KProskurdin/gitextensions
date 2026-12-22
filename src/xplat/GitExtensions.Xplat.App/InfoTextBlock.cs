@@ -19,7 +19,7 @@ public sealed class InfoTextBlock : SelectableTextBlock
     public static readonly StyledProperty<IReadOnlyList<IReadOnlyList<InfoSpan>>> LinesProperty =
         AvaloniaProperty.Register<InfoTextBlock, IReadOnlyList<IReadOnlyList<InfoSpan>>>(nameof(Lines), []);
 
-    private const string LinkBrushKey = "SystemControlHyperlinkTextBrush";
+    private const string LinkBrushKey = ThemeApplier.InfoLinkKey;
 
     private readonly List<(int Start, int End, string Link)> _links = [];
     private IReadOnlyList<IReadOnlyList<InfoSpan>> _lines = [];

@@ -24,8 +24,6 @@ public interface IRepoObjectWindow : IBrowseWindow
 
     Task PromptCreateBranchInFolderAsync(string folder);
 
-    Task<bool> DeleteRemoteTagAsync(string path, string tag);
-
     Task ManageRemoteAsync(string remote);
 
     /// <summary>

@@ -194,7 +194,7 @@ internal sealed class RepositoryViewModelTests
     {
         GitRepositoryService
             .ToFileChange(
-                new GitItemStatus("d.txt") { IsTracked = true, IsRenamed = true, Staged = StagedStatus.Index })
+                new GitItemStatus("d.txt") { IsTracked = true, IsRenamed = true, RenameCopyPercentage = "100", Staged = StagedStatus.Index })
             .Should().Be(new FileChange("d.txt", ChangeKind.Renamed, Staged: true));
     }
 

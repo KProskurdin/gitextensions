@@ -31,7 +31,7 @@ internal sealed class DiffViewFindTests
 
         FindWindow find = diff.FindWindow!;
         find.IsVisible.Should().BeTrue();
-        find.Title.Should().Be("Find - notes.txt");
+        find.Title.Should().Be("Find");
         find.LookFor = "foo";
         Click(find, "btnFindNext");
         lines.SelectedIndex.Should().Be(1);

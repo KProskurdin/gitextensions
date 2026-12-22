@@ -35,17 +35,17 @@
                     IsVisible="{Binding IsUnstageLinesVisible}" IsEnabled="{Binding HasSelectedLines}"
                     Command="{Binding RequestLinesCommand}" CommandParameter="{x:Static vm:DiffLinesCommand.Unstage}" />
           <MenuItem x:Name="StageHunkMenuItem" Header="Stage hunk" Icon="{local:UpstreamIcon Stage}"
-                    IsVisible="{Binding IsStageLinesVisible}" IsEnabled="{Binding HasHunkAtCaret}"
+                    IsVisible="{Binding IsStageLinesVisible}"
                     Command="{Binding RequestLinesCommand}" CommandParameter="{x:Static vm:DiffLinesCommand.StageHunk}" />
           <MenuItem x:Name="UnstageHunkMenuItem" Header="Unstage hunk" Icon="{local:UpstreamIcon Unstage}"
-                    IsVisible="{Binding IsUnstageLinesVisible}" IsEnabled="{Binding HasHunkAtCaret}"
+                    IsVisible="{Binding IsUnstageLinesVisible}"
                     Command="{Binding RequestLinesCommand}" CommandParameter="{x:Static vm:DiffLinesCommand.UnstageHunk}" />
           <MenuItem x:Name="ResetLinesMenuItem" Header="Reset selected line(s)"
                     Icon="{local:UpstreamIcon ResetWorkingDirChanges}"
                     IsVisible="{Binding IsResetLinesVisible}" IsEnabled="{Binding HasSelectedLines}"
                     Command="{Binding RequestLinesCommand}" CommandParameter="{x:Static vm:DiffLinesCommand.Reset}" />
           <MenuItem x:Name="ResetHunkMenuItem" Header="Reset hunk" Icon="{local:UpstreamIcon ResetWorkingDirChanges}"
-                    IsVisible="{Binding IsResetLinesVisible}" IsEnabled="{Binding HasHunkAtCaret}"
+                    IsVisible="{Binding IsResetLinesVisible}"
                     Command="{Binding RequestLinesCommand}" CommandParameter="{x:Static vm:DiffLinesCommand.ResetHunk}" />
           <MenuItem x:Name="CopyMenuItem" Header="_Copy" IsEnabled="{Binding HasSelectedText}" Command="{Binding CopyCommand}" />
           <MenuItem x:Name="CopyPatchMenuItem" Header="Copy _patch" IsVisible="{Binding IsCopyPatchVisible}"
@@ -93,7 +93,7 @@
           <Separator x:Name="TreatAllFilesAsTextSeparator" IsVisible="{Binding IsPartialTextView}" />
           <MenuItem x:Name="TreatAllFilesAsTextMenuItem" Header="_Treat all files as text" ToggleType="CheckBox"
                     IsVisible="{Binding IsPartialTextView}" IsChecked="{Binding TreatAllFilesAsText, Mode=TwoWay}" />
-          <MenuItem x:Name="ContinuousScrollMenuItem" ToggleType="CheckBox" Header="{Binding ContinuousScrollHeader}"
+          <MenuItem x:Name="ContinuousScrollMenuItem" ToggleType="CheckBox" Header="{Binding ContinuousScrollHeader}" Icon="{local:UpstreamIcon UiScrollBar}"
                     IsVisible="{Binding IsContinuousScrollVisible}" IsChecked="{Binding AutomaticContinuousScroll, Mode=TwoWay}" />
           <MenuItem x:Name="FindMenuItem" Header="_Find..." Icon="{local:UpstreamIcon Preview}" />
           <MenuItem x:Name="GoToLineMenuItem" Header="_Go to line" />

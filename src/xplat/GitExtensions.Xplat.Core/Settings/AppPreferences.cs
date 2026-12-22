@@ -209,6 +209,16 @@ public interface IAppPreferences
     bool ShowRepoCurrentBranch { get; set; }
 
     /// <summary>
+    ///  Upstream's <c>EnableAutoScale</c>, which only its WinForms windows read.
+    /// </summary>
+    bool EnableAutoScale { get; set; }
+
+    /// <summary>
+    ///  Upstream's <c>UseSystemVisualStyle</c>, which only its WinForms windows read.
+    /// </summary>
+    bool UseSystemVisualStyle { get; set; }
+
+    /// <summary>
     ///  Upstream <c>truncatepathmethod</c>: how file lists shorten a long path.
     /// </summary>
     TruncatePathMethod TruncatePathMethod { get; set; }
@@ -1196,6 +1206,18 @@ public sealed class SettingsAppPreferences : IAppPreferences
     {
         get => AppSettings.ShowAuthorAvatarColumn.Value;
         set => AppSettings.ShowAuthorAvatarColumn.Value = value;
+    }
+
+    public bool EnableAutoScale
+    {
+        get => AppSettings.EnableAutoScale.Value;
+        set => AppSettings.EnableAutoScale.Value = value;
+    }
+
+    public bool UseSystemVisualStyle
+    {
+        get => AppSettings.UseSystemVisualStyle.Value;
+        set => AppSettings.UseSystemVisualStyle.Value = value;
     }
 
     public bool ShowRepoCurrentBranch
@@ -2322,6 +2344,10 @@ public sealed class InMemoryAppPreferences : IAppPreferences
     public bool ShowAuthorAvatarColumn { get; set; } = true;
 
     public bool ShowRepoCurrentBranch { get; set; } = true;
+
+    public bool EnableAutoScale { get; set; } = true;
+
+    public bool UseSystemVisualStyle { get; set; } = true;
 
     public TruncatePathMethod TruncatePathMethod { get; set; }
 

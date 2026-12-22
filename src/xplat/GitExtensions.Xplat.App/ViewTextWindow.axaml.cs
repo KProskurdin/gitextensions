@@ -20,6 +20,8 @@ public partial class ViewTextWindow : Window
     {
         InitializeComponent();
         UpstreamTranslation.Apply(this, "FormEdit");
-        Viewer.ShowText(fileName, text);
+
+        // Upstream has no name for the patch of a commit it shows here, so it is plain text.
+        Viewer.ShowText(fileName.EndsWith(".patch", StringComparison.OrdinalIgnoreCase) ? "" : fileName, text);
     }
 }

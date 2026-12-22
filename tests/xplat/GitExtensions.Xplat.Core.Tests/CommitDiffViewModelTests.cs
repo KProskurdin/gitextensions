@@ -29,7 +29,7 @@ internal sealed class CommitDiffViewModelTests
     }
 
     [Test]
-    public async Task SetRevisionAsync_should_show_the_commit_its_files_and_the_first_files_diff_titled_as_upstreams()
+    public async Task SetRevisionAsync_should_show_the_commit_and_its_files_titled_as_upstreams_and_the_selected_files_diff()
     {
         CommitDiffViewModel viewModel = NewViewModel();
 
@@ -37,22 +37,22 @@ internal sealed class CommitDiffViewModelTests
 
         viewModel.Info.Should().Be(new ShownCommit(_details, null));
         viewModel.Files.Select(file => file.Path).Should().Equal("a.txt", "b.txt");
-        viewModel.SelectedFile!.Path.Should().Be("a.txt");
         viewModel.Title.Should().Be(
             $"Diff - 12345678 - 2026-11-15 12:00 - Ann Author - {RepositoryPath.EnsureTrailingPathSeparator()}");
+        viewModel.SelectedFile = viewModel.Files[0];
         await WaitUntilAsync(() => _diffs.Requests.Count == 1);
         _diffs.Requests.Should().Equal($"{Hash} a.txt");
         viewModel.Diff.Title.Should().Be("a.txt");
     }
 
     [Test]
-    public async Task SetRevisionAsync_should_select_the_file_asked_for_when_the_commit_changed_it()
+    public async Task SetRevisionAsync_should_name_the_file_the_list_selects()
     {
         CommitDiffViewModel viewModel = NewViewModel();
 
         await SetRevisionAsync(viewModel, Hash, fileToSelect: "b.txt");
 
-        viewModel.SelectedFile!.Path.Should().Be("b.txt");
+        viewModel.FileToSelect.Should().Be("b.txt");
     }
 
     [Test]
@@ -60,10 +60,13 @@ internal sealed class CommitDiffViewModelTests
     {
         CommitDiffViewModel viewModel = NewViewModel();
         await SetRevisionAsync(viewModel, Hash, fileToSelect: null);
+        viewModel.SelectedFile = viewModel.Files[0];
 
         Task second = viewModel.SetRevisionAsync(RepositoryPath, OtherHash, fileToSelect: null);
         _history.CompleteDetails(1, _details with { Hash = OtherHash });
         await second;
+        viewModel.SelectedFile.Should().BeNull("the list selects a file of the new commit");
+        viewModel.SelectedFile = viewModel.Files[0];
 
         await WaitUntilAsync(() => _diffs.Requests.Count == 2);
         _diffs.Requests[^1].Should().Be($"{OtherHash} a.txt");
@@ -83,20 +86,6 @@ internal sealed class CommitDiffViewModelTests
         viewModel.Files.Should().BeEmpty();
         viewModel.SelectedFile.Should().BeNull();
         viewModel.Diff.Title.Should().BeEmpty();
-    }
-
-    [Test]
-    public async Task A_scroll_past_the_diffs_end_should_select_the_neighbour_file_and_stop_at_the_ends()
-    {
-        CommitDiffViewModel viewModel = NewViewModel();
-        await SetRevisionAsync(viewModel, Hash, fileToSelect: null);
-
-        viewModel.SelectNeighbourFile(next: true);
-        viewModel.SelectedFile!.Path.Should().Be("b.txt");
-        viewModel.SelectNeighbourFile(next: true);
-        viewModel.SelectedFile!.Path.Should().Be("b.txt", "upstream does not go around");
-        viewModel.SelectNeighbourFile(next: false);
-        viewModel.SelectedFile!.Path.Should().Be("a.txt");
     }
 
     [Test]
@@ -133,7 +122,7 @@ internal sealed class CommitDiffViewModelTests
         await set;
     }
 
-    private CommitDiffViewModel NewViewModel() => new(_history, NewDiff());
+    private CommitDiffViewModel NewViewModel() => new(_history, NewDiff(), _history.LoadFilesAsync);
 
     private DiffViewModel NewDiff()
         => new(_diffs, new InMemoryAppPreferences(), new DiffViewModelServices

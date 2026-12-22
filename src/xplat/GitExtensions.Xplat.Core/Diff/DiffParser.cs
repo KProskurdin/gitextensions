@@ -76,6 +76,11 @@ public static partial class DiffParser
         RegexOptions.ExplicitCapture)]
     private static partial Regex HunkHeaderRegex { get; }
 
+    // Upstream's DiffLineNumAnalyzer.DiffRegex, for the "@@@ -1,4 -1,4 +1,4 @@@" of a merge shown as an ordinary patch: the
+    // range before the merge's own gives the old numbers.
+    [GeneratedRegex(@"-(?<oldStart>\d+)(,\d*)?\s\+(?<newStart>\d+)", RegexOptions.ExplicitCapture)]
+    private static partial Regex AnyHunkRangeRegex { get; }
+
     // Git's "\ No newline at end of file" line.
     private const char NoNewlineMarker = '\\';
 
@@ -90,6 +95,9 @@ public static partial class DiffParser
         int newNumber = 0;
         int oldLeft = 0;
         int newLeft = 0;
+
+        // After a hunk's counted lines, or in one without counts, upstream still numbers what follows, up to the next file.
+        bool isNumbered = false;
 
         foreach (string text in diff.Split('\n'))
         {
@@ -130,9 +138,26 @@ public static partial class DiffParser
                 newNumber = int.Parse(hunk.Groups["newStart"].Value, CultureInfo.InvariantCulture);
                 oldLeft = Count(hunk.Groups["oldCount"]);
                 newLeft = Count(hunk.Groups["newCount"]);
+                isNumbered = true;
+            }
+            else if (kind == DiffLineKind.Hunk && AnyHunkRangeRegex.Match(line) is { Success: true } range)
+            {
+                oldNumber = int.Parse(range.Groups["oldStart"].Value, CultureInfo.InvariantCulture);
+                newNumber = int.Parse(range.Groups["newStart"].Value, CultureInfo.InvariantCulture);
+                isNumbered = true;
+            }
+            else if (kind == DiffLineKind.Header)
+            {
+                isNumbered = false;
             }
 
-            lines.Add(new DiffLine(line, kind));
+            lines.Add(kind switch
+            {
+                DiffLineKind.Added when isNumbered => new DiffLine(line, kind, NewNumber: newNumber++),
+                DiffLineKind.Removed when isNumbered => new DiffLine(line, kind, OldNumber: oldNumber++),
+                DiffLineKind.Context when isNumbered => new DiffLine(line, kind, oldNumber++, newNumber++),
+                _ => new DiffLine(line, kind),
+            });
         }
 
         if (lines.Count > 0 && lines[^1].Text.Length == 0 &&
@@ -200,14 +225,19 @@ public static partial class DiffParser
     }
 
     /// <summary>
-    ///  A file's content as numbered context lines, so a diff view can show a whole file.
+    ///  A file's content as numbered context lines, so a diff view can show a whole file. As in upstream's editor, a text
+    ///  that ends with a newline has an empty line after it.
     /// </summary>
     public static IReadOnlyList<DiffLine> ParseText(string content)
     {
+        if (content.Length == 0)
+        {
+            return [];
+        }
+
         string[] texts = content.Split('\n');
-        int count = texts.Length > 0 && texts[^1].Length == 0 ? texts.Length - 1 : texts.Length;
-        List<DiffLine> lines = new(count);
-        for (int i = 0; i < count; i++)
+        List<DiffLine> lines = new(texts.Length);
+        for (int i = 0; i < texts.Length; i++)
         {
             lines.Add(new DiffLine(texts[i].TrimEnd('\r'), DiffLineKind.Context, NewNumber: i + 1)
             {

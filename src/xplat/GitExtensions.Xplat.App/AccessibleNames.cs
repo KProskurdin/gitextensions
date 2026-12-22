@@ -4,6 +4,7 @@ using Avalonia.Data.Converters;
 using GitExtensions.Xplat.Core.CommitHistory;
 using GitExtensions.Xplat.Core.Diff;
 using GitExtensions.Xplat.Core.Repository;
+using GitExtensions.Xplat.Core.Settings;
 
 namespace GitExtensions.Xplat.App;
 
@@ -31,6 +32,7 @@ public sealed class AccessibleNames : IValueConverter
         DiffGroupHeader header => header.Text,
         RepoObjectNode node => node.Text,
         FileTreeNode node => node.Name,
+        SettingsPageNode node => node.Title,
         _ => TextOf(item),
     };
 

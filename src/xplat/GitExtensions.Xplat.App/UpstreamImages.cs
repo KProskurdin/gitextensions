@@ -199,6 +199,14 @@ internal static class ToolStripContent
     // The text is upstream's English; it shows in the current language, also when a view sets it after the window was
     // translated (e.g. the Commit button's count).
     public static object? Build(string? image, string? text)
+        => Build(image, text, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 });
+
+    /// <summary>
+    ///  A window's button: the image at its left edge, the text in the middle.
+    /// </summary>
+    public static object? BuildButton(string image, string? text) => Build(image, text, new IconTextPanel());
+
+    private static object? Build(string? image, string? text, Panel panel)
     {
         string? shown = string.IsNullOrEmpty(text) ? text : UpstreamTranslation.ByText(text);
         Bitmap? picture = ThemedImages.Named(image, ThemedImages.ToolbarPictures);
@@ -212,15 +220,9 @@ internal static class ToolStripContent
             return Icon(picture);
         }
 
-        return new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 4,
-            Children =
-            {
-                Icon(picture), new AccessText { Text = shown, VerticalAlignment = VerticalAlignment.Center }
-            },
-        };
+        panel.Children.Add(Icon(picture));
+        panel.Children.Add(new AccessText { Text = shown, VerticalAlignment = VerticalAlignment.Center });
+        return panel;
     }
 
     // Avalonia marks an access key with "_" and writes a real underscore as "__".

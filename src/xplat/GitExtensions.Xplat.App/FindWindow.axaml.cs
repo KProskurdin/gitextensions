@@ -127,12 +127,11 @@ public partial class FindWindow : Window
     public bool MatchWholeWord => ViewModel.MatchWholeWord;
 
     /// <summary>
-    ///  Upstream's <c>ShowFor</c>: shown over <paramref name="owner"/>, titled with the viewer's file and whether the search
-    ///  keeps to the selection, the text to find selected.
+    ///  Upstream's <c>ShowFor</c>: shown over <paramref name="owner"/>, titled with whether the search keeps to the
+    ///  selection, the text to find selected.
     /// </summary>
-    public void ShowFor(Window owner, string? fileName, bool selectionOnly)
+    public void ShowFor(Window owner, bool selectionOnly)
     {
-        ViewModel.FileName = fileName;
         ViewModel.SelectionOnly = selectionOnly;
         if (!IsVisible)
         {

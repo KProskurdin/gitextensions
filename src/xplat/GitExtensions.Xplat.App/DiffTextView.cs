@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
@@ -20,7 +21,7 @@ public sealed class DiffTextView : UserControl
 {
     // Upstream's DiffViewerLineNumberControl._textHorizontalMargin.
     private const double NumberMarginWidth = 4;
-    private const double NumberOpacity = 0.55;
+    internal const double NumberOpacity = 0.55;
 
     // AvaloniaEdit splits a line's elements for each part it colors and walks them to find each part again, so a line's time
     // grows with the square of its parts: a minified JSON file of one 400 KB line held the viewer for over two minutes, and
@@ -28,6 +29,10 @@ public sealed class DiffTextView : UserControl
     // stop coloring very long lines (VS Code's editor.maxTokenizationLineLength); upstream's editor colors them all.
     private const int MaxColoredPartsPerLine = 1000;
 
+    // Upstream's editor puts one pixel between the lines.
+    internal const double LineHeightFactor = 1.07;
+
+    private readonly NumberMargin _numbers;
     private IReadOnlyList<DiffLineItem> _items = [];
     private IReadOnlyList<(int Offset, int Length)> _occurrences = [];
     private (int Open, int Close)? _matchingBrackets;
@@ -49,7 +54,11 @@ public sealed class DiffTextView : UserControl
         Editor.Options.EnableEmailHyperlinks = false;
         Editor.Options.EnableTextDragDrop = false;
         Editor.Options.HighlightCurrentLine = false;
-        Editor.TextArea.LeftMargins.Insert(0, new NumberMargin(this));
+
+        // Upstream's editor puts the lines as close as the font allows; AvaloniaEdit adds a tenth.
+        Editor.Options.LineHeightFactor = LineHeightFactor;
+        _numbers = new NumberMargin(this);
+        Editor.TextArea.LeftMargins.Insert(0, _numbers);
         Editor.TextArea.TextView.BackgroundRenderers.Add(new LineBackgrounds(this));
         Editor.TextArea.TextView.BackgroundRenderers.Add(new RunBackgrounds(this));
         Editor.TextArea.TextView.BackgroundRenderers.Add(new OccurrenceMarks(this));
@@ -57,6 +66,7 @@ public sealed class DiffTextView : UserControl
         Editor.TextArea.TextView.BackgroundRenderers.Add(new BracketBoxes(this));
         Editor.TextArea.TextView.LineTransformers.Add(new LineColors(this));
         Editor.TextArea.TextView.LineTransformers.Add(new OccurrenceTextColors(this));
+        Editor.TextArea.Caret.PositionChanged += (_, _) => _numbers.InvalidateVisual();
         Editor.TextArea.SelectionChanged += (_, _) =>
         {
             MarkOccurrences();
@@ -105,6 +115,7 @@ public sealed class DiffTextView : UserControl
                 Editor.CaretOffset = 0;
                 Editor.ScrollToHome();
                 FindMatchingBrackets();
+                TextReplaced?.Invoke(this, EventArgs.Empty);
             }
 
             Editor.TextArea.TextView.Redraw();
@@ -117,7 +128,41 @@ public sealed class DiffTextView : UserControl
         }
     }
 
+    /// <summary>
+    ///  Raised when <see cref="ItemsSource"/> gave another text, after the caret went to its start.
+    /// </summary>
+    public event EventHandler? TextReplaced;
+
+    /// <summary>
+    ///  Whether the line numbers are shown; upstream's compare window leaves them out for a file's text.
+    /// </summary>
+    public bool ShowsNumbers
+    {
+        get => _numbers.IsVisible;
+        set => _numbers.IsVisible = value;
+    }
+
     public int ItemCount => _items.Count;
+
+    /// <summary>
+    ///  Puts the caret at the start of a line without selecting it; when the line is out of view, <paramref name="topLine"/>
+    ///  becomes the first one shown.
+    /// </summary>
+    public void PutCaret(int line, int topLine)
+    {
+        Editor.CaretOffset = Editor.Document.GetLineByNumber(line + 1).Offset;
+
+        // After the new lines are laid out.
+        Dispatcher.UIThread.Post(() =>
+        {
+            TextView view = Editor.TextArea.TextView;
+            if (Editor.TextArea.Caret.Line == line + 1 && view.Bounds.Height > 0
+                && (line + 1) * view.DefaultLineHeight > view.VerticalOffset + view.Bounds.Height)
+            {
+                Editor.ScrollToVerticalOffset(topLine * view.DefaultLineHeight);
+            }
+        }, DispatcherPriority.Background);
+    }
 
     /// <summary>
     ///  The caret's line, -1 without lines. Setting it selects that whole line, as a list selects its row.
@@ -339,7 +384,9 @@ public sealed class DiffTextView : UserControl
 
             IBrush background = owner.FindResource("LineNumberBackgroundBrush") as IBrush ?? Brushes.Transparent;
             context.FillRectangle(background, new Rect(Bounds.Size));
-            Typeface typeface = new(owner.FontFamily, owner.FontStyle, owner.FontWeight);
+            Typeface normal = new(owner.FontFamily, owner.FontStyle, owner.FontWeight);
+            Typeface current = new(owner.FontFamily, owner.FontStyle, FontWeight.Bold);
+            int currentLine = owner.Editor.TextArea.Caret.Line;
             double column = owner.NumberColumnWidth;
             foreach (VisualLine line in view.VisualLines)
             {
@@ -357,7 +404,10 @@ public sealed class DiffTextView : UserControl
                     context.FillRectangle(kindBackground, new Rect(0, y, Bounds.Width, line.Height));
                 }
 
-                IBrush foreground = WithOpacity(item.Foreground);
+                // Upstream's number of the caret's line is bold and not faded.
+                bool isCurrent = line.FirstDocumentLine.LineNumber == currentLine;
+                Typeface typeface = isCurrent ? current : normal;
+                IBrush foreground = isCurrent ? item.Foreground : WithOpacity(item.Foreground);
                 Draw(context, item.OldNumber, typeface, foreground, NumberMarginWidth, y);
                 Draw(context, item.NewNumber, typeface, foreground, NumberMarginWidth + column, y);
             }

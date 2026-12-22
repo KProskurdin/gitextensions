@@ -17,10 +17,10 @@
                 Content="There are unresolved merge conflicts" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
           <Button x:Name="RebaseButton" Command="{Binding RebaseCommand}" IsVisible="{Binding Buttons.Rebase}" MinWidth="100" VerticalAlignment="Center">
-            <StackPanel Orientation="Horizontal" Spacing="4">
+            <local:IconTextPanel>
               <Image Source="{local:UpstreamImage Rebase}" Width="16" Height="16" />
               <TextBlock Text="Rebase" VerticalAlignment="Center" />
-            </StackPanel>
+            </local:IconTextPanel>
           </Button>
           <!-- Upstream's MergeToolPanel: yellow around Solve conflicts while there are conflicts. -->
           <Border x:Name="MergeToolPanel" Padding="1" VerticalAlignment="Center">
@@ -75,7 +75,7 @@
         </StackPanel>
         <TextBlock Grid.Row="6" Text="Commits to re-apply:" Margin="3,0" />
         <!-- Upstream's PatchGrid while it manages a rebase: Status, Action, Subject, Author, Date and Commit hash. -->
-        <Border Classes="table" Grid.Row="7" Margin="3,2" MinHeight="100">
+        <Border Classes="table patchList" Grid.Row="7" Margin="3,2" MinHeight="100">
           <DockPanel>
             <local:TableRow DockPanel.Dock="Top" ColumnDefinitions="70,60,*,140,110,90">
               <TextBlock Text="Status" />
@@ -107,22 +107,22 @@
         <Grid Grid.Row="8" ColumnDefinitions="*,*" Margin="0,3">
           <StackPanel Orientation="Horizontal" Spacing="6" Margin="3">
             <Button x:Name="btnAddFiles" Command="{Binding AddFilesCommand}" IsVisible="{Binding Buttons.Steps}" MinWidth="79">
-              <StackPanel Orientation="Horizontal" Spacing="4">
+              <local:IconTextPanel>
                 <Image Source="{local:UpstreamImage BulletAdd}" Width="16" Height="16" />
                 <AccessText Text="_Add files" VerticalAlignment="Center" />
-              </StackPanel>
+              </local:IconTextPanel>
             </Button>
             <Button x:Name="CommitButton" Command="{Binding CommitCommand}" IsVisible="{Binding Buttons.Steps}" MinWidth="86">
-              <StackPanel Orientation="Horizontal" Spacing="4">
+              <local:IconTextPanel>
                 <Image Source="{local:UpstreamImage RepoStateStaged}" Width="16" Height="16" />
                 <AccessText Text="C_ommit..." VerticalAlignment="Center" />
-              </StackPanel>
+              </local:IconTextPanel>
             </Button>
             <Button x:Name="EditTodoButton" Command="{Binding EditTodoCommand}" IsVisible="{Binding Buttons.Steps}" MinWidth="90">
-              <StackPanel Orientation="Horizontal" Spacing="4">
+              <local:IconTextPanel>
                 <Image Source="{local:UpstreamImage EditFile}" Width="16" Height="16" />
                 <AccessText Text="_Edit todo..." VerticalAlignment="Center" />
-              </StackPanel>
+              </local:IconTextPanel>
             </Button>
           </StackPanel>
           <Button x:Name="SkipButton" Command="{Binding SkipCommand}" IsVisible="{Binding Buttons.Steps}" Grid.Column="1" MinWidth="183" HorizontalAlignment="Right"

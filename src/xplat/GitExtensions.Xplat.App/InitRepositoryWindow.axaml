@@ -24,10 +24,10 @@
                   ItemsSource="{Binding RecentDirectories}" Text="{Binding Directory}" />
         <Button x:Name="Browse" Grid.Column="2" MinWidth="94" HorizontalContentAlignment="Center"
                 Command="{Binding BrowseCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="4">
+          <local:IconTextPanel>
             <Image Source="{local:UpstreamImage BrowseFileExplorer}" Width="16" Height="16" />
             <TextBlock Text="Browse..." VerticalAlignment="Center" />
-          </StackPanel>
+          </local:IconTextPanel>
         </Button>
       </Grid>
       <HeaderedContentControl x:Name="groupBox1" Classes="groupBox" Header="Repository type">

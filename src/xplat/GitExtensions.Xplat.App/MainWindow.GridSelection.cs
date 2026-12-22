@@ -64,7 +64,7 @@ public partial class MainWindow
         Run(async () =>
         {
             IReadOnlyList<string> select = await GridSelection.ToBeSelectedAsync(previous,
-                [.. items.Select(item => item.Row)],
+                [.. items.Select(item => item.Row)], head,
                 hash => Task.Run(() => GridSelection.Ancestors(GitModules.Open(path), hash)));
             if (version != _gridRowsVersion || select.Count == 0)
             {

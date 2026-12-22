@@ -34,7 +34,7 @@ public partial class BlameView
             case DiffCommand.Replace:
                 if (TopLevel.GetTopLevel(this) is Window owner)
                 {
-                    (_findWindow ??= NewFindWindow()).ShowFor(owner, ViewModel.FilePath, selectionOnly: false);
+                    (_findWindow ??= NewFindWindow()).ShowFor(owner, selectionOnly: false);
                 }
 
                 return true;

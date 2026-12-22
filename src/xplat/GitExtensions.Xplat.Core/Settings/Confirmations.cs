@@ -78,7 +78,7 @@ public static class Confirmations
     /// <summary>
     ///  Upstream's "Don't show me this message again" check box.
     /// </summary>
-    public const string DontShowAgain = "Don't show me this message again";
+    public const string DontShowAgain = "&Don't show me this message again";
 
     /// <summary>
     ///  The icon upstream's question of <paramref name="confirmation"/> has.

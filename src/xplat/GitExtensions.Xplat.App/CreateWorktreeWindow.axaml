@@ -40,10 +40,10 @@
                Text="{Binding Directory}" />
       <Button x:Name="BrowseButton" Grid.Row="1" Grid.Column="2" MinWidth="105" Margin="3" VerticalAlignment="Center"
               HorizontalContentAlignment="Center" Command="{Binding BrowseCommand}">
-        <StackPanel Orientation="Horizontal" Spacing="4">
+        <local:IconTextPanel>
           <Image Source="{local:UpstreamImage BrowseFileExplorer}" Width="16" Height="16" />
           <AccessText Text="_Browse..." VerticalAlignment="Center" />
-        </StackPanel>
+        </local:IconTextPanel>
       </Button>
     </Grid>
   </DockPanel>

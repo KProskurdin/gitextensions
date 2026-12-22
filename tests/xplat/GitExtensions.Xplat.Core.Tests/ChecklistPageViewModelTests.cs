@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using GitExtensions.Xplat.Core.Settings;
+using NSubstitute;
 using NUnit.Framework;
 
 namespace GitExtensions.Xplat.Core.Tests;
@@ -46,6 +47,70 @@ internal sealed class ChecklistPageViewModelTests
         ChecklistRow userName = checklist.Rows[1];
         userName.Background.Should().Be(System.Drawing.Color.FromArgb(128, 255, 128));
         userName.Foreground.Should().Be(System.Drawing.Color.Black);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task RunAsync_should_show_the_rows_before_git_says_whether_it_knows_a_tool(bool isKnown)
+    {
+        TaskCompletionSource<ChecklistFacts> git = new();
+        Queue<Task<ChecklistFacts>> answers = new([git.Task]);
+        ChecklistFacts facts = _facts with { MergeToolKnownToGit = false };
+        ChecklistPageViewModel checklist = New(() => Task.FromResult(facts), askGitForTools: _ => answers.Dequeue());
+
+        await checklist.RunAsync();
+
+        MergeToolNeedsRepair().Should().BeTrue("upstream shows a tool without a command so");
+
+        git.SetResult(facts with { MergeToolKnownToGit = isKnown });
+
+        MergeToolNeedsRepair().Should().Be(!isKnown);
+        _errors.Should().BeEmpty();
+        return;
+
+        bool MergeToolNeedsRepair() => checklist.Rows.Single(row => row.Item == ChecklistItem.MergeTool).NeedsRepair;
+    }
+
+    [Test]
+    public async Task RunAsync_should_not_ask_git_when_every_tool_has_a_command()
+    {
+        ChecklistPageViewModel checklist = New(() => Task.FromResult(_facts with { MergeToolCommand = "meld" }),
+            askGitForTools: _ => throw new InvalidOperationException("not needed"));
+
+        await checklist.RunAsync();
+
+        _errors.Should().BeEmpty();
+        checklist.Rows.Should().NotBeEmpty();
+    }
+
+    [Test]
+    public async Task RunAsync_should_drop_gits_answer_to_an_earlier_run()
+    {
+        TaskCompletionSource<ChecklistFacts> first = new();
+        Queue<Task<ChecklistFacts>> answers = new([first.Task, new TaskCompletionSource<ChecklistFacts>().Task]);
+        ChecklistFacts facts = _facts with { MergeToolKnownToGit = false };
+        ChecklistPageViewModel checklist = New(() => Task.FromResult(facts), askGitForTools: _ => answers.Dequeue());
+        await checklist.RunAsync();
+        await checklist.RunAsync();
+
+        first.SetResult(facts with { MergeToolKnownToGit = true });
+
+        checklist.Rows.Single(row => row.Item == ChecklistItem.MergeTool).NeedsRepair.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task AskGitForToolsAsync_should_ask_only_for_the_tools_without_a_command()
+    {
+        IDiffMergeToolCatalog tools = Substitute.For<IDiffMergeToolCatalog>();
+        tools.GetAvailableAsync(diff: false, Arg.Any<CancellationToken>()).Returns(["mine"]);
+        ChecklistFactsReader reader = new(new InMemoryAppPreferences(), Substitute.For<IGitConfigService>(), tools,
+            repositoryPath: null, isWindows: false);
+
+        ChecklistFacts facts = await reader.AskGitForToolsAsync(
+            new ChecklistFacts { MergeTool = "mine", DiffTool = "meld", DiffToolCommand = "meld" });
+
+        (facts.MergeToolKnownToGit, facts.DiffToolKnownToGit).Should().Be((true, false));
+        await tools.DidNotReceive().GetAvailableAsync(diff: true, Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -259,9 +324,11 @@ internal sealed class ChecklistPageViewModelTests
         };
 
     private ChecklistPageViewModel New(Func<Task<ChecklistFacts>> readFacts,
-        Platform.IWindowsInstallation? installation = null, Func<ChecklistItem, Task<string?>>? locate = null)
+        Platform.IWindowsInstallation? installation = null, Func<ChecklistItem, Task<string?>>? locate = null,
+        Func<ChecklistFacts, Task<ChecklistFacts>>? askGitForTools = null)
         => new(new ChecklistPageServices
         {
+            AskGitForTools = askGitForTools,
             Installation = installation ?? new Platform.InMemoryWindowsInstallation(),
             Locate = locate,
             ShowMessage = (text, caption, _) =>

@@ -119,6 +119,31 @@ internal sealed class SettingsViewModelTests
     }
 
     [Test]
+    public async Task The_visual_style_should_be_locked_on_and_not_stored_for_the_light_theme()
+    {
+        ThemeId dark = new("dark", isBuiltin: true);
+        _preferences.Theme = ThemeId.DefaultLight;
+        _preferences.UseSystemVisualStyle = false;
+        SettingsViewModel viewModel = New(new FakeDialogHost(), services: services => services with
+        {
+            Themes = [ThemeId.DefaultLight, ThemeId.WindowsAppColorModeId, dark],
+        });
+        (viewModel.CanChooseVisualStyle, viewModel.UseSystemVisualStyle).Should().Be((false, true));
+
+        await viewModel.ApplyCommand.ExecuteAsync(null);
+        _preferences.UseSystemVisualStyle.Should().BeFalse();
+
+        viewModel.SelectedTheme = viewModel.Themes.Single(option => option.Id == ThemeId.WindowsAppColorModeId);
+        viewModel.CanChooseVisualStyle.Should().BeFalse();
+
+        viewModel.SelectedTheme = viewModel.Themes.Single(option => option.Id == dark);
+        (viewModel.CanChooseVisualStyle, viewModel.UseSystemVisualStyle).Should().Be((true, false));
+        viewModel.UseSystemVisualStyle = true;
+        await viewModel.ApplyCommand.ExecuteAsync(null);
+        _preferences.UseSystemVisualStyle.Should().BeTrue();
+    }
+
+    [Test]
     public async Task Change_HOME_should_save_the_settings_then_open_upstreams_dialog()
     {
         FakeDialogHost host = new();

@@ -79,32 +79,31 @@
             <DataTemplate x:DataType="core:CommitFile">
               <!-- Upstream's status image, then the path, which follows "Truncate long filenames"
                    (FilePathTrimming). -->
-              <DockPanel Margin="{Binding $parent[ListBoxItem].(local:FileRows.Indent)}">
-                <Image DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,4,0"
+              <local:FileRowPanel Margin="{Binding $parent[ListBoxItem].(local:FileRows.Indent)}" Lines="{Binding $parent[ListBoxItem].(local:FileRows.Lines)}">
+                <Image DockPanel.Dock="Left" Width="16" Height="16"
                        Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
-                <TextBlock Text="{Binding $parent[ListBoxItem].(local:FileRows.Text), Converter={x:Static local:FilePathTrimming.Text}}"
+                <local:FileRowText GrayPart="{Binding $parent[ListBoxItem].(local:FileRows.OldText)}" FullText="{Binding $parent[ListBoxItem].(local:FileRows.Text), Converter={x:Static local:FilePathTrimming.Text}}"
                            TextTrimming="{DynamicResource FilePathTrimming}" ToolTip.Tip="{Binding Path}" />
-              </DockPanel>
+              </local:FileRowPanel>
             </DataTemplate>
             <!-- Upstream's folder node, or an extension or status group node: the expander, the image and the text;
                  a click expands or collapses it. -->
             <DataTemplate x:DataType="local:FileTreeRow">
-              <DockPanel Background="Transparent" Margin="{Binding Indent}">
-                <TextBlock DockPanel.Dock="Left" Classes="expander" Background="Transparent" Text="{Binding Expander}" Width="12" VerticalAlignment="Center" />
-                <Image DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,4,0"
+              <local:FileRowPanel Margin="{Binding Indent}" Lines="{Binding Lines}">
+                <local:ExpanderArrow DockPanel.Dock="Left" IsExpanded="{Binding IsExpanded}" IsVisible="{Binding HasExpander}" Margin="-14,0,2,0" />
+                <Image DockPanel.Dock="Left" Width="16" Height="16"
                        Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
                 <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
-              </DockPanel>
+              </local:FileRowPanel>
             </DataTemplate>
             <!-- Upstream's group node (several diff groups): the expander, the group's icon, its count and
                  summary; a click expands or collapses it. -->
             <DataTemplate x:DataType="local:DiffGroupHeader">
-              <DockPanel Background="Transparent" ToolTip.Tip="{Binding Text}">
-                <TextBlock DockPanel.Dock="Left" Classes="expander" Background="Transparent" Text="{Binding Expander}" Width="12" VerticalAlignment="Center" />
-                <Image DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,4,0"
+              <local:FileRowPanel ToolTip.Tip="{Binding Text}">
+                <Image DockPanel.Dock="Left" Width="16" Height="16"
                        Source="{Binding Group.Icon, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
                 <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
-              </DockPanel>
+              </local:FileRowPanel>
             </DataTemplate>
           </ListBox.DataTemplates>
           </ListBox>

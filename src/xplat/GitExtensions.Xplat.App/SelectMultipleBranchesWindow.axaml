@@ -11,7 +11,7 @@
   <DockPanel Margin="12,9,12,6">
     <TextBlock x:Name="selectBranchesLabel" DockPanel.Dock="Top" Text="Select branches" Margin="0,0,0,8" />
     <Button x:Name="okButton" DockPanel.Dock="Bottom" Content="OK" MinWidth="75" HorizontalAlignment="Right"
-            HorizontalContentAlignment="Center" Margin="0,8,0,0" IsDefault="True" Command="{Binding OkCommand}" />
+            HorizontalContentAlignment="Center" Margin="0,8,0,0" Command="{Binding OkCommand}" />
     <ListBox x:Name="Branches" ItemsSource="{Binding Branches}">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:SelectableBranch">

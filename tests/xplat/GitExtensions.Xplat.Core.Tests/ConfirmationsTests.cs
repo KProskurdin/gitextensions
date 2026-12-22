@@ -92,7 +92,7 @@ internal sealed class ConfirmationsTests
             sources.Should().Contain(text);
         }
 
-        sources.Should().Contain($"&{Confirmations.DontShowAgain}");
+        sources.Should().Contain(Confirmations.DontShowAgain);
     }
 
     private static string UpstreamSource(params string[] path)

@@ -10,22 +10,34 @@
   <!-- Mirrors upstream FormCommit: unstaged files above staged files on the left, the selected file's diff on the right,
        and the commit message below the diff. Bound to CommitViewModel (PLAN.md principle 6); the lists' trees and filters,
        the diff, auto-completion and the spelling check stay in the view. -->
-  <DockPanel Margin="8" LastChildFill="True">
+  <Window.Styles>
+    <!-- Upstream's message box is only read-only for a fixup commit, so its text stays dark. -->
+    <Style Selector="TextBox#CommitMessageBox:disabled">
+      <Setter Property="Foreground" Value="{DynamicResource TextControlForeground}" />
+    </Style>
+    <Style Selector="TextBox#CommitMessageBox">
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="TextBox#CommitMessageBox:focus /template/ Border#PART_BorderElement">
+      <Setter Property="BoxShadow" Value="none" />
+    </Style>
+  </Window.Styles>
+  <DockPanel Margin="6,5,6,1" LastChildFill="True">
     <TextBlock x:Name="StateText" DockPanel.Dock="Top" Margin="0,0,0,6" FontWeight="SemiBold" Text="{Binding StateText}"
                IsVisible="{Binding IsStateVisible}" />
     <!-- Upstream's commitStatusStrip: the committer (and author), the branch and where it pushes, the staged count, and
          the line and column of the caret in the message. The operation messages, which upstream shows in its process
          dialog, follow the committer. -->
-    <DockPanel DockPanel.Dock="Bottom" Margin="1,6,11,0" MinHeight="22">
+    <DockPanel DockPanel.Dock="Bottom" Margin="-1,5,13,0" MinHeight="22">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
         <!-- Upstream's toolStripProgressBar1, while files are staged or unstaged. -->
         <ProgressBar x:Name="StageProgress" IsVisible="{Binding IsStageProgressVisible}" Maximum="{Binding StageProgressMaximum}"
                      Value="{Binding StageProgressValue}" Width="150" MinWidth="150" Height="15" MinHeight="15" Minimum="0"
                      VerticalAlignment="Center" Margin="0,0,8,0" />
-        <Image Source="{local:UpstreamImage Branch}" Width="16" Height="16" VerticalAlignment="Center" />
+        <Image Source="{local:UpstreamImage Branch, Adapt=True}" Width="16" Height="16" VerticalAlignment="Center" />
         <TextBlock x:Name="BranchNameText" VerticalAlignment="Center" Text="{Binding BranchText}" />
         <!-- As upstream, where the branch pushes is a link to the branch's pull behavior in the remotes window. -->
-        <HyperlinkButton x:Name="RemoteNameLink" Padding="0" VerticalAlignment="Center" Margin="0,0,25,0"
+        <HyperlinkButton x:Name="RemoteNameLink" Classes="plain" Padding="0" VerticalAlignment="Center" Margin="0,0,25,0"
                          Command="{Binding OpenRemotesCommand}">
           <TextBlock x:Name="RemoteNameText" Text="{Binding PushToText}" />
         </HyperlinkButton>
@@ -37,7 +49,7 @@
         <TextBlock x:Name="CaretColumnText" Text="0" Width="40" VerticalAlignment="Center" />
       </StackPanel>
       <!-- As upstream, the committer is a link to the Git config settings page. -->
-      <HyperlinkButton x:Name="CommitterLink" DockPanel.Dock="Left" Padding="0" VerticalAlignment="Center"
+      <HyperlinkButton x:Name="CommitterLink" Classes="plain" DockPanel.Dock="Left" Padding="0" VerticalAlignment="Center"
                        Command="{Binding OpenCommitterSettingsCommand}"
                        ToolTip.Tip="Click to change committer information.">
         <TextBlock x:Name="CommitterText" Text="{Binding CommitterText}" />
@@ -45,7 +57,8 @@
       <TextBlock x:Name="StatusText" Text="{Binding StatusText}" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
     </DockPanel>
     <Grid x:Name="SplitMainGrid" ColumnDefinitions="380,6,*">
-      <Grid x:Name="SplitLeftGrid" Grid.Column="0" RowDefinitions="*,6,*">
+      <!-- The parts upstream's splitters start with. -->
+      <Grid x:Name="SplitLeftGrid" Grid.Column="0" RowDefinitions="45*,6,55*">
         <DockPanel Grid.Row="0" LastChildFill="True">
           <!-- Upstream's toolbarSelectionFilter (Ctrl+F): a regular expression that selects unstaged files. -->
           <StackPanel x:Name="toolbarSelectionFilter" DockPanel.Dock="Top" Classes="toolStrip"
@@ -147,21 +160,21 @@
                 <DataTemplate x:DataType="repo:FileChange">
                   <!-- Upstream's status image, then the path below its folder, which follows "Truncate long filenames"
                        (FilePathTrimming). -->
-                  <DockPanel Margin="{Binding $parent[ListBoxItem].(local:FileRows.Indent)}">
-                    <Image DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,4,0"
+                  <local:FileRowPanel Margin="{Binding $parent[ListBoxItem].(local:FileRows.Indent)}" Lines="{Binding $parent[ListBoxItem].(local:FileRows.Lines)}">
+                    <Image DockPanel.Dock="Left" Width="16" Height="16"
                            Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
-                    <TextBlock Text="{Binding $parent[ListBoxItem].(local:FileRows.Text), Converter={x:Static local:FilePathTrimming.Text}}"
+                    <local:FileRowText GrayPart="{Binding $parent[ListBoxItem].(local:FileRows.OldText)}" FullText="{Binding $parent[ListBoxItem].(local:FileRows.Text), Converter={x:Static local:FilePathTrimming.Text}}"
                                TextTrimming="{DynamicResource FilePathTrimming}" ToolTip.Tip="{Binding Path}" />
-                  </DockPanel>
+                  </local:FileRowPanel>
                 </DataTemplate>
                 <!-- Upstream's folder node, or an extension or status group node. -->
                 <DataTemplate x:DataType="local:FileTreeRow">
-                  <DockPanel Background="Transparent" Margin="{Binding Indent}">
-                    <TextBlock DockPanel.Dock="Left" Classes="expander" Background="Transparent" Text="{Binding Expander}" Width="12" VerticalAlignment="Center" />
-                    <Image DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,4,0"
+                  <local:FileRowPanel Margin="{Binding Indent}" Lines="{Binding Lines}">
+                    <local:ExpanderArrow DockPanel.Dock="Left" IsExpanded="{Binding IsExpanded}" IsVisible="{Binding HasExpander}" Margin="-14,0,2,0" />
+                    <Image DockPanel.Dock="Left" Width="16" Height="16"
                            Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
                     <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
-                  </DockPanel>
+                  </local:FileRowPanel>
                 </DataTemplate>
               </ListBox.DataTemplates>
             </ListBox>
@@ -264,21 +277,21 @@
                 <DataTemplate x:DataType="repo:FileChange">
                   <!-- Upstream's status image, then the path below its folder, which follows "Truncate long filenames"
                        (FilePathTrimming). -->
-                  <DockPanel Margin="{Binding $parent[ListBoxItem].(local:FileRows.Indent)}">
-                    <Image DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,4,0"
+                  <local:FileRowPanel Margin="{Binding $parent[ListBoxItem].(local:FileRows.Indent)}" Lines="{Binding $parent[ListBoxItem].(local:FileRows.Lines)}">
+                    <Image DockPanel.Dock="Left" Width="16" Height="16"
                            Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
-                    <TextBlock Text="{Binding $parent[ListBoxItem].(local:FileRows.Text), Converter={x:Static local:FilePathTrimming.Text}}"
+                    <local:FileRowText GrayPart="{Binding $parent[ListBoxItem].(local:FileRows.OldText)}" FullText="{Binding $parent[ListBoxItem].(local:FileRows.Text), Converter={x:Static local:FilePathTrimming.Text}}"
                                TextTrimming="{DynamicResource FilePathTrimming}" ToolTip.Tip="{Binding Path}" />
-                  </DockPanel>
+                  </local:FileRowPanel>
                 </DataTemplate>
                 <!-- Upstream's folder node, or an extension or status group node. -->
                 <DataTemplate x:DataType="local:FileTreeRow">
-                  <DockPanel Background="Transparent" Margin="{Binding Indent}">
-                    <TextBlock DockPanel.Dock="Left" Classes="expander" Background="Transparent" Text="{Binding Expander}" Width="12" VerticalAlignment="Center" />
-                    <Image DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,4,0"
+                  <local:FileRowPanel Margin="{Binding Indent}" Lines="{Binding Lines}">
+                    <local:ExpanderArrow DockPanel.Dock="Left" IsExpanded="{Binding IsExpanded}" IsVisible="{Binding HasExpander}" Margin="-14,0,2,0" />
+                    <Image DockPanel.Dock="Left" Width="16" Height="16"
                            Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
                     <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
-                  </DockPanel>
+                  </local:FileRowPanel>
                 </DataTemplate>
               </ListBox.DataTemplates>
             </ListBox>
@@ -289,24 +302,24 @@
         </DockPanel>
       </Grid>
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
-      <Grid x:Name="SplitRightGrid" Grid.Column="2" RowDefinitions="*,6,220">
+      <Grid x:Name="SplitRightGrid" Grid.Column="2" RowDefinitions="*,6,192">
         <DockPanel Grid.Row="0" LastChildFill="True">
           <!-- Upstream's SolveMergeconflicts button, over the diff while conflicts are unresolved. -->
           <Panel>
             <local:DiffView x:Name="Diff" />
             <Button x:Name="SolveConflictsButton" IsVisible="{Binding HasConflicts}" Command="{Binding SolveConflictsCommand}" HorizontalAlignment="Left" VerticalAlignment="Top"
                     Margin="14,12" Width="188" Height="42" BorderThickness="0" CornerRadius="0">
-              <StackPanel Orientation="Horizontal" Spacing="6">
+              <local:IconTextPanel>
                 <Image Source="{local:UpstreamImage SolveMerge}" Width="16" Height="16" />
                 <TextBlock Text="There are unresolved merge conflicts" TextWrapping="Wrap" Width="140" />
-              </StackPanel>
+              </local:IconTextPanel>
             </Button>
           </Panel>
         </DockPanel>
         <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
         <!-- Upstream's bottom panel: the column of commit buttons on the left (flowCommitButtons), and on the right the
              message toolstrip (toolbarCommit) above the message box. -->
-        <Grid Grid.Row="2" ColumnDefinitions="Auto,*" RowDefinitions="Auto,*">
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,*" RowDefinitions="Auto,*" ClipToBounds="True">
           <!-- Upstream's column is 171 pixels for its 9-point font; here it grows with a larger font. -->
           <StackPanel x:Name="CommitButtons" Grid.RowSpan="2" MinWidth="171" Margin="6,6,6,0" Spacing="6">
             <StackPanel.Styles>
@@ -318,27 +331,28 @@
             </StackPanel.Styles>
             <Button x:Name="CommitButton" IsEnabled="{Binding IsIdle}" Command="{Binding CommitCommand}"
                     ToolTip.Tip="{local:CommandShortcutText 'Commit the staged changes ({0}+Enter)'}" />
-            <Button x:Name="CommitAndPushButton" IsVisible="{Binding ShowCommitAndPush}" IsEnabled="{Binding CanCommitAndPush}"
+            <Button x:Name="CommitAndPushButton" Classes.warning="{Binding IsPushForced}" IsVisible="{Binding ShowCommitAndPush}" IsEnabled="{Binding IsIdle}"
                     Command="{Binding CommitAndPushCommand}" />
             <CheckBox x:Name="StageInSuperprojectCheck" Content="Stage _in Superproject" IsVisible="{Binding IsStageInSuperprojectVisible}"
                       IsChecked="{Binding StageInSuperproject}"
                       ToolTip.Tip="Stage current submodule in superproject after commit" />
-            <CheckBox x:Name="AmendCheck" Content="_Amend commit" IsChecked="{Binding Amend}" />
+            <CheckBox x:Name="AmendCheck" Content="_Amend commit" IsChecked="{Binding Amend}" IsEnabled="{Binding IsAmendEnabled}" />
             <!-- Upstream's AmendPanel, shown while Amend is checked. -->
             <StackPanel x:Name="AmendPanel" Margin="12,0,0,0" Spacing="6" IsVisible="{Binding Amend}">
               <CheckBox x:Name="ResetAuthorCheck" Content="R_eset author" IsChecked="{Binding ResetAuthor}" />
-              <Button x:Name="ResetSoftButton" IsEnabled="{Binding CanResetSoft}" Command="{Binding ResetSoftCommand}"
+              <Button x:Name="ResetSoftButton" Classes.warning="{Binding IsResetSoftUnconfirmed}" IsEnabled="{Binding CanResetSoft}" Command="{Binding ResetSoftCommand}"
                       ToolTip.Tip="Perform a soft reset to the previous commit; leaves working directory and index untouched" />
             </StackPanel>
             <Button x:Name="StashStagedButton" IsVisible="{Binding IsStashStagedVisible}" Command="{Binding StashStagedCommand}" />
             <Button x:Name="ResetAllButton" IsVisible="{Binding ShowResetAll}" IsEnabled="{Binding HasChanges}"
                     Command="{Binding ResetChangesCommand}" CommandParameter="{x:False}" />
-            <Button x:Name="ResetUnstagedButton" IsVisible="{Binding ShowResetUnstaged}" Command="{Binding ResetChangesCommand}"
-                    CommandParameter="{x:True}" />
+            <Button x:Name="ResetUnstagedButton" IsVisible="{Binding ShowResetUnstaged}" IsEnabled="{Binding HasUnstagedChanges}"
+                    Command="{Binding ResetChangesCommand}" CommandParameter="{x:True}" />
           </StackPanel>
           <!-- Upstream's toolbarCommit: Commit message, Commit templates and Create branch, with Options on the right. -->
-          <DockPanel Grid.Column="1" Margin="1,1,2,1">
-            <local:ToolDropDownButton x:Name="OptionsButton" DockPanel.Dock="Right" Text="_Options">
+          <!-- The items that do not fit go into the "»" drop-down at the end, as upstream's; Options stays. -->
+          <local:OverflowToolStrip x:Name="MessageToolStrip" Grid.Column="1" Margin="1,1,2,1" Classes="toolStrip">
+            <local:ToolDropDownButton x:Name="OptionsButton" local:OverflowToolStrip.IsRightAligned="True" Text="_Options">
               <local:ToolDropDownButton.Flyout>
                 <MenuFlyout>
                   <MenuItem x:Name="CloseAfterEachCommitMenuItem" IsChecked="{Binding CloseAfterEachCommit, Mode=TwoWay}" Header="Close dialog after each commit" ToggleType="CheckBox" />
@@ -375,8 +389,6 @@
                 </MenuFlyout>
               </local:ToolDropDownButton.Flyout>
             </local:ToolDropDownButton>
-            <!-- The items that do not fit go into the "»" drop-down, as upstream's. -->
-            <local:OverflowToolStrip x:Name="MessageToolStrip" Classes="toolStrip">
               <!-- Upstream's "Commit message" menu: earlier messages, the submodule change list and "Show only my messages". -->
               <local:ToolDropDownButton x:Name="CommitMessageMenuButton" IsEnabled="{Binding CanChangeMessage}" Image="WorkingDirChanges" Text="Commit _message">
                 <local:ToolDropDownButton.Flyout>
@@ -390,8 +402,7 @@
                 </local:ToolDropDownButton.Flyout>
               </local:ToolDropDownButton>
               <local:ToolButton x:Name="CreateBranchButton" Image="BranchCreate" Text="Create _branch" Command="{Binding CreateBranchCommand}" />
-            </local:OverflowToolStrip>
-          </DockPanel>
+          </local:OverflowToolStrip>
           <Panel Grid.Column="1" Grid.Row="1">
             <TextBox x:Name="CommitMessageBox" AcceptsReturn="True" TextWrapping="Wrap"
                      FontFamily="{DynamicResource CommitFontFamily}" FontWeight="{DynamicResource CommitFontWeight}" FontStyle="{DynamicResource CommitFontStyle}" FontSize="{DynamicResource CommitFontSize}" PlaceholderText="{Binding MessagePlaceholder}"

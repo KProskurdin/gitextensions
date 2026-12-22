@@ -176,11 +176,11 @@ public sealed partial class RevisionDiffViewModel : DialogViewModel
         try
         {
             Func<ObjectId, string> describe = DescribeRevision;
-            IReadOnlyList<RevisionDiffFile> files = await Task.Run(() =>
+            IReadOnlyList<RevisionDiffFile> files = await Task.Run(async () =>
             {
                 // Read before the groups: the calculator leaves out git's error, which upstream's list shows instead.
                 RevisionDiff.Files(_module, from, to);
-                IReadOnlyList<DiffGroup> groups = DiffGroups.Calculate(_module, [new GitRevision(to), new GitRevision(from)],
+                IReadOnlyList<DiffGroup> groups = await DiffGroups.CalculateAsync(_module, [new GitRevision(to), new GitRevision(from)],
                     _module.GetCurrentCheckout(), describe, showSkipWorktreeFiles: ShowSkipWorktreeFiles,
                     showUntrackedFiles: ShowUntrackedFiles);
                 IReadOnlyList<RevisionDiffFile> listed =

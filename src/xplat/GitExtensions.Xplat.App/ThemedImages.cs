@@ -28,12 +28,12 @@ public static class ThemedImages
     };
 
     /// <summary>
-    ///  The pictures upstream adapts on its toolbar buttons: FileViewer's whitespace buttons and FileStatusList's flat
-    ///  list button.
+    ///  The pictures upstream adapts on its toolbar buttons: FileViewer's whitespace buttons, FileStatusList's flat
+    ///  list button and FormBrowse's branch button.
     /// </summary>
     public static IReadOnlySet<string> ToolbarPictures { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
-        "WhitespaceIgnoreEol", "WhitespaceIgnore", "WhitespaceIgnoreAll", "DocumentTree",
+        "WhitespaceIgnoreEol", "WhitespaceIgnore", "WhitespaceIgnoreAll", "DocumentTree", "Branch",
     };
 
     // By the theme's colors too, so a theme changed while the app runs gets its own copy.
@@ -69,6 +69,18 @@ public static class ThemedImages
         }
 
         ImageLightness lightness = new(text, background);
+        Bitmap adapted = Transformed(original, lightness.TransformRow);
+        _adapted[(original, text, background)] = adapted;
+        return adapted;
+    }
+
+    /// <summary>
+    ///  Gets <paramref name="original"/> in the gray shades of WinForms' disabled pictures.
+    /// </summary>
+    public static Bitmap Disabled(Bitmap original) => Transformed(original, DisabledImageShades.TransformRow);
+
+    private static WriteableBitmap Transformed(Bitmap original, RowTransform transformRow)
+    {
         PixelSize size = original.PixelSize;
         PixelFormat format = original.Format ?? PixelFormat.Bgra8888;
         AlphaFormat alphaFormat = original.AlphaFormat ?? AlphaFormat.Premul;
@@ -81,12 +93,13 @@ public static class ThemedImages
             {
                 IntPtr address = target.Address + (y * target.RowBytes);
                 Marshal.Copy(address, row, 0, row.Length);
-                lightness.TransformRow(row, redFirst: format == PixelFormat.Rgba8888, premultiplied: alphaFormat == AlphaFormat.Premul);
+                transformRow(row, redFirst: format == PixelFormat.Rgba8888, premultiplied: alphaFormat == AlphaFormat.Premul);
                 Marshal.Copy(row, 0, address, row.Length);
             }
         }
 
-        _adapted[(original, text, background)] = adapted;
         return adapted;
     }
+
+    private delegate void RowTransform(Span<byte> row, bool redFirst, bool premultiplied);
 }

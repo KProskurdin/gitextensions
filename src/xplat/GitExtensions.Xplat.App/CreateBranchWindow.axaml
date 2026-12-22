@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:GitExtensions.Xplat.App"
         xmlns:vm="using:GitExtensions.Xplat.Core.Operations"
-        x:Class="GitExtensions.Xplat.App.CreateBranchWindow" Classes="panel"
+        x:Class="GitExtensions.Xplat.App.CreateBranchWindow" Classes="panel nativeFields"
         x:DataType="vm:CreateBranchViewModel"
         Title="Create branch"
         Width="570" SizeToContent="Height" MinWidth="564" MinHeight="397" WindowStartupLocation="CenterOwner" CanResize="True">
@@ -18,35 +18,35 @@
     </Style>
   </Window.Styles>
   <DockPanel>
-    <Border DockPanel.Dock="Bottom" Classes="dialogFooter">
+    <Border DockPanel.Dock="Bottom" Classes="dialogFooter" Padding="5,8.33,14,8.33">
       <Grid ColumnDefinitions="Auto,*">
         <Button x:Name="HelpButton" Content="?" Width="24" Padding="0" HorizontalContentAlignment="Center" VerticalAlignment="Center" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-          <Button x:Name="CreateButton" MinWidth="107" IsDefault="True" VerticalAlignment="Center" Command="{Binding CreateCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button x:Name="CreateButton" MinWidth="110" Height="22" MinHeight="0" Padding="7,0" VerticalContentAlignment="Center" IsDefault="True" VerticalAlignment="Center" Command="{Binding CreateCommand}">
+            <local:IconTextPanel>
               <Image Source="{local:UpstreamImage BranchCreate}" Width="16" Height="16" />
               <AccessText Text="_Create branch" VerticalAlignment="Center" />
-            </StackPanel>
+            </local:IconTextPanel>
           </Button>
         </StackPanel>
       </Grid>
     </Border>
-    <Grid Margin="12" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
-      <AccessText Text="_Branch name" VerticalAlignment="Center" Margin="3" />
-      <TextBox x:Name="BranchNameBox" Grid.Column="1" Margin="3" Text="{Binding Dialog.BranchName}" />
+    <Grid Margin="11.66,12,11.66,9" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+      <AccessText Text="_Branch name" VerticalAlignment="Center" Margin="7,3,3,3" />
+      <TextBox x:Name="BranchNameBox" Grid.Column="1" Margin="5.33,3,4.33,5" Text="{Binding Dialog.BranchName}" />
       <AccessText x:Name="CreateAtLabel" Grid.Row="1" Text="Create b_ranch at this revision" VerticalAlignment="Center"
-                  Margin="3" TextWrapping="Wrap" IsVisible="{Binding !Dialog.IsOrphanOnly}" />
-      <TextBlock x:Name="OrphanOnlyLabel" Grid.Row="1" Text="{Binding OrphanOnlyText}" VerticalAlignment="Center" Margin="3"
+                  Margin="7,3,3,3.66" TextWrapping="Wrap" IsVisible="{Binding !Dialog.IsOrphanOnly}" />
+      <TextBlock x:Name="OrphanOnlyLabel" Grid.Row="1" Text="{Binding OrphanOnlyText}" VerticalAlignment="Center" Margin="7,3,3,3.66"
                  TextWrapping="Wrap" IsVisible="{Binding Dialog.IsOrphanOnly}" />
-      <local:CommitPickerView x:Name="CommitPicker" Grid.Row="1" Grid.Column="1" Margin="3"
+      <local:CommitPickerView x:Name="CommitPicker" Grid.Row="1" Grid.Column="1" Margin="6.66,4.33,12.33,0"
                               Module="{Binding Module}" Selected="{Binding Dialog.Revision}"
                               IsEnabled="{Binding CanPickRevision}" IsVisible="{Binding !Dialog.IsOrphanOnly}" />
-      <CheckBox x:Name="CheckoutAfterCreateCheck" Grid.Row="2" Grid.Column="1" Content="Checkout _after create" Margin="3"
+      <CheckBox x:Name="CheckoutAfterCreateCheck" Grid.Row="2" Grid.Column="1" Content="Checkout _after create" Margin="5.33,0.66,3,2.33"
                 IsChecked="{Binding Dialog.CheckoutAfterCreate}" IsEnabled="{Binding Dialog.CanChangeCheckout}" />
       <local:CommitSummaryView x:Name="Summary" Grid.Row="3" Grid.ColumnSpan="2" Margin="3" Summary="{Binding Summary}" />
-      <HeaderedContentControl x:Name="OrphanGroup" Grid.Row="4" Grid.ColumnSpan="2" Classes="groupBox" Header="Orphan" Margin="3"
+      <HeaderedContentControl x:Name="OrphanGroup" Grid.Row="4" Grid.ColumnSpan="2" Classes="groupBox" Header="Orphan" Margin="3,3.66,3,3"
                               IsEnabled="{Binding CouldBeOrphan}">
-        <StackPanel Orientation="Horizontal" Spacing="12">
+        <StackPanel Orientation="Horizontal" Spacing="11.33" Margin="12,2,0,1.33">
           <CheckBox x:Name="CreateOrphanCheck" Content="Create or_phan" ToolTip.Tip="New branch will have NO parents"
                     IsChecked="{Binding Dialog.CreateOrphan}" IsEnabled="{Binding Dialog.CanChangeOrphan}" />
           <CheckBox x:Name="ClearOrphanCheck" Content="Clear _working directory and index"

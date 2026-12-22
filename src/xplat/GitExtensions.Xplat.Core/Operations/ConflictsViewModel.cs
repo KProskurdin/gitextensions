@@ -226,9 +226,10 @@ public sealed partial class ConflictsViewModel : DialogViewModel
     public partial bool HasOneFile { get; private set; }
 
     /// <summary>
-    ///  The app's own run of the merge tool, on one file.
+    ///  The app's own run of the merge tool, not on several files; upstream leaves it enabled without a file, where it does
+    ///  nothing.
     /// </summary>
-    public bool CanOpenMergeTool => HasOneFile && _tool.HasExtras;
+    public bool CanOpenMergeTool => (HasOneFile || SelectedRows.Count == 0) && _tool.HasExtras;
 
     /// <summary>
     ///  Upstream's <c>ConflictedFilesContextMenu_Opening</c>: a side the file does not have cannot be opened or saved.

@@ -20,17 +20,17 @@
       <Image Source="{local:UpstreamImage NavigateUp}" Width="16" Height="16" />
     </Button>
     <Button x:Name="folderBrowserButton" Grid.Column="3" Command="{Binding BrowseCommand}" MinWidth="135">
-      <StackPanel Orientation="Horizontal" Spacing="4">
+      <local:IconTextPanel>
         <Image Source="{local:UpstreamImage BrowseFileExplorer}" Width="16" Height="16" />
         <AccessText Text="_Browse..." VerticalAlignment="Center" />
-      </StackPanel>
+      </local:IconTextPanel>
     </Button>
     <Button x:Name="Load" Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Command="{Binding OpenCommand}"
             IsDefault="True" HorizontalAlignment="Stretch">
-      <StackPanel Orientation="Horizontal" Spacing="4">
+      <local:IconTextPanel>
         <Image Source="{local:UpstreamImage RepoOpen}" Width="16" Height="16" />
         <TextBlock Text="Open" VerticalAlignment="Center" />
-      </StackPanel>
+      </local:IconTextPanel>
     </Button>
   </Grid>
 </Window>

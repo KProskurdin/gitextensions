@@ -157,7 +157,7 @@ internal sealed class UpstreamBehaviorTests
     }
 
     [AvaloniaTest]
-    public void The_commit_windows_message_buttons_overflow_before_Options_in_a_narrow_window()
+    public void The_commit_windows_message_buttons_overflow_but_Options_stays_in_a_narrow_window()
     {
         MainWindow window = OpenWindow();
         CommitWindow commit = OpenCommitWindow(window);
@@ -166,7 +166,10 @@ internal sealed class UpstreamBehaviorTests
 
         OverflowToolStrip strip = Find<OverflowToolStrip>(commit, "MessageToolStrip");
         strip.HasOverflow.Should().BeTrue();
-        strip.Bounds.Right.Should().BeLessThanOrEqualTo(Find<Control>(commit, "OptionsButton").Bounds.Left);
+        Control options = Find<Control>(commit, "OptionsButton");
+        strip.Children.Should().Contain(options, "a right-aligned item does not overflow");
+        options.Bounds.Right.Should().BeLessThan(strip.Bounds.Width, "the overflow button is at its right, as upstream's");
+        options.Bounds.Left.Should().BeGreaterThan(0);
         commit.Close();
         window.Close();
     }

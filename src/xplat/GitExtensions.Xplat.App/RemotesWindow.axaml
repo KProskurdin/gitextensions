@@ -23,7 +23,7 @@
               <Image x:Name="ToggleStateImage" Source="{local:UpstreamImage EyeOpened, Adapt=True}" Width="16" Height="16" />
             </Button>
           </StackPanel>
-          <ListBox x:Name="RemotesList" ItemsSource="{Binding RemoteRows}" SelectedItem="{Binding SelectedRemoteRow}">
+          <ListBox x:Name="RemotesList" BorderThickness="0.67" BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" ItemsSource="{Binding RemoteRows}" SelectedItem="{Binding SelectedRemoteRow}">
             <ListBox.Styles>
               <!-- A group's header is not a remote: it cannot be clicked. -->
               <Style Selector="ListBoxItem" x:DataType="ops:RemoteListRow">
@@ -54,10 +54,10 @@
                 <AccessText x:Name="UrlLabel" Text="{Binding UrlLabel}" VerticalAlignment="Center" />
                 <ComboBox IsEditable="True" x:Name="UrlBox" ItemsSource="{Binding UrlChoices}" Text="{Binding Url}" Grid.Column="1" HorizontalAlignment="Stretch" />
                 <Button x:Name="UrlBrowseButton" Command="{Binding BrowseUrlCommand}" Grid.Column="3" HorizontalAlignment="Stretch">
-                  <StackPanel Orientation="Horizontal" Spacing="4">
+                  <local:IconTextPanel>
                     <Image Source="{local:UpstreamImage BrowseFileExplorer}" Width="16" Height="16" />
                     <AccessText Text="_Browse..." VerticalAlignment="Center" />
-                  </StackPanel>
+                  </local:IconTextPanel>
                 </Button>
                 <AccessText Text="_Name" Grid.Row="2" VerticalAlignment="Center" />
                 <TextBox x:Name="NameBox" Text="{Binding Name}" Grid.Row="2" Grid.Column="1" />
@@ -77,22 +77,22 @@
                   </Button>
                   <Button x:Name="ColorResetButton" Command="{Binding ChooseColorCommand}" IsVisible="{Binding HasColor}" Content="Default color" />
                 </StackPanel>
-                <CheckBox x:Name="SeparatePushUrlCheck" IsChecked="{Binding SeparatePushUrl}" Grid.Row="8" Grid.ColumnSpan="2" Content="Sep_arate Push Url" />
+                <CheckBox x:Name="SeparatePushUrlCheck" IsChecked="{Binding SeparatePushUrl}" Grid.Row="8" Grid.Column="1" Content="Sep_arate Push Url" />
                 <AccessText x:Name="PushUrlLabel" IsVisible="{Binding SeparatePushUrl}" Text="_Push Url" Grid.Row="10" VerticalAlignment="Center" />
                 <ComboBox IsEditable="True" x:Name="PushUrlBox" ItemsSource="{Binding PushUrlChoices}" Text="{Binding PushUrl}" IsVisible="{Binding SeparatePushUrl}" Grid.Row="10" Grid.Column="1"
                           HorizontalAlignment="Stretch" />
                 <Button x:Name="PushUrlBrowseButton" Command="{Binding BrowsePushUrlCommand}" IsVisible="{Binding SeparatePushUrl}" Grid.Row="10" Grid.Column="3"
                         HorizontalAlignment="Stretch">
-                  <StackPanel Orientation="Horizontal" Spacing="4">
+                  <local:IconTextPanel>
                     <Image Source="{local:UpstreamImage BrowseFileExplorer}" Width="16" Height="16" />
                     <AccessText Text="Bro_wse..." VerticalAlignment="Center" />
-                  </StackPanel>
+                  </local:IconTextPanel>
                 </Button>
               </Grid>
               <!-- Upstream's PuTTY panel, shown when git uses plink. -->
               <StackPanel x:Name="PuttyPanel" IsEnabled="{Binding IsEditable}" Spacing="4" IsVisible="False">
                 <Grid ColumnDefinitions="Auto,*">
-                  <TextBlock Text="PuTTY SSH" FontWeight="SemiBold" />
+                  <TextBlock Text="PuTTY SSH" />
                   <Rectangle Grid.Column="1" Height="1" Margin="6,0,0,0" VerticalAlignment="Center"
                              Fill="{DynamicResource SystemControlForegroundBaseLowBrush}" />
                 </Grid>
@@ -100,33 +100,33 @@
                   <AccessText Text="Private _key file" VerticalAlignment="Center" />
                   <TextBox x:Name="PuttyKeyBox" Text="{Binding PuttySshKey}" Grid.Column="1" />
                   <Button x:Name="PuttyKeyBrowseButton" Command="{Binding BrowsePuttyKeyCommand}" Grid.Column="3" HorizontalAlignment="Stretch">
-                    <StackPanel Orientation="Horizontal" Spacing="4">
+                    <local:IconTextPanel>
                       <Image Source="{local:UpstreamImage FileNew}" Width="16" Height="16" />
                       <AccessText Text="Brows_e..." VerticalAlignment="Center" />
-                    </StackPanel>
+                    </local:IconTextPanel>
                   </Button>
                 </Grid>
                 <!-- Upstream's flowLayoutPanelSsh, right to left: Test connection, then Load SSH key. -->
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="0,0,110,0">
                   <Button x:Name="LoadSSHKey" Command="{Binding LoadSshKeyCommand}" MinWidth="160">
-                    <StackPanel Orientation="Horizontal" Spacing="4">
+                    <local:IconTextPanel>
                       <Image Source="{local:UpstreamImage Putty}" Width="16" Height="16" />
                       <AccessText Text="_Load SSH key" VerticalAlignment="Center" />
-                    </StackPanel>
+                    </local:IconTextPanel>
                   </Button>
                   <Button x:Name="TestConnection" Command="{Binding TestConnectionCommand}" MinWidth="160">
-                    <StackPanel Orientation="Horizontal" Spacing="4">
+                    <local:IconTextPanel>
                       <Image Source="{local:UpstreamImage Putty}" Width="16" Height="16" />
                       <AccessText Text="_Test connection" VerticalAlignment="Center" />
-                    </StackPanel>
+                    </local:IconTextPanel>
                   </Button>
                 </StackPanel>
               </StackPanel>
               <Button x:Name="SaveButton" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}" HorizontalAlignment="Right" MinWidth="130" Margin="0,0,20,0">
-                <StackPanel Orientation="Horizontal" Spacing="4">
+                <local:IconTextPanel>
                   <Image Source="{local:UpstreamImage Save}" Width="16" Height="16" />
                   <AccessText Text="_Save changes" VerticalAlignment="Center" />
-                </StackPanel>
+                </local:IconTextPanel>
               </Button>
             </StackPanel>
           </HeaderedContentControl>
@@ -163,10 +163,10 @@
           <AccessText Text="_Default merge with" Grid.Row="4" VerticalAlignment="Center" />
           <ComboBox IsEditable="True" x:Name="MergeWithBox" ItemsSource="{Binding MergeWithChoices}" Text="{Binding MergeWith}" Grid.Row="4" Grid.Column="1" HorizontalAlignment="Stretch" />
           <Button x:Name="SavePullBehaviorButton" Command="{Binding SavePullBehaviorCommand}" Grid.Row="6" Grid.Column="1" HorizontalAlignment="Right" MinWidth="130">
-            <StackPanel Orientation="Horizontal" Spacing="4">
+            <local:IconTextPanel>
               <Image Source="{local:UpstreamImage Save}" Width="16" Height="16" />
               <AccessText Text="_Save changes" VerticalAlignment="Center" />
-            </StackPanel>
+            </local:IconTextPanel>
           </Button>
         </Grid>
       </Grid>

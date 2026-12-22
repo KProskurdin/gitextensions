@@ -28,6 +28,8 @@ public partial class ConfirmWindow : Window
             dontShowAgainText, icon, defaultIsCancel, heading, footnote);
         DataContext = ViewModel;
         InitializeComponent();
+        NativeDialogFrame.HideIcon(this);
+        NativeDialogFrame.DisableClose(this);
     }
 
     public ConfirmViewModel ViewModel { get; }

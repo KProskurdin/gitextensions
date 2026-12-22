@@ -27,7 +27,7 @@ internal sealed class NonPrintingCharactersTests
 
     [Test]
     public void ParseText_should_give_the_last_line_its_newline_when_the_text_ends_with_one()
-        => DiffParser.ParseText("one\n").Single().Ending.Should().Be(LineEnding.LineFeed);
+        => DiffParser.ParseText("one\n").Select(line => line.Ending).Should().Equal(LineEnding.LineFeed, LineEnding.None);
 
     [Test]
     public void Parse_should_keep_the_line_endings_of_a_hunks_lines()

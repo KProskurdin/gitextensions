@@ -54,6 +54,11 @@ internal static class MenuEntries
             item.FontWeight = FontWeight.Bold;
         }
 
+        if (entry.IsCaption)
+        {
+            item.Classes.Add("groupHeader");
+        }
+
         if (entry.Name is { } name)
         {
             item.Name = name;

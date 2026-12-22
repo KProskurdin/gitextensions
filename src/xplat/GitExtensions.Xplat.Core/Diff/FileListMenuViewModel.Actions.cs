@@ -82,7 +82,7 @@ public sealed partial class FileListMenuViewModel
     public bool RunDoubleClick()
     {
         Refresh();
-        if (IsOpenSubmoduleVisible && _preferences.OpenSubmoduleDiffInSeparateWindow)
+        if (HasSubmoduleToOpen)
         {
             OpenSubmoduleCommand.Execute(null);
             return true;

@@ -101,7 +101,7 @@ internal sealed class CheckoutBranchWindowTests
     }
 
     [AvaloniaTest]
-    public void Checkout_branch_from_the_menu_asks_for_an_existing_branch()
+    public void Checkout_branch_from_the_menu_marks_a_branch_that_does_not_exist()
     {
         MainWindow window = OpenWindow();
 
@@ -111,8 +111,9 @@ internal sealed class CheckoutBranchWindowTests
         CheckoutBranchWindow checkout = window.OwnedWindows.OfType<CheckoutBranchWindow>().Single();
         Find<ComboBox>(checkout, "BranchesBox").Text = "nope";
         Click(checkout, "CheckoutButton");
-        WaitUntil(() => checkout.OwnedWindows.OfType<MessageBoxWindow>().Any());
-        checkout.OwnedWindows.OfType<MessageBoxWindow>().Single().Close();
+        WaitUntil(() => Find<Control>(checkout, "BranchErrorMark").IsVisible);
+        checkout.IsVisible.Should().BeTrue("the branch has to be corrected first");
+        checkout.OwnedWindows.Should().BeEmpty("upstream marks the box instead of asking");
         checkout.Close();
     }
 

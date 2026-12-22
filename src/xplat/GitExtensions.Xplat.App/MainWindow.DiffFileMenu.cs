@@ -155,56 +155,32 @@ public partial class MainWindow
     }
 
     // The Diff tab's selected files with the revisions they are shown between: each file's diff group (upstream's
-    // FileStatusItem) while the tab shows groups, otherwise the selected row against its first parent (the index for the
-    // working directory).
+    // FileStatusItem).
     private DiffMenuSelection? DiffMenuSelection()
     {
         // Upstream's SelectedItems: a single selected folder, group or diff group node stands for the files below it.
         IFileListNode? node = FileListNodes.SelectedNode(CommitFilesList);
         List<CommitFile> files =
             [.. (node?.Files ?? CommitFilesList.SelectedItems?.Cast<object>() ?? []).OfType<CommitFile>()];
-        if (_diffGroups is not null)
-        {
-            if (files is not [{ Group: { } firstGroup }, ..])
-            {
-                return null;
-            }
-
-            return new DiffMenuSelection(firstGroup.First, firstGroup.Second, ParentsOf(firstGroup.Second),
-            [
-                .. files.Select(file => file.Group is { } group
-                        ? new DiffMenuFile(file.Status, file.Path, file.DiffFile?.OldPath, file.DiffFile?.IsTracked ?? true,
-                            new DiffMenuRevisions(group.First, group.Second, ParentsOf(group.Second)))
-                        {
-                            IsSubmodule = file.IsSubmodule || file.DiffFile?.IsSubmodule == true,
-                            IsRangeDiff = file.DiffFile?.IsRangeDiff == true
-                        }
-                        : null)
-                    .OfType<DiffMenuFile>()
-            ], node?.Folder);
-        }
-
-        if (_commits.Selected is not { } row || !ObjectId.TryParse(row.Hash, out ObjectId second))
+        if (files is not [{ Group: { } firstGroup }, ..])
         {
             return null;
         }
 
-        List<ObjectId> parents =
+        return new DiffMenuSelection(firstGroup.First, firstGroup.Second, ParentsOf(firstGroup.Second),
         [
-            .. (row.ParentHashes ?? []).Select(hash => ObjectId.TryParse(hash, out ObjectId id) ? id : default)
-            .Where(id => !id.IsZero)
-        ];
-        ObjectId? first = second == ObjectId.WorkTreeId ? ObjectId.IndexId
-            : parents.Count > 0 ? parents[0]
-            : null;
-        return new DiffMenuSelection(first, second, parents,
-            [
-                .. files.Select(file => new DiffMenuFile(file.Status, file.Path, null, IsTracked: file.Status != "?")
-                {
-                    IsSubmodule = file.IsSubmodule
-                })
-            ],
-            node?.Folder);
+            .. files.Select(file => file.Group is { } group
+                    ? new DiffMenuFile(file.Status, file.Path, file.DiffFile?.OldPath, file.DiffFile?.IsTracked ?? true,
+                        new DiffMenuRevisions(group.First, group.Second, ParentsOf(group.Second)))
+                    {
+                        IsSubmodule = file.IsSubmodule,
+                        IsRangeDiff = file.DiffFile?.IsRangeDiff == true,
+                        IsSkipWorktree = file.DiffFile?.IsSkipWorktree == true,
+                        IsAssumeUnchanged = file.DiffFile?.IsAssumeUnchanged == true,
+                    }
+                    : null)
+                .OfType<DiffMenuFile>()
+        ], node?.Folder);
     }
 
     // The parents of a grid row, as upstream's GitRevision has them.

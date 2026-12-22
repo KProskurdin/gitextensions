@@ -324,14 +324,14 @@ internal sealed class MainWindowTests
             commits.SelectedIndex = 0;
             ListBox files = Find<ListBox>(window, "CommitFilesList");
 
-            // The grid opened on HEAD, whose one file shows until the working directory's are read.
-            WaitUntil(() => files.ItemCount == 1 && ((CommitFile)files.Items[0]!).Path != "a.txt");
-            ((CommitFile)files.Items[0]!).Path.Should().Be("untracked.txt");
+            // Under the node of upstream's group; HEAD's file shows until the working directory's are read.
+            WaitUntil(() => files.Items.OfType<CommitFile>().Any(file => file.Path != "a.txt"));
+            files.Items.OfType<CommitFile>().Select(file => file.Path).Should().Equal("untracked.txt");
             Find<MenuItem>(window, "CherryPickMenuItem").IsEnabled.Should().BeFalse();
 
             commits.SelectedIndex = 1;
             WaitUntil(() => files.Items.OfType<CommitFile>().Any(file => file.Path == "staged.txt"));
-            files.SelectedIndex = 0;
+            files.SelectedItem = files.Items.OfType<CommitFile>().Single();
             DiffView diff = Find<DiffView>(window, "CommitDiff");
             WaitUntil(() => diff.Lines.Any(line => line.Text == "staged"));
         }
@@ -959,8 +959,9 @@ internal sealed class MainWindowTests
         tree.SelectedItem = nodes[0].Children[0];
 
         DiffView content = Find<DiffView>(window, "FileContentView");
-        WaitUntil(() => content.Lines.Count == 2);
-        content.Lines.Select(line => (line.NewNumber, line.Text)).Should().Equal(("1", "line one"), ("2", "line two"));
+        WaitUntil(() => content.Lines is [{ Text: "line one" }, ..]);
+        content.Lines.Select(line => (line.NewNumber, line.Text)).Should()
+            .Equal(("1", "line one"), ("2", "line two"), ("3", ""));
         window.Close();
     }
 

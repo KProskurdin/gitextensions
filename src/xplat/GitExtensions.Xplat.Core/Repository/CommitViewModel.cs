@@ -340,8 +340,26 @@ public sealed partial class CommitViewModel : DialogViewModel
     public bool IsModifyMessageVisible => UseFormCommitMessage && !CommitKinds.MessageCanBeChanged(Kind);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CommitAndPushContent))]
+    [NotifyPropertyChangedFor(nameof(CommitAndPushContent), nameof(IsPushForced))]
     public partial bool Amend { get; set; }
+
+    /// <summary>
+    ///  False between "Reset soft" and the next commit, as upstream's Amend box: that commit already replaces the last one.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CommitAndPushContent), nameof(IsPushForced))]
+    public partial bool IsAmendEnabled { get; private set; } = true;
+
+    /// <summary>
+    ///  Upstream's PushForced: the commit replaces the pushed one, so "Commit and push" pushes with force-with-lease when
+    ///  CommitAndPushForcedWhenAmend is on. The button has a warning color then.
+    /// </summary>
+    public bool IsPushForced => (Amend || !IsAmendEnabled) && _preferences.CommitAndPushForcedWhenAmend;
+
+    /// <summary>
+    ///  Upstream gives "Reset soft" the warning color when it does not ask first.
+    /// </summary>
+    public bool IsResetSoftUnconfirmed => !_preferences.Asks(Confirmation.Amend);
 
     [ObservableProperty]
     public partial bool ResetAuthor { get; set; }
@@ -389,7 +407,7 @@ public sealed partial class CommitViewModel : DialogViewModel
     ///  only pushes when there is nothing to commit.
     /// </summary>
     public string CommitAndPushContent
-        => Amend && _preferences.CommitAndPushForcedWhenAmend ? CommitAndForcePushText
+        => IsPushForced ? CommitAndForcePushText
             : _repository.Changes.Count > 0 || Amend ? CommitAndPushText
             : PushText;
 
@@ -457,13 +475,16 @@ public sealed partial class CommitViewModel : DialogViewModel
     public partial bool CanUnstageAll { get; private set; }
 
     [ObservableProperty]
-    public partial bool CanCommitAndPush { get; private set; }
-
-    [ObservableProperty]
     public partial bool HasConflicts { get; private set; }
 
     [ObservableProperty]
     public partial bool HasChanges { get; private set; }
+
+    /// <summary>
+    ///  Upstream's <c>Unstaged.AllItems.Any()</c>, which "Reset unstaged changes" needs.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool HasUnstagedChanges { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsStateVisible))]
@@ -708,13 +729,13 @@ public sealed partial class CommitViewModel : DialogViewModel
     [RelayCommand]
     private Task CommitAndPushAsync() => GuardAsync(async () =>
     {
-        string branch = _repository.CurrentBranch;
         bool pushOnly = PushOnly;
 
-        // Read before the commit, which clears Amend. As upstream's FormCommit: an amended commit replaces the pushed one,
-        // so with CommitAndPushForcedWhenAmend it is pushed with force-with-lease.
-        bool forced = Amend && _preferences.CommitAndPushForcedWhenAmend;
-        if (branch.Length == 0 || (!pushOnly && !await CommitChangesAsync()))
+        // Read before the commit, which clears Amend.
+        bool forced = IsPushForced;
+
+        // Without a branch the push says so itself, as upstream's.
+        if (!pushOnly && !await CommitChangesAsync())
         {
             return;
         }
@@ -764,7 +785,8 @@ public sealed partial class CommitViewModel : DialogViewModel
         static bool IsNew(FileChange change) => change.Kind is ChangeKind.Untracked or ChangeKind.Added;
     });
 
-    // Upstream's ResetSoftClick: after the amend question, a soft reset to the previous commit; Amend is then unchecked.
+    // Upstream's ResetSoftClick: after the amend question, a soft reset to the previous commit; Amend is then unchecked and
+    // disabled.
     [RelayCommand]
     private Task ResetSoftAsync() => GuardAsync(async () =>
     {
@@ -777,6 +799,7 @@ public sealed partial class CommitViewModel : DialogViewModel
         if (await ResolveCommitAsync(ResetSoftRevision) is { } previous
             && await _actions.ResetAsync(_repositoryPath, previous, ResetMode.Soft))
         {
+            IsAmendEnabled = false;
             Amend = false;
             MessageFocusRequested?.Invoke(this, EventArgs.Empty);
         }
@@ -980,6 +1003,7 @@ public sealed partial class CommitViewModel : DialogViewModel
         {
             _messageBeforeAmend = "";
             Message = "";
+            IsAmendEnabled = true;
             ClearAmend();
             NoVerify = false;
             Kind = CommitKind.Normal;
@@ -1133,14 +1157,14 @@ public sealed partial class CommitViewModel : DialogViewModel
         IReadOnlyList<FileChange> changes = _repository.Changes;
         IsIdle = idle;
 
-        // As upstream's EnableStageButtons, both also without a selection, when they do nothing.
+        // As upstream's EnableStageButtons, all four also without files or a selection, when they do nothing.
         CanStage = idle && SelectedUnstaged.All(change => change.Kind != ChangeKind.Conflict);
-        CanStageAll = idle && changes.Any(change => !change.Staged && change.Kind != ChangeKind.Conflict);
+        CanStageAll = idle;
         CanUnstage = idle;
-        CanUnstageAll = idle && changes.Any(change => change.Staged);
+        CanUnstageAll = idle;
         HasConflicts = changes.Any(change => change.Kind == ChangeKind.Conflict);
         HasChanges = changes.Count > 0;
-        CanCommitAndPush = idle && _repository.CurrentBranch.Length > 0;
+        HasUnstagedChanges = changes.Any(change => !change.Staged);
         StateText = _repository.IsRebasing ? Host.Translate(RebaseState)
             : _repository.IsMerging ? Host.Translate(MergeState)
             : "";

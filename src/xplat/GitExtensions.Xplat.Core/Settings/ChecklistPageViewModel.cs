@@ -39,6 +39,12 @@ public sealed record ChecklistPageServices
     public required Func<Task<ChecklistFacts>> ReadFacts { get; init; }
 
     /// <summary>
+    ///  Completes the facts with the tools git itself knows (<see cref="ChecklistFactsReader.AskGitForToolsAsync"/>); null
+    ///  when <see cref="ReadFacts"/> has them. git can take many seconds, so the rows show before.
+    /// </summary>
+    public Func<ChecklistFacts, Task<ChecklistFacts>>? AskGitForTools { get; init; }
+
+    /// <summary>
     ///  Stores the window's values (Apply), as "Save and rescan" does first.
     /// </summary>
     public required Func<Task> Save { get; init; }
@@ -127,7 +133,8 @@ public sealed partial class ChecklistPageViewModel(ChecklistPageServices service
     public partial bool CheckAtStartup { get; set; } = services.ReadCheckAtStartup();
 
     /// <summary>
-    ///  Runs the checks; a run started later wins over this one.
+    ///  Runs the checks; a run started later wins over this one. A tool that upstream has no command for shows as wrong, as
+    ///  upstream shows it, until git has said that it knows the tool.
     /// </summary>
     public async Task RunAsync()
     {
@@ -138,6 +145,25 @@ public sealed partial class ChecklistPageViewModel(ChecklistPageServices service
             return;
         }
 
+        Show(facts);
+        if (services.AskGitForTools is { } askGitForTools && facts.HasToolWithoutCommand)
+        {
+            // Not awaited: "Save and rescan" and Repair are done once the rows show.
+            _ = GuardAsync(() => AskGitAsync(askGitForTools, facts, run));
+        }
+    }
+
+    private async Task AskGitAsync(Func<ChecklistFacts, Task<ChecklistFacts>> askGitForTools, ChecklistFacts facts, int run)
+    {
+        ChecklistFacts complete = await askGitForTools(facts);
+        if (run == _run && complete != facts)
+        {
+            Show(complete);
+        }
+    }
+
+    private void Show(ChecklistFacts facts)
+    {
         IReadOnlyList<ChecklistEntry> entries = SettingsChecklist.Check(facts);
         Color? darkBackground = services.DarkBackground();
         IsValid = SettingsChecklist.IsValid(facts, entries);
@@ -314,7 +340,31 @@ public sealed class ChecklistFactsReader(
     /// </summary>
     public Func<bool> DebuggerAttached { get; init; } = () => System.Diagnostics.Debugger.IsAttached;
 
-    public async Task<ChecklistFacts> ReadAsync()
+    /// <summary>
+    ///  Everything the checks look at, git's own tools included.
+    /// </summary>
+    public async Task<ChecklistFacts> ReadAsync() => await AskGitForToolsAsync(await ReadWithoutGitsToolsAsync());
+
+    /// <summary>
+    ///  Completes <paramref name="facts"/> with whether git itself knows the tools that upstream has no command for. git's
+    ///  tool list (<c>git mergetool --tool-help</c>) takes seconds, so it is asked only for those.
+    /// </summary>
+    public async Task<ChecklistFacts> AskGitForToolsAsync(ChecklistFacts facts)
+    {
+        // Side by side: git lists the merge tools and the diff tools apart.
+        Task<bool> mergeTool = KnownToGitAsync(facts.MergeTool, facts.MergeToolCommand, diff: false);
+        Task<bool> diffTool = KnownToGitAsync(facts.DiffTool, facts.DiffToolCommand, diff: true);
+        return facts with { MergeToolKnownToGit = await mergeTool, DiffToolKnownToGit = await diffTool };
+
+        async Task<bool> KnownToGitAsync(string? tool, string? command, bool diff)
+            => ChecklistFacts.IsWithoutCommand(tool, command) &&
+               (await diffMergeTools.GetAvailableAsync(diff)).Contains(tool);
+    }
+
+    /// <summary>
+    ///  Everything but whether git itself knows the tools.
+    /// </summary>
+    public async Task<ChecklistFacts> ReadWithoutGitsToolsAsync()
     {
         string gitCommand = preferences.GitCommand;
         GitVersion? gitVersion = await Task.Run(() => GitVersionOf(gitCommand));
@@ -330,10 +380,8 @@ public sealed class ChecklistFactsReader(
             Editor = await ReadEditorAsync(),
             MergeTool = mergeTool,
             MergeToolCommand = mergeToolCommand,
-            MergeToolKnownToGit = await KnownToGitAsync(mergeTool, mergeToolCommand, diff: false),
             DiffTool = diffTool,
             DiffToolCommand = diffToolCommand,
-            DiffToolKnownToGit = await KnownToGitAsync(diffTool, diffToolCommand, diff: true),
             Translation = preferences.Translation,
             IsWindows = isWindows,
             LinuxToolsFound = isWindows && LinuxToolsFound(preferences.LinuxToolsDir),
@@ -381,12 +429,6 @@ public sealed class ChecklistFactsReader(
             return await Task.Run(() =>
                 SettingsChecklist.ToolCommand(tool, diff, key => values.GetValueOrDefault(key)));
         }
-
-        // git's own tool list (git mergetool --tool-help) takes seconds, so it is asked only for a tool upstream has no
-        // command for.
-        async Task<bool> KnownToGitAsync(string? tool, string? command, bool diff)
-            => tool is not null && string.IsNullOrWhiteSpace(command) &&
-               (await diffMergeTools.GetAvailableAsync(diff)).Contains(tool);
     }
 
     /// <summary>

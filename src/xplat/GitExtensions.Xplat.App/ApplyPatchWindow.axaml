@@ -23,7 +23,7 @@
       <CheckBox x:Name="IgnoreWhitespace" IsChecked="{Binding IgnoreWhitespace}" IsEnabled="{Binding Buttons.Apply}" Content="_Ignore Wh.spc." />
       <CheckBox x:Name="SignOff" IsChecked="{Binding SignOff}" IsEnabled="{Binding Buttons.Apply}" Content="Sign-_Off" />
     </StackPanel>
-    <Border Classes="table" Grid.Row="1" Margin="0,6,0,0">
+    <Border Classes="table patchList" Grid.Row="1" Margin="0,6,0,0">
       <DockPanel>
         <local:TableRow DockPanel.Dock="Top" ColumnDefinitions="70,120,*,140,110">
           <TextBlock Text="Status" />

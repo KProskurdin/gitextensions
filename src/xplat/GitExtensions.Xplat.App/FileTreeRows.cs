@@ -19,10 +19,8 @@ namespace GitExtensions.Xplat.App;
 internal sealed class FileTreeRows<T>
     where T : class
 {
-    /// <summary>
-    ///  The class of the expander in a node's template: a click on it collapses or expands the node.
-    /// </summary>
-    public const string ExpanderClass = "expander";
+    // Upstream's 8 pixels of spacing and the picture.
+    private const double TopImageRight = 24;
 
     private readonly ListBox _list;
     private readonly IAppPreferences _preferences;
@@ -31,33 +29,39 @@ internal sealed class FileTreeRows<T>
     private readonly Func<T, ChangeKind> _kind;
     private readonly Action _refresh;
     private readonly Func<T, string?>? _oldPath;
+    private readonly Func<T, string?>? _textSuffix;
 
     // The folder and group nodes the user collapsed.
     private readonly HashSet<string> _collapsed = new(StringComparer.Ordinal);
 
     // The text and depth of each shown file.
-    private readonly Dictionary<object, (string Text, int Depth)> _fileRows = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<object, (string Text, IReadOnlyList<bool> Lines)> _fileRows =
+        new(ReferenceEqualityComparer.Instance);
 
     // The nodes selected when the fill started.
     private HashSet<string> _selectedNodes = new(StringComparer.Ordinal);
 
     /// <param name="refresh">Fills the list again after a node was collapsed or expanded.</param>
     /// <param name="oldPath">A renamed or copied file's old path, shown after its name.</param>
+    /// <param name="textSuffix">What follows a file's whole text, as a submodule's added and removed commits.</param>
     public FileTreeRows(ListBox list, IAppPreferences preferences, Func<T, string> path, Func<T, string> image,
-        Func<T, ChangeKind> kind, Action refresh, Func<T, string?>? oldPath = null)
+        Func<T, ChangeKind> kind, Action refresh, Func<T, string?>? oldPath = null, Func<T, string?>? textSuffix = null)
     {
         _oldPath = oldPath;
+        _textSuffix = textSuffix;
         _list = list;
         _preferences = preferences;
         _path = path;
         _image = image;
         _kind = kind;
         _refresh = refresh;
+        list.Classes.Add("files");
 
-        // Upstream's tree selects a node on a click and expands or collapses it on its glyph or on a double-click.
+        // Upstream's tree selects a node on a click and expands or collapses it on its glyph, on the picture of a top node,
+        // which has no glyph (MultiSelectTreeView.ShallHandleRootIconClick), or on a double-click.
         list.AddHandler(InputElement.TappedEvent, (_, e) =>
         {
-            if (IsExpander(e.Source) && RowOf(e.Source) is { } row)
+            if (RowOf(e.Source) is { } row && (row.HasExpander ? IsExpander(e.Source) : IsPlainClickOnImage(e)))
             {
                 Toggle(row);
             }
@@ -71,18 +75,25 @@ internal sealed class FileTreeRows<T>
         }, handledEventsToo: true);
         list.ContainerPrepared += (_, e) =>
         {
-            if (e.Container.DataContext is { } item && _fileRows.TryGetValue(item, out (string Text, int Depth) row))
+            if (e.Container.DataContext is { } item
+                && _fileRows.TryGetValue(item, out (string Text, IReadOnlyList<bool> Lines) row))
             {
-                FileRows.SetText(e.Container, item is T file && _oldPath?.Invoke(file) is { } oldPath
+                T? file = item as T;
+                string text = file is not null && _oldPath?.Invoke(file) is { } oldPath
                     ? FilePathDisplay.Text(row.Text, oldPath, _preferences.TruncatePathMethod)
-                    : row.Text);
-                FileRows.SetIndent(e.Container, FileRows.IndentOf(row.Depth));
+                    : row.Text;
+                FileRows.SetText(e.Container, text + (file is null ? null : _textSuffix?.Invoke(file)));
+                FileRows.SetOldText(e.Container, text.Length > row.Text.Length ? text[row.Text.Length..].Trim() : null);
+                FileRows.SetIndent(e.Container, FileRows.IndentOf(row.Lines.Count));
+                FileRows.SetLines(e.Container, row.Lines);
             }
             else
             {
                 // A container the list reuses for another kind of row.
                 e.Container.ClearValue(FileRows.TextProperty);
+                e.Container.ClearValue(FileRows.OldTextProperty);
                 e.Container.ClearValue(FileRows.IndentProperty);
+                e.Container.ClearValue(FileRows.LinesProperty);
             }
         };
     }
@@ -214,8 +225,16 @@ internal sealed class FileTreeRows<T>
     private static FileTreeRow? RowOf(object? source)
         => (source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as FileTreeRow;
 
+    /// <summary>
+    ///  True for a click on a top node's picture, or left of it, without a modifier key.
+    /// </summary>
+    public static bool IsPlainClickOnImage(TappedEventArgs e)
+        => e.KeyModifiers == KeyModifiers.None
+            && (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { } row
+            && e.GetPosition(row).X <= TopImageRight;
+
     private static bool IsExpander(object? source)
-        => (source as Visual)?.FindAncestorOfType<TextBlock>(includeSelf: true)?.Classes.Contains(ExpanderClass) == true;
+        => (source as Visual)?.FindAncestorOfType<ExpanderArrow>(includeSelf: true) is not null;
 
     private IReadOnlyList<FileStatusTreeNode<T>> Tree(IReadOnlyList<T> files)
         => FileStatusTree.Build(files, _preferences.DiffListSorting, _preferences.FileStatusMergeSingleItemWithFolder,
@@ -226,7 +245,7 @@ internal sealed class FileTreeRows<T>
     ///  <paramref name="keyPrefix"/> (a diff group's).
     /// </summary>
     public void Add(List<object> items, IReadOnlyList<T> files, int depth, string keyPrefix)
-        => AddNodes(items, Tree(files), depth, keyPrefix);
+        => AddNodes(items, Tree(files), depth > 0 ? [] : null, keyPrefix);
 
     /// <summary>
     ///  Adds an item that is no file path (upstream's range diff item) as a row of its own, out of the tree.
@@ -234,7 +253,7 @@ internal sealed class FileTreeRows<T>
     public void AddRow(List<object> items, T file, string text)
     {
         items.Add(file);
-        _fileRows[file] = (text, 0);
+        _fileRows[file] = (text, []);
     }
 
     /// <summary>
@@ -253,29 +272,34 @@ internal sealed class FileTreeRows<T>
         return collapsed;
     }
 
-    private void AddNodes(List<object> items, IReadOnlyList<FileStatusTreeNode<T>> nodes, int depth, string keyPrefix)
+    // The lines of the node above; null for nodes without one (see FileRowPanel.Lines).
+    private void AddNodes(List<object> items, IReadOnlyList<FileStatusTreeNode<T>> nodes, IReadOnlyList<bool>? parentLines,
+        string keyPrefix)
     {
-        foreach (FileStatusTreeNode<T> node in nodes)
+        for (int i = 0; i < nodes.Count; i++)
         {
+            FileStatusTreeNode<T> node = nodes[i];
+            IReadOnlyList<bool> lines = parentLines is null ? [] : [.. parentLines, i < nodes.Count - 1];
             if (node.File is { } file)
             {
                 items.Add(file);
-                _fileRows[file] = (node.Text, depth);
+                _fileRows[file] = (node.Text, lines);
                 continue;
             }
 
             string key = keyPrefix + node.Key;
             bool expanded = !_collapsed.Contains(key);
-            items.Add(new FileTreeRow(node.Text, node.Image, key, expanded, FileRows.IndentOf(depth),
+            items.Add(new FileTreeRow(node.Text, node.Image, key, expanded, FileRows.IndentOf(lines.Count),
                 node.Kind == FileStatusTreeNodeKind.Group)
             {
+                Lines = lines,
                 Folder = node.FolderPath,
                 Files = [.. node.Files()],
                 NodeKeys = [.. node.NodeKeys().Select(nodeKey => keyPrefix + nodeKey)]
             });
             if (expanded)
             {
-                AddNodes(items, node.Children, depth + 1, keyPrefix);
+                AddNodes(items, node.Children, lines, keyPrefix);
             }
         }
     }
@@ -392,12 +416,19 @@ public sealed class FileTreeRow(string text, string image, string key, bool isEx
     public Thickness Indent { get; } = indent;
 
     /// <summary>
+    ///  The tree lines before the node (<see cref="FileRowPanel.Lines"/>).
+    /// </summary>
+    public IReadOnlyList<bool> Lines { get; init; } = [];
+
+    /// <summary>
+    ///  Upstream's tree has no expander before its top nodes (<c>ShowRootLines</c> is off); a double-click toggles them.
+    /// </summary>
+    public bool HasExpander => Lines.Count > 0;
+
+    /// <summary>
     ///  An extension or status group (collapsed by upstream's collapse button), not a folder.
     /// </summary>
     public bool IsGroup { get; } = isGroup;
-
-    // The tree's expander, as a glyph.
-    public string Expander => IsExpanded ? "▾" : "▸";
 
     /// <summary>
     ///  A folder's path; "" for a group.
@@ -426,12 +457,31 @@ public static class FileRows
     public static readonly AttachedProperty<Thickness> IndentProperty =
         AvaloniaProperty.RegisterAttached<Control, Thickness>("Indent", typeof(FileRows));
 
-    // Upstream's tree indents each level by about a node's image.
-    private const double IndentPerLevel = 16;
+    public static readonly AttachedProperty<string?> OldTextProperty =
+        AvaloniaProperty.RegisterAttached<Control, string?>("OldText", typeof(FileRows));
+
+    public static readonly AttachedProperty<IReadOnlyList<bool>?> LinesProperty =
+        AvaloniaProperty.RegisterAttached<Control, IReadOnlyList<bool>?>("Lines", typeof(FileRows));
+
+    /// <summary>
+    ///  Upstream's tree indents each level by about a node's image.
+    /// </summary>
+    public static double IndentPerLevel => 16;
 
     public static string? GetText(Control control) => control.GetValue(TextProperty);
 
     public static void SetText(Control control, string? value) => control.SetValue(TextProperty, value);
+
+    /// <summary>
+    ///  The part of the text upstream grays: a renamed file's old name.
+    /// </summary>
+    public static string? GetOldText(Control control) => control.GetValue(OldTextProperty);
+
+    public static void SetOldText(Control control, string? value) => control.SetValue(OldTextProperty, value);
+
+    public static IReadOnlyList<bool>? GetLines(Control control) => control.GetValue(LinesProperty);
+
+    public static void SetLines(Control control, IReadOnlyList<bool>? value) => control.SetValue(LinesProperty, value);
 
     public static Thickness GetIndent(Control control) => control.GetValue(IndentProperty);
 
