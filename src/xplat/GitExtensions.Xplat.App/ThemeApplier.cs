@@ -103,7 +103,7 @@ public static class ThemeApplier
             ? themedPanel
             : colors.IsDark
                 ? System.Drawing.Color.FromArgb(0x20, 0x20, 0x20)
-                : System.Drawing.SystemColors.Control;
+                : SystemColor(colors, System.Drawing.KnownColor.Control);
         SetBrush(app, GridSelectionKey, SystemColor(colors, System.Drawing.KnownColor.Highlight));
 
         // Upstream's lists take ControlText in dark mode, as WinForms' boxes do, whose HighlightText is black there.
@@ -419,7 +419,7 @@ public static class ThemeApplier
     private static Avalonia.Media.GradientStop Stop(System.Drawing.Color color, double offset)
         => new(Avalonia.Media.Color.FromArgb(color.A, color.R, color.G, color.B), offset);
 
-    // A system color as the theme sets it, else the system's (on Windows the user's, elsewhere .NET's Windows defaults).
+    // A system color as the theme sets it, else the system's (on Windows the user's, elsewhere Windows' defaults).
     private static System.Drawing.Color SystemColor(AppThemeColors colors, System.Drawing.KnownColor name)
         => colors.GetNonEmpty(name);
 

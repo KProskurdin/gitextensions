@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using GitCommands;
 using NUnit.Framework;
@@ -75,6 +76,39 @@ internal sealed class SystemMenuBarTests
         window.GridViewMenu.ShowTags.Should().Be(!shown, "the copy runs the View menu's command once");
         SystemMenuBar.Open(view);
         Item(view, "Show tags").IsChecked.Should().Be(!shown);
+    }
+
+    // The menu bar shows the submenu's title, which Avalonia sets once.
+    [AvaloniaTest]
+    public void A_top_menu_whose_text_changes_gets_a_new_item_with_a_new_submenu_at_its_place()
+    {
+        MenuItem host = new() { Header = "(Repository hosts)" };
+        Menu menu = new() { Items = { new MenuItem { Header = "_View" }, host, new MenuItem { Header = "_Help" } } };
+        NativeMenu bar = SystemMenuBar.Mirror(menu);
+        NativeMenuItem before = (NativeMenuItem)bar.Items[1];
+
+        host.Header = "GitHub";
+        host.IsVisible = false;
+
+        Top(bar).Should().Equal(("View", true), ("GitHub", false), ("Help", true));
+        bar.Items[1].Should().NotBeSameAs(before);
+        ((NativeMenuItem)bar.Items[1]).Menu.Should().NotBeSameAs(before.Menu);
+    }
+
+    [AvaloniaTest]
+    public void The_items_have_their_keys_only_while_the_menu_is_open_so_macOS_does_not_run_them_too()
+    {
+        KeyGesture key = new(Key.T, KeyModifiers.Meta);
+        MenuItem tags = new() { Header = "Tags", InputGesture = key };
+        Menu menu = new() { Items = { new MenuItem { Header = "_View", Items = { tags } } } };
+        NativeMenu view = Submenu(SystemMenuBar.Mirror(menu), "View");
+        Item(view, "Tags").Gesture.Should().BeNull();
+
+        SystemMenuBar.Open(view, showsKeys: true);
+        Item(view, "Tags").Gesture.Should().Be(key);
+
+        SystemMenuBar.Close(view);
+        Item(view, "Tags").Gesture.Should().BeNull();
     }
 
     [AvaloniaTest]

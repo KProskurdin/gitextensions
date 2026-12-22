@@ -202,6 +202,9 @@ public partial class MainWindow
         const int MainPanel1MinSize = 192;
         const int DiffSplitterWidth = 7;
         const double TabsSplitterHeight = 5;
+
+        // Upstream's designer: the grid has 209 of the 502 pixels it shares with the tabs.
+        const double GridShare = 209.0 / 502;
         SplitterTracker splitters = new(this, AppServices.Splitters, "FormBrowse");
         splitters.Add("MainSplitContainer", MainSplitGrid, rows: false, SplitterFixedPanel.Panel1, MainSplitterWidth,
             MainPanel1MinSize,
@@ -224,7 +227,8 @@ public partial class MainWindow
             hidden: new HiddenPanel(() => !_preferences.ShowSplitViewLayout,
                 length => length - TabsSplitterHeight - _commitInfoHeight.Value,
                 (length, distance) =>
-                    _commitInfoHeight = new GridLength(Math.Max(0, length - TabsSplitterHeight - distance))));
+                    _commitInfoHeight = new GridLength(Math.Max(0, length - TabsSplitterHeight - distance))),
+            defaultShare: GridShare);
         splitters.Add("revisionDiff.DiffSplitContainer", DiffSplitGrid, rows: false, SplitterFixedPanel.Panel1,
             DiffSplitterWidth);
         splitters.Add("fileTree.DiffSplitContainer", FileTreeSplitGrid, rows: false, SplitterFixedPanel.Panel1,

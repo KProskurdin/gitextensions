@@ -42,7 +42,7 @@
               Command="{Binding QuitCommand}" ToolTip.Tip="{Binding QuitTip}" />
     </Grid>
     <TabControl x:Name="mainTabs">
-      <TabItem x:Name="generalTabPage" Header="General">
+      <local:PageTab x:Name="generalTabPage" Header="General">
         <DockPanel>
           <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
             <Image x:Name="warningPictureBox" Source="{local:UpstreamImage Warning}" Width="32" Height="32" Margin="8"
@@ -80,8 +80,8 @@
                      VerticalContentAlignment="Top" Text="{Binding Description}" />
           </Grid>
         </DockPanel>
-      </TabItem>
-      <TabItem x:Name="exceptionTabPage" Header="Exception">
+      </local:PageTab>
+      <local:PageTab x:Name="exceptionTabPage" Header="Exception">
         <DockPanel Margin="3">
           <TextBlock x:Name="exceptionLabel" DockPanel.Dock="Top" Text="Exception(s):" Margin="0,4" />
           <TreeView x:Name="exceptionTreeView" DockPanel.Dock="Top" Height="80" ItemsSource="{Binding Exceptions}"
@@ -110,7 +110,7 @@
             </ListBox.ItemTemplate>
           </ListBox>
         </DockPanel>
-      </TabItem>
+      </local:PageTab>
     </TabControl>
   </DockPanel>
 </Window>

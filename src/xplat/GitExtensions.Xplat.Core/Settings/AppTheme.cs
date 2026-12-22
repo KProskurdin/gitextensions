@@ -57,6 +57,45 @@ public sealed record AppThemeColors(
         [KnownColor.WindowText] = Color.FromArgb(0xf0, 0xf0, 0xf0),
     };
 
+    // Windows' light system colors, as upstream's invariant.css lists them. Other systems have none, and .NET answers there
+    // with the ones of Windows XP: beige panels and pale gray text.
+    private static readonly IReadOnlyDictionary<KnownColor, Color> _lightModeSystemColors = new Dictionary<KnownColor, Color>
+    {
+        [KnownColor.ActiveBorder] = Color.FromArgb(0xb4, 0xb4, 0xb4),
+        [KnownColor.ActiveCaption] = Color.FromArgb(0x99, 0xb4, 0xd1),
+        [KnownColor.ActiveCaptionText] = Color.FromArgb(0x00, 0x00, 0x00),
+        [KnownColor.AppWorkspace] = Color.FromArgb(0xab, 0xab, 0xab),
+        [KnownColor.ButtonFace] = Color.FromArgb(0xf0, 0xf0, 0xf0),
+        [KnownColor.ButtonHighlight] = Color.FromArgb(0xff, 0xff, 0xff),
+        [KnownColor.ButtonShadow] = Color.FromArgb(0xa0, 0xa0, 0xa0),
+        [KnownColor.Control] = Color.FromArgb(0xf0, 0xf0, 0xf0),
+        [KnownColor.ControlDark] = Color.FromArgb(0xa0, 0xa0, 0xa0),
+        [KnownColor.ControlDarkDark] = Color.FromArgb(0x69, 0x69, 0x69),
+        [KnownColor.ControlLight] = Color.FromArgb(0xe3, 0xe3, 0xe3),
+        [KnownColor.ControlLightLight] = Color.FromArgb(0xff, 0xff, 0xff),
+        [KnownColor.ControlText] = Color.FromArgb(0x00, 0x00, 0x00),
+        [KnownColor.Desktop] = Color.FromArgb(0x00, 0x00, 0x00),
+        [KnownColor.GradientActiveCaption] = Color.FromArgb(0xb9, 0xd1, 0xea),
+        [KnownColor.GradientInactiveCaption] = Color.FromArgb(0xd7, 0xe4, 0xf2),
+        [KnownColor.GrayText] = Color.FromArgb(0x6d, 0x6d, 0x6d),
+        [KnownColor.Highlight] = Color.FromArgb(0x00, 0x78, 0xd7),
+        [KnownColor.HighlightText] = Color.FromArgb(0xff, 0xff, 0xff),
+        [KnownColor.HotTrack] = Color.FromArgb(0x00, 0x66, 0xcc),
+        [KnownColor.InactiveBorder] = Color.FromArgb(0xf4, 0xf7, 0xfc),
+        [KnownColor.InactiveCaption] = Color.FromArgb(0xbf, 0xcd, 0xdb),
+        [KnownColor.InactiveCaptionText] = Color.FromArgb(0x00, 0x00, 0x00),
+        [KnownColor.Info] = Color.FromArgb(0xff, 0xff, 0xe1),
+        [KnownColor.InfoText] = Color.FromArgb(0x00, 0x00, 0x00),
+        [KnownColor.Menu] = Color.FromArgb(0xf0, 0xf0, 0xf0),
+        [KnownColor.MenuBar] = Color.FromArgb(0xf0, 0xf0, 0xf0),
+        [KnownColor.MenuHighlight] = Color.FromArgb(0x00, 0x78, 0xd7),
+        [KnownColor.MenuText] = Color.FromArgb(0x00, 0x00, 0x00),
+        [KnownColor.ScrollBar] = Color.FromArgb(0xc8, 0xc8, 0xc8),
+        [KnownColor.Window] = Color.FromArgb(0xff, 0xff, 0xff),
+        [KnownColor.WindowFrame] = Color.FromArgb(0x64, 0x64, 0x64),
+        [KnownColor.WindowText] = Color.FromArgb(0x00, 0x00, 0x00),
+    };
+
     /// <summary>
     ///  The theme these colors come from, for upstream's color helpers (<see cref="ColorHelper.ThemeSettings"/>).
     /// </summary>
@@ -66,7 +105,7 @@ public sealed record AppThemeColors(
     ///  Upstream's light theme with Windows' default system colors, which its color helpers compare the theme with to adapt
     ///  the colors written in the code.
     /// </summary>
-    public Theme InvariantTheme { get; init; } = Theme.CreateDefaultTheme();
+    public Theme InvariantTheme { get; init; } = DefaultTheme([]);
 
     /// <summary>
     ///  The color, or <see cref="Color.Empty"/> where the theme leaves a slot unused (e.g. dark's GraphBranch8).
@@ -100,7 +139,34 @@ public sealed record AppThemeColors(
     public Color GetNonEmpty(KnownColor name)
         => Get(name) is { IsEmpty: false } themed ? themed
             : IsDark && _darkModeSystemColors.TryGetValue(name, out Color dark) ? dark
+            : !IsDark ? LightSystemColor(name)
             : Color.FromKnownColor(name);
+
+    /// <summary>
+    ///  Upstream's default light theme, with <see cref="LightSystemColor"/> for the system colors.
+    /// </summary>
+    public static Theme DefaultTheme(IReadOnlyList<string> variations)
+    {
+        Theme theme = Theme.CreateDefaultTheme([.. variations]);
+        if (OperatingSystem.IsWindows())
+        {
+            return theme;
+        }
+
+        return new Theme(
+            Enum.GetValues<AppColor>().ToDictionary(name => name, theme.GetColor),
+            Enum.GetValues<KnownColor>().Where(name => Color.FromKnownColor(name).IsSystemColor)
+                .ToDictionary(name => name, LightSystemColor),
+            theme.Id);
+    }
+
+    /// <summary>
+    ///  A light system color: the user's on Windows, Windows' defaults on the other systems.
+    /// </summary>
+    public static Color LightSystemColor(KnownColor name)
+        => !OperatingSystem.IsWindows() && _lightModeSystemColors.TryGetValue(name, out Color color)
+            ? color
+            : Color.FromArgb(Color.FromKnownColor(name).ToArgb());
 
     /// <summary>
     ///  The colors of <paramref name="theme"/>. A color the theme does not set comes from upstream's defaults, except the
@@ -209,7 +275,7 @@ public sealed class UpstreamThemeService(IThemeRepository repository) : IAppThem
             : id;
         if (resolved == ThemeId.DefaultLight)
         {
-            return AppThemeColors.From(Theme.CreateDefaultTheme([.. variations]), variations);
+            return AppThemeColors.From(AppThemeColors.DefaultTheme(variations), variations);
         }
 
         try
@@ -218,7 +284,7 @@ public sealed class UpstreamThemeService(IThemeRepository repository) : IAppThem
         }
         catch (Exception ex) when (ex is ThemeException or InvalidOperationException)
         {
-            return AppThemeColors.From(Theme.CreateDefaultTheme([.. variations]), variations,
+            return AppThemeColors.From(AppThemeColors.DefaultTheme(variations), variations,
                 $"Failed to load {(resolved.IsBuiltin ? "preinstalled" : "user-defined")} theme {resolved.Name}: {ex.Message}");
         }
     }

@@ -15,7 +15,7 @@
   <Grid x:Name="Layout" RowDefinitions="160,5,*">
   <local:CommitInfoView x:Name="CommitInfo" IsVisible="{Binding IsCommitInfoVisible}" />
   <GridSplitter x:Name="CommitInfoSplitter" Grid.Row="1" ResizeDirection="Rows" IsVisible="{Binding IsCommitInfoVisible}" />
-  <Grid x:Name="GutterLayout" Grid.Row="2" ColumnDefinitions="26,4,*">
+  <Grid x:Name="GutterLayout" Grid.Row="2" ColumnDefinitions="186,4,*">
   <ListBox x:Name="BlameList" Classes="blame" Grid.ColumnSpan="3" Grid.IsSharedSizeScope="True" ItemsSource="{Binding Rows}" Padding="0" Background="{DynamicResource EditorBackgroundBrush}"
            FontFamily="{DynamicResource DiffFontFamily}" FontWeight="{DynamicResource DiffFontWeight}" FontStyle="{DynamicResource DiffFontStyle}" FontSize="{DynamicResource DiffFontSize}">
     <ListBox.Styles>

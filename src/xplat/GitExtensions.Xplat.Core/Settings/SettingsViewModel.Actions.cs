@@ -30,12 +30,16 @@ public sealed partial class SettingsViewModel
     /// <summary>
     ///  Upstream's text of the SSH page (<c>SshSettingsPage.label18</c>).
     /// </summary>
-    public static string SshClientText { get; } =
-        """
-        OpenSSH is a commandline tool. PuTTY is more userfriendly to use for windows users,
-        but requires the PuTTY authentication client to run  in the background.
-        When OpenSSH is used, command line dialogs are shown!
-        """;
+    public static string SshClientText { get; } = OperatingSystem.IsWindows()
+        ? """
+          OpenSSH is a commandline tool. PuTTY is more userfriendly to use for windows users,
+          but requires the PuTTY authentication client to run  in the background.
+          When OpenSSH is used, command line dialogs are shown!
+          """
+        : """
+          OpenSSH is a commandline tool. When it needs a password or a passphrase,
+          Git Extensions asks for it in a window.
+          """;
 
     // Upstream's titles of the pickers.
     public const string CloneDestinationTitle = "Default clone destination";

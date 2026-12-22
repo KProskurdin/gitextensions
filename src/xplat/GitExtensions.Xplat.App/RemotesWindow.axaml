@@ -8,7 +8,7 @@
         Width="928" Height="380" MinWidth="928" MinHeight="361" WindowStartupLocation="CenterOwner">
   <!-- Upstream's FormRemotes: the remotes with their details, and the default pull behavior of the local branches. -->
   <TabControl x:Name="Tabs" Classes="lightPages" SelectedIndex="{Binding SelectedTab}" Margin="3">
-    <TabItem x:Name="RemotesTab" Header="Remote repositories">
+    <local:PageTab x:Name="RemotesTab" Header="Remote repositories">
       <DockPanel>
         <!-- The list (active and inactive remotes as groups) with the New, Delete and Activate/Deactivate buttons. -->
         <DockPanel DockPanel.Dock="Left" Width="329" Margin="11,8,20,8">
@@ -140,8 +140,8 @@
           </HeaderedContentControl>
         </ScrollViewer>
       </DockPanel>
-    </TabItem>
-    <TabItem x:Name="PullBehaviorTab" Header="Default pull behavior (fetch &amp; merge)">
+    </local:PageTab>
+    <local:PageTab x:Name="PullBehaviorTab" Header="Default pull behavior (fetch &amp; merge)">
       <Grid RowDefinitions="*,Auto" Margin="3">
         <Border Classes="table">
           <DockPanel>
@@ -178,6 +178,6 @@
           </Button>
         </Grid>
       </Grid>
-    </TabItem>
+    </local:PageTab>
   </TabControl>
 </Window>

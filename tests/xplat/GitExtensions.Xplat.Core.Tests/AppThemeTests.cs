@@ -125,12 +125,11 @@ internal sealed class AppThemeTests
     }
 
     [Test]
-    public void GetNonEmpty_should_give_what_upstreams_dark_css_lists_for_a_dark_theme_and_the_system_color_for_a_light_one()
+    public void GetNonEmpty_should_give_what_upstreams_dark_css_lists_for_a_dark_theme()
     {
         string css = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "app", "GitUI", "Themes", "dark.css"));
         string listed = css[css.IndexOf("SystemColorMode.Dark listed", StringComparison.Ordinal)..css.IndexOf("*/", css.IndexOf("SystemColorMode.Dark listed", StringComparison.Ordinal), StringComparison.Ordinal)];
         AppThemeColors dark = new(ThemeId.DefaultDark, IsDark: true, new Dictionary<AppColor, Color>());
-        AppThemeColors light = new(ThemeId.DefaultLight, IsDark: false, new Dictionary<AppColor, Color>());
 
         System.Text.RegularExpressions.MatchCollection rows = System.Text.RegularExpressions.Regex.Matches(listed, @"^(\w+): ff([0-9a-f]{6})\r?$", System.Text.RegularExpressions.RegexOptions.Multiline);
 
@@ -139,8 +138,32 @@ internal sealed class AppThemeTests
         {
             KnownColor name = Enum.Parse<KnownColor>(row.Groups[1].Value);
             dark.GetNonEmpty(name).ToArgb().Should().Be(ColorTranslator.FromHtml("#" + row.Groups[2].Value).ToArgb(), name.ToString());
-            light.GetNonEmpty(name).Should().Be(Color.FromKnownColor(name), name.ToString());
         }
+    }
+
+    // Off Windows .NET answers with Windows XP's colors: beige panels.
+    [Test]
+    public void GetNonEmpty_should_give_what_upstreams_light_css_lists_off_Windows_and_the_users_colors_on_it()
+    {
+        string css = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "app", "GitUI", "Themes", "invariant.css"));
+        AppThemeColors light = new(ThemeId.DefaultLight, IsDark: false, new Dictionary<AppColor, Color>());
+        AppThemeColors fallback = AppThemeColors.From(AppThemeColors.DefaultTheme([]), []);
+
+        int checkedColors = 0;
+        foreach (System.Text.RegularExpressions.Match row in System.Text.RegularExpressions.Regex.Matches(css, @"^\.(\w+)\s*\{ color: (#[0-9a-f]{6}); \}", System.Text.RegularExpressions.RegexOptions.Multiline))
+        {
+            if (!Enum.TryParse(row.Groups[1].Value, out KnownColor name) || !Color.FromKnownColor(name).IsSystemColor)
+            {
+                continue;
+            }
+
+            Color expected = OperatingSystem.IsWindows() ? Color.FromKnownColor(name) : ColorTranslator.FromHtml(row.Groups[2].Value);
+            light.GetNonEmpty(name).ToArgb().Should().Be(expected.ToArgb(), name.ToString());
+            fallback.GetNonEmpty(name).ToArgb().Should().Be(expected.ToArgb(), $"the default theme's {name}");
+            checkedColors++;
+        }
+
+        checkedColors.Should().BeGreaterThan(30);
     }
 
     [Test]

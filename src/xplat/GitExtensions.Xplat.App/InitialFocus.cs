@@ -24,7 +24,7 @@ internal static class InitialFocus
     {
         window.Opened += (_, _) =>
         {
-            if (window.FocusManager.GetFocusedElement() is not null
+            if (FocusedIn(window) is not null
                 || (control?.Invoke() ?? FirstTabStop(window)) is not { } target)
             {
                 return;
@@ -38,7 +38,7 @@ internal static class InitialFocus
                 if (e.Property == InputElement.IsEffectivelyEnabledProperty && target.IsEffectivelyEnabled)
                 {
                     target.PropertyChanged -= Refocus;
-                    if (window.FocusManager.GetFocusedElement() is null)
+                    if (FocusedIn(window) is null)
                     {
                         target.Focus();
                     }
@@ -54,11 +54,21 @@ internal static class InitialFocus
     public static void FocusSelectedRow(Window window, ListBox list)
         => Dispatcher.UIThread.Post(() =>
         {
-            if (window.FocusManager.GetFocusedElement() is null or Window || list.IsKeyboardFocusWithin)
+            if (FocusedIn(window) is null or Window || list.IsKeyboardFocusWithin)
             {
                 (list.ContainerFromIndex(Math.Max(0, list.SelectedIndex)) ?? list).Focus();
             }
         }, DispatcherPriority.Loaded);
+
+    /// <summary>
+    ///  The element of <paramref name="window"/> that has the focus. The focus manager also answers with one of the window
+    ///  that was active before, until something in the new one takes the focus.
+    /// </summary>
+    public static IInputElement? FocusedIn(Window window)
+        => window.FocusManager.GetFocusedElement() is { } focused
+            && (focused is not Visual visual || TopLevel.GetTopLevel(visual) == window)
+            ? focused
+            : null;
 
     private static Control? FirstTabStop(Window window)
         => window.GetVisualDescendants().OfType<Control>().FirstOrDefault(control =>

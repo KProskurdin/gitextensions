@@ -81,16 +81,21 @@ internal static class FontApplier
     public static IReadOnlyDictionary<AppFont, string> DefaultFamilyNames()
     {
         string application = (_themeFont?.Family ?? FontManager.Current.DefaultFontFamily).Name;
-        HashSet<string> installed = [.. FontManager.Current.SystemFonts.Select(font => font.Name)];
-        string code = CodeFamilies.Split(',', StringSplitOptions.TrimEntries).FirstOrDefault(installed.Contains)
+        string code = CodeFamilies.Split(',', StringSplitOptions.TrimEntries).FirstOrDefault(IsInstalled)
             ?? CodeFamilies.Split(',', StringSplitOptions.TrimEntries)[^1];
-        return new Dictionary<AppFont, string>
+        Dictionary<AppFont, string> names = new()
         {
             [AppFont.Application] = application,
             [AppFont.Commit] = application,
             [AppFont.Code] = code,
             [AppFont.Monospace] = code,
         };
+        return names;
+
+        // The font the name leads to, not SystemFonts: that list also has the names that were asked for and not found.
+        static bool IsInstalled(string family)
+            => FontManager.Current.TryGetGlyphTypeface(new Typeface(family), out GlyphTypeface? font)
+                && string.Equals(font.FamilyName, family, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

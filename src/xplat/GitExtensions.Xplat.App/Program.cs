@@ -112,6 +112,7 @@ internal static class Program
             .AfterSetup(_ =>
             {
                 App.ShowMacOSDockIcon();
+                MacColorSpace.Install();
                 ErrorReporter.Install();
             })
             .StartWithClassicDesktopLifetime(args);

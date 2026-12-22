@@ -831,23 +831,23 @@
           <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
 
           <TabControl x:Name="DetailTabs" Grid.Row="2">
-            <TabItem x:Name="CommitInfoTab">
-              <TabItem.Header>
+            <local:PageTab x:Name="CommitInfoTab">
+              <local:PageTab.Header>
                 <StackPanel Classes="tabHeader">
                   <Image Source="{local:UpstreamImage CommitSummary}" />
                   <TextBlock Text="Commit" />
                 </StackPanel>
-              </TabItem.Header>
+              </local:PageTab.Header>
               <!-- Upstream's RevisionInfo (CommitInfo): in this tab, or beside the grid (RevisionInfoHost). -->
               <local:CommitInfoView x:Name="RevisionInfo" />
-            </TabItem>
-            <TabItem x:Name="DiffTab">
-              <TabItem.Header>
+            </local:PageTab>
+            <local:PageTab x:Name="DiffTab">
+              <local:PageTab.Header>
                 <StackPanel Classes="tabHeader">
                   <Image Source="{local:UpstreamImage Diff}" />
                   <TextBlock Text="Diff" />
                 </StackPanel>
-              </TabItem.Header>
+              </local:PageTab.Header>
               <Grid x:Name="DiffSplitGrid" ColumnDefinitions="286,6,*">
                 <DockPanel Grid.Column="0" LastChildFill="True">
                   <!-- Upstream's FileStatusList (RevisionDiffControl's DiffFiles): the group-by buttons, the filter box, the
@@ -1021,14 +1021,14 @@
                 <local:DiffView x:Name="CommitDiff" Grid.Column="2" EnableAutomaticContinuousScroll="False" />
                 <local:BlameView x:Name="DiffTabBlame" Grid.Column="2" IsVisible="False" />
               </Grid>
-            </TabItem>
-            <TabItem x:Name="FileTreeTab">
-              <TabItem.Header>
+            </local:PageTab>
+            <local:PageTab x:Name="FileTreeTab">
+              <local:PageTab.Header>
                 <StackPanel Classes="tabHeader">
                   <Image Source="{local:UpstreamImage FileTree}" />
                   <TextBlock Text="File tree" />
                 </StackPanel>
-              </TabItem.Header>
+              </local:PageTab.Header>
               <Grid x:Name="FileTreeSplitGrid" ColumnDefinitions="286,6,*">
                 <!-- Upstream's File tree tab is a RevisionDiffControl in file tree mode: its FileStatusList selects several
                      nodes and has the file list menu (MainWindow.FileTreeMenu.cs), and Blame shows in place of the file. -->
@@ -1066,16 +1066,16 @@
                 <local:DiffView x:Name="FileContentView" Grid.Column="2" EnableAutomaticContinuousScroll="False" />
                 <local:BlameView x:Name="FileTreeBlame" Grid.Column="2" IsVisible="False" />
               </Grid>
-            </TabItem>
+            </local:PageTab>
             <!-- Upstream's GPG tab (RevisionGpgInfoControl), shown for real commits while ShowGpgInformation is on: the
                  commit's signature and, when the commit has tags, theirs, each with upstream's status image. -->
-            <TabItem x:Name="GpgInfoTab" IsVisible="False">
-              <TabItem.Header>
+            <local:PageTab x:Name="GpgInfoTab" IsVisible="False">
+              <local:PageTab.Header>
                 <StackPanel Classes="tabHeader">
                   <Image Source="{local:UpstreamImage Key}" />
                   <TextBlock Text="GPG" />
                 </StackPanel>
-              </TabItem.Header>
+              </local:PageTab.Header>
               <Grid x:Name="GpgInfo" Background="{DynamicResource ControlBackgroundBrush}" ColumnDefinitions="38,*" RowDefinitions="*,*">
                 <Image x:Name="CommitSignImage" Width="32" Height="32" VerticalAlignment="Top" Margin="0,3" />
                 <TextBox x:Name="CommitGpgText" Grid.Column="1" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
@@ -1084,35 +1084,35 @@
                 <TextBox x:Name="TagGpgText" Grid.Row="1" Grid.Column="1" IsReadOnly="True" TextWrapping="Wrap"
                          AcceptsReturn="True" BorderThickness="0" Background="Transparent" />
               </Grid>
-            </TabItem>
+            </local:PageTab>
             <!-- Upstream's Console tab (FillTerminalTab, Windows only): a terminal in the repository's folder, started when the
                  tab is first selected. -->
-            <TabItem x:Name="ConsoleTab" IsVisible="False">
-              <TabItem.Header>
+            <local:PageTab x:Name="ConsoleTab" IsVisible="False">
+              <local:PageTab.Header>
                 <StackPanel Classes="tabHeader">
                   <Image Source="{local:UpstreamImage Console}" />
                   <TextBlock Text="Console" />
                 </StackPanel>
-              </TabItem.Header>
+              </local:PageTab.Header>
               <local:ConsoleHost x:Name="Terminal" />
-            </TabItem>
+            </local:PageTab>
             <!-- Upstream's output history as a tab (OutputHistoryTabController, ShowOutputHistoryAsTab): the process window's
                  outputs and some trace output; shown while the history is on (OutputHistoryDepth above 0). -->
-            <TabItem x:Name="OutputHistoryTab" IsVisible="False">
-              <TabItem.Header>
+            <local:PageTab x:Name="OutputHistoryTab" IsVisible="False">
+              <local:PageTab.Header>
                 <StackPanel Classes="tabHeader">
                   <Image Source="{local:UpstreamImage GitCommandLog}" />
                   <TextBlock Text="Output" />
                 </StackPanel>
-              </TabItem.Header>
-            </TabItem>
+              </local:PageTab.Header>
+            </local:PageTab>
             <!-- Upstream's build report tab (BuildReportTabPageExtension), shown when the repository's "Show build result
                  page" is on and the selected commit's build has a report. Upstream embeds a browser for some servers; the
                  new shell has none, so it shows upstream's "Open report" link, as upstream does for the other servers. -->
-            <TabItem x:Name="BuildReportTab" Header="Build Report" IsVisible="False">
+            <local:PageTab x:Name="BuildReportTab" Header="Build Report" IsVisible="False">
               <HyperlinkButton x:Name="OpenBuildReportLink" Command="{Binding OpenReportedBuildCommand}" Content="Open report" FontSize="16"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </TabItem>
+            </local:PageTab>
           </TabControl>
         </Grid>
       </Grid>

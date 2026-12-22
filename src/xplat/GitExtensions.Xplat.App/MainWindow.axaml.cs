@@ -1240,6 +1240,12 @@ public partial class MainWindow : Window, ISettingsWindowHost
                 Toolbar.Refresh(RepositoryPath);
                 UpdateBranchText();
 
+                // Upstream's InitializeView makes the grid the active control.
+                if (_commandLineVerb is null)
+                {
+                    InitialFocus.FocusSelectedRow(this, CommitList);
+                }
+
                 // Upstream's command line leaves the recent repositories alone (Program.GetWorkingDir).
                 if (_commandLineVerb is null)
                 {

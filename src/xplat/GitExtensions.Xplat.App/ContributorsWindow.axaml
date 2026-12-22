@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:GitExtensions.Xplat.App"
         xmlns:vm="using:GitExtensions.Xplat.Core.Platform"
         x:Class="GitExtensions.Xplat.App.ContributorsWindow"
         x:DataType="vm:ContributorsViewModel"
@@ -27,14 +28,14 @@
     </Style>
   </Window.Styles>
   <TabControl x:Name="Tabs" Padding="0">
-    <TabItem x:Name="DevelopersTab" Header="{Binding DevelopersHeader}">
+    <local:PageTab x:Name="DevelopersTab" Header="{Binding DevelopersHeader}">
       <TextBox x:Name="DevelopersText" Classes="names" Text="{Binding DevelopersText, Mode=OneWay}" />
-    </TabItem>
-    <TabItem x:Name="TranslatorsTab" Header="{Binding TranslatorsHeader}">
+    </local:PageTab>
+    <local:PageTab x:Name="TranslatorsTab" Header="{Binding TranslatorsHeader}">
       <TextBox x:Name="TranslatorsText" Classes="names" Text="{Binding TranslatorsText, Mode=OneWay}" />
-    </TabItem>
-    <TabItem x:Name="DesignersTab" Header="{Binding DesignersHeader}">
+    </local:PageTab>
+    <local:PageTab x:Name="DesignersTab" Header="{Binding DesignersHeader}">
       <TextBox x:Name="DesignersText" Classes="names" Text="{Binding DesignersText, Mode=OneWay}" />
-    </TabItem>
+    </local:PageTab>
   </TabControl>
 </Window>

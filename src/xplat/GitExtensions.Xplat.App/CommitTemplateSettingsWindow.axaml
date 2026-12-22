@@ -1,5 +1,6 @@
 <Window CanMinimize="False" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:GitExtensions.Xplat.App"
         xmlns:vm="using:GitExtensions.Xplat.Core.Settings"
         x:Class="GitExtensions.Xplat.App.CommitTemplateSettingsWindow" Classes="panel"
         x:DataType="vm:CommitTemplateSettingsViewModel"
@@ -17,7 +18,7 @@
       </StackPanel>
     </Border>
     <TabControl x:Name="tabControl1" Margin="9">
-      <TabItem x:Name="tabPage1" Header="Commit templates">
+      <local:PageTab x:Name="tabPage1" Header="Commit templates">
         <Grid ColumnDefinitions="Auto,8,*" RowDefinitions="Auto,Auto,*" Margin="4,6" RowSpacing="6">
           <ComboBox x:Name="_NO_TRANSLATE_comboBoxCommitTemplates" Grid.ColumnSpan="3" HorizontalAlignment="Stretch"
                     ItemsSource="{Binding TemplateNames}" SelectedIndex="{Binding SelectedIndex}" />
@@ -34,8 +35,8 @@
                    VerticalAlignment="Center" />
           </DockPanel>
         </Grid>
-      </TabItem>
-      <TabItem x:Name="tabPage2" Header="Commit validation">
+      </local:PageTab>
+      <local:PageTab x:Name="tabPage2" Header="Commit validation">
         <Grid ColumnDefinitions="Auto,8,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" Margin="4,6" RowSpacing="4">
           <TextBlock x:Name="labelMaxFirstLineLength" TextWrapping="Wrap" VerticalAlignment="Center"
                      Text="Maximum number of characters in the first line (0 = check disabled):" />
@@ -58,7 +59,7 @@
           <TextBlock x:Name="labelSecondLineEmpty" Grid.Row="5" Text="Second line must be empty:" VerticalAlignment="Center" />
           <CheckBox x:Name="checkBoxSecondLineEmpty" Grid.Row="5" Grid.Column="2" IsChecked="{Binding SecondLineMustBeEmpty}" />
         </Grid>
-      </TabItem>
+      </local:PageTab>
     </TabControl>
   </DockPanel>
 </Window>

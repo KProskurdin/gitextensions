@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:GitExtensions.Xplat.App"
         xmlns:vm="using:GitExtensions.Xplat.Core.RepositoryHosts"
         x:Class="GitExtensions.Xplat.App.RepositoryHosts.ForkAndCloneWindow"
         x:DataType="vm:ForkAndCloneViewModel"
@@ -42,7 +43,7 @@
       </Grid>
     </HeaderedContentControl>
     <TabControl x:Name="tabControl" SelectedIndex="{Binding SelectedTabIndex}">
-      <TabItem x:Name="myReposPage" Header="My repositories">
+      <local:PageTab x:Name="myReposPage" Header="My repositories">
         <DockPanel Margin="4">
           <!-- Its text is upstream's; the window hands the translated one to the view model before it binds. -->
           <TextBlock x:Name="helpTextLbl" DockPanel.Dock="Bottom" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0"
@@ -66,8 +67,8 @@
             </ListBox.ItemTemplate>
           </ListBox>
         </DockPanel>
-      </TabItem>
-      <TabItem x:Name="searchReposPage" Header="Search for repositories">
+      </local:PageTab>
+      <local:PageTab x:Name="searchReposPage" Header="Search for repositories">
         <DockPanel Margin="4">
           <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
             <Button x:Name="getFromUserBtn" DockPanel.Dock="Right" Content="Get from user" Command="{Binding SearchCommand}"
@@ -105,7 +106,7 @@
             </ListBox.ItemTemplate>
           </ListBox>
         </DockPanel>
-      </TabItem>
+      </local:PageTab>
     </TabControl>
   </DockPanel>
 </Window>

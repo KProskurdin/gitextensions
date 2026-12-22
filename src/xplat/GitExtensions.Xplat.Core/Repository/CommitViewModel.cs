@@ -752,7 +752,7 @@ public sealed partial class CommitViewModel : DialogViewModel
     });
 
     [RelayCommand]
-    private Task StageAsync() => StageChangesAsync(staged: false, SelectedUnstaged);
+    private Task StageAsync() => StageChangesAsync(staged: false, SelectedUnstaged, withConflicts: true);
 
     [RelayCommand]
     private Task UnstageAsync() => StageChangesAsync(staged: true, SelectedStaged);
@@ -1058,12 +1058,14 @@ public sealed partial class CommitViewModel : DialogViewModel
         }
     }
 
-    private Task StageChangesAsync(bool staged, IEnumerable<FileChange> changes)
+    // Staging a file with a conflict tells git it is resolved, as upstream's Stage does for the selected files. "Stage all"
+    // leaves these files out, where upstream takes them too: they may still have their conflict markers.
+    private Task StageChangesAsync(bool staged, IEnumerable<FileChange> changes, bool withConflicts = false)
     {
         List<string> paths =
         [
             .. changes
-                .Where(change => change.Kind != ChangeKind.Conflict)
+                .Where(change => withConflicts || change.Kind != ChangeKind.Conflict)
                 .SelectMany(change => change.IndexPaths)
         ];
         return paths.Count > 0 ? GuardAsync(() => StageFilesAsync(staged, paths)) : Task.CompletedTask;
@@ -1146,7 +1148,7 @@ public sealed partial class CommitViewModel : DialogViewModel
         IsIdle = idle;
 
         // As upstream's EnableStageButtons, all four also without files or a selection, when they do nothing.
-        CanStage = idle && SelectedUnstaged.All(change => change.Kind != ChangeKind.Conflict);
+        CanStage = idle;
         CanStageAll = idle;
         CanUnstage = idle;
         CanUnstageAll = idle;

@@ -68,20 +68,44 @@ internal sealed class SplitterTrackerTests
     }
 
     [AvaloniaTest]
-    public void The_blame_views_splitters_are_kept_under_upstreams_names_and_start_at_their_minimum()
+    public void The_blame_views_splitters_are_kept_under_upstreams_names_and_start_at_the_designers_distances()
     {
         BlameView blame = new();
         Window window = new() { Width = 600, Height = 400, Content = blame };
         blame.TrackSplitter(new SplitterTracker(window, TestAppBuilder.Splitters, "FormBlame"), "FormBlame.blameControl1");
         window.Show();
-        WaitUntil(() => blame.FindControl<Grid>("Layout")!.RowDefinitions[0].ActualHeight == 26);
-        WaitUntil(() => blame.GutterWidth == 26);
+        WaitUntil(() => blame.FindControl<Grid>("Layout")!.RowDefinitions[0].ActualHeight == 160);
+        WaitUntil(() => blame.GutterWidth == 186);
         window.Close();
 
         TestAppBuilder.Splitters.Saved["FormBlame.FormBlame.blameControl1.splitContainer1"].Distance.Should()
-            .Be(26, "upstream b1fba546b: Panel1MinSize + 1 while nothing is stored");
+            .Be(160, "the commit can be read before the splitter is moved");
         TestAppBuilder.Splitters.Saved["FormBlame.FormBlame.blameControl1.splitContainer2"].Distance.Should()
-            .Be(26, "upstream's gutter starts as narrow as it can be");
+            .Be(186, "and so can the authors");
+    }
+
+    [AvaloniaTest]
+    public void A_default_share_sets_the_distance_only_while_nothing_is_stored()
+    {
+        Grid first = Show();
+        WaitUntil(() => first.ColumnDefinitions[0].ActualWidth == 240);
+        (TopLevel.GetTopLevel(first) as Window)!.Close();
+
+        TestAppBuilder.Splitters.Store(Form, "columns", new SplitterSettings(600, 96, 100, null, null));
+        Grid second = Show();
+        WaitUntil(() => second.ColumnDefinitions[0].ActualWidth == 100);
+        (TopLevel.GetTopLevel(second) as Window)!.Close();
+        return;
+
+        Grid Show()
+        {
+            Grid columns = new() { ColumnDefinitions = new ColumnDefinitions("200,6,*") };
+            Window window = new() { Width = 600, Height = 400, Content = columns };
+            new SplitterTracker(window, TestAppBuilder.Splitters, Form)
+                .Add("columns", columns, rows: false, SplitterFixedPanel.None, defaultShare: 0.4);
+            window.Show();
+            return columns;
+        }
     }
 
     [AvaloniaTest]

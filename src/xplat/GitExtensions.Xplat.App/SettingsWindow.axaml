@@ -212,7 +212,7 @@
     <TabControl x:Name="Tabs" Grid.Row="0" Grid.Column="2" Padding="0">
       <!-- Upstream's "Checklist" page, on the Git Extensions group's node: a row per check, green when the setting is
            right, red or yellow with a Repair button when not. Upstream's rows are flat buttons that repair as Repair does. -->
-      <TabItem x:Name="ChecklistTab" Header="Checklist">
+      <local:PageTab x:Name="ChecklistTab" Header="Checklist">
         <Border BorderBrush="{DynamicResource GroupBoxBorderBrush}" BorderThickness="0.67" Margin="0,6.66,0,8" Padding="12,20,14.66,14" VerticalAlignment="Top">
         <StackPanel>
           <TextBlock Text="{x:Static settings:SettingsChecklist.Introduction}" TextWrapping="Wrap" Margin="3.33,0,0,10.66" />
@@ -244,18 +244,18 @@
                   Width="148" Height="33.33" HorizontalAlignment="Right" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Margin="0,3.33,0,0" Command="{Binding Checklist.SaveAndRescanCommand}" />
         </StackPanel>
         </Border>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's root pages: the Git and Plugins groups' introductions. -->
-      <TabItem x:Name="GitRootTab" Header="Git Settings">
+      <local:PageTab x:Name="GitRootTab" Header="Git Settings">
         <TextBlock Margin="13,13.33" MaxWidth="260" HorizontalAlignment="Left" TextWrapping="Wrap" LineHeight="16.66" Text="Select one of the subnodes to view or edit the Git settings" />
-      </TabItem>
-      <TabItem x:Name="PluginsRootTab" Header="Plugins Settings">
+      </local:PageTab>
+      <local:PageTab x:Name="PluginsRootTab" Header="Plugins Settings">
         <TextBlock Margin="13,13.33" MaxWidth="260" HorizontalAlignment="Left" TextWrapping="Wrap" LineHeight="16.66"
                    Text="Select one of the subnodes to view or edit the settings of a Git Extensions Plugin." />
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's "Colors" page: its "Revision graph" group, then its "Theme" group, the CSS themes next to the app
            and the user's own, and the colorblind variation. -->
-      <TabItem x:Name="ColorsTab" Header="Colors">
+      <local:PageTab x:Name="ColorsTab" Header="Colors">
         <StackPanel Classes="page">
           <HeaderedContentControl Classes="groupBox" Header="Revision graph">
             <StackPanel Classes="rows">
@@ -292,9 +292,10 @@
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
-      </TabItem>
-      <TabItem x:Name="AppearanceTab" Header="Appearance">
-        <StackPanel Classes="page">
+      </local:PageTab>
+      <local:PageTab x:Name="AppearanceTab" Header="Appearance">
+        <!-- The first column fits its longest text, the same in every group: upstream's 162.66 pixels are too few for Inter. -->
+        <StackPanel Classes="page" Grid.IsSharedSizeScope="True">
           <HeaderedContentControl Classes="groupBox" Header="General">
             <StackPanel Classes="rows">
               <CheckBox x:Name="RelativeDateCheck" IsChecked="{Binding RelativeDate}" Content="Show relative date instead of full date" />
@@ -303,9 +304,16 @@
               <CheckBox x:Name="chkShowCurrentBranchInVisualStudio" IsChecked="{Binding ShowCurrentBranchInVisualStudio}" IsVisible="{Binding IsWindows}" Content="Show current branch in Visual Studio" />
               <CheckBox x:Name="chkEnableAutoScale" IsChecked="{Binding EnableAutoScale}" Content="Auto scale user interface when high DPI is used"
                         ToolTip.Tip="Used by Git Extensions for Windows, which shares these settings; this app always scales." />
-              <Grid ColumnDefinitions="170.66,328">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" MinWidth="162.66" SharedSizeGroup="AppearanceLabel" />
+                  <ColumnDefinition Width="8" />
+                  <ColumnDefinition Width="328" />
+                  <ColumnDefinition Width="8" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
                 <TextBlock Text="Truncate long filenames" VerticalAlignment="Center" />
-                <ComboBox x:Name="TruncatePathBox" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding TruncatePaths}" SelectedItem="{Binding SelectedTruncatePath}" />
+                <ComboBox x:Name="TruncatePathBox" Grid.Column="2" HorizontalAlignment="Stretch" ItemsSource="{Binding TruncatePaths}" SelectedItem="{Binding SelectedTruncatePath}" />
               </Grid>
             </StackPanel>
           </HeaderedContentControl>
@@ -314,7 +322,14 @@
             <StackPanel Classes="rows">
               <CheckBox x:Name="ShowAvatarColumnCheck" IsChecked="{Binding ShowAuthorAvatarColumn}" Content="Show author's avatar column in the commit graph" />
               <CheckBox x:Name="ShowAvatarInCommitInfoCheck" IsChecked="{Binding ShowAuthorAvatarInCommitInfo}" Content="Show author's avatar in the commit info view" />
-              <Grid ColumnDefinitions="162.66,8,328,8,Auto" RowDefinitions="Auto,0,Auto,0,Auto,0,Auto,0,Auto" Margin="3.33,0,0,1">
+              <Grid RowDefinitions="Auto,0,Auto,0,Auto,0,Auto,0,Auto" Margin="3.33,0,0,1">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" MinWidth="162.66" SharedSizeGroup="AppearanceLabel" />
+                  <ColumnDefinition Width="8" />
+                  <ColumnDefinition Width="328" />
+                  <ColumnDefinition Width="8" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
                 <TextBlock Grid.Row="0" Text="Cache images (days)" VerticalAlignment="Center" />
                 <NumericUpDown x:Name="AvatarCacheDaysBox" TextAlignment="Right" Grid.Row="0" Grid.Column="2" Value="{Binding AvatarCacheDays}" Minimum="0" Maximum="1000" Increment="1" FormatString="0" MinWidth="0" Width="38" HorizontalAlignment="Left" />
                 <TextBlock Grid.Row="2" Text="Avatar provider" VerticalAlignment="Center" />
@@ -336,7 +351,14 @@
             <StackPanel Classes="rows">
               <!-- Upstream's spelling dictionary of every repository that does not choose its own (the commit message box's menu
                    chooses one for a repository). -->
-              <Grid ColumnDefinitions="162.66,8,328,8,Auto" RowDefinitions="Auto,0,Auto" Margin="3.33,0.66,0,0">
+              <Grid RowDefinitions="Auto,0,Auto" Margin="3.33,0.66,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" MinWidth="162.66" SharedSizeGroup="AppearanceLabel" />
+                  <ColumnDefinition Width="8" />
+                  <ColumnDefinition Width="328" />
+                  <ColumnDefinition Width="8" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
                 <TextBlock Text="Language (restart required)" VerticalAlignment="Center" />
                 <ComboBox x:Name="LanguageBox" Grid.Column="2" ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" HorizontalAlignment="Stretch" />
                 <HyperlinkButton x:Name="HelpTranslateButton" Grid.Column="4" Content="Help translate" NavigateUri="https://github.com/gitextensions/gitextensions/wiki/Translations" />
@@ -347,10 +369,10 @@
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's "Fonts" page: each font's button names it and opens the font dialog. The caption is upstream's; here the
            fonts change when OK is pressed. -->
-      <TabItem x:Name="FontsTab" Header="Fonts">
+      <local:PageTab x:Name="FontsTab" Header="Fonts">
         <HeaderedContentControl Classes="groupBox" Header="Fonts (restart required)" Margin="5.66,8.33,8,8" VerticalAlignment="Top">
           <Grid ColumnDefinitions="Auto,Auto" Margin="4.66,1.66,0,0">
             <ItemsControl x:Name="FontsList" ItemsSource="{Binding Fonts}" Grid.IsSharedSizeScope="True">
@@ -382,10 +404,10 @@
                       Content="Show end-of-line markers as glyph instead of &quot;\r\n&quot; etc." />
           </Grid>
         </HeaderedContentControl>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's ConsoleStyleSettingsPage (Windows only): the Console tab's terminal program, theme and font. A new terminal
            uses them already; the caption is upstream's. -->
-      <TabItem x:Name="ConsoleStyleTab" Header="Console style">
+      <local:PageTab x:Name="ConsoleStyleTab" Header="Console style">
         <HeaderedContentControl Classes="groupBox" Header="Console settings (restart required)" Margin="6,10,8,10" VerticalAlignment="Top"
                                 DataContext="{Binding ConsoleStylePage}" x:DataType="settings:ConsoleStylePageViewModel">
           <Grid ColumnDefinitions="109.33,260.66,32" RowDefinitions="30,30,30" HorizontalAlignment="Left" Margin="1.66,0,0,6">
@@ -412,10 +434,10 @@
             </Button>
           </Grid>
         </HeaderedContentControl>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's "General" page in its groups and order. The window's other settings that upstream keeps elsewhere
            (the commit window's "close after commit", the recent repositories' count) end its "Behaviour" group. -->
-      <TabItem x:Name="GeneralTab" Header="General">
+      <local:PageTab x:Name="GeneralTab" Header="General">
         <StackPanel Classes="page">
           <HeaderedContentControl Classes="groupBox" Header="Performance">
             <StackPanel Classes="rows">
@@ -460,9 +482,9 @@
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's "Paths" page (GitSettingsPage: paths and environment). -->
-      <TabItem x:Name="GitTab" Header="Paths">
+      <local:PageTab x:Name="GitTab" Header="Paths">
         <StackPanel Spacing="5" Margin="8,10.66,11,8">
           <HeaderedContentControl Classes="groupBox" Header="Paths">
             <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" Margin="5.33,2.66,2.66,0">
@@ -506,9 +528,9 @@
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's "SSH" page. -->
-      <TabItem x:Name="SshTab" Header="SSH">
+      <local:PageTab x:Name="SshTab" Header="SSH">
         <StackPanel Classes="page edge" Spacing="3.33">
           <HeaderedContentControl Classes="groupBox" Header="Specify which ssh client to use">
             <Grid ColumnDefinitions="144,*" RowDefinitions="50,Auto" RowSpacing="3.33" Margin="-2.66,2,4,2.66">
@@ -547,10 +569,10 @@
                 </StackPanel>
               </HeaderedContentControl>
         </StackPanel>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's "Browse repository window" page: the settings whose features the browse window has, in upstream's
            groups, order and texts. They apply when saved, although the texts say "(restart required)". -->
-      <TabItem x:Name="BrowseRepositoryTab" Header="Browse repository window">
+      <local:PageTab x:Name="BrowseRepositoryTab" Header="Browse repository window">
         <StackPanel Classes="page">
           <HeaderedContentControl Classes="groupBox" Header="General">
             <StackPanel Classes="rows">
@@ -598,10 +620,10 @@
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's "Detailed" page: the revision graph group (the user's settings, global level only), and the push and
            merge window groups (upstream's DetailedSettings, at the chosen level; an undecided box stores nothing). -->
-      <TabItem x:Name="DetailedTab" Header="Detailed">
+      <local:PageTab x:Name="DetailedTab" Header="Detailed">
         <StackPanel Classes="page close" Margin="4.66,16,8.33,8">
           <HeaderedContentControl x:Name="RevisionGraphGroup" Classes="groupBox" Header="Revision graph">
             <StackPanel Classes="rows">
@@ -634,9 +656,9 @@
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's "Commit dialog" page: the settings whose feature the commit window has, in upstream's order. -->
-      <TabItem x:Name="CommitDialogTab" Header="Commit dialog">
+      <local:PageTab x:Name="CommitDialogTab" Header="Commit dialog">
         <StackPanel Classes="page edge">
           <HeaderedContentControl Classes="groupBox" Header="Behaviour">
             <StackPanel Classes="rows">
@@ -661,9 +683,9 @@
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's "Advanced" page: the settings whose feature the new shell has. -->
-      <TabItem x:Name="AdvancedTab" Header="Advanced">
+      <local:PageTab x:Name="AdvancedTab" Header="Advanced">
         <StackPanel Classes="page">
           <HeaderedContentControl Classes="groupBox" Header="Checkout">
             <StackPanel Classes="rows">
@@ -698,10 +720,10 @@
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's "Diff viewer" page in its groups and order: the diff view's choices, its ruler and the difftool list,
            then the coloring. -->
-      <TabItem x:Name="DiffViewerTab" Header="Diff viewer">
+      <local:PageTab x:Name="DiffViewerTab" Header="Diff viewer">
         <StackPanel Classes="page close">
           <HeaderedContentControl Classes="groupBox" Header="General">
             <StackPanel Classes="rows">
@@ -752,9 +774,9 @@
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's "Blame viewer" page, the blame window's settings. -->
-      <TabItem x:Name="BlameViewerTab" Header="Blame viewer">
+      <local:PageTab x:Name="BlameViewerTab" Header="Blame viewer">
         <StackPanel Classes="page close">
           <HeaderedContentControl Classes="groupBox" Header="Blame settings">
             <StackPanel Classes="rows" Margin="-2,-4.66,0.66,-5.33">
@@ -781,9 +803,9 @@
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's "Sorting" page: the grid's commit order and the left panel's branch order. -->
-      <TabItem x:Name="SortingTab" Header="Sorting">
+      <local:PageTab x:Name="SortingTab" Header="Sorting">
         <HeaderedContentControl Classes="groupBox" Header="Sorting" Margin="8,10.66,12,8" VerticalAlignment="Top">
         <Grid ColumnDefinitions="112.66,0,320,4,Auto" RowDefinitions="27.33,0,27.33,0,27.33,0,26,0,26" Margin="7.33,1.33,4,20">
           <TextBlock Grid.Row="0" Text="Sort revisions by" VerticalAlignment="Center" />
@@ -807,9 +829,9 @@
           </Button>
         </Grid>
         </HeaderedContentControl>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's "Revision links" page: link definitions that turn commit data into links in the commit details. -->
-      <TabItem x:Name="RevisionLinksTab" Header="Revision links">
+      <local:PageTab x:Name="RevisionLinksTab" Header="Revision links">
         <DockPanel Margin="0,8.66,0.66,3.33">
         <Grid ColumnDefinitions="189.33,6.33,*">
           <DockPanel Grid.Column="0">
@@ -905,11 +927,11 @@
           </ScrollViewer>
         </Grid>
         </DockPanel>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's "Build server integration" page, on the repository's settings as the revision links: the type, whether
            the integration is on (undecided: decided by a lower settings level, or detected from the remotes), and the
            plugin's own settings control for the type. -->
-      <TabItem x:Name="BuildServerTab" Header="Build server integration">
+      <local:PageTab x:Name="BuildServerTab" Header="Build server integration">
         <ScrollViewer>
           <StackPanel Margin="4,8.66,4,8">
             <TextBlock Text="Git Extensions can integrate with build servers to supply per-commit Continuous Integration information."
@@ -928,10 +950,10 @@
             <ContentControl x:Name="BuildServerSettingsPanel" />
           </StackPanel>
         </ScrollViewer>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's "Config" page under Git (GitConfigSettingsPage): one column of git's own settings at the level the
            page header chooses, in upstream's order. The tool and editor boxes offer what git and this computer have. -->
-      <TabItem x:Name="GitConfigTab" Header="Config">
+      <local:PageTab x:Name="GitConfigTab" Header="Config">
         <Grid ColumnDefinitions="Auto,9.33,*,6,120" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="4,24.66,4,8">
           <!-- Upstream's InvalidGitPathGlobal, while git cannot be found. -->
           <TextBlock x:Name="InvalidGitPathText" Grid.Row="0" Grid.Column="4" Grid.RowSpan="2"
@@ -980,11 +1002,11 @@
           <ComboBox x:Name="FilesEncodingBox" Grid.Row="12" Grid.Column="2" Width="240" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="0,2.66,0,2" ItemsSource="{Binding GitConfigPage.Encodings}" SelectedItem="{Binding GitConfigPage.FilesEncoding}" />
           <Button x:Name="ConfigureEncodingButton" Height="24" MinHeight="0" Padding="6,0" VerticalContentAlignment="Center" Command="{Binding ConfigureEncodingsCommand}" Grid.Row="12" Grid.Column="4" Content="Configure" Margin="0,3.33,0,2.66" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
         </Grid>
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's "Advanced" page under Git (GitConfigAdvancedSettingsPage): git settings at the level the page header
            chooses, each text ending with its key as upstream adds it, its value in an editable list of the values git knows
            (empty for not set), and upstream's help icon opening git's documentation of the key. -->
-      <TabItem x:Name="GitConfigAdvancedTab" Header="Advanced">
+      <local:PageTab x:Name="GitConfigAdvancedTab" Header="Advanced">
         <ItemsControl x:Name="GitConfigAdvancedPanel" Margin="4,27.33,4,8" ItemsSource="{Binding GitConfigAdvancedPage.Settings}"
                       IsEnabled="{Binding GitConfigPage.IsGitFound}">
           <ItemsControl.ItemTemplate>
@@ -1004,8 +1026,8 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-      </TabItem>
-      <TabItem x:Name="ConfirmationsTab" Header="Confirmations">
+      </local:PageTab>
+      <local:PageTab x:Name="ConfirmationsTab" Header="Confirmations">
         <HeaderedContentControl Classes="groupBox" Header="Confirm actions" Margin="8,10.66,12,8" VerticalAlignment="Top">
             <!-- Upstream's ConfirmationsSettingsPage: the questions in upstream's groups; checked means the app asks. -->
             <ItemsControl x:Name="ConfirmationsList" Margin="4,-10,4,0" ItemsSource="{Binding ConfirmationGroups}">
@@ -1025,8 +1047,8 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
         </HeaderedContentControl>
-      </TabItem>
-      <TabItem x:Name="ScriptsTab" Header="Scripts">
+      </local:PageTab>
+      <local:PageTab x:Name="ScriptsTab" Header="Scripts">
         <!-- As upstream's scripts settings page: the scripts in the order they run, and under them the selected script's
              values in what looks and works as its PropertyGrid. -->
         <Grid RowDefinitions="259*,14,285*,3,58" ColumnDefinitions="*,36" Margin="3,2.66,3,3">
@@ -1165,8 +1187,8 @@
             </StackPanel>
           </Border>
         </Grid>
-      </TabItem>
-      <TabItem x:Name="HotkeysTab" Header="Hotkeys">
+      </local:PageTab>
+      <local:PageTab x:Name="HotkeysTab" Header="Hotkeys">
         <!-- Upstream's ControlHotkeys: the windows, the selected one's commands with their keys, and under them the box the
              selected command's new keys are pressed in. -->
         <Grid ColumnDefinitions="234,6,*" RowDefinitions="Auto,*,Auto,Auto" Margin="3,3.33,3,0">
@@ -1211,11 +1233,11 @@
           <Button x:Name="bResetToDefaults" Grid.Row="3" Grid.ColumnSpan="3" Margin="0,4,0,7.33" Width="209" Height="24" MinHeight="0" Padding="6,0" VerticalContentAlignment="Center"
                   Content="Reset all Hotkeys to defaults" Command="{Binding Hotkeys.ResetToDefaultsCommand}" />
         </Grid>
-      </TabItem>
+      </local:PageTab>
       <!-- A plugin's page (upstream's PluginSettingsPage); the tree's plugin nodes choose the plugin. -->
       <!-- Upstream's ShellExtensionSettingsPage (Windows only): registering the Explorer shell extension, and where each of
            its menu items goes (checked: top level, neither: the cascaded menu, unchecked: not in the menu). -->
-      <TabItem x:Name="ShellExtensionTab" Header="Shell extension">
+      <local:PageTab x:Name="ShellExtensionTab" Header="Shell extension">
         <StackPanel Classes="page">
           <HeaderedContentControl Classes="groupBox" Header="Windows Explorer integration" IsEnabled="{Binding ShellExtensionPage.FilesExist}">
             <StackPanel Classes="rows">
@@ -1258,8 +1280,8 @@
             </StackPanel>
           </HeaderedContentControl>
         </StackPanel>
-      </TabItem>
-      <TabItem x:Name="PluginsTab" Header="Plugin">
+      </local:PageTab>
+      <local:PageTab x:Name="PluginsTab" Header="Plugin">
         <Grid Margin="4,38.66,4,8">
           <DockPanel LastChildFill="True">
             <TextBlock x:Name="PluginTitleText" DockPanel.Dock="Top" FontWeight="SemiBold" Margin="0,0,0,8"
@@ -1279,7 +1301,7 @@
             </ScrollViewer>
           </DockPanel>
         </Grid>
-      </TabItem>
+      </local:PageTab>
     </TabControl>
   </Grid>
 </Window>

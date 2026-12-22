@@ -50,9 +50,9 @@ public static class SystemMenuBar
         NativeMenu bar = new();
         foreach (MenuItem item in menu.Items.OfType<MenuItem>())
         {
-            NativeMenuItem top = new(Text(item.Header)) { Menu = Submenu(item, bar.Items.Count == 0 ? leading : null) };
-            Follow(item, top);
-            bar.Add(top);
+            IReadOnlyList<MenuEntry>? first = bar.Items.Count == 0 ? leading : null;
+            bar.Add(Top(item, first));
+            Follow(item, bar, bar.Items.Count - 1, first);
         }
 
         return bar;
@@ -62,11 +62,32 @@ public static class SystemMenuBar
     ///  What macOS's opening of a copied submenu does: the window menu's item hears that its submenu opens, and the copy
     ///  is built again from its items. Nothing for a menu that is not a copy.
     /// </summary>
-    public static void Open(NativeMenu menu)
+    /// <param name="showsKeys">Whether the items show their keys: only while the menu is open (<see cref="Close"/>).</param>
+    public static void Open(NativeMenu menu, bool showsKeys = false)
     {
         if (_sources.TryGetValue(menu, out MenuItem? source))
         {
-            Fill(menu, source, raiseOpened: true);
+            Fill(menu, source, raiseOpened: true, showsKeys);
+        }
+    }
+
+    /// <summary>
+    ///  What macOS's closing of a copied submenu does: its items lose their keys again. With a key macOS would run the item
+    ///  itself, before the window sees the key: a list's Cmd+C would then also be taken from a text box.
+    /// </summary>
+    public static void Close(NativeMenu menu)
+    {
+        if (!_sources.TryGetValue(menu, out _))
+        {
+            return;
+        }
+
+        IEnumerable<NativeMenuItem> own = _leading.TryGetValue(menu, out IReadOnlyList<MenuEntry>? leading)
+            ? menu.Items.OfType<NativeMenuItem>().Skip(leading.Count(entry => entry.IsVisible && !entry.IsSeparator))
+            : menu.Items.OfType<NativeMenuItem>();
+        foreach (NativeMenuItem item in own)
+        {
+            item.Gesture = null;
         }
     }
 
@@ -114,12 +135,10 @@ public static class SystemMenuBar
 
     // The top level items change with the window (the dashboard's menu replaces the repository's, a plugin names the
     // repository hosts menu), so they follow it.
-    private static void Follow(MenuItem source, NativeMenuItem target)
-    {
-        target.IsVisible = source.IsVisible;
-        target.IsEnabled = source.IsEnabled;
-        source.PropertyChanged += (_, e) =>
+    private static void Follow(MenuItem source, NativeMenu bar, int index, IReadOnlyList<MenuEntry>? leading)
+        => source.PropertyChanged += (_, e) =>
         {
+            NativeMenuItem target = (NativeMenuItem)bar.Items[index];
             if (e.Property == Visual.IsVisibleProperty)
             {
                 target.IsVisible = source.IsVisible;
@@ -130,10 +149,20 @@ public static class SystemMenuBar
             }
             else if (e.Property == MenuItem.HeaderProperty)
             {
-                target.Header = Text(source.Header);
+                // A new item, not a new text: the menu bar shows the submenu's title, which Avalonia sets only when it makes
+                // the submenu, and its exporter throws when an item it knows gets another submenu.
+                bar.Items.RemoveAt(index);
+                bar.Items.Insert(index, Top(source, leading));
             }
         };
-    }
+
+    private static NativeMenuItem Top(MenuItem source, IReadOnlyList<MenuEntry>? leading)
+        => new(Text(source.Header))
+        {
+            Menu = Submenu(source, leading),
+            IsVisible = source.IsVisible,
+            IsEnabled = source.IsEnabled,
+        };
 
     private static NativeMenu Submenu(MenuItem source, IReadOnlyList<MenuEntry>? leading = null)
     {
@@ -145,14 +174,15 @@ public static class SystemMenuBar
         }
 
         // Opening when the user opens it; NeedsUpdate also before macOS looks for a key's item.
-        menu.Opening += (_, _) => Open(menu);
+        menu.Opening += (_, _) => Open(menu, showsKeys: true);
+        menu.Closed += (_, _) => Close(menu);
         menu.NeedsUpdate += (_, _) => Open(menu);
-        Fill(menu, source, raiseOpened: false);
+        Fill(menu, source, raiseOpened: false, showsKeys: false);
         return menu;
     }
 
     // The window menu's own opening event comes first, as some submenus refresh their items on it (the View menu).
-    private static void Fill(NativeMenu menu, MenuItem source, bool raiseOpened)
+    private static void Fill(NativeMenu menu, MenuItem source, bool raiseOpened, bool showsKeys)
     {
         if (raiseOpened)
         {
@@ -178,15 +208,13 @@ public static class SystemMenuBar
                     menu.Add(new NativeMenuItemSeparator());
                     break;
                 case MenuItem item:
-                    menu.Add(Item(item));
+                    menu.Add(Item(item, showsKeys));
                     break;
             }
         }
     }
 
-    // Without the window item's key: the window handles its keys itself, and a key macOS also gave the menu item might run
-    // twice, which turns a toggle back silently. To try at the screen (MACOS.md section 10) before the menu shows keys.
-    private static NativeMenuItem Item(MenuItem source)
+    private static NativeMenuItem Item(MenuItem source, bool showsKeys)
     {
         NativeMenuItem item = new(Text(source.Header))
         {
@@ -196,6 +224,7 @@ public static class SystemMenuBar
             ToggleType = source.ToggleType,
             IsChecked = source.IsChecked,
             ToolTip = ToolTip.GetTip(source) as string,
+            Gesture = showsKeys ? source.InputGesture : null,
         };
         if (source.ItemCount > 0)
         {

@@ -167,48 +167,48 @@
     </Border>
     <GridSplitter Grid.Row="2" ResizeDirection="Rows" />
     <TabControl x:Name="Tabs" Grid.Row="3" SelectedIndex="{Binding SelectedTabIndex}" Padding="0,4,0,0">
-      <TabItem x:Name="CommitTab" IsVisible="{Binding IsCommitTabVisible}">
-        <TabItem.Header>
+      <local:PageTab x:Name="CommitTab" IsVisible="{Binding IsCommitTabVisible}">
+        <local:PageTab.Header>
           <StackPanel Classes="tabHeader">
             <Image Source="{local:UpstreamImage CommitSummary}" />
             <TextBlock x:Name="CommitTabText" Text="{Binding CommitTabText}" />
           </StackPanel>
-        </TabItem.Header>
+        </local:PageTab.Header>
         <!-- Upstream's CommitDiff: the commit's information, its changed files and the selected one's diff. -->
         <local:CommitDiffView x:Name="CommitDiffPanel" />
-      </TabItem>
-      <TabItem x:Name="DiffTab" IsVisible="{Binding IsDiffTabVisible}">
-        <TabItem.Header>
+      </local:PageTab>
+      <local:PageTab x:Name="DiffTab" IsVisible="{Binding IsDiffTabVisible}">
+        <local:PageTab.Header>
           <StackPanel Classes="tabHeader">
             <Image Source="{local:UpstreamImage Diff}" />
             <TextBlock Text="Diff" />
           </StackPanel>
-        </TabItem.Header>
+        </local:PageTab.Header>
         <local:DiffView x:Name="Diff" />
-      </TabItem>
-      <TabItem x:Name="ViewTab" IsVisible="{Binding IsViewTabVisible}">
-        <TabItem.Header>
+      </local:PageTab>
+      <local:PageTab x:Name="ViewTab" IsVisible="{Binding IsViewTabVisible}">
+        <local:PageTab.Header>
           <StackPanel Classes="tabHeader">
             <Image Source="{local:UpstreamImage ViewFile}" />
             <TextBlock Text="View" />
           </StackPanel>
-        </TabItem.Header>
+        </local:PageTab.Header>
         <local:DiffView x:Name="View" />
-      </TabItem>
-      <TabItem x:Name="BlameTab" IsVisible="{Binding IsBlameTabVisible}">
-        <TabItem.Header>
+      </local:PageTab>
+      <local:PageTab x:Name="BlameTab" IsVisible="{Binding IsBlameTabVisible}">
+        <local:PageTab.Header>
           <StackPanel Classes="tabHeader">
             <Image Source="{local:UpstreamImage Blame}" />
             <TextBlock Text="Blame" />
           </StackPanel>
-        </TabItem.Header>
+        </local:PageTab.Header>
         <local:BlameView x:Name="Blame" />
-      </TabItem>
+      </local:PageTab>
       <!-- Upstream's BuildReportTabPageExtension: the selected commit's build report, as a link (no web view). -->
-      <TabItem x:Name="BuildReportTab" Header="Build Report" IsVisible="False">
+      <local:PageTab x:Name="BuildReportTab" Header="Build Report" IsVisible="False">
         <HyperlinkButton x:Name="OpenBuildReportLink" Command="{Binding OpenReportedBuildCommand}" Content="Open report" FontSize="16"
                          HorizontalAlignment="Center" VerticalAlignment="Center" />
-      </TabItem>
+      </local:PageTab>
     </TabControl>
   </Grid>
 </Window>

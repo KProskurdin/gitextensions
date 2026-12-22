@@ -473,6 +473,21 @@ internal sealed class CommitViewModelTests
         raised.Should().Equal(nameof(CommitViewModel.MarkIllFormedLines), nameof(CommitViewModel.ProvideAutoCompletion));
     }
 
+    [Test]
+    public async Task Stage_should_take_a_selected_file_with_a_conflict_as_resolved()
+    {
+        CommitViewModel viewModel = New(new FakeDialogHost());
+        viewModel.SelectedUnstaged = [new FileChange("conflict.txt", ChangeKind.Conflict, Staged: false)];
+        viewModel.CanStage.Should().BeTrue("upstream's Stage is enabled for it");
+
+        Task stage = viewModel.StageCommand.ExecuteAsync(null);
+        _operations.Complete(0);
+        await stage;
+
+        _operations.NameAt(0).Should().Be("Stage");
+        _operations.ArgumentsAt(0).Should().Contain("conflict.txt");
+    }
+
     private CommitViewModel New(FakeDialogHost host, Func<CommitViewModelServices, CommitViewModelServices>? with = null,
         FakeRepositoryService? repository = null)
     {

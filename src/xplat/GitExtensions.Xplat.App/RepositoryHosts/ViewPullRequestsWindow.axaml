@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:GitExtensions.Xplat.App"
         xmlns:app="using:GitExtensions.Xplat.App"
         xmlns:vm="using:GitExtensions.Xplat.Core.RepositoryHosts"
         x:Class="GitExtensions.Xplat.App.RepositoryHosts.ViewPullRequestsWindow"
@@ -57,7 +58,7 @@
       <Button x:Name="_closePullRequestBtn" Content="Close pull request" Command="{Binding ClosePullRequestCommand}" />
     </StackPanel>
     <TabControl x:Name="DetailTabs" Grid.Row="3">
-      <TabItem x:Name="tabPage1" Header="Diffs">
+      <local:PageTab x:Name="tabPage1" Header="Diffs">
         <Grid ColumnDefinitions="260,5,*">
           <!-- Upstream lists every file of the patch as changed (IsChanged), so FileStatusList gives each its modified icon. -->
           <ListBox x:Name="_fileStatusList" ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedFile}">
@@ -73,8 +74,8 @@
           <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
           <app:DiffView x:Name="_diffViewer" Grid.Column="2" />
         </Grid>
-      </TabItem>
-      <TabItem x:Name="tabPage2" Header="Comments">
+      </local:PageTab>
+      <local:PageTab x:Name="tabPage2" Header="Comments">
         <Grid RowDefinitions="*,Auto,Auto" RowSpacing="6">
           <ScrollViewer x:Name="DiscussionScroll">
             <ItemsControl x:Name="_discussionWB" ItemsSource="{Binding Discussion}">
@@ -100,7 +101,7 @@
             <Button x:Name="_postComment" Content="Post comment" Command="{Binding PostCommentCommand}" />
           </StackPanel>
         </Grid>
-      </TabItem>
+      </local:PageTab>
     </TabControl>
   </Grid>
 </Window>

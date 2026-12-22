@@ -39,6 +39,9 @@ public partial class MainWindow
         return [.. descending ? rows.Reverse() : rows];
     }
 
+    // Whether the grid had the focus when its rows were replaced, until it has it again.
+    private bool _gridHadFocus;
+
     // A refresh, a new page, a filter or the quick filter replaces the grid's rows. As upstream's ToBeSelectedObjectIds,
     // the selected commits stay selected; with none, HEAD is; a commit no longer shown hands over to its nearest shown
     // ancestor (GridSelection.ToBeSelectedAsync). Another repository starts with HEAD, or with the commits the window was
@@ -54,6 +57,7 @@ public partial class MainWindow
         _gridRowsRepository = path;
         _gridRowsHead = head;
         IReadOnlyList<CommitListItem> items = _commits.VisibleRows;
+        _gridHadFocus |= CommitList.IsKeyboardFocusWithin;
         CommitList.ItemsSource = items;
         int version = ++_gridRowsVersion;
         if (path is null)
@@ -96,6 +100,13 @@ public partial class MainWindow
             if (rows.Count > 0)
             {
                 CommitList.ScrollIntoView(rows[^1]);
+            }
+
+            // The focused row is gone with the old rows; upstream's grid keeps the focus, and with it its hotkeys.
+            if (_gridHadFocus)
+            {
+                _gridHadFocus = false;
+                InitialFocus.FocusSelectedRow(this, CommitList);
             }
         });
     }

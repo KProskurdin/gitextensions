@@ -22,57 +22,24 @@ internal static class MacApplicationIcon
         {
             // alloc and init, not the class's convenience constructors: their objects are autoreleased, and no autorelease
             // pool may be in place before the run loop starts.
-            data = NativeMethods.Send(NativeMethods.Send(Class("NSData"), Selector("alloc")), Selector("initWithBytes:length:"),
+            data = ObjectiveC.Send(ObjectiveC.Send(ObjectiveC.Class("NSData"), ObjectiveC.Selector("alloc")), ObjectiveC.Selector("initWithBytes:length:"),
                 pinned.AddrOfPinnedObject(), (nuint)png.Length);
-            image = NativeMethods.Send(NativeMethods.Send(Class("NSImage"), Selector("alloc")), Selector("initWithData:"), data);
+            image = ObjectiveC.Send(ObjectiveC.Send(ObjectiveC.Class("NSImage"), ObjectiveC.Selector("alloc")), ObjectiveC.Selector("initWithData:"), data);
             if (image == IntPtr.Zero)
             {
                 return false;
             }
 
-            IntPtr application = NativeMethods.Send(Class("NSApplication"), Selector("sharedApplication"));
-            NativeMethods.Send(application, Selector("setApplicationIconImage:"), image);
+            IntPtr application = ObjectiveC.Send(ObjectiveC.Class("NSApplication"), ObjectiveC.Selector("sharedApplication"));
+            ObjectiveC.Send(application, ObjectiveC.Selector("setApplicationIconImage:"), image);
             return true;
         }
         finally
         {
             // The application keeps its own reference to the image.
-            Release(image);
-            Release(data);
+            ObjectiveC.Release(image);
+            ObjectiveC.Release(data);
             pinned.Free();
         }
-    }
-
-    private static IntPtr Class(string name) => NativeMethods.objc_getClass(name);
-
-    private static IntPtr Selector(string name) => NativeMethods.sel_registerName(name);
-
-    private static void Release(IntPtr instance)
-    {
-        if (instance != IntPtr.Zero)
-        {
-            NativeMethods.Send(instance, Selector("release"));
-        }
-    }
-
-    private static class NativeMethods
-    {
-        private const string ObjectiveCLibrary = "/usr/lib/libobjc.A.dylib";
-
-        [DllImport(ObjectiveCLibrary)]
-        public static extern IntPtr objc_getClass([MarshalAs(UnmanagedType.LPUTF8Str)] string name);
-
-        [DllImport(ObjectiveCLibrary)]
-        public static extern IntPtr sel_registerName([MarshalAs(UnmanagedType.LPUTF8Str)] string name);
-
-        // objc_msgSend takes the arguments of the method it calls, so each signature used gets its own declaration.
-        [DllImport(ObjectiveCLibrary, EntryPoint = "objc_msgSend")]
-        public static extern IntPtr Send(IntPtr receiver, IntPtr selector);
-
-        [DllImport(ObjectiveCLibrary, EntryPoint = "objc_msgSend")]
-        public static extern IntPtr Send(IntPtr receiver, IntPtr selector, IntPtr argument);
-
-        [DllImport(ObjectiveCLibrary, EntryPoint = "objc_msgSend")]
-        public static extern IntPtr Send(IntPtr receiver, IntPtr selector, IntPtr bytes, nuint length);
     }
 }

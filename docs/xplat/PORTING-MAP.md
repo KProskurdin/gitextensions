@@ -434,8 +434,11 @@ after a stage or unstage as upstream's `StoreNextItemToSelect` (core `FileStatus
 staged, upstream's question offers to stage all (or the filtered) files, an empty commit or Cancel; a merge asks once more;
 conflicts and a missing message stop the commit with upstream's messages. "Commit & push" pushes as upstream's push dialog
 with `pushOnShow`: its rules and scripts, and the dialog when the push did not go through.
-The window opens at upstream's size with the first file of the lists selected and its diff shown.
+The window opens at upstream's size with the first file of the lists selected and its diff shown, and the focus where
+upstream's `LoadUnstagedOutput` puts it the first time: the unstaged files, else the message, else "Amend commit".
 Differences:
+- "Stage" takes a selected file with a conflict as resolved, as upstream; "Stage all" leaves such files out, where upstream
+  takes them too, conflict markers and all.
 - An assumed-unchanged or skip-worktree file without a change shows the modified image, where upstream has its unknown
   status image.
 - "Generate a list of changes in submodules" leaves out a submodule added or removed in the commit, where upstream throws.
@@ -611,9 +614,9 @@ line, syntax colors and the encodings. Differences: the text is a list, not upst
 line found without a mark in it and has no "Find & highlight all"; the "previous revision" item is enabled just after
 the menu opens, as reading the real parents takes git, where upstream blocks; a double-click in the blame window shows
 the line's commit, where upstream's FormBlame does nothing. The blame window keeps the commit information's splitter
-under upstream's "FormBlame.blameControl1.splitContainer1", at its minimum while nothing is stored (b1fba546b,
-`BlameView.TrackSplitter`, `SplitterTracker`'s `defaultDistance`). The gutter starts at upstream's 26 pixels and is
-resized with upstream's second splitter, kept under "FormBlame.blameControl1.splitContainer2"; the file's line numbers
+under upstream's "FormBlame.blameControl1.splitContainer1" (`BlameView.TrackSplitter`). While nothing is stored it and the
+gutter start at the distances of upstream's designer (160 and 186), where upstream since b1fba546b starts both at their
+minimum of 26 pixels, which hides the commit and the authors until they are dragged open. The gutter is resized with upstream's second splitter, kept under "FormBlame.blameControl1.splitContainer2"; the file's line numbers
 show between the gutter and the text, as the editor's margin. The window's title is upstream's "Blame (file)", its size
 upstream's.
 
@@ -722,7 +725,9 @@ only on Windows, so `ImageLightness` does its arithmetic on a row of pixels and 
 pictures upstream adapts (its 33 calls) are adapted in the same places, which a test checks against upstream's calls.
 Upstream's dark themes do not list the system colors: WinForms switches `SystemColorMode.Dark` on and .NET's
 `SystemColors` then answer with dark values. Without WinForms they answer with light ones on every OS, so
-`AppThemeColors.GetNonEmpty` answers from the table in `dark.css`, which a test compares with the file.
+`AppThemeColors.GetNonEmpty` answers from the table in `dark.css`, which a test compares with the file. The light ones .NET
+gives off Windows are Windows XP's (beige panels), so there the light themes and upstream's default theme take the ones
+`invariant.css` lists (`AppThemeColors.LightSystemColor`, compared with the file too); on Windows the user's stay in use.
 
 **FormAvailableEncodings** (`ported`). `AvailableEncodingsWindow` (core `AvailableEncodingsDialog`). Differences: upstream's
 `CanRemove` compares exact types, which today's `Encoding.ASCII` and `Encoding.UTF8` do not have, so its button wrongly
@@ -1371,7 +1376,9 @@ previous commit's result; a result that arrives after another commit was selecte
 the system takes upstream's key (`HotkeyTable`'s macOS table: Commit, Merge, the left panel's MultiSelect, which always
 toggles there). The browse window's menus are copied into the system menu bar (`SystemMenuBar`: each submenu built again
 from the window's `MainMenu` when macOS opens it, a click raising the window item's click; the window's own menu hides once
-the copy shows). Not copied: the keys beside the items (a key macOS also gave a menu item might run twice) and the icons.
+the copy shows). The keys show beside the items only while a menu is open (`SystemMenuBar.Close` takes them away): with a
+key, macOS would run the item itself before the window sees the key. A top menu whose text changes ("(Repository hosts)" to
+"GitHub") becomes a new item, since the menu bar shows the title the submenu was made with. The icons are not copied.
 A macOS menu item has one text, so a recent repository's branch (upstream's shortcut text, on the right) follows its name
 in parentheses.
 Only the browse window has the copy; its Start menu begins with New Window (Option+Cmd+N), which the window's own menu

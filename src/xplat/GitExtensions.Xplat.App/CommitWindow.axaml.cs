@@ -39,6 +39,7 @@ public partial class CommitWindow : Window
     // The file whose diff is on show, and whether it is the staged or the unstaged diff.
     private FileChange? _diffChange;
     private bool _diffStaged;
+    private bool _focusedFirstChanges;
 
     // True while the message is reformatted, so the change it makes is not formatted again.
     private bool _formatting;
@@ -124,7 +125,11 @@ public partial class CommitWindow : Window
         splitters.Add("splitMain", SplitMainGrid, rows: false, SplitterFixedPanel.Panel1);
         splitters.Add("splitRight", SplitRightGrid, rows: true, SplitterFixedPanel.Panel2);
         splitters.Add("splitLeft", SplitLeftGrid, rows: true, SplitterFixedPanel.None, splitterWidth: 6);
-        Opened += (_, _) => _ = ViewModel.LoadAsync();
+        Opened += (_, _) =>
+        {
+            _ = ViewModel.LoadAsync();
+            FocusFirstLoadedChanges();
+        };
         Closing += (_, _) => SavedDraft = ViewModel.KeepsDraft
             ? GitUI.ThreadHelper.JoinableTaskFactory.RunAsync(ViewModel.SaveDraftAsync)
             : null;
@@ -386,9 +391,24 @@ public partial class CommitWindow : Window
                 break;
             case nameof(CommitViewModel.ListedChanges):
                 _headId = null;
+                ListBox? focused = UnstagedList.IsKeyboardFocusWithin ? UnstagedList
+                    : StagedList.IsKeyboardFocusWithin ? StagedList : null;
                 ShowChanges();
                 SelectNextAfterMove();
                 SelectFirstWhenNoneSelected();
+
+                // The rows are new, so the focus on one of them is gone; upstream's list keeps it. An empty list has none to
+                // give it to: then it goes where a window just opened has it.
+                if (focused is { ItemCount: > 0 })
+                {
+                    InitialFocus.FocusSelectedRow(this, focused);
+                }
+                else if (focused is not null)
+                {
+                    _focusedFirstChanges = false;
+                }
+
+                FocusFirstLoadedChanges();
                 break;
             case nameof(CommitViewModel.ShowUntracked):
                 ShowChanges();
@@ -400,6 +420,37 @@ public partial class CommitWindow : Window
                 CloseAutoComplete();
                 RefreshAutoCompleteWords();
                 break;
+        }
+    }
+
+    // Upstream's LoadUnstagedOutput, the first time (_loadUnstagedOutputFirstTime): with nothing focused yet, the unstaged
+    // files get the focus, without any the message, and without staged files either "Amend commit". The window can open
+    // before the changes are read, so "Amend commit" hands the focus on to the first files that arrive.
+    private void FocusFirstLoadedChanges()
+    {
+        if (_focusedFirstChanges || !IsVisible)
+        {
+            return;
+        }
+
+        bool hasUnstaged = UnstagedList.ItemCount > 0;
+        bool hasStaged = StagedList.ItemCount > 0;
+        _focusedFirstChanges = hasUnstaged || hasStaged;
+        if (InitialFocus.FocusedIn(this) is { } focused and not Window && focused != AmendCheck)
+        {
+            _focusedFirstChanges = true;
+        }
+        else if (hasUnstaged)
+        {
+            FocusFile(UnstagedList);
+        }
+        else if (hasStaged)
+        {
+            CommitMessageBox.Focus();
+        }
+        else
+        {
+            AmendCheck.Focus();
         }
     }
 

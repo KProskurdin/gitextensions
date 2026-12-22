@@ -211,7 +211,11 @@ Done 2026-11-08 and 2026-11-20, but for the checks at the screen (section 10, ro
 - **Menus:** the application menu has the name, About and Settings (`App.MacOS.cs`); the browse window's menus are copied
   into the system menu bar (`SystemMenuBar`), and the window's own menu row hides. The application and Dock menus are
   attached in `App.Initialize`: macOS reads them when the platform starts, so a menu set later never showed (Avalonia's
-  "About Avalonia" stayed until 2026-12-10), and items added later came after Quit.
+  "About Avalonia" stayed until 2026-12-10), and items added later came after Quit. The items show their keys only while
+  their menu is open (2026-12-22): the window keeps running the keys, so a toggle runs once and a text box keeps Cmd+C.
+- **Colors** (2026-12-22): Avalonia gives the Metal layer it draws into no color space, so a Display P3 screen showed every
+  color too strong; `MacColorSpace` sets the layer's to sRGB when a window or popup opens.
+- **Accessibility press** (2026-12-22): Avalonia's tabs ignored it, so the tabs are `PageTab`, which can be invoked.
 - **Dock icon:** a bundle's comes from its `.icns`, pinned and running alike (macOS draws it on its own tile); only
   outside a bundle (`dotnet run`) the app sets `NSApplication.applicationIconImage` itself (`MacApplicationIcon`,
   `AppBundle`), with the logo on the tile macOS draws around the bundle's (`DockIconPicture`, 2026-12-20): the logo alone
@@ -301,7 +305,7 @@ bundle is the `Git Extensions.app` in the zip whose path `publish-app.sh` printe
 | 15 | Dark mode (MAC4) | Choose "follow the operating system" in Settings, Colors, then switch macOS to dark: the app follows, and the title bar matches the theme (upstream's theme setting is kept, decided 2026-11-22) | |
 | 16 | Font (MAC4) | Inter in the grid, lists and dialogs reads well on the Retina screen (Inter is kept, decided 2026-11-22) | |
 | 17 | VoiceOver | Cmd+F5, then move over the toolbar: each tool button says its name; in the commit list and file lists each row reads its text | |
-| 18 | System menu bar (MAC4) | With a repository open the bar shows Start, Repository, Navigate, View, Commands, Plugins, Tools and Help (Dashboard instead of the repository's menus on the dashboard); Recent repositories lists them; View's checks match the window; Commands' items are greyed as the toolbar's; a click runs once (View > Show tags toggles once). Decide: show the keys beside the items, after checking that Cmd+Option+T then toggles once, not twice | |
+| 18 | System menu bar (MAC4) | With a repository open the bar shows Start, Repository, Navigate, View, Commands, Plugins, Tools and Help (Dashboard instead of the repository's menus on the dashboard); Recent repositories lists them; View's checks match the window; Commands' items are greyed as the toolbar's; a click runs once (View > Show tags toggles once); an open menu shows the keys beside the items, and Cmd+Option+T toggles once, not twice | |
 | 19 | Command line verbs | From Terminal in the smoke repository, run the built app with `commit`, `push`, `pull --quiet`, `stash`, `blame a.txt`, `filehistory a.txt`, `searchfile`, `settings` and `help`: only the verb's window shows, centred, with no browse window and no extra Dock or Cmd+Tab entry beyond the app's; closing it ends the app (`echo $?`: 0, or 255 for upstream's -1 after a cancel); `browse . -commit=<hash>` opens the browse window on that commit | |
 | 20 | New windows of 2026-11-22 | Start > Open...: "Open local repository" lists the folders, Go up and Browse work; a repository with no commits shows "This repository does not yet contain any commits." | |
 | 21 | Terminal command (question 10) | Settings, Paths: an empty "Terminal command" opens Terminal; `open -a iTerm {folder}` (with iTerm installed) opens iTerm in the repository's folder | |

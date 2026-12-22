@@ -57,7 +57,7 @@ public partial class CherryPickWindow : Window
         {
             InitialFocus.FocusSelectedRow(this, lvParentsList);
         }
-        else if (FocusManager.GetFocusedElement() is null or Window)
+        else if (InitialFocus.FocusedIn(this) is null or Window)
         {
             cbxAutoCommit.Focus();
         }

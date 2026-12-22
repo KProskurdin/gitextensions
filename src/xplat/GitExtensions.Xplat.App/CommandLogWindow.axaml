@@ -35,7 +35,7 @@
       <CheckBox x:Name="chkCaptureCallStacks" IsChecked="{Binding CaptureCallStacks}" Content="Capture call stacks" />
     </StackPanel>
     <TabControl x:Name="TabControl" SelectedIndex="{Binding SelectedTab}" Padding="0">
-      <TabItem x:Name="tabPageCommandLog" Header="Command log">
+      <local:PageTab x:Name="tabPageCommandLog" Header="Command log">
         <Grid RowDefinitions="*,4,150">
           <ListBox x:Name="LogItems" ItemsSource="{Binding LogRows}" SelectedIndex="{Binding SelectedLogIndex}" Classes="log">
             <ListBox.ContextMenu>
@@ -51,8 +51,8 @@
           <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
           <TextBox x:Name="LogOutput" Text="{Binding LogDetail, Mode=OneWay}" Grid.Row="2" Classes="detail" />
         </Grid>
-      </TabItem>
-      <TabItem x:Name="tabPageCommandCache" Header="Command cache">
+      </local:PageTab>
+      <local:PageTab x:Name="tabPageCommandCache" Header="Command cache">
         <Grid RowDefinitions="183,4,*">
           <ListBox x:Name="CommandCacheItems" ItemsSource="{Binding CacheRows}" SelectedIndex="{Binding SelectedCacheIndex}" Classes="log">
             <ListBox.ContextMenu>
@@ -65,7 +65,7 @@
           <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
           <TextBox x:Name="commandCacheOutput" Text="{Binding CacheDetail, Mode=OneWay}" Grid.Row="2" Classes="detail" />
         </Grid>
-      </TabItem>
+      </local:PageTab>
     </TabControl>
   </DockPanel>
 </Window>

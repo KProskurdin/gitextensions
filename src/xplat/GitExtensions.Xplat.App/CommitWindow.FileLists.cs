@@ -241,12 +241,6 @@ public partial class CommitWindow
 
         return;
 
-        // The selected row, so that the arrow keys go on from it.
-        static void FocusFile(ListBox list)
-            => Avalonia.Threading.Dispatcher.UIThread.Post(
-                () => (list.ContainerFromIndex(Math.Max(0, list.SelectedIndex)) ?? list).Focus(),
-                Avalonia.Threading.DispatcherPriority.Loaded);
-
         static void SelectPaths(FileListParts parts, IReadOnlyCollection<string> paths)
         {
             List<FileChange> files = [.. parts.List.Items.OfType<FileChange>().Where(change => paths.Contains(change.Path))];
@@ -318,6 +312,12 @@ public partial class CommitWindow
     private static bool IsFiltered(FileListParts parts) => parts.Filter.IsActive;
 
     private static List<FileChange> Selected(FileListParts parts) => SelectedChanges(parts.List);
+
+    // The selected row, so that the arrow keys go on from it.
+    private static void FocusFile(ListBox list)
+        => Avalonia.Threading.Dispatcher.UIThread.Post(
+            () => (list.ContainerFromIndex(Math.Max(0, list.SelectedIndex)) ?? list).Focus(),
+            Avalonia.Threading.DispatcherPriority.Loaded);
 
     // The next file to select after files are staged or unstaged, until the lists show the result.
     private sealed record NextAfterMove(bool FromStaged, string? NextPath, IReadOnlyList<string> MovedPaths, bool KeepsFocus);

@@ -52,7 +52,7 @@ public partial class RevertCommitWindow : Window
         {
             InitialFocus.FocusSelectedRow(this, lvParentsList);
         }
-        else if (FocusManager.GetFocusedElement() is null or Window)
+        else if (InitialFocus.FocusedIn(this) is null or Window)
         {
             AutoCommit.Focus();
         }

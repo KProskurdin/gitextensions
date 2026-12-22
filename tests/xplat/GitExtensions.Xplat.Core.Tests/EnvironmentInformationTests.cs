@@ -18,6 +18,9 @@ internal sealed class EnvironmentInformationTests
         lines[0].Should().Be("- Git Extensions 6.0.0");
         lines[1].Should().Be("- Build abc123 (Dirty)");
         lines[2].Should().Be($"- Git {gitVersion}");
+        lines[3].Should().Be(OperatingSystem.IsMacOS()
+            ? $"- macOS {Environment.OSVersion.Version}"
+            : $"- {Environment.OSVersion}");
         lines[5].Should().Be("- DPI 144dpi (150% scaling)");
         lines[6].Should().Be("- Portable: False");
     }

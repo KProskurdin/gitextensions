@@ -36,7 +36,7 @@
       </Grid>
     </HeaderedContentControl>
     <TabControl x:Name="PushTabs" Classes="formPages" SelectedIndex="{Binding SelectedTab}" Grid.Row="1" Margin="0,6,0,0">
-      <TabItem x:Name="BranchTab" Header="Push branches" ToolTip.Tip="Push branches and commits to remote repository.">
+      <local:PageTab x:Name="BranchTab" Header="Push branches" ToolTip.Tip="Push branches and commits to remote repository.">
         <StackPanel Margin="6" Spacing="6">
           <Grid ColumnDefinitions="118,*,Auto,*">
             <TextBlock Text="Branch to push" VerticalAlignment="Center" />
@@ -59,15 +59,15 @@
             <CheckBox x:Name="CreatePullRequestCheck" IsChecked="{Binding CreatePullRequest}" IsEnabled="{Binding CanCreatePullRequest}" Grid.Row="2" Content="_Create pull request after push" />
           </Grid>
         </StackPanel>
-      </TabItem>
-      <TabItem x:Name="TagTab" Header="Push tags" ToolTip.Tip="Push tags to remote repository">
+      </local:PageTab>
+      <local:PageTab x:Name="TagTab" Header="Push tags" ToolTip.Tip="Push tags to remote repository">
         <Grid Margin="6" ColumnDefinitions="118,262" RowDefinitions="Auto,6,Auto">
           <TextBlock Text="Tag to push" VerticalAlignment="Center" />
           <ComboBox x:Name="TagBox" ItemsSource="{Binding Tags}" SelectedItem="{Binding Tag}" Grid.Column="1" HorizontalAlignment="Stretch" />
           <CheckBox x:Name="ForcePushTagsCheck" IsChecked="{Binding ForceWithLease}" Grid.Row="2" Grid.Column="1" Content="_Force push" />
         </Grid>
-      </TabItem>
-      <TabItem x:Name="MultipleBranchTab" Header="Push multiple branches">
+      </local:PageTab>
+      <local:PageTab x:Name="MultipleBranchTab" Header="Push multiple branches">
         <!-- Upstream's filter (98dab94a0) above its BranchGrid: the grid's columns, and the selection menu on the Push
              column's header. -->
         <DockPanel Margin="2">
@@ -113,7 +113,7 @@
             </DockPanel>
           </Border>
         </DockPanel>
-      </TabItem>
+      </local:PageTab>
     </TabControl>
     <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,6,0,0">
       <Button x:Name="PullButton" Command="{Binding PullCommand}" IsEnabled="{Binding CanPull}" Content="P_ull" MinWidth="101" />

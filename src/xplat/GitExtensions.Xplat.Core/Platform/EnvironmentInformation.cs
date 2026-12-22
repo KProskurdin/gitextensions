@@ -33,7 +33,7 @@ public static class EnvironmentInformation
         text.Append("- Build ").Append(sha).AppendLine(dirty ? " (Dirty)" : "");
         text.Append("- Git ")
             .AppendLine(GitVersionInfo(gitVersion, GitVersion.LastSupportedVersion, GitVersion.LastRecommendedVersion));
-        text.Append("- ").Append(Environment.OSVersion).AppendLine();
+        text.Append("- ").AppendLine(SystemName());
         text.Append("- ").AppendLine(RuntimeInformation.FrameworkDescription);
         text.Append("- DPI ").Append(Math.Round(StandardDpi * scale)).Append("dpi (")
             .Append(Math.Abs(scale - 1) < ScaleTolerance ? "no" : $"{Math.Round(scale * 100)}%")
@@ -41,6 +41,10 @@ public static class EnvironmentInformation
         text.Append("- Portable: ").Append(portable).AppendLine();
         return text.ToString();
     }
+
+    // Upstream's Environment.OSVersion, which calls macOS "Unix", though with macOS's own version.
+    private static string SystemName()
+        => OperatingSystem.IsMacOS() ? $"macOS {Environment.OSVersion.Version}" : Environment.OSVersion.ToString();
 
     /// <summary>
     ///  git's version as upstream's <c>GetInformation</c> asks it (<see cref="GitVersion.Current"/>), or null when git
