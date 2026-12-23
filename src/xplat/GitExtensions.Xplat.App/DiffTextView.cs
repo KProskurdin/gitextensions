@@ -30,7 +30,7 @@ public sealed class DiffTextView : UserControl
     // grows with the square of its parts: a minified JSON file of one 400 KB line held the viewer for over two minutes, and
     // marking 6,667 occurrences in a 20 KB line for over three. Past this many parts a line keeps its own color, as editors
     // stop coloring very long lines (VS Code's editor.maxTokenizationLineLength); upstream's editor colors them all.
-    private const int MaxColoredPartsPerLine = 1000;
+    internal const int MaxColoredPartsPerLine = 1000;
 
     // Upstream's editor puts one pixel between the lines.
     internal const double LineHeightFactor = 1.07;

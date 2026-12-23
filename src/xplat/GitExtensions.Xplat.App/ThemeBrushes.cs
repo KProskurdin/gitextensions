@@ -73,6 +73,10 @@ internal static class ThemeBrushes
         IReadOnlyList<DrawingColor> laneColors = colors.LaneColors();
         GitUI.UserControls.RevisionGrid.Graph.RevisionGraphLaneColor.LaneColorCount = laneColors.Count;
         List<IBrush> lanes = [.. laneColors.Select(Brush)];
+
+        // Upstream's SpaceMarkers, TabMarkers and EOLMarkers: its text editor's own colors, or in dark mode the one of
+        // ThemeModule.UpdateEditorSettings.
+        IBrush? darkMark = dark ? Brush(colors.GetNonEmpty(System.Drawing.KnownColor.ControlDarkDark)) : null;
         return new Palette(
             IsDark: dark,
             AddedBackground: Brush(colors.Get(AppColor.AnsiTerminalGreenBackNormal)),
@@ -80,6 +84,8 @@ internal static class ThemeBrushes
             HunkBackground: Brush(colors.Get(AppColor.DiffSection)),
             Removed: Brush(colors.Get(AppColor.AnsiTerminalRedForeNormal)),
             Context: Brush(dark ? "#E6EDF3" : "#1F2328"),
+            SpaceMark: darkMark ?? Brush("#B6B6C0"),
+            EndOfLineMark: darkMark ?? Brush("#CACAD2"),
             BranchLabel: Brush(colors.Get(AppColor.Branch)),
             RemoteBranchLabel: Brush(colors.Get(AppColor.RemoteBranch)),
             TagLabel: Brush(colors.Get(AppColor.Tag)),
@@ -121,6 +127,8 @@ internal static class ThemeBrushes
         IBrush HunkBackground,
         IBrush Removed,
         IBrush Context,
+        IBrush SpaceMark,
+        IBrush EndOfLineMark,
         IBrush BranchLabel,
         IBrush RemoteBranchLabel,
         IBrush TagLabel,

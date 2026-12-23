@@ -5,6 +5,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
@@ -170,6 +171,7 @@ internal sealed class DiffViewOptionsTests
         diff.Lines.Single(line => line.Text.StartsWith(' ')).Text.Should().Be(" int·x·=·1;\\n");
         TestAppBuilder.Preferences.InitialDiffOptions().ShowNonPrintingChars.Should().BeFalse(
             "not remembered by default, so a new view starts without them");
+        diff.FindControl<ToggleButton>("NonPrintingToggle")!.IsChecked = false;
 
         diff.FindControl<ToggleButton>("SyntaxHighlightingToggle")!.IsChecked = false;
         diff.Lines.Should().OnlyContain(line => line.Runs == null);
@@ -312,6 +314,40 @@ internal sealed class DiffViewOptionsTests
                 AppSettings.AvailableEncodings.Remove(ascii.WebName);
             }
         }
+    }
+
+    [AvaloniaTest]
+    public void The_nonprinting_marks_have_upstreams_grays_but_a_changed_lines_spaces_its_text_color()
+    {
+        File.WriteAllText(Path.Combine(_repo.Path, "marks.txt"), "a b\n\tc\n");
+        _repo.Run("add", "marks.txt");
+        _repo.Run("commit", "-q", "-m", "marks");
+        File.WriteAllText(Path.Combine(_repo.Path, "marks.txt"), "a b\n\tc\nd e\n");
+        DiffView diff = new();
+        Window window = new() { Content = diff };
+        window.Show();
+        try
+        {
+            Task load = diff.ShowAsync(_repo.Path, commitHash: null, "marks.txt", staged: false, "marks.txt");
+            WaitUntil(() => load.IsCompleted);
+            diff.FindControl<ToggleButton>("NonPrintingToggle")!.IsChecked = true;
+
+            Color space = Color.Parse("#B6B6C0");
+            Color end = Color.Parse("#CACAD2");
+            Parts(" a·b\\n").Should().Equal((" a", null), ("·", space), ("b", null), ("\\n", end));
+            Parts(" »\tc\\n").Should().Equal((" ", null), ("»", space), ("\tc", null), ("\\n", end));
+            Parts("+d·e\\n").Should().Equal(("+d·e", null), ("\\n", end));
+        }
+        finally
+        {
+            diff.FindControl<ToggleButton>("NonPrintingToggle")!.IsChecked = false;
+            window.Close();
+        }
+
+        return;
+
+        IEnumerable<(string Text, Color? Foreground)> Parts(string text)
+            => diff.Lines.Single(line => line.Text == text).Runs!.Select(run => (run.Text, (run.Foreground as ISolidColorBrush)?.Color));
     }
 
     [AvaloniaTest]

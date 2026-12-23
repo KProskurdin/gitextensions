@@ -389,7 +389,7 @@ public partial class DiffView : UserControl
                 : null;
         Lines =
         [
-            .. content.Lines.Select(line => WithAnchors(line, WithDimmedRuns(line, line.ColorRuns is null
+            .. content.Lines.Select(line => WithAnchors(line, WithDimmedRuns(line, WithMarkColors(line, line.ColorRuns is null
                 ? new DiffLineItem(DisplayText(line),
                     ThemeBrushes.LineForeground, ThemeBrushes.BackgroundFor(line.Kind),
                     line.OldNumber?.ToString(CultureInfo.InvariantCulture) ?? "",
@@ -398,7 +398,7 @@ public partial class DiffView : UserControl
                     Runs = Highlight(highlighter, line),
                     Kind = line.Kind,
                 }
-                : ColoredItem(highlighter, line))))
+                : ColoredItem(highlighter, line)))))
         ];
         ResetFind();
         DiffList.ShowsNumbers = content.IsDiff || !HidesTextLineNumbers;
@@ -426,6 +426,73 @@ public partial class DiffView : UserControl
                 ],
             }
             : item;
+
+    // Upstream's editor draws the nonprinting marks in their own grays. A color laid over the text (an added or removed
+    // line's, or git's) also takes its spaces and tabs, never the line's end.
+    private DiffLineItem WithMarkColors(DiffLine line, DiffLineItem item)
+    {
+        if (!ViewModel.Options.ShowNonPrintingChars || line.Kind is DiffLineKind.Header or DiffLineKind.Hunk
+            || item.Text.Length == 0)
+        {
+            return item;
+        }
+
+        IReadOnlyList<DiffTextRun> runs = item.Runs is { } own && string.Concat(own.Select(run => run.Text)) == item.Text
+            ? own
+            : [new DiffTextRun(item.Text, null, false, false)];
+        IBrush?[] markAt = new IBrush?[item.Text.Length];
+        int endOfLine = item.Text.Length - EndOfLineMark(line).Length;
+        Array.Fill(markAt, ThemeBrushes.Current.EndOfLineMark, endOfLine, item.Text.Length - endOfLine);
+        bool isGitColored = line.ColorRuns is { Count: > 0 };
+        List<DiffTextRun> endOnly = Split();
+        if (line.ColorRuns is null && line.Kind is (DiffLineKind.Added or DiffLineKind.Removed))
+        {
+            return item with { Runs = endOnly };
+        }
+
+        int prefix = ViewModel.Content.IsDiff && line.Text.Length > 0 ? 1 : 0;
+        int tabs = 0;
+        for (int i = prefix; i < line.Text.Length; i++)
+        {
+            if (line.Text[i] is ' ' or '\t')
+            {
+                markAt[i + tabs] = ThemeBrushes.Current.SpaceMark;
+            }
+
+            // A tab's mark is put before it.
+            if (line.Text[i] == '\t')
+            {
+                tabs++;
+            }
+        }
+
+        // Too many parts would cost the line all its colors, so such a line keeps its syntax colors instead.
+        List<DiffTextRun> all = Split();
+        return item with { Runs = all.Count <= DiffTextView.MaxColoredPartsPerLine ? all : endOnly };
+
+        List<DiffTextRun> Split()
+        {
+            List<DiffTextRun> result = [];
+            int position = 0;
+            foreach (DiffTextRun run in runs)
+            {
+                int partStart = 0;
+                for (int i = 1; i <= run.Text.Length; i++)
+                {
+                    if (i == run.Text.Length || markAt[position + i] != markAt[position + partStart])
+                    {
+                        IBrush? mark = isGitColored && run.Foreground is not null ? null : markAt[position + partStart];
+                        result.Add(run with { Text = run.Text[partStart..i], Foreground = mark ?? run.Foreground });
+                        partStart = i;
+                    }
+                }
+
+                position += run.Text.Length;
+            }
+
+            return result;
+        }
+    }
 
     private DiffLineItem WithDimmedRuns(DiffLine line, DiffLineItem item)
     {
