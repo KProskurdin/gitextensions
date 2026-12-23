@@ -164,11 +164,14 @@ internal sealed class DiffViewOptionsTests
         ruler.IsVisible.Should().BeTrue();
         ruler.StartPoint.X.Should().BeGreaterThan(88 + (79 * 4), "column 80 is past the line numbers");
 
-        // As upstream: the markers for spaces, tabs and line ends, not on the diff's own + or space; no new git diff.
+        // As upstream: the markers for spaces, tabs and line ends, on git's own lines and an unchanged line's first space too; no new
+        // git diff.
         diff.FindControl<ToggleButton>("NonPrintingToggle")!.IsChecked = true;
         DiffLineItem added = diff.Lines.Single(line => line.Text.StartsWith("+»", StringComparison.Ordinal));
         string.Concat(added.Runs!.Select(run => run.Text)).Should().Be("+»\tint·y;\\n", "upstream's default is the text");
-        diff.Lines.Single(line => line.Text.StartsWith(' ')).Text.Should().Be(" int·x·=·1;\\n");
+        diff.Lines.Single(line => line.Text.StartsWith('·')).Text.Should().Be("·int·x·=·1;\\n");
+        DiffLineItem hunk = diff.Lines.Single(line => line.Text.StartsWith("@@·", StringComparison.Ordinal));
+        string.Concat(hunk.Runs!.Select(run => run.Text)).Should().Be(hunk.Text).And.EndWith("·@@\\n");
         TestAppBuilder.Preferences.InitialDiffOptions().ShowNonPrintingChars.Should().BeFalse(
             "not remembered by default, so a new view starts without them");
         diff.FindControl<ToggleButton>("NonPrintingToggle")!.IsChecked = false;
@@ -334,8 +337,10 @@ internal sealed class DiffViewOptionsTests
 
             Color space = Color.Parse("#B6B6C0");
             Color end = Color.Parse("#CACAD2");
-            Parts(" a·b\\n").Should().Equal((" a", null), ("·", space), ("b", null), ("\\n", end));
-            Parts(" »\tc\\n").Should().Equal((" ", null), ("»", space), ("\tc", null), ("\\n", end));
+            Parts("·a·b\\n").Should().Equal(("·", space), ("a", null), ("·", space), ("b", null), ("\\n", end));
+            Parts("·»\tc\\n").Should().Equal(("·»", space), ("\tc", null), ("\\n", end));
+            Parts("+++·b/marks.txt\\n").Should().Equal(("+++", null), ("·", space), ("b/marks.txt", null), ("\\n", end));
+            Parts("@@·-1,2·+1,3·@@\\n").Should().Equal(("@@·-1,2·+1,3·@@", null), ("\\n", end));
             Parts("+d·e\\n").Should().Equal(("+d·e", null), ("\\n", end));
         }
         finally

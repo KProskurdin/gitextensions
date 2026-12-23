@@ -427,12 +427,11 @@ public partial class DiffView : UserControl
             }
             : item;
 
-    // Upstream's editor draws the nonprinting marks in their own grays. A color laid over the text (an added or removed
-    // line's, or git's) also takes its spaces and tabs, never the line's end.
+    // Upstream's editor draws the nonprinting marks in their own grays. A color laid over the text (an added, removed or
+    // hunk line's, or git's) also takes its spaces and tabs, never the line's end.
     private DiffLineItem WithMarkColors(DiffLine line, DiffLineItem item)
     {
-        if (!ViewModel.Options.ShowNonPrintingChars || line.Kind is DiffLineKind.Header or DiffLineKind.Hunk
-            || item.Text.Length == 0)
+        if (!ViewModel.Options.ShowNonPrintingChars || item.Text.Length == 0)
         {
             return item;
         }
@@ -445,14 +444,13 @@ public partial class DiffView : UserControl
         Array.Fill(markAt, ThemeBrushes.Current.EndOfLineMark, endOfLine, item.Text.Length - endOfLine);
         bool isGitColored = line.ColorRuns is { Count: > 0 };
         List<DiffTextRun> endOnly = Split();
-        if (line.ColorRuns is null && line.Kind is (DiffLineKind.Added or DiffLineKind.Removed))
+        if (line.ColorRuns is null && line.Kind is (DiffLineKind.Added or DiffLineKind.Removed or DiffLineKind.Hunk))
         {
             return item with { Runs = endOnly };
         }
 
-        int prefix = ViewModel.Content.IsDiff && line.Text.Length > 0 ? 1 : 0;
         int tabs = 0;
-        for (int i = prefix; i < line.Text.Length; i++)
+        for (int i = 0; i < line.Text.Length; i++)
         {
             if (line.Text[i] is ' ' or '\t')
             {
@@ -551,9 +549,8 @@ public partial class DiffView : UserControl
             return offset;
         }
 
-        int prefix = ViewModel.Content.IsDiff && line.Text.Length > 0 ? 1 : 0;
         int tabs = 0;
-        for (int i = prefix; i < offset && i < line.Text.Length; i++)
+        for (int i = 0; i < offset && i < line.Text.Length; i++)
         {
             if (line.Text[i] == '\t')
             {
@@ -659,16 +656,13 @@ public partial class DiffView : UserControl
         return runs;
     }
 
-    // Upstream's nonprinting characters mark a line's spaces, tabs and end, not a diff line's +, - or space.
+    // Upstream's nonprinting characters mark every line's spaces, tabs and end: git's own lines and the space before an
+    // unchanged line too.
     private string DisplayText(DiffLine line)
     {
-        if (!ViewModel.Options.ShowNonPrintingChars || line.Kind is DiffLineKind.Header or DiffLineKind.Hunk)
-        {
-            return line.Text;
-        }
-
-        int prefix = ViewModel.Content.IsDiff && line.Text.Length > 0 ? 1 : 0;
-        return line.Text[..prefix] + NonPrintingCharacters.Mark(line.Text[prefix..]) + EndOfLineMark(line);
+        return ViewModel.Options.ShowNonPrintingChars
+            ? NonPrintingCharacters.Mark(line.Text) + EndOfLineMark(line)
+            : line.Text;
     }
 
     private static string EndOfLineMark(DiffLine line)
@@ -727,9 +721,12 @@ public partial class DiffView : UserControl
         }
 
         int prefix = ViewModel.Content.IsDiff && line.Text.Length > 0 && !isGitLine ? 1 : 0;
-        List<DiffTextRun> runs = prefix > 0 ? [new DiffTextRun(line.Text[..prefix], null, false, false)] : [];
-        string code = line.Text[prefix..];
         bool marks = ViewModel.Options.ShowNonPrintingChars;
+        string marker = line.Text[..prefix];
+        List<DiffTextRun> runs = prefix > 0
+            ? [new DiffTextRun(marks ? NonPrintingCharacters.Mark(marker) : marker, null, false, false)]
+            : [];
+        string code = line.Text[prefix..];
 
         // Upstream's marker of an added or removed line has its own text color; git's colors are laid over the syntax's.
         bool isMarked = line.ColorRuns is null && line.Kind is (DiffLineKind.Added or DiffLineKind.Removed);
