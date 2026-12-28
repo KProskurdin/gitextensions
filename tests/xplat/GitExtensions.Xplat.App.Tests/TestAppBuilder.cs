@@ -160,6 +160,7 @@ public static class TestAppBuilder
         AppServices.AskPassExecutable = null;
         AppServices.DiffMergeTools = new FixedDiffMergeToolCatalog();
         AppServices.MacApplicationFolders = [];
+        AppServices.LinuxProgramFolders = [];
 
         // No terminal program, whatever this computer has; a test of the Console tab brings its own.
         AppServices.ConsoleEmulators = [];

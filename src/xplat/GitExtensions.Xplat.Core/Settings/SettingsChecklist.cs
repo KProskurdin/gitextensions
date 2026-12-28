@@ -254,11 +254,14 @@ public static class SettingsChecklist
 
     /// <summary>
     ///  The command upstream's <see cref="DiffMergeToolConfigurationManager"/> finds for a tool: its <c>cmd</c> setting, or
-    ///  the command upstream knows for the tool. <paramref name="config"/> gives the effective git config values.
+    ///  the command upstream knows for the tool. <paramref name="config"/> gives the effective git config values. For
+    ///  <see cref="LibreMerge"/> only the setting counts: git does not know the tool and cannot start it without one.
     /// </summary>
     public static string ToolCommand(string tool, bool diff, Func<string, string?> config)
-        => new DiffMergeToolConfigurationManager(() => new ConfigReader(config))
-            .GetToolCommand(tool, diff ? DiffMergeToolType.Diff : DiffMergeToolType.Merge);
+        => LibreMerge.Is(tool)
+            ? config(DiffMergeToolSettings.CommandKey(diff, tool)) ?? ""
+            : new DiffMergeToolConfigurationManager(() => new ConfigReader(config))
+                .GetToolCommand(tool, diff ? DiffMergeToolType.Diff : DiffMergeToolType.Merge);
 
     /// <summary>
     ///  Upstream's row color for a state (<c>OtherColors</c>), dimmed toward the editor background in a dark theme as

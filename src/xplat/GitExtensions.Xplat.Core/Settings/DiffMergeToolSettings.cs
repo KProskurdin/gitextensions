@@ -29,10 +29,13 @@ public static class DiffMergeToolSettings
     };
 
     // Upstream's defaults for a tool only need the file system, so no settings are given. A tool installed on a Mac as
-    // only its app is found inside the bundle, which upstream's Windows program folders never are.
+    // only its app is found inside the bundle, and one git does not know on Linux's PATH or as an AppImage; upstream's
+    // Windows program folders have neither.
     private static readonly DiffMergeToolConfigurationManager _tools = new(() => null,
         (fileName, folders) => AppBundleDiffMergeTools.FindProgram(fileName, OperatingSystem.IsMacOS(),
-            AppBundleDiffMergeTools.ApplicationFolders) ?? fileName.FindInFolders(folders));
+                AppBundleDiffMergeTools.ApplicationFolders)
+            ?? LinuxDiffMergeTools.FindProgram(fileName, OperatingSystem.IsLinux(), LinuxDiffMergeTools.ProgramFolders)
+            ?? fileName.FindInFolders(folders));
 
     /// <summary>
     ///  Gets the git config key of the tool's path.

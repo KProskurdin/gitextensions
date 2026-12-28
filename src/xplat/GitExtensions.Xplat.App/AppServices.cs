@@ -139,6 +139,11 @@ public static class AppServices
     public static IReadOnlyList<string> MacApplicationFolders { get; set; } = AppBundleDiffMergeTools.ApplicationFolders;
 
     /// <summary>
+    ///  The same on Linux, for the tools git does not know (<see cref="LinuxDiffMergeTools"/>).
+    /// </summary>
+    public static IReadOnlyList<string> LinuxProgramFolders { get; set; } = LinuxDiffMergeTools.ProgramFolders;
+
+    /// <summary>
     ///  What upstream's Windows installer registered: the install folder and the Explorer shell extension. Nothing is
     ///  installed on the other systems. Tests replace it, so they never read or change the machine's registration.
     /// </summary>

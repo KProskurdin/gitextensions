@@ -670,7 +670,12 @@ Load SSH key (given to Pageant as upstream's `BrowseAndLoad`), Retry and Cancel.
 are chosen from those git finds (upstream's `CustomDiffMergeToolCache`) and stored in the `guitool` keys (see
 GitConfigSettingsPage). On a Mac the page also offers DiffMerge when only its app is installed, which git cannot see
 (`Settings/AppBundleDiffMergeTools.cs`): its path is the program inside the bundle, and off Windows its merge command
-takes git's `--merge --result=` in place of upstream's Windows `-merge -result=`. `credential.helper` offers git's and the OS's helpers (git's own helpers on Linux and macOS,
+takes git's `--merge --result=` in place of upstream's Windows `-merge -result=`. An addition of the fork on macOS and Linux is
+LibreMerge, WinMerge's port, which neither git nor upstream knows (`Settings/LibreMerge.cs`, a `DiffMergeTool` that upstream's
+`RegisteredDiffMergeTools` finds by itself): the page offers it when `LibreMerge.app` is installed or, on Linux, `libremerge` is
+on the `PATH` or a `LibreMerge*.AppImage` that may be run is there or in `~/Applications` (`Settings/LinuxDiffMergeTools.cs`).
+Its merge command is the one its author gives for git, with the merged file in the middle pane, so it needs no base; without a
+stored command the Checklist shows it as not configured, since git cannot start it. `credential.helper` offers git's and the OS's helpers (git's own helpers on Linux and macOS,
 `PLAN.md` question 6; a value set more than once is left alone). Not ported, as not applicable: the Appearance page's
 "Show current branch in Visual Studio" off Windows, "Auto scale user interface when high DPI is used" (WinForms'
 scaling; Avalonia scales by itself) and the Colors page's "Use system-defined visual style" (how Windows draws WinForms

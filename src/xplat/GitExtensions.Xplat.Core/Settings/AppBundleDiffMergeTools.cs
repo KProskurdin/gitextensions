@@ -3,7 +3,7 @@ namespace GitExtensions.Xplat.Core.Settings;
 /// <summary>
 ///  The diff and merge tools whose macOS program sits inside an application bundle. git finds tools only through
 ///  <c>PATH</c> and upstream looks only in Windows' program folders, so both miss a tool installed as just its app, such
-///  as DiffMerge in <c>/Applications/DiffMerge.app</c>.
+///  as DiffMerge in <c>/Applications/DiffMerge.app</c>. git does not know <see cref="LibreMerge"/> at all.
 /// </summary>
 public static class AppBundleDiffMergeTools
 {
@@ -15,6 +15,7 @@ public static class AppBundleDiffMergeTools
     private static readonly Dictionary<string, string> _programs = new(StringComparer.OrdinalIgnoreCase)
     {
         ["diffmerge"] = "DiffMerge.app/Contents/MacOS/DiffMerge",
+        [LibreMerge.ToolName] = "LibreMerge.app/Contents/MacOS/LibreMerge",
     };
 
     /// <summary>
@@ -56,34 +57,37 @@ public static class AppBundleDiffMergeTools
 }
 
 /// <summary>
-///  The settings page's tools: git's, and the bundled tools installed on this Mac that git cannot see (see
-///  <see cref="AppBundleDiffMergeTools"/>). Only the page offers them: once chosen there, it saves the tool's path and
-///  command, and from then git lists the tool as user-defined, so the diff menus and the conflicts window offer it too
-///  once they read git's list again, after the settings window closes. Before that, git could not start it from those.
+///  The settings page's tools: git's, and the installed ones that git cannot see: a Mac's bundled tools (see
+///  <see cref="AppBundleDiffMergeTools"/>) and on Linux those git does not know (<see cref="LinuxDiffMergeTools"/>). Only the
+///  page offers them: once chosen there, it saves the tool's path and command, and from then git lists the tool as
+///  user-defined, so the diff menus and the conflicts window offer it too once they read git's list again, after the
+///  settings window closes. Before that, git could not start it from those.
 /// </summary>
-public sealed class AppBundleDiffMergeToolCatalog : IDiffMergeToolCatalog
+public sealed class InstalledDiffMergeToolCatalog : IDiffMergeToolCatalog
 {
     private readonly IDiffMergeToolCatalog _git;
     private readonly bool _isMacOS;
     private readonly IReadOnlyList<string> _applicationFolders;
+    private readonly bool _isLinux;
+    private readonly IReadOnlyList<string> _programFolders;
 
-    public AppBundleDiffMergeToolCatalog(IDiffMergeToolCatalog git)
-        : this(git, OperatingSystem.IsMacOS(), AppBundleDiffMergeTools.ApplicationFolders)
-    {
-    }
-
-    public AppBundleDiffMergeToolCatalog(IDiffMergeToolCatalog git, bool isMacOS, IReadOnlyList<string> applicationFolders)
+    public InstalledDiffMergeToolCatalog(IDiffMergeToolCatalog git, bool isMacOS, IReadOnlyList<string> applicationFolders,
+        bool isLinux, IReadOnlyList<string> programFolders)
     {
         _git = git;
         _isMacOS = isMacOS;
         _applicationFolders = applicationFolders;
+        _isLinux = isLinux;
+        _programFolders = programFolders;
     }
 
     public int Generation => _git.Generation;
 
     public async Task<IReadOnlyList<string>> GetAvailableAsync(bool diff, CancellationToken cancellationToken = default)
-        => AppBundleDiffMergeTools.WithInstalled(await _git.GetAvailableAsync(diff, cancellationToken), _isMacOS,
-            _applicationFolders);
+        => LinuxDiffMergeTools.WithInstalled(
+            AppBundleDiffMergeTools.WithInstalled(await _git.GetAvailableAsync(diff, cancellationToken), _isMacOS,
+                _applicationFolders),
+            _isLinux, _programFolders);
 
     public Task ClearAsync() => _git.ClearAsync();
 }

@@ -57,6 +57,18 @@ internal sealed class AppBundleDiffMergeToolsTests
     }
 
     [Test]
+    public void FindProgram_should_find_LibreMerge_inside_its_bundle()
+    {
+        const string libreMergeProgram = "LibreMerge.app/Contents/MacOS/LibreMerge";
+        Directory.CreateDirectory(Path.Join(_systemApplications, "LibreMerge.app", "Contents", "MacOS"));
+        File.WriteAllText(Path.Join(_systemApplications, libreMergeProgram), "");
+
+        AppBundleDiffMergeTools.FindProgram("libremerge", isMacOS: true, Folders())
+            .Should().Be(Path.Join(_systemApplications, libreMergeProgram));
+        AppBundleDiffMergeTools.WithInstalled(["meld"], isMacOS: true, Folders()).Should().Equal("meld", "libremerge");
+    }
+
+    [Test]
     public void WithInstalled_should_add_an_installed_tool_after_gits_once()
     {
         Install(_systemApplications);
@@ -75,7 +87,7 @@ internal sealed class AppBundleDiffMergeToolsTests
         IDiffMergeToolCatalog git = Substitute.For<IDiffMergeToolCatalog>();
         git.GetAvailableAsync(diff: false).Returns(Task.FromResult<IReadOnlyList<string>>(["kdiff3"]));
         git.GetAvailableAsync(diff: true).Returns(Task.FromResult<IReadOnlyList<string>>(["meld"]));
-        AppBundleDiffMergeToolCatalog catalog = new(git, isMacOS: true, Folders());
+        InstalledDiffMergeToolCatalog catalog = new(git, isMacOS: true, Folders(), isLinux: false, []);
 
         (await catalog.GetAvailableAsync(diff: false)).Should().Equal("kdiff3", "diffmerge");
         (await catalog.GetAvailableAsync(diff: true)).Should().Equal("meld", "diffmerge");
