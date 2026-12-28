@@ -1,0 +1,17 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)..\'))" />
+
+  <!--
+    On a file system without extended attributes (exFAT on an external drive, FAT, some network drives), macOS keeps those of
+    X.cs in a binary file ._X.cs beside it, which the projects' wildcards would take for a source or a resource. After the
+    project body, so that every wildcard has been applied.
+  -->
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <Compile Remove="$(RepoRoot)**\._*" />
+    <EmbeddedResource Remove="$(RepoRoot)**\._*" />
+    <Content Remove="$(RepoRoot)**\._*" />
+    <None Remove="$(RepoRoot)**\._*" />
+    <AvaloniaResource Remove="$(RepoRoot)**\._*" />
+    <AvaloniaXaml Remove="$(RepoRoot)**\._*" />
+  </ItemGroup>
+</Project>

@@ -90,6 +90,10 @@ Things to know:
 - **macOS has bash 3.2, and its regular expressions have no `\b`.** The scripts are written for both (no associative
   arrays, word ends spelled out); `port-drift.sh` and `xplat-drift.sh` run here since 2026-11-29. Before that
   `xplat-drift.sh` failed on `declare -A`, and with Homebrew's bash it would have reported every mirrored class missing.
+- **The repository on an exFAT drive** (tried 2026-12-28): exFAT keeps no file modes and no extended attributes, and macOS puts
+  the latter in `._*` files beside the files. The projects under `src/xplat` leave those out of their wildcards
+  (`src/xplat/Directory.Build.targets`), and `publish-app.sh` puts the packages together in `$TMPDIR` when the output folder is
+  on such a drive, so there only the zip and the dmg stay, not the unpacked bundle. The test projects do not leave them out.
 - **The screenshot aid renders the window's content only**: no title bar and no native menu bar. For those use
   `screencapture`, which needs the Screen Recording permission for the terminal.
 - **Do not build during a test run.** The full app suite takes about 15 minutes. `TestIsolation.cs` closes the windows a

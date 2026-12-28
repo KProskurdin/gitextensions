@@ -18,8 +18,11 @@
 #   XPLAT_MAINTAINER    the .deb's Maintainer field
 #   WIX_TOOLS           the folder of WiX 3's heat, candle and light (default: the NuGet cache's WiX package, at the version
 #                       Directory.Packages.props names for upstream's installer)
+# The repository and the output folder may be on a drive without file modes, links or extended attributes, as an external
+# exFAT drive: the packages are then put together in a temporary folder ($TMPDIR), and only the build's own files and the
+# finished packages go to the output folder. The unpacked app stays in the output folder only where it is put together there.
 # In WSL, give an output folder in the Linux file system (as ~/xplat-publish): on /mnt/c every file has mode 777, which
-# dpkg-deb refuses, and rpm would install as it is.
+# dpkg-deb refuses, and rpm would install as it is. (The temporary folder should cover that too, but is untried in WSL.)
 set -euo pipefail
 
 RID="$1"
@@ -32,12 +35,34 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="${XPLAT_REPO:-$(cd "$HERE/../../.." && pwd)}"
 OUT="${2:-$REPO/artifacts/xplat-publish}"
 NAME="GitExtensions-xplat-$RID"
-STAGE="$OUT/$NAME"
 LOGO="$REPO/setup/assets/Logo"
 VERSION="${XPLAT_VERSION:-0.1}"
 
 # The Linux packages' name: the command in /usr/bin, the .desktop entry, the icon and the folder in /usr/lib.
 LINUX_ID=gitextensions-xplat
+
+on_windows() {
+    [[ "$(uname -s)" == MINGW* || "$(uname -s)" == MSYS* || "$(uname -s)" == CYGWIN* ]]
+}
+
+# Whether <folder> is on a file system that keeps what the packages need: file modes, links and, on macOS, extended
+# attributes. Without the last (exFAT), macOS puts them in "._*" files, which end up in the packages and which codesign takes
+# for unsigned code in the bundle.
+keeps_unix_files() {
+    local probe result=1
+    probe="$(mktemp -d "$1/publish-probe.XXXXXX")" || return 1
+    if touch "$probe/file" \
+        && chmod 644 "$probe/file" && [[ "$(ls -l "$probe/file")" == -rw-r--r--* ]] \
+        && chmod 755 "$probe/file" && [[ "$(ls -l "$probe/file")" == -rwxr-xr-x* ]] \
+        && ln -s file "$probe/link" 2>/dev/null && [[ -L "$probe/link" ]] \
+        && { [[ "$(uname -s)" != Darwin ]] \
+            || { xattr -w org.gitextensions.probe 1 "$probe/file" 2>/dev/null && [[ ! -e "$probe/._file" ]]; }; }; then
+        result=0
+    fi
+
+    rm -rf "$probe"
+    return "$result"
+}
 
 # Packs the current folder into <zip>; Git Bash on Windows has no zip, so PowerShell does it there. PowerShell can fail and
 # still exit with 0 unless told to stop, so the file itself is checked.
@@ -109,7 +134,7 @@ stage_linux_tree() {
 # The app finds the AppImage file through $APPIMAGE to start itself again (AppExecutable.cs), as the folder it runs from is
 # mounted only while it runs.
 pack_appimage() {
-    local appdir="$OUT/$NAME.AppDir" arch
+    local appdir="$WORK/$NAME.AppDir" arch
     case "$RID" in
         linux-x64) arch=x86_64 ;;
         linux-arm64) arch=aarch64 ;;
@@ -149,7 +174,7 @@ APPRUN
 # what a self-contained .NET app and Avalonia on X11 load from the system. ICU's package has its version in its name, so the
 # list names those of Debian 11 to 13 and Ubuntu 20.04 to 25.10.
 pack_deb() {
-    local root="$OUT/$NAME.deb-root" arch
+    local root="$WORK/$NAME.deb-root" arch
     case "$RID" in
         linux-x64) arch=amd64 ;;
         linux-arm64) arch=arm64 ;;
@@ -237,7 +262,7 @@ pack_msi() {
 # are off too, as another .NET app's would clash with them, and so are the distribution's post-install scripts, which strip
 # and change the runtime's files.
 pack_rpm() {
-    local root="$OUT/$NAME.rpm-root" top="$OUT/$NAME.rpmbuild" arch
+    local root="$WORK/$NAME.rpm-root" top="$WORK/$NAME.rpmbuild" arch
     case "$RID" in
         linux-x64) arch=x86_64 ;;
         linux-arm64) arch=aarch64 ;;
@@ -299,8 +324,25 @@ SPEC
     echo "$OUT/$NAME.rpm"
 }
 
-rm -rf "$STAGE"
+# The folder the packages are put together in. Windows packages need none of what is probed.
+rm -rf "${OUT:?}/$NAME"
 mkdir -p "$OUT"
+WORK="$OUT"
+if ! on_windows && ! keeps_unix_files "$OUT"; then
+    # Named in full, as macOS's mktemp does not look at TMPDIR otherwise.
+    TEMP_ROOT="${TMPDIR:-/tmp}"
+    WORK="$(mktemp -d "${TEMP_ROOT%/}/publish-app.XXXXXX")"
+    trap 'rm -rf "$WORK"' EXIT
+    if ! keeps_unix_files "$WORK"; then
+        echo "Neither $OUT nor the temporary folder $WORK keeps file modes, links and extended attributes: set TMPDIR to a" \
+            "folder on a disk that does." >&2
+        exit 1
+    fi
+
+    echo "$OUT does not keep file modes, links and extended attributes: the packages are put together in $WORK." >&2
+fi
+
+STAGE="$WORK/$NAME"
 
 dotnet publish "$REPO/src/xplat/GitExtensions.Xplat.App/GitExtensions.Xplat.App.csproj" \
     -c Release -r "$RID" --self-contained true \
@@ -311,7 +353,7 @@ case "$RID" in
         (cd "$STAGE/app" && pack_zip "$OUT/$NAME.zip")
         echo "$OUT/$NAME.zip"
 
-        if [[ "$(uname -s)" != MINGW* && "$(uname -s)" != MSYS* && "$(uname -s)" != CYGWIN* ]]; then
+        if ! on_windows; then
             echo "The .msi can be packed only on Windows; only the zip was packed." >&2
             exit 0
         fi
@@ -323,7 +365,8 @@ case "$RID" in
         mkdir -p "$STAGE/share/applications" "$STAGE/share/icons/hicolor/256x256/apps"
         install -m 644 "$LOGO/git-extensions-logo-256px.png" "$STAGE/share/icons/hicolor/256x256/apps/$LINUX_ID.png"
         write_desktop "$STAGE/share/applications/$LINUX_ID.desktop" GitExtensions
-        tar -C "$OUT" -czf "$OUT/$NAME.tar.gz" "$NAME"
+        # On a Mac, tar would add each file's extended attributes, as "._*" files too.
+        COPYFILE_DISABLE=1 tar --no-xattrs -C "$WORK" -czf "$OUT/$NAME.tar.gz" "$NAME"
         echo "$OUT/$NAME.tar.gz"
 
         if [[ "$(uname -s)" != Linux ]]; then
