@@ -1280,8 +1280,11 @@ it, where upstream re-encodes it as PNG; a bot's GitHub avatar (upstream looks i
 up; upstream's last-resort user picture is the initials here; GitHub's identicon is recognized by the width in its PNG
 header.
 
-**PathFormatter** (`ported`). "Truncate long filenames" for the file lists, the full path as the tooltip. Difference:
-"Compact" uses Avalonia's path ellipsis, where upstream uses Windows' `PathCompactPathEx`.
+**PathFormatter** (`ported`). "Truncate long filenames" for the file lists, the full path as the tooltip. With "None" the
+lists scroll sideways as upstream's tree does (`FilePathTrimming`, `FileListScroll`), also with Shift and the wheel, and a
+new fill scrolls to the left (`ScrollLeftMost`). Differences: "Compact" uses Avalonia's path ellipsis, where upstream uses
+Windows' `PathCompactPathEx`; the lists scroll over the text they show, where upstream's scroll bar follows the whole path,
+so it also shows for names below their folder that fit, and with the other settings, which shorten the names to fit.
 
 **RepositoryCurrentBranchNameProvider** (`ported`). The branch through upstream's `Commands.GetSelectedBranch`; none for a
 folder that is gone, not a repository, or bare, as upstream.

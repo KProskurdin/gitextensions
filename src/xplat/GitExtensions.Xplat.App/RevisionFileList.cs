@@ -108,7 +108,7 @@ internal sealed class RevisionFileList<T>
         void Toggle(DiffGroupHeader header)
         {
             _expanded[header.Group] = !header.IsExpanded;
-            Show();
+            _tree.Refill();
         }
     }
 
@@ -281,7 +281,7 @@ internal sealed class RevisionFileList<T>
             _expanded[group] = true;
         }
 
-        Show();
+        _tree.Refill();
     }
 
     /// <summary>

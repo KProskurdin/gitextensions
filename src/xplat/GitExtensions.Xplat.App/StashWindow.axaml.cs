@@ -326,7 +326,7 @@ public partial class StashWindow : Window
         _filesToolbar.CollapseGroupsRequested += (_, _) =>
         {
             _tree.CollapseGroups([.. FilesList.ItemsSource?.Cast<object>() ?? []]);
-            ShowFileRows();
+            _tree.Refill();
         };
         FilesFilterBox.WorkingDirectory = () => _repositoryPath;
         FilesFilterBox.FilterChanged += (_, _) => ShowFileRows();

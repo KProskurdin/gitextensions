@@ -644,6 +644,12 @@
       <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />
     </Style>
     <!-- Upstream's lists of files (FileStatusList), whose tree lines join from row to row (FileRowPanel). -->
+    <Style Selector="ListBox.files">
+      <!-- Sideways while "Truncate long filenames" is None (FilePathTrimming). The bars have their own room, as WinForms',
+           where Fluent's would lie over the last row and the rows' ends. -->
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="{DynamicResource FilePathScrollBar}" />
+      <Setter Property="ScrollViewer.AllowAutoHide" Value="False" />
+    </Style>
     <Style Selector="ListBox.files > ListBoxItem">
       <Setter Property="Padding" Value="5,0,0,0" />
       <Setter Property="MinHeight" Value="18.66" />

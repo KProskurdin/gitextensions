@@ -88,8 +88,9 @@ internal sealed class FileListDragSelection
         }
 
         Point position = e.GetPosition(_list);
-        double x = Math.Clamp(position.X, 0, Math.Max(0, _list.Bounds.Width - 1));
-        double height = _list.Bounds.Height;
+        Size rows = RowsSize();
+        double x = Math.Clamp(position.X, 0, Math.Max(0, rows.Width - 1));
+        double height = rows.Height;
         bool scroll = true;
         int target;
         if (position.Y < 0)
@@ -179,6 +180,13 @@ internal sealed class FileListDragSelection
 
         return -1;
     }
+
+    // The part of the list that shows rows: its scroll bars, which lie beside them, have no row to hit.
+    private Size RowsSize()
+        => _list.Scroll is ScrollViewer { Presenter: { } presenter }
+           && presenter.TranslatePoint(new Point(presenter.Bounds.Width, presenter.Bounds.Height), _list) is { } corner
+            ? new Size(corner.X, corner.Y)
+            : _list.Bounds.Size;
 
     private object? ItemAt(Point point)
         => _list.InputHitTest(point) is Visual visual

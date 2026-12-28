@@ -31,6 +31,11 @@ internal sealed class FileTreeRows<T>
     private readonly Func<T, string?>? _oldPath;
     private readonly Func<T, string?>? _textSuffix;
 
+    private readonly FileListScroll _scroll;
+
+    // Whether the list is filled again for a collapsed or expanded node only.
+    private bool _isRefilling;
+
     // The folder and group nodes the user collapsed.
     private readonly HashSet<string> _collapsed = new(StringComparer.Ordinal);
 
@@ -56,6 +61,7 @@ internal sealed class FileTreeRows<T>
         _kind = kind;
         _refresh = refresh;
         list.Classes.Add("files");
+        _scroll = new FileListScroll(list);
 
         // Upstream's tree selects a node on a click and expands or collapses it on its glyph, on the picture of a top node,
         // which has no glyph (MultiSelectTreeView.ShallHandleRootIconClick), or on a double-click.
@@ -79,10 +85,8 @@ internal sealed class FileTreeRows<T>
                 && _fileRows.TryGetValue(item, out (string Text, IReadOnlyList<bool> Lines) row))
             {
                 T? file = item as T;
-                string text = file is not null && _oldPath?.Invoke(file) is { } oldPath
-                    ? FilePathDisplay.Text(row.Text, oldPath, _preferences.TruncatePathMethod)
-                    : row.Text;
-                FileRows.SetText(e.Container, text + (file is null ? null : _textSuffix?.Invoke(file)));
+                string text = TextWithOldPath(file, row.Text);
+                FileRows.SetText(e.Container, text + SuffixOf(file));
                 FileRows.SetOldText(e.Container, text.Length > row.Text.Length ? text[row.Text.Length..].Trim() : null);
                 FileRows.SetIndent(e.Container, FileRows.IndentOf(row.Lines.Count));
                 FileRows.SetLines(e.Container, row.Lines);
@@ -137,10 +141,33 @@ internal sealed class FileTreeRows<T>
     }
 
     /// <summary>
-    ///  Ends a fill after the list shows its new rows: the nodes selected before are selected again.
+    ///  Fills the list again after a node was collapsed or expanded, which leaves it scrolled sideways as it is.
+    /// </summary>
+    public void Refill()
+    {
+        _isRefilling = true;
+        try
+        {
+            _refresh();
+        }
+        finally
+        {
+            _isRefilling = false;
+        }
+    }
+
+    /// <summary>
+    ///  Ends a fill after the list shows its new rows: it is scrolled to the left, as upstream's, and the nodes selected
+    ///  before are selected again.
     /// </summary>
     public void EndFill()
     {
+        _scroll.SetRows(_list.Items.OfType<object>().Select(WidthPartsOf));
+        if (!_isRefilling)
+        {
+            _scroll.ScrollLeftMost();
+        }
+
         if (_selectedNodes.Count == 0 || _list.SelectedItems is not { } selected)
         {
             return;
@@ -200,7 +227,7 @@ internal sealed class FileTreeRows<T>
                 }
             }
 
-            _refresh();
+            Refill();
         }
     }
 
@@ -219,8 +246,26 @@ internal sealed class FileTreeRows<T>
             _collapsed.Add(row.Key);
         }
 
-        _refresh();
+        Refill();
     }
+
+    // A row's text and indent; a row without a place in the tree (a stash group's header) shows its own text.
+    private (string Text, double Indent) WidthPartsOf(object item) => item switch
+    {
+        FileTreeRow node => (node.Text, node.Indent.Left),
+        DiffGroupHeader header => (header.Text, 0),
+        T file when _fileRows.TryGetValue(file, out (string Text, IReadOnlyList<bool> Lines) row)
+            => (TextWithOldPath(file, row.Text) + SuffixOf(file), FileRows.IndentOf(row.Lines.Count).Left),
+        T file => (_path(file), 0),
+        _ => ("", 0),
+    };
+
+    private string TextWithOldPath(T? file, string text)
+        => file is not null && _oldPath?.Invoke(file) is { } oldPath
+            ? FilePathDisplay.Text(text, oldPath, _preferences.TruncatePathMethod)
+            : text;
+
+    private string? SuffixOf(T? file) => file is null ? null : _textSuffix?.Invoke(file);
 
     private static FileTreeRow? RowOf(object? source)
         => (source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as FileTreeRow;
