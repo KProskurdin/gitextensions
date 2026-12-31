@@ -3668,7 +3668,7 @@ Are you sure?</source>
         <target />
       </trans-unit>
       <trans-unit id="rbCreateBranchWithCustomName.Text">
-        <source>Cr&amp;eate local branch with custom name:</source>
+        <source>Cre&amp;ate local branch with custom name:</source>
         <target />
       </trans-unit>
       <trans-unit id="rbDontChange.Text">
@@ -3676,7 +3676,7 @@ Are you sure?</source>
         <target />
       </trans-unit>
       <trans-unit id="rbDontCreate.Text">
-        <source>Ch&amp;eckout the commit (in detached head)</source>
+        <source>Chec&amp;kout the commit (in detached head)</source>
         <target />
       </trans-unit>
       <trans-unit id="rbMerge.Text">
@@ -3935,6 +3935,10 @@ Are you sure?</source>
         <source>B&amp;rowse</source>
         <target />
       </trans-unit>
+      <trans-unit id="_alsoFilterSubmodulesToolTip.Text">
+        <source>Apply the selected partial clone filter to initialized submodules (--also-filter-submodules).</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_branchDefaultRemoteHead.Text">
         <source>(default: remote HEAD)</source>
         <target />
@@ -3968,6 +3972,24 @@ Are you sure?</source>
 {0}</source>
         <target />
       </trans-unit>
+      <trans-unit id="_partialCloneFilterBlobless.Text">
+        <source>Blobless (--filter=blob:none)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterNone.Text">
+        <source>None (download all objects)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterToolTip.Text">
+        <source>Create a partial clone by omitting objects until needed.
+Blobless (--filter=blob:none): downloads commits and trees; fetches file contents on demand.
+Treeless (--filter=tree:0): downloads commits only; fetches trees and blobs on demand.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterTreeless.Text">
+        <source>Treeless (--filter=tree:0)</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_questionOpenRepo.Text">
         <source>The repository has been cloned successfully.
 Do you want to open the new repository "{0}" now?</source>
@@ -3996,12 +4018,24 @@ Actual command line (if unchecked): --depth 1 --no-single-branch</source>
         <source>Initialize all submodules</source>
         <target />
       </trans-unit>
+      <trans-unit id="chkAlsoFilterSubmodules.Text">
+        <source>Also fil&amp;ter submodules</source>
+        <target />
+      </trans-unit>
       <trans-unit id="destinationLabel.Text">
         <source>&amp;Destination:</source>
         <target />
       </trans-unit>
+      <trans-unit id="gbxCloneOptions.Text">
+        <source>Clone options</source>
+        <target />
+      </trans-unit>
       <trans-unit id="groupBox1.Text">
         <source>Repository type</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="lblPartialCloneFilter.Text">
+        <source>Partial clone &amp;filter:</source>
         <target />
       </trans-unit>
       <trans-unit id="repositoryLabel.Text">
@@ -4580,7 +4614,7 @@ Examples on branch name: "feature/ABC-4587-commitMessageRegex"
         <target />
       </trans-unit>
       <trans-unit id="_pushToCaption.Text">
-        <source>Push tag to '{0}'</source>
+        <source>&amp;Push tag to '{0}'</source>
         <target />
       </trans-unit>
       <trans-unit id="_trsAnnotated.Text">
@@ -4604,19 +4638,19 @@ Examples on branch name: "feature/ABC-4587-commitMessageRegex"
         <target />
       </trans-unit>
       <trans-unit id="label1.Text">
-        <source>Tag name</source>
+        <source>&amp;Tag name</source>
         <target />
       </trans-unit>
       <trans-unit id="label2.Text">
-        <source>Message</source>
+        <source>&amp;Message</source>
         <target />
       </trans-unit>
       <trans-unit id="label3.Text">
-        <source>Create tag at this revision</source>
+        <source>&amp;Create tag at this revision</source>
         <target />
       </trans-unit>
       <trans-unit id="pushTag.Text">
-        <source>Push tag to '{0}'</source>
+        <source>&amp;Push tag to '{0}'</source>
         <target />
       </trans-unit>
     </body>
