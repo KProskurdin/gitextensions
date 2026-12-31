@@ -21,6 +21,7 @@ internal sealed class CreateTagWindowTests
     [AvaloniaTest]
     public void An_annotated_tag_gets_its_message_and_the_message_file_is_removed()
     {
+        _repo.Run("remote", "add", "origin", "https://example.com/owner/project.git");
         List<(string Remote, string Tag)> pushed = [];
         (Window owner, CreateTagWindow window) = Open("HEAD~1", pushed);
         Find<TextBox>(window, "textBoxGpgKey").IsEnabled.Should().BeFalse();
@@ -45,9 +46,12 @@ internal sealed class CreateTagWindowTests
     [AvaloniaTest]
     public void The_push_box_names_the_remote_and_a_specific_key_enables_its_box()
     {
+        _repo.Run("remote", "add", "origin", "https://example.com/owner/project.git");
         (Window owner, CreateTagWindow window) = Open(null, []);
 
-        Find<CheckBox>(window, "pushTag").Content.Should().Be("Push tag to 'origin'");
+        Find<CheckBox>(window, "pushTag").Content.Should().Be("_Push tag to 'origin'");
+        Find<CheckBox>(window, "pushTag").IsEnabled.Should().BeTrue();
+        Find<Label>(window, "label3").Target.Should().Be(Find<TextBox>(window, "CommitHashBox"));
         Find<CommitPickerView>(window, "commitPickerSmallControl1").Selected.ToString().Should()
             .Be(_repo.Run("rev-parse", "HEAD").Trim(), "without a commit the current checkout is tagged");
         Find<ComboBox>(window, "annotate").SelectedIndex = 3;
@@ -61,6 +65,7 @@ internal sealed class CreateTagWindowTests
     {
         (Window owner, CreateTagWindow window) = Open("HEAD", []);
 
+        Find<CheckBox>(window, "pushTag").IsEnabled.Should().BeFalse("the repository has no remote");
         Click(window, "Ok");
         WaitUntil(() => window.OwnedWindows.OfType<MessageBoxWindow>().Any());
         MessageBoxWindow error = window.OwnedWindows.OfType<MessageBoxWindow>().Single();

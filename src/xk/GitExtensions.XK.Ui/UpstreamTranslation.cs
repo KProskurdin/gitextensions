@@ -131,7 +131,7 @@ public static class UpstreamTranslation
                 case TextBlock { Text: { } text } textBlock when textBlock.Inlines is not { Count: > 0 }:
                     if (Translate(text) is { } translatedText)
                     {
-                        textBlock.Text = WithoutMnemonic(translatedText);
+                        textBlock.Text = textBlock is AccessText ? WithAccessKey(translatedText) : WithoutMnemonic(translatedText);
                     }
 
                     break;
@@ -291,6 +291,9 @@ public static class UpstreamTranslation
     {
         switch (element)
         {
+            case AccessText accessText:
+                accessText.Text = WithAccessKey(text);
+                break;
             case TextBlock textBlock:
                 textBlock.Text = WithoutMnemonic(text);
                 break;

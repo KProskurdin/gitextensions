@@ -32,6 +32,9 @@ public partial class CreateTagWindow : Window
         DataContext = ViewModel;
         InitializeComponent();
         UpstreamTranslation.Apply(this, CreateTagViewModel.Category);
+
+        // The picker itself takes no focus; its box does.
+        label3.Target = commitPickerSmallControl1.CommitHashBox;
         InitialFocus.Attach(this, () => textBoxTagName);
         Opened += (_, _) => UiActions.Run(ViewModel.LoadAsync, ex => _ = new ErrorWindow(ex.Message).ShowDialog(this));
     }

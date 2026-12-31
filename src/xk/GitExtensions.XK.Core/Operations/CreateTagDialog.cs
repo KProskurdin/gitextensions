@@ -15,13 +15,13 @@ public static class CreateTagDialog
     // Upstream's texts.
     public const string MessageCaption = "Tag";
     public const string NoRevisionSelected = "Select 1 revision to create the tag on.";
-    public const string PushToCaption = "Push tag to '{0}'";
+    public const string PushToCaption = "_Push tag to '{0}'";
     public const string Lightweight = "Lightweight tag";
     public const string Annotated = "Annotated tag";
     public const string SignDefault = "Sign with default GPG";
     public const string SignSpecificKey = "Sign with specific GPG";
 
-    // The remote upstream pushes to when the current branch tracks none.
+    // The remote upstream prefers when the current branch tracks none that exists.
     private const string DefaultRemote = "origin";
 
     // The file upstream's GitTagController writes the message to, in the work tree, for git's -F.
@@ -49,10 +49,17 @@ public static class CreateTagDialog
     public static bool UsesMessage(TagOperation operation) => operation.CanProvideMessage();
 
     /// <summary>
-    ///  Upstream's <c>FormCreateTag_Load</c>: the current branch's remote, else origin.
+    ///  Upstream's <c>FormCreateTag_Load</c>: the current branch's remote, else origin, else the first remote, each only
+    ///  when it exists (case ignored); empty without a remote, when no tag can be pushed.
     /// </summary>
     public static string PushRemote(IGitModule module)
-        => module.GetCurrentRemote() is { Length: > 0 } remote ? remote : DefaultRemote;
+    {
+        IReadOnlyList<string> remotes = module.GetRemoteNames();
+        string currentRemote = module.GetCurrentRemote();
+        return Named(currentRemote) ?? Named(DefaultRemote) ?? remotes.FirstOrDefault() ?? "";
+
+        string? Named(string name) => remotes.FirstOrDefault(remote => StringComparer.OrdinalIgnoreCase.Equals(remote, name));
+    }
 
     /// <summary>
     ///  Upstream's <c>GitTagController.CreateTag</c>: the message written to a file in the work tree for a kind that takes

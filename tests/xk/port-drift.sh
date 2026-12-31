@@ -13,7 +13,8 @@
 # src/ if exactly one file there has the name; all lookups use the tree of the row's "Based on" commit, so a file that
 # upstream deleted later is still found. A path inside a submodule (externals/) stands for the submodule, whose commit is
 # all this repository holds of it, and so do the relative names after it. Names in backticks that are not files (members such as `GitModule.Blame`)
-# are ignored. Runs on bash 3.2 (macOS).
+# are ignored. A form's designer file (X.Designer.cs beside X.cs) holds its texts and layout, so it is checked with the
+# form's own. Runs on bash 3.2 (macOS).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -148,6 +149,11 @@ while IFS='|' read -r map_line upstream_cell _new_cell based_cell status_cell _;
         fi
 
         paths+=("$path")
+        designer="${path%.cs}.Designer.cs"
+        if [[ "$path" == *.cs && "$path" != *.Designer.cs ]] && grep -Fqx "$designer" "$list"; then
+            paths+=("$designer")
+        fi
+
         if grep -Fqx "$path" "$list"; then
             folder="${path%/*}"
         else

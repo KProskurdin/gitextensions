@@ -84,6 +84,12 @@ public sealed partial class CreateTagViewModel : DialogViewModel
     public partial bool PushTag { get; set; }
 
     /// <summary>
+    ///  Whether there is a remote to push the tag to.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool CanPushTag { get; private set; }
+
+    /// <summary>
     ///  The push check box's text with the remote's name, translated; null until loaded.
     /// </summary>
     [ObservableProperty]
@@ -126,7 +132,11 @@ public sealed partial class CreateTagViewModel : DialogViewModel
                 return (id.IsZero ? (ObjectId?)null : id, CreateTagDialog.PushRemote(_module));
             });
             _currentRemote = remote;
-            PushTagCaption = string.Format(Host.Translate(Category, "_pushToCaption", CreateTagDialog.PushToCaption), remote);
+            CanPushTag = remote.Length > 0;
+
+            // The text has an access key, so a "_" of the remote's name is doubled to show as it is.
+            PushTagCaption = string.Format(Host.Translate(CreateTagDialog.PushToCaption),
+                remote.Replace("_", "__", StringComparison.Ordinal));
             Revision = commit;
         }
         finally
@@ -146,7 +156,7 @@ public sealed partial class CreateTagViewModel : DialogViewModel
                 return;
             }
 
-            if (PushTag)
+            if (PushTag && CanPushTag)
             {
                 await _pushTag(_currentRemote, tagName);
             }

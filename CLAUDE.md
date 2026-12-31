@@ -50,7 +50,7 @@ The fork's app is **Git Extensions XK** (executable `GitExtensionsXK`; `XK` in c
 
 This repository is a fork that must stay mergeable with upstream (`gitextensions/gitextensions`) for as long as it lives, including after cross-platform development ends and even if the work is never accepted upstream. Treat mergeability as a requirement of every change, not only during development.
 
-- Do not edit upstream files to make the fork work. New code goes under `src/xk`, `tests/xk`, `docs/xk`, `.github/README.md` (the fork's readme; the root one is upstream's but for the note at its top) or `GitExtensions.xk.slnx`. The only exceptions are the seams listed in `docs/xk/PLAN.md` section 5.
+- Do not edit upstream files to make the fork work. New code goes under `src/xk`, `tests/xk`, `docs/xk`, `.github/README.md` (the fork's readme; the root one is upstream's but for the note at its top), `.github/SECURITY.md` (the fork's security policy; the root one is upstream's) or `GitExtensions.xk.slnx`. The only exceptions are the seams listed in `docs/xk/PLAN.md` section 5.
 - A new seam must be added to that table with its reason, and must be carried by `XKPatch` (or an additive file), never by a manual edit of the upstream file.
 - Do not rename, move, reformat or "tidy" upstream code, even when it looks wrong. Such changes conflict with every upstream merge.
 - Logic inside upstream WinForms forms is reimplemented in the new shell, never moved out of the form. Every reimplementation gets a row in `docs/xk/PORTING-MAP.md`.

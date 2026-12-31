@@ -37,6 +37,7 @@ internal sealed class CloneWindowTests
     {
         TestAppBuilder.RemoteUrls.Entries.Clear();
         TestAppBuilder.Preferences.DefaultCloneDestinationPath = "";
+        TestAppBuilder.Preferences.CloneInitializeAllSubmodules = true;
         GitProcess.DeleteFolder(_parent);
         _repo.Dispose();
     }
@@ -54,6 +55,9 @@ internal sealed class CloneWindowTests
         Find<RadioButton>(clone, "PersonalRepositoryRadio").IsChecked.Should().BeTrue();
         Find<CheckBox>(clone, "InitializeSubmodulesCheck").IsChecked.Should().BeTrue();
         Find<CheckBox>(clone, "DownloadFullHistoryCheck").IsChecked.Should().BeTrue();
+        Find<ComboBox>(clone, "PartialCloneFilterBox").SelectedItem.Should().Be(CloneDialog.PartialCloneFilterNone);
+        Find<CheckBox>(clone, "AlsoFilterSubmodulesCheck").IsChecked.Should().BeTrue();
+        Find<CheckBox>(clone, "AlsoFilterSubmodulesCheck").IsEnabled.Should().BeFalse("there is no filter");
         TextBlock info = Find<TextBlock>(clone, "InfoText");
         info.Text.Should().Be(string.Format(CloneDialog.InfoNewRepositoryLocation,
             Path.Combine(_parent, "[Subdirectory to create:]")));
@@ -65,6 +69,46 @@ internal sealed class CloneWindowTests
         info.Text.Should().EndWith(CloneDialog.InfoDirectoryNew);
         info.Classes.Should().NotContain("error");
         clone.Close();
+    }
+
+    [AvaloniaTest]
+    public void The_submodule_filter_is_offered_with_a_filter_and_initialized_submodules()
+    {
+        CloneWindow clone = Open(repositoryPath: null, clipboard: "");
+        CheckBox alsoFilter = Find<CheckBox>(clone, "AlsoFilterSubmodulesCheck");
+
+        Find<ComboBox>(clone, "PartialCloneFilterBox").SelectedIndex = 1;
+        alsoFilter.IsEnabled.Should().BeTrue();
+
+        Find<CheckBox>(clone, "InitializeSubmodulesCheck").IsChecked = false;
+        alsoFilter.IsEnabled.Should().BeFalse();
+        clone.Close();
+    }
+
+    [AvaloniaTest]
+    public void A_partial_clone_has_the_filter_and_the_submodule_choice_is_remembered()
+    {
+        _repo.Run("config", "uploadpack.allowFilter", "true");
+        CloneWindow clone = Open(repositoryPath: null, clipboard: "");
+        Find<ComboBox>(clone, "FromBox").Text = new Uri(_repo.Path).AbsoluteUri;
+        Find<ComboBox>(clone, "ToBox").Text = _parent;
+        Find<TextBox>(clone, "SubdirectoryBox").Text = "partial";
+        Find<CheckBox>(clone, "InitializeSubmodulesCheck").IsChecked = false;
+        Find<ComboBox>(clone, "PartialCloneFilterBox").SelectedIndex = 1;
+
+        Click(clone, "CloneButton");
+
+        WaitUntil(() => clone.OwnedWindows.OfType<MessageBoxWindow>().Any());
+        Click(clone.OwnedWindows.OfType<MessageBoxWindow>().Single(), "NoButton");
+        WaitUntil(() => !clone.IsVisible);
+        GitProcess.Run(Path.Combine(_parent, "partial"), "config", "remote.origin.partialclonefilter").Trim()
+            .Should().Be("blob:none");
+        TestAppBuilder.Preferences.CloneInitializeAllSubmodules.Should().BeFalse();
+
+        CloneWindow next = Open(repositoryPath: null, clipboard: "");
+        Find<CheckBox>(next, "InitializeSubmodulesCheck").IsChecked.Should().BeFalse();
+        next.Dialog.InitializeAllSubmodules.Should().BeFalse();
+        next.Close();
     }
 
     [AvaloniaTest]

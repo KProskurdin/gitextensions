@@ -27,6 +27,7 @@ internal sealed class CreateTagViewModelTests
         _module.GetCurrentCheckout().Returns(_head);
         _module.RevParse("v0.9").Returns(_given);
         _module.GetCurrentRemote().Returns("upstream");
+        _module.GetRemoteNames().Returns(["origin", "upstream"]);
         _runs = [];
         _pushes = [];
         _runSucceeds = true;
@@ -40,8 +41,38 @@ internal sealed class CreateTagViewModelTests
         await viewModel.LoadAsync();
 
         viewModel.Revision.Should().Be(_head);
-        viewModel.PushTagCaption.Should().Be(FakeDialogHost.TranslatedMark + "Push tag to 'upstream'");
+        viewModel.PushTagCaption.Should().Be(FakeDialogHost.TranslatedMark + "_Push tag to 'upstream'");
+        viewModel.CanPushTag.Should().BeTrue();
         viewModel.Loaded.IsCompleted.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task LoadAsync_should_show_an_underscore_of_the_remotes_name_as_it_is()
+    {
+        _module.GetCurrentRemote().Returns("my_fork");
+        _module.GetRemoteNames().Returns(["my_fork"]);
+        CreateTagViewModel viewModel = NewViewModel();
+
+        await viewModel.LoadAsync();
+
+        viewModel.PushTagCaption.Should().EndWith("'my__fork'", "a single one would mark an access key");
+    }
+
+    [Test]
+    public async Task Create_should_not_push_without_a_remote()
+    {
+        _module.GetCurrentRemote().Returns("");
+        _module.GetRemoteNames().Returns([]);
+        CreateTagViewModel viewModel = NewViewModel();
+        await viewModel.LoadAsync();
+        viewModel.TagName = "v1.0";
+        viewModel.PushTag = true;
+
+        await viewModel.CreateCommand.ExecuteAsync(null);
+
+        viewModel.CanPushTag.Should().BeFalse();
+        _host.Result.Should().Be(true);
+        _pushes.Should().BeEmpty();
     }
 
     [Test]

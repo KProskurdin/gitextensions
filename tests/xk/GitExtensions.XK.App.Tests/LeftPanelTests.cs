@@ -374,6 +374,35 @@ internal sealed class LeftPanelTests
     }
 
     [AvaloniaTest]
+    public void A_worktree_whose_commit_the_grid_hides_is_selected_without_a_message()
+    {
+        string worktreePath = Path.Combine(Path.GetTempPath(), "xk-worktree-" + Guid.NewGuid().ToString("N"));
+        _repo.Run("worktree", "add", "-q", worktreePath, "-b", "side");
+        try
+        {
+            GitProcess.Run(worktreePath, "commit", "-q", "--allow-empty", "-m", "side work");
+            TestAppBuilder.Preferences.ShowCurrentBranchOnly = true;
+            MainWindow window = OpenWindow();
+            TreeView tree = Find<TreeView>(window, "BranchTreeView");
+            WaitUntil(() => BranchNode(tree, "side")?.IsHidden is true);
+
+            tree.SelectedItem = Roots(tree).Single(root => root.Kind == RepoObjectKind.WorktreesRoot).Descendants()
+                .Single(node => node.Item is WorktreeInfo { Branch: "side" });
+            Dispatcher.UIThread.RunJobs();
+            window.OwnedWindows.Should().BeEmpty("the worktree can still be opened");
+
+            tree.SelectedItem = BranchNode(tree, "side");
+            WaitUntil(() => window.OwnedWindows.Count == 1);
+            window.OwnedWindows[0].Close();
+            window.Close();
+        }
+        finally
+        {
+            GitProcess.DeleteFolder(worktreePath);
+        }
+    }
+
+    [AvaloniaTest]
     public void Stash_on_a_submodule_stashes_its_changes_and_the_window_stays_on_its_repository()
     {
         using TestRepository library = new();

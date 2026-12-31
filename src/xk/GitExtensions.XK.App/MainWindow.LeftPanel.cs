@@ -151,7 +151,8 @@ public partial class MainWindow
     }
 
     // Upstream's OnSelected of the branch, tag, stash and worktree nodes (GoToRevision): their commit is selected in the
-    // grid, or added to or taken from its selection with Ctrl, with upstream's messages when the grid cannot show it.
+    // grid, or added to or taken from its selection with Ctrl, with upstream's messages when the grid cannot show it. A
+    // worktree gets none (9a3b270c9): it can be opened even when a filter hides its HEAD.
     private void GoToSelectedRepoObject()
     {
         bool toggle = _toggleGridSelection;
@@ -164,7 +165,8 @@ public partial class MainWindow
             return;
         }
 
-        Run(() => GoToRevisionAsync(revision, showNoRevisionMessage: true, toggleSelection: toggle));
+        bool showMessages = node.Kind != RepoObjectKind.Worktree;
+        Run(() => GoToRevisionAsync(revision, showMessages, toggle, showMessages));
     }
 
     // Upstream's DoSearch: the next match (RepoObjectSearch), shown and selected.

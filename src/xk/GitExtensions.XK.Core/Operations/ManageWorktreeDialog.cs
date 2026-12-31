@@ -92,6 +92,17 @@ public static class ManageWorktreeDialog
             .GetDisplayName(Path.GetFileName(Path.TrimEndingDirectorySeparator(worktree.Path)));
 
     /// <summary>
+    ///  Whether the browse window's drop-down shows the same for both lists, so an open menu need not be filled again.
+    /// </summary>
+    public static bool HasSameMenu(IEnumerable<WorktreeInfo> first, IEnumerable<WorktreeInfo> second)
+    {
+        return first.Select(MenuItem).SequenceEqual(second.Select(MenuItem));
+
+        static (string Text, string Path, bool IsDeleted) MenuItem(WorktreeInfo worktree)
+            => (MenuText(worktree), worktree.Path, worktree.IsDeleted);
+    }
+
+    /// <summary>
     ///  Where upstream's create starts: the main worktree's folder, or the open repository's when there is none.
     /// </summary>
     public static string MainWorktreePath(IReadOnlyList<WorktreeInfo> worktrees, string workingDirectory)

@@ -447,7 +447,7 @@ public partial class CommitWindow : Window
         }
         else if (hasUnstaged)
         {
-            FocusFile(UnstagedList);
+            FocusFirstUnstagedFile();
         }
         else if (hasStaged)
         {
@@ -458,6 +458,21 @@ public partial class CommitWindow : Window
             AmendCheck.Focus();
         }
     }
+
+    // The row gets the focus once it is laid out. The window opens with the changes the browse window read last, and git's
+    // newer ones can arrive before that and leave the list empty: then the focus is chosen again.
+    private void FocusFirstUnstagedFile()
+        => Dispatcher.UIThread.Post(() =>
+        {
+            if (UnstagedList.ItemCount > 0)
+            {
+                (UnstagedList.ContainerFromIndex(Math.Max(0, UnstagedList.SelectedIndex)) ?? UnstagedList).Focus();
+                return;
+            }
+
+            _focusedFirstChanges = false;
+            FocusFirstLoadedChanges();
+        }, DispatcherPriority.Loaded);
 
     // Upstream shows one diff at a time, so selecting in one list clears the other.
     private void OnFileSelected(ListBox list, ListBox other, bool staged)

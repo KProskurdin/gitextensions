@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 using System.Xml.Linq;
 using AwesomeAssertions;
 using GitExtensions.XK.Core.ConsoleEmulation;
@@ -133,12 +134,14 @@ internal sealed class ConsoleEmulationTests
     }
 
     [Test]
-    public void Available_should_be_empty_off_Windows_and_leave_out_what_is_not_there()
+    public void Available_should_be_empty_off_x64_Windows_and_leave_out_what_is_not_there()
     {
-        ConsoleEmulator.Available(isWindows: false, "app", Finds(@"usr\bin\mintty.exe", "bash.exe")).Should().BeEmpty();
-        ConsoleEmulator.Available(isWindows: true, "app", Finds("bash.exe")).Should().BeEmpty();
+        ConsoleEmulator.Available(isWindows: false, Architecture.X64, "app", Finds(@"usr\bin\mintty.exe", "bash.exe")).Should().BeEmpty();
+        ConsoleEmulator.Available(isWindows: true, Architecture.Arm64, "app", Finds(@"usr\bin\mintty.exe", "bash.exe")).Should().BeEmpty();
+        ConsoleEmulator.Available(isWindows: true, Architecture.X64, "app", Finds("bash.exe")).Should().BeEmpty();
 
-        IReadOnlyList<ConsoleEmulator> available = ConsoleEmulator.Available(isWindows: true, "app", Finds(@"usr\bin\mintty.exe", "bash.exe"));
+        IReadOnlyList<ConsoleEmulator> available =
+            ConsoleEmulator.Available(isWindows: true, Architecture.X64, "app", Finds(@"usr\bin\mintty.exe", "bash.exe"));
         available.Should().ContainSingle().Which.Name.Should().Be("mintty");
         ConsoleEmulator.Chosen(available, "ConEmu").Should().BeSameAs(available[0]);
     }

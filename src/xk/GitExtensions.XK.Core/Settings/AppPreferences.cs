@@ -539,6 +539,11 @@ public interface IAppPreferences
     string DefaultCloneDestinationPath { get; set; }
 
     /// <summary>
+    ///  Upstream <c>CloneInitializeAllSubmodules</c>: the clone window's "Initialize all submodules", as chosen the last time.
+    /// </summary>
+    bool CloneInitializeAllSubmodules { get; set; }
+
+    /// <summary>
     ///  Upstream <c>showgitstatusinbrowsetoolbar</c>: the Commit button shows the number of changed files.
     /// </summary>
     bool ShowGitStatusInBrowseToolbar { get; set; }
@@ -1616,6 +1621,12 @@ public sealed class SettingsAppPreferences : IAppPreferences
         set => AppSettings.DefaultCloneDestinationPath.Value = value;
     }
 
+    public bool CloneInitializeAllSubmodules
+    {
+        get => AppSettings.CloneInitializeAllSubmodules.Value;
+        set => AppSettings.CloneInitializeAllSubmodules.Value = value;
+    }
+
     public bool ShowGitStatusInBrowseToolbar
     {
         get => AppSettings.ShowGitStatusInBrowseToolbar.Value;
@@ -2503,6 +2514,8 @@ public sealed class InMemoryAppPreferences : IAppPreferences
     public string? RecentWorkingDir { get; set; }
 
     public string DefaultCloneDestinationPath { get; set; } = "";
+
+    public bool CloneInitializeAllSubmodules { get; set; } = true;
 
     public bool ShowGitStatusInBrowseToolbar { get; set; } = true;
 

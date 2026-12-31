@@ -22,6 +22,9 @@ public sealed class CloneDialog
     public const string ErrorDestinationNotSupplied = "You need to specify destination folder.";
     public const string ErrorDestinationNotRooted = "Destination folder must be an absolute path.";
     public const string ErrorCloneFailed = "Clone Failed";
+    public const string PartialCloneFilterNone = "None (download all objects)";
+    public const string PartialCloneFilterBlobless = "Blobless (--filter=blob:none)";
+    public const string PartialCloneFilterTreeless = "Treeless (--filter=tree:0)";
 
     // Upstream's labels, without their access key marks, which upstream's location line puts in brackets for a missing
     // value.
@@ -43,6 +46,16 @@ public sealed class CloneDialog
     ///  Upstream's branch choices before the remote's branches are read: the remote's HEAD, or no checkout.
     /// </summary>
     public static IReadOnlyList<string> DefaultBranchItems { get; } = [BranchDefaultRemoteHead, BranchNone];
+
+    /// <summary>
+    ///  The partial clone filters with upstream's texts, in the order of its drop-down.
+    /// </summary>
+    public static IReadOnlyList<(PartialCloneFilter Filter, string Text)> PartialCloneFilters { get; } =
+    [
+        (PartialCloneFilter.None, PartialCloneFilterNone),
+        (PartialCloneFilter.Blobless, PartialCloneFilterBlobless),
+        (PartialCloneFilter.Treeless, PartialCloneFilterTreeless),
+    ];
 
     /// <summary>
     ///  The repository to clone, a URL or a local path. Setting it proposes the subdirectory, as upstream's
@@ -79,6 +92,22 @@ public sealed class CloneDialog
     public bool InitializeAllSubmodules { get; set; } = true;
 
     public bool DownloadFullHistory { get; set; } = true;
+
+    /// <summary>
+    ///  Upstream's "Partial clone filter": the objects git leaves out until they are needed.
+    /// </summary>
+    public PartialCloneFilter PartialCloneFilter { get; set; }
+
+    /// <summary>
+    ///  Upstream's "Also filter submodules", which counts only while <see cref="CanFilterSubmodules"/>.
+    /// </summary>
+    public bool AlsoFilterSubmodules { get; set; } = true;
+
+    /// <summary>
+    ///  Upstream's <c>UpdateSubmoduleFilterState</c>: the filter can go to the submodules when there is one and they are
+    ///  initialized.
+    /// </summary>
+    public bool CanFilterSubmodules => InitializeAllSubmodules && PartialCloneFilter != PartialCloneFilter.None;
 
     /// <summary>
     ///  Upstream's <c>OnRuntimeLoad</c>: the repository to clone and the destination the dialog starts with. A URL given to
@@ -217,7 +246,8 @@ public sealed class CloneDialog
     {
         string? branch = Branch == BranchDefaultRemoteHead ? "" : Branch == BranchNone ? null : Branch;
         return Commands.Clone(From, targetPath, getPathForGitExecution, Bare, InitializeAllSubmodules, branch,
-            DownloadFullHistory ? null : 1, DownloadFullHistory ? null : false);
+            DownloadFullHistory ? null : 1, DownloadFullHistory ? null : false, PartialCloneFilter,
+            CanFilterSubmodules && AlsoFilterSubmodules);
     }
 
     /// <summary>

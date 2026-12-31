@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 using GitExtensions.XK.Core.Platform;
 
 namespace GitExtensions.XK.Core.ConsoleEmulation;
@@ -14,12 +15,13 @@ namespace GitExtensions.XK.Core.ConsoleEmulation;
 public abstract record ConsoleEmulator(string Name, string DisplayName, IReadOnlyList<string> Themes, string? DefaultTheme)
 {
     /// <summary>
-    ///  Upstream's <c>ConsoleEmulatorsRegistry.AvailableConsoleEmulators</c>: both are Windows programs. ConEmu ships with
-    ///  the app, Mintty with Git for Windows.
+    ///  Upstream's <c>ConsoleEmulatorsRegistry.AvailableConsoleEmulators</c>: both are programs for x64 Windows, which
+    ///  upstream does not offer on ARM64. ConEmu ships with the app, Mintty with Git for Windows.
     /// </summary>
-    public static IReadOnlyList<ConsoleEmulator> Available(bool isWindows, string appFolder, TerminalChoices.ShellFinder find)
+    public static IReadOnlyList<ConsoleEmulator> Available(bool isWindows, Architecture architecture, string appFolder,
+        TerminalChoices.ShellFinder find)
     {
-        if (!isWindows)
+        if (!isWindows || architecture != Architecture.X64)
         {
             return [];
         }

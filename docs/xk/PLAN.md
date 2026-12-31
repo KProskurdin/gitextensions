@@ -22,12 +22,12 @@ Make Git Extensions run on Windows, Linux and macOS, while the fork keeps mergin
 
 | Area | State | Evidence |
 |---|---|---|
-| Shared core (`GitCommands`, `GitExtUtils`, `ResourceManager`, `GitExtensions.Extensibility`, `GitUIPluginInterfaces`) as `net10.0` | Done | `src/xk/*` shadow projects. Every non-UI upstream test project has a shadow in `GitExtensions.xk.slnx` (section 8). On the tree merged with upstream `31a52ca31`, all 12 projects pass on macOS (2026-12-20: 2889 pass, 237 ignored with reasons; Windows and Linux not run yet). On the tree merged with `2d895ad4e`, all 12 pass on every OS. Windows 2026-12-03: 4153 pass, 3 ignored with reasons (`GitCommands.Tests` 3583 and 2). Linux (WSL) 2026-12-03 and macOS 2026-11-29: 3965 pass, 226 ignored with reasons (`GitCommands.Tests` 3442 and 174) |
-| Avalonia app | M1 to M6 done; UI parity with the WinForms app done up to `31a52ca31` | `src/xk/GitExtensions.XK.App`. `PORTING-MAP.md`: every row `ported`, `windows-only` or skipped with a reason; all decided up to `31a52ca31`, and the 7 features its merge left open ported on 2026-12-20. On the tree merged with it, with those features: macOS 2026-12-20, core 1858 and app 1016, all passing. Up to `2d895ad4e` (decided in full on 2026-11-29, after `port-drift.sh` was found to have checked only each row's first file; `SYNC-LOG.md`). On the tree merged with `2d895ad4e`, all passing: macOS 2026-11-29, core 1553 and app 899; Windows 2026-12-03 (with the fixes of 2026-12-01), core 1565 and app 910; Linux (WSL) 2026-12-03, core 1571 and app 907 |
+| Shared core (`GitCommands`, `GitExtUtils`, `ResourceManager`, `GitExtensions.Extensibility`, `GitUIPluginInterfaces`) as `net10.0` | Done | `src/xk/*` shadow projects. Every non-UI upstream test project has a shadow in `GitExtensions.xk.slnx` (section 8). On the tree merged with upstream `9a3b270c9`, all 12 projects pass on Windows (2026-12-31: 3100 pass, 3 ignored with reasons) and Linux (WSL, the same day: 2911 pass, 237 ignored with reasons); macOS not run yet. On the tree merged with `31a52ca31`, all 12 pass on macOS (2026-12-20: 2889 pass, 237 ignored with reasons). On the tree merged with `2d895ad4e`, all 12 pass on every OS. Windows 2026-12-03: 4153 pass, 3 ignored with reasons (`GitCommands.Tests` 3583 and 2). Linux (WSL) 2026-12-03 and macOS 2026-11-29: 3965 pass, 226 ignored with reasons (`GitCommands.Tests` 3442 and 174) |
+| Avalonia app | M1 to M6 done; UI parity with the WinForms app done up to `9a3b270c9` | `src/xk/GitExtensions.XK.App`. `PORTING-MAP.md`: every row `ported`, `windows-only` or skipped with a reason; all decided up to `9a3b270c9`. On the tree merged with it: Windows 2026-12-31, core 1904 and app 1048; Linux (WSL) the same day, core 1913 and app 1045, all passing. On the tree merged with `31a52ca31`: macOS 2026-12-20, core 1858 and app 1016, all passing. Up to `2d895ad4e` (decided in full on 2026-11-29, after `port-drift.sh` was found to have checked only each row's first file; `SYNC-LOG.md`). On the tree merged with `2d895ad4e`, all passing: macOS 2026-11-29, core 1553 and app 899; Windows 2026-12-03 (with the fixes of 2026-12-01), core 1565 and app 910; Linux (WSL) 2026-12-03, core 1571 and app 907 |
 | Upstream files | Clean but for the files in section 5 | The 13 upstream workflows are back to upstream's content; `.gitignore` (one line), `README.md` (a note at the top) and `CLAUDE.md` (fork file) are the changes at upstream paths |
-| Seams | 9 | Section 5 |
-| Fork workflow | Set up but for CI | `master` mirrors `upstream/master` (moved by the user); `31a52ca31` merged into `feature/cross-os-ui` on 2026-12-20 (`57e8e5cae`), the fork base in `SYNC-LOG.md`; `port-drift.sh` (checking every file of a row since 2026-11-29) and `xk-drift.sh` report nothing open against upstream `master`, which is the fork base |
-| CI | **Off on purpose** since 2026-11-08 | `.github/workflows/xk.yml` is commented out until the user sets CI up by hand (question 16, decided 2026-11-24). Windows and macOS are checked by local runs, Linux by WSL on the Windows machine (question 12; last run 2026-12-03) |
+| Seams | 10 | Section 5 |
+| Fork workflow | Set up but for CI | `master` mirrors `upstream/master` (moved by the user); `9a3b270c9` merged into `feature/cross-os-ui` on 2026-12-31 (`4caa48940`), the fork base in `SYNC-LOG.md`; `port-drift.sh` (checking every file of a row since 2026-11-29, and its designer file since 2026-12-31) and `xk-drift.sh` report nothing open against upstream `master`, which is the fork base |
+| CI | **Off on purpose** since 2026-11-08 | `.github/workflows/xk.yml` is commented out until the user sets CI up by hand (question 16, decided 2026-11-24). Windows and macOS are checked by local runs, Linux by WSL on the Windows machine (question 12; last run 2026-12-31) |
 
 The shared core is portable. The UI is where upstream changes most often, which is why the plan keeps the WinForms UI
 untouched and builds a second UI beside it.
@@ -136,7 +136,8 @@ by an additive file.
 Rule: a new seam needs a line in this table, a reason, and a note on whether it is an upstream
 candidate. Seams S2, S3 and S4 are bug fixes that would help upstream users on Linux too.
 
-*Status 2026-12-31:* 10 seams with 18 `XKPatch` items in 6 upstream files; S10 is new, with the app's own name.
+*Status 2026-12-31:* 10 seams with 18 `XKPatch` items in 6 upstream files; S10 is new, with the app's own name. Every
+anchor is found on the fork base `9a3b270c9`, merged that day.
 *2026-12-20 (fork base `31a52ca31`, merged that day):* the same 9 seams, every anchor found. Upstream's
 `TextBoxWordBreakExtensions` (WinForms) is left out of the shadow `GitExtUtils`, with its tests. *2026-11-29 (fork base
 `2d895ad4e`):* unchanged since 2026-11-24. Upstream split `AppSettings` into
@@ -167,6 +168,7 @@ merge.
 |---|---|---|---|
 | `.github/workflows/xk.yml` | Fork-owned, added by the fork; commented out (`fc4d4ba5d`) | None | Stays off until the user sets CI up by hand; question 16 |
 | `.github/README.md` | Added by the fork (2026-12-31): the fork's own readme, which GitHub shows instead of the root `README.md`, so upstream's keeps its text | Add/add conflict if upstream ever adds one (upstream has none on 2026-12-31) | Keep; on such a conflict, keep the fork's |
+| `.github/SECURITY.md` | Added by the fork (2026-12-31, the user's decision): the fork's own security policy, which GitHub shows instead of the root `SECURITY.md`, whose reports go to upstream | Add/add conflict if upstream ever moves its policy there | Keep; on such a conflict, keep the fork's |
 | `README.md` | A two-line note above upstream's first line that names the fork and links to its readme (2026-12-31, the user's decision), for those who open the root file outside GitHub | Low: only an upstream change to the first lines conflicts | Keep the note and take upstream's text below it |
 | `.gitignore` | One line appended, `/.claude` (`735c6ae4d`, 2026-10-17) | Low: only an upstream change at the file's end conflicts | Keep and accept, or move the line to each clone's `.git/info/exclude`. User's choice |
 | `CLAUDE.md` | Added at the root by the fork | Add/add conflict if upstream ever adds one (upstream has none on 2026-10-09) | Keep; on such a conflict, merge the fork's rules into upstream's file |
@@ -361,7 +363,7 @@ merged back. Mergeability is therefore a property the project keeps, not a phase
 
 | Measure | Target | How it is measured |
 |---|---|---|
-| Upstream files modified | 0, apart from the files listed in section 5 | `git diff --name-only <fork-base> HEAD -- . ':!src/xk' ':!tests/xk' ':!docs/xk' ':!GitExtensions.xk.slnx' ':!.github/workflows/xk.yml' ':!.github/README.md'` lists only the files in section 5's tables |
+| Upstream files modified | 0, apart from the files listed in section 5 | `git diff --name-only <fork-base> HEAD -- . ':!src/xk' ':!tests/xk' ':!docs/xk' ':!GitExtensions.xk.slnx' ':!.github/workflows/xk.yml' ':!.github/README.md' ':!.github/SECURITY.md'` lists only the files in section 5's tables |
 | Seam count | at most 10 | Rows in section 5 |
 | Seam anchors intact after upstream merge | 100% | Build fails if an anchor is missing; `verify-upstream.sh` |
 | Shadow build and tests on current upstream | pass | `tests/xk/verify-upstream.sh` |
@@ -451,7 +453,7 @@ sync that was done during the milestone.
    (among them the Git > Advanced page's new value lists); the two taken by hand were not affected by the merge.
    **Due again** after the merge of `2d895ad4e`: the Diff viewer page (`FormSettings-GitExtensions-Detailed-Diffviewer`,
    "Max file size for diff view") and the Delete obsolete branches plugin's page (taken by hand, its new "Include agentic
-   session refs").
+   session refs"); after the merge of `9a3b270c9`: `FormClone` (its new "Clone options" group).
 5. **On Windows, at the screen.** Done 2026-11-24 by the user, all passing: the Shell extension page and the Explorer
    menu; the Checklist's Repair buttons for git, the linux tools and PuTTY (not the install folder's, which would point
    upstream's `InstallDir` at this app; side by side, question of 2026-11-24 in M7); the PuTTY windows against a real server
@@ -483,6 +485,14 @@ sync that was done during the milestone.
    dialog's multiple branches tab; "Stage hunk", "Unstage hunk" and "Reset hunk" with Shift+S, Shift+U and Shift+R; a
    range of files selected by dragging the mouse (with Cmd on macOS to add to the selection); and the word keys (Option
    with Left or Right on macOS) stopping at punctuation in text boxes, with a triple click selecting all.
+9. **The features ported at the merge of `9a3b270c9`** (2026-12-31; logic covered by the tests on Windows). At the screen:
+   the access keys of the clone, create tag and checkout branch windows (Alt and the letter moves the focus or chooses);
+   the worktrees drop-down with a worktree on a share that is offline. On an ARM64 Windows: no Console tab and no Console
+   style page.
+10. **macOS after that merge:** the suites ran on Windows and Linux (WSL) only.
+11. **A test that failed once on Linux** (2026-12-31): `The_commit_pickers_button_picks_a_commit_in_the_choose_commit_window`
+    waited 30 seconds for the choose commit window's commits in one of three full runs, and passed in 58 repeats, 34 of
+    them under load. Cause not known.
 
 ### 12.3 M7, packaging and distribution
 

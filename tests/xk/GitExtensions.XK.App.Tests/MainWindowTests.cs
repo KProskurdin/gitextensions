@@ -1469,6 +1469,10 @@ internal sealed class MainWindowTests
     {
         string remote = Path.Combine(Path.GetTempPath(), "xk-remote-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(remote);
+
+        // Else the window closes itself after the push, which a fast git ends before the test looks for the window.
+        bool closeProcessDialog = TestAppBuilder.Preferences.CloseProcessDialog;
+        TestAppBuilder.Preferences.CloseProcessDialog = false;
         try
         {
             GitProcess.Run(remote, "init", "--bare", "-q");
@@ -1498,6 +1502,7 @@ internal sealed class MainWindowTests
         }
         finally
         {
+            TestAppBuilder.Preferences.CloseProcessDialog = closeProcessDialog;
             GitProcess.DeleteFolder(remote);
         }
     }

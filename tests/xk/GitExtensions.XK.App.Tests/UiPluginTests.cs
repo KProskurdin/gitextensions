@@ -118,6 +118,19 @@ internal sealed class UiPluginTests
     }
 
     [AvaloniaTest]
+    public void A_translated_access_text_keeps_an_access_key()
+    {
+        AppSettings.CurrentTranslation = "German";
+        AccessText label = new() { Text = "Fi_nd what:" };
+        Window window = new() { Content = label };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        label.Text.Should().Be("_Suchen:");
+        window.Close();
+    }
+
+    [AvaloniaTest]
     public void Texts_translate_but_the_items_of_a_data_list_do_not()
     {
         AppSettings.CurrentTranslation = "German";

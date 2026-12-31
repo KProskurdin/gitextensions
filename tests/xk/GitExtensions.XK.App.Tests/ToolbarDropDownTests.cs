@@ -67,6 +67,33 @@ internal sealed class ToolbarDropDownTests
     }
 
     [AvaloniaTest]
+    public void The_worktrees_drop_down_opens_with_the_list_at_hand_and_then_shows_a_new_worktree()
+    {
+        const int fixedItems = 4;
+        string worktreePath = Path.Combine(Path.GetTempPath(), "xk-worktree-" + Guid.NewGuid().ToString("N"));
+        MainWindow window = OpenWindow();
+        Button button = window.FindControl<Button>("WorktreesButton")!;
+        WaitUntil(() => button.IsEffectivelyEnabled);
+        _repo.Run("worktree", "add", "-q", worktreePath, "-b", "topic");
+        try
+        {
+            MenuFlyout flyout = (MenuFlyout)button.Flyout!;
+            flyout.ShowAt(button);
+
+            flyout.IsOpen.Should().BeTrue("the menu does not wait for git");
+            flyout.Items.Count.Should().Be(fixedItems + 1);
+            WaitUntil(() => flyout.Items.Count == fixedItems + 2, () => State(window, button, flyout));
+            PopupWidth(flyout).Should().BeGreaterThan(50, "the menu is laid out again with its new items");
+            flyout.Hide();
+            window.Close();
+        }
+        finally
+        {
+            GitProcess.DeleteFolder(worktreePath);
+        }
+    }
+
+    [AvaloniaTest]
     public void The_submodules_arrow_opens_the_drop_down_with_its_items()
     {
         MainWindow window = OpenWindow();

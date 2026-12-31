@@ -33,7 +33,8 @@ public partial class MainWindow : IBrowseRepo
         });
 
     public void GoToRef(string refName, bool showNoRevisionMsg, bool toggleSelection = false)
-        => Dispatcher.UIThread.Post(() => Run(() => GoToRevisionAsync(refName, showNoRevisionMsg, toggleSelection)));
+        => Dispatcher.UIThread.Post(() => Run(() => GoToRevisionAsync(refName, showNoRevisionMsg, toggleSelection,
+            showFilteredMessage: showNoRevisionMsg)));
 
     // Upstream selects selectedId (and firstId, the first commit of a diff) when the grid has read the repository.
     public void SetWorkingDir(string? path, ObjectId selectedId = default, ObjectId firstId = default)

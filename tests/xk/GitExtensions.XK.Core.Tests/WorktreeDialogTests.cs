@@ -86,6 +86,17 @@ internal sealed class WorktreeDialogTests
     }
 
     [Test]
+    public void HasSameMenu_should_compare_what_the_drop_down_shows()
+    {
+        WorktreeInfo worktree = new(Path.Combine(_root, "repo"), "repo", IsMain: true, IsDeleted: false, Branch: "main");
+
+        ManageWorktreeDialog.HasSameMenu([worktree], [worktree with { TreeFolders = ["a"] }]).Should().BeTrue();
+        ManageWorktreeDialog.HasSameMenu([worktree], [worktree with { Branch = "topic" }]).Should().BeFalse();
+        ManageWorktreeDialog.HasSameMenu([worktree], [worktree with { IsDeleted = true }]).Should().BeFalse();
+        ManageWorktreeDialog.HasSameMenu([worktree], []).Should().BeFalse();
+    }
+
+    [Test]
     public void The_filter_should_match_the_path_or_the_branch_and_keep_the_selection_else_select_the_open_worktree()
     {
         string main = Path.Combine(_root, "repo");

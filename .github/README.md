@@ -8,7 +8,8 @@ a new user interface built on [Avalonia](https://avaloniaui.net/) that follows t
 
 It is a separate app. It installs and runs beside Git Extensions, with its own name, executable (`GitExtensionsXK`) and
 settings. It is not made or supported by the Git Extensions team: report its problems in
-[this repository](https://github.com/KProskurdin/gitextensions/issues), not in theirs.
+[this repository](https://github.com/KProskurdin/gitextensions/issues), not in theirs, and vulnerabilities privately, as the
+[security policy](SECURITY.md) says.
 
 ## In short
 

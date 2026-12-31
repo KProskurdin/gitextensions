@@ -27,7 +27,7 @@
     <PackageVersion Include="GitInfo" Version="2.2.0" />
     <PackageVersion Include="Microsoft.Windows.CsWin32" Version="0.3.269" />
   </ItemGroup>
-
+    
   <ItemGroup Label="Analyzers (build-time only)">
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="3.3.4" />

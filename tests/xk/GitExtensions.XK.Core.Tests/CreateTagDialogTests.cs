@@ -1,6 +1,8 @@
 using AwesomeAssertions;
 using GitCommands.Git.Tag;
+using GitExtensions.Extensibility.Git;
 using GitExtensions.XK.Core.Operations;
+using NSubstitute;
 using NUnit.Framework;
 
 namespace GitExtensions.XK.Core.Tests;
@@ -14,6 +16,19 @@ internal sealed class CreateTagDialogTests
             (TagOperation.Annotate, "Annotated tag"),
             (TagOperation.SignWithDefaultKey, "Sign with default GPG"),
             (TagOperation.SignWithSpecificKey, "Sign with specific GPG"));
+
+    [TestCase("fork", "origin,Fork", "Fork")]
+    [TestCase("gone", "other,Origin", "Origin")]
+    [TestCase("", "first,second", "first")]
+    [TestCase("origin", "", "")]
+    public void PushRemote_should_be_an_existing_remote_the_current_one_first(string current, string remotes, string expected)
+    {
+        IGitModule module = Substitute.For<IGitModule>();
+        module.GetCurrentRemote().Returns(current);
+        module.GetRemoteNames().Returns(remotes.Split(',', StringSplitOptions.RemoveEmptyEntries));
+
+        CreateTagDialog.PushRemote(module).Should().Be(expected);
+    }
 
     [TestCase(TagOperation.Lightweight, false, false)]
     [TestCase(TagOperation.Annotate, false, true)]

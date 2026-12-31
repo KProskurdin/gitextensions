@@ -413,8 +413,7 @@ public sealed partial class ConflictsViewModel : DialogViewModel
         }
 
         string fileName = Path.Combine(Path.GetTempPath(), PathUtil.GetFileName(item.Filename));
-        if (!await Task.Run(() =>
-                KeepCurrentDirectory(() => _module.HandleConflictsSaveSide(item.Filename, fileName, side))))
+        if (!await Task.Run(() => _module.HandleConflictsSaveSide(item.Filename, fileName, side)))
         {
             await Host.ShowMessageAsync(Host.Translate(ConflictsDialog.FailureWhileOpenFile), Error);
         }
@@ -434,8 +433,7 @@ public sealed partial class ConflictsViewModel : DialogViewModel
         string? path = await _services.PickSaveFile(PathUtil.GetFileName(item.Filename),
             Path.GetDirectoryName(FullPath(item.Filename)) ?? _repositoryPath);
         if (path is not null
-            && !await Task.Run(() =>
-                KeepCurrentDirectory(() => _module.HandleConflictsSaveSide(item.Filename, path, side))))
+            && !await Task.Run(() => _module.HandleConflictsSaveSide(item.Filename, path, side)))
         {
             await Host.ShowMessageAsync(Host.Translate(ConflictsDialog.FailureWhileSaveFile), Error);
         }
@@ -592,7 +590,7 @@ public sealed partial class ConflictsViewModel : DialogViewModel
     private async Task ResolveFileAsync(ConflictData item)
     {
         (string? baseFile, string? localFile, string? remoteFile) =
-            await Task.Run(() => KeepCurrentDirectory(() => _module.CheckoutConflictedFiles(item)));
+            await Task.Run(() => _module.CheckoutConflictedFiles(item));
         try
         {
             if (!await CheckForLocalRevisionAsync(item) || !await CheckForRemoteRevisionAsync(item))
@@ -869,11 +867,11 @@ public sealed partial class ConflictsViewModel : DialogViewModel
     // Upstream's HandleConflictSelectSide, with its failure message per side, the file and git's error.
     private async Task SelectSideAsync(string fileName, string side)
     {
-        (bool succeeded, string errorMessage) = await Task.Run(() => KeepCurrentDirectory(() =>
+        (bool succeeded, string errorMessage) = await Task.Run(() =>
         {
             bool result = _module.HandleConflictSelectSide(fileName, side, out string error);
             return (result, error);
-        }));
+        });
         if (!succeeded)
         {
             string failed = Host.Translate(side switch
@@ -917,21 +915,6 @@ public sealed partial class ConflictsViewModel : DialogViewModel
         return Directory.Exists(fullName) && !File.Exists(fullName)
             ? _module.IsSubmodule(fileName.Trim()) ? ItemType.Submodule : ItemType.Directory
             : ItemType.File;
-    }
-
-    // Upstream's conflict methods set the process's current directory to the working directory, which would leave later
-    // git calls and the repository folder tied to it; the directory before is put back.
-    private static T KeepCurrentDirectory<T>(Func<T> work)
-    {
-        string current = Directory.GetCurrentDirectory();
-        try
-        {
-            return work();
-        }
-        finally
-        {
-            Directory.SetCurrentDirectory(current);
-        }
     }
 
     private string FullPath(string fileName) => Path.Combine(_repositoryPath, fileName.ToNativePath());

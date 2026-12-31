@@ -34,7 +34,7 @@
     </Border>
     <StackPanel Margin="12">
       <Grid ColumnDefinitions="Auto,*,100" RowDefinitions="Auto,Auto,Auto,Auto">
-        <AccessText Text="Repository to _clone:" VerticalAlignment="Center" Margin="3,3,12,3" />
+        <Label Content="Repository to _clone:" Target="FromBox" Padding="0" VerticalAlignment="Center" Margin="3,3,12,3" />
         <ComboBox IsEditable="True" x:Name="FromBox" ItemsSource="{Binding FromHistory}" Text="{Binding From}" Grid.Column="1" HorizontalAlignment="Stretch" Margin="3" />
         <Button x:Name="FromBrowseButton" Command="{Binding BrowseFromCommand}" Grid.Column="2" HorizontalAlignment="Stretch" Margin="3">
           <local:IconTextPanel>
@@ -42,7 +42,7 @@
             <AccessText Text="_Browse" VerticalAlignment="Center" />
           </local:IconTextPanel>
         </Button>
-        <AccessText Grid.Row="1" Text="_Destination:" VerticalAlignment="Center" Margin="3,3,12,3" />
+        <Label Grid.Row="1" Content="_Destination:" Target="ToBox" Padding="0" VerticalAlignment="Center" Margin="3,3,12,3" />
         <ComboBox IsEditable="True" x:Name="ToBox" ItemsSource="{Binding Destinations}" Text="{Binding Destination}" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" Margin="3" />
         <Button x:Name="ToBrowseButton" Command="{Binding BrowseDestinationCommand}" Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch" Margin="3">
           <local:IconTextPanel>
@@ -50,9 +50,9 @@
             <AccessText Text="B_rowse" VerticalAlignment="Center" />
           </local:IconTextPanel>
         </Button>
-        <AccessText Grid.Row="2" Text="_Subdirectory to create:" VerticalAlignment="Center" Margin="3,3,12,3" />
+        <Label Grid.Row="2" Content="_Subdirectory to create:" Target="SubdirectoryBox" Padding="0" VerticalAlignment="Center" Margin="3,3,12,3" />
         <TextBox x:Name="SubdirectoryBox" Text="{Binding Subdirectory}" Grid.Row="2" Grid.Column="1" Margin="3" />
-        <AccessText Grid.Row="3" Text="Br_anch:" VerticalAlignment="Center" Margin="3,3,12,3" />
+        <Label Grid.Row="3" Content="Br_anch:" Target="BranchesBox" Padding="0" VerticalAlignment="Center" Margin="3,3,12,3" />
         <ComboBox IsEditable="True" x:Name="BranchesBox" ItemsSource="{Binding BranchItems}" Text="{Binding Branch}" Grid.Row="3" Grid.Column="1" HorizontalAlignment="Stretch"
                   Margin="3" />
       </Grid>
@@ -68,12 +68,23 @@
           <RadioButton x:Name="CentralRepositoryRadio" IsChecked="{Binding Bare}" Content="P_ublic repository, no working directory  (--bare)" />
         </StackPanel>
       </HeaderedContentControl>
-      <WrapPanel Margin="0,10,0,0">
-        <CheckBox x:Name="InitializeSubmodulesCheck" Content="Initialize all submodules" IsChecked="{Binding InitializeAllSubmodules}"
-                  Margin="15,3,9,3" />
-        <CheckBox x:Name="DownloadFullHistoryCheck" Content="Download full _history" IsChecked="{Binding DownloadFullHistory}" Margin="15,3,9,3"
-                  ToolTip.Tip="The default Git behavior is to download all historical revisions.&#10;If you turn this off, we'll only download the latest revision for all branches.&#10;&#10;Actual command line (if unchecked): --depth 1 --no-single-branch" />
-      </WrapPanel>
+      <HeaderedContentControl Classes="groupBox" Header="Clone options" Margin="3,4,3,0">
+        <Grid Margin="9,4" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+          <WrapPanel Grid.ColumnSpan="2">
+            <CheckBox x:Name="InitializeSubmodulesCheck" Content="Initialize all submodules" IsChecked="{Binding InitializeAllSubmodules}"
+                      Margin="3,3,12,3" />
+            <CheckBox x:Name="DownloadFullHistoryCheck" Content="Download full _history" IsChecked="{Binding DownloadFullHistory}" Margin="3"
+                      ToolTip.Tip="The default Git behavior is to download all historical revisions.&#10;If you turn this off, we'll only download the latest revision for all branches.&#10;&#10;Actual command line (if unchecked): --depth 1 --no-single-branch" />
+          </WrapPanel>
+          <Label Grid.Row="1" Content="Partial clone _filter:" Target="PartialCloneFilterBox" Padding="0" VerticalAlignment="Center" Margin="3" />
+          <ComboBox x:Name="PartialCloneFilterBox" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" Margin="3"
+                    ItemsSource="{Binding PartialCloneFilters}" SelectedIndex="{Binding PartialCloneFilterIndex}"
+                    ToolTip.Tip="Create a partial clone by omitting objects until needed.&#10;Blobless (--filter=blob:none): downloads commits and trees; fetches file contents on demand.&#10;Treeless (--filter=tree:0): downloads commits only; fetches trees and blobs on demand." />
+          <CheckBox x:Name="AlsoFilterSubmodulesCheck" Grid.Row="2" Grid.Column="1" Content="Also fil_ter submodules" Margin="3"
+                    IsChecked="{Binding AlsoFilterSubmodules}" IsEnabled="{Binding CanFilterSubmodules}"
+                    ToolTip.Tip="Apply the selected partial clone filter to initialized submodules (--also-filter-submodules)." />
+        </Grid>
+      </HeaderedContentControl>
     </StackPanel>
   </DockPanel>
 </Window>

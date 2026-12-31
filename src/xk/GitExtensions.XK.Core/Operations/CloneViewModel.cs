@@ -60,6 +60,9 @@ public sealed partial class CloneViewModel : DialogViewModel
         _addRecent = addRecent;
         _openRepository = openRepository;
         _url = url;
+        Dialog.InitializeAllSubmodules = preferences.CloneInitializeAllSubmodules;
+        InitializeAllSubmodules = Dialog.InitializeAllSubmodules;
+        PartialCloneFilters = [.. CloneDialog.PartialCloneFilters.Select(filter => host.Translate(filter.Text))];
         ShowLocationInfo();
     }
 
@@ -112,11 +115,35 @@ public sealed partial class CloneViewModel : DialogViewModel
     [ObservableProperty]
     public partial bool Bare { get; set; }
 
+    /// <summary>
+    ///  Upstream's "Initialize all submodules", as chosen for the last clone.
+    /// </summary>
     [ObservableProperty]
-    public partial bool InitializeAllSubmodules { get; set; } = true;
+    [NotifyPropertyChangedFor(nameof(CanFilterSubmodules))]
+    public partial bool InitializeAllSubmodules { get; set; }
 
     [ObservableProperty]
     public partial bool DownloadFullHistory { get; set; } = true;
+
+    /// <summary>
+    ///  Upstream's partial clone filters, translated.
+    /// </summary>
+    public IReadOnlyList<string> PartialCloneFilters { get; }
+
+    /// <summary>
+    ///  The chosen filter's place in <see cref="PartialCloneFilters"/>.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanFilterSubmodules))]
+    public partial int PartialCloneFilterIndex { get; set; }
+
+    [ObservableProperty]
+    public partial bool AlsoFilterSubmodules { get; set; } = true;
+
+    /// <summary>
+    ///  Whether "Also filter submodules" can be chosen (<see cref="CloneDialog.CanFilterSubmodules"/>).
+    /// </summary>
+    public bool CanFilterSubmodules => Dialog.CanFilterSubmodules;
 
     /// <summary>
     ///  Upstream's Info label: where the clone goes.
@@ -226,6 +253,12 @@ public sealed partial class CloneViewModel : DialogViewModel
 
     partial void OnDestinationChanged(string? value) => ShowLocationInfo();
 
+    // The dialog's rules read these, and the generated properties raise CanFilterSubmodules after these calls.
+    partial void OnInitializeAllSubmodulesChanged(bool value) => Dialog.InitializeAllSubmodules = value;
+
+    partial void OnPartialCloneFilterIndexChanged(int value)
+        => Dialog.PartialCloneFilter = CloneDialog.PartialCloneFilters[Math.Max(value, 0)].Filter;
+
     partial void OnSubdirectoryChanged(string? value) => ShowLocationInfo();
 
     // Upstream's ToTextUpdate.
@@ -323,8 +356,8 @@ public sealed partial class CloneViewModel : DialogViewModel
         Dialog.Subdirectory = Subdirectory ?? "";
         Dialog.Branch = Branch ?? "";
         Dialog.Bare = Bare;
-        Dialog.InitializeAllSubmodules = InitializeAllSubmodules;
         Dialog.DownloadFullHistory = DownloadFullHistory;
+        Dialog.AlsoFilterSubmodules = AlsoFilterSubmodules;
         string caption = Host.Translate(CloneDialog.ErrorCloneFailed);
         if (Dialog.Validate() is { } error)
         {
@@ -351,6 +384,8 @@ public sealed partial class CloneViewModel : DialogViewModel
             return;
         }
 
+        // As upstream, remembered before git runs, so also for a clone that fails.
+        _preferences.CloneInitializeAllSubmodules = InitializeAllSubmodules;
         if (!await _actions.CloneAsync(Dialog.From, target, arguments))
         {
             return;

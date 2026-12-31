@@ -113,6 +113,7 @@
     <File Path="tests/xk/port-drift.sh" />
     <File Path="tests/xk/make-bench-repo.sh" />
     <File Path="tests/xk/ci-report.py" />
+    <File Path=".github/SECURITY.md" />
     <File Path=".github/workflows/xk.yml" />
   </Folder>
   <Folder Name="/Solution Items/xk/ui-comparison/">

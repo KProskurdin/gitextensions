@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using GitCommands.Git;
 using GitExtensions.XK.Core.Operations;
 using NUnit.Framework;
 
@@ -28,6 +29,8 @@ internal sealed class CloneDialogTests
                  {
                      CloneDialog.InfoDirectoryExists, CloneDialog.InfoDirectoryNew, CloneDialog.BranchDefaultRemoteHead,
                      CloneDialog.BranchNone, CloneDialog.ErrorDestinationNotSupplied, CloneDialog.ErrorDestinationNotRooted,
+                     CloneDialog.PartialCloneFilterNone, CloneDialog.PartialCloneFilterBlobless,
+                     CloneDialog.PartialCloneFilterTreeless,
                      CloneDialog.ErrorCloneFailed, "The repository will be cloned to a new directory located here:",
                      "Do you want to open the new repository \\\"{0}\\\" now?",
                  })
@@ -37,6 +40,8 @@ internal sealed class CloneDialogTests
 
         string designer = UpstreamSource("src/app/GitUI/CommandsDialogs/FormClone.Designer.cs");
         designer.Should().Contain("\"&Destination:\"").And.Contain("\"&Subdirectory to create:\"");
+        designer.Should().Contain("\"Clone options\"").And.Contain("\"Partial clone &filter:\"")
+            .And.Contain("\"Also fil&ter submodules\"");
     }
 
     [Test]
@@ -104,6 +109,25 @@ internal sealed class CloneDialogTests
         dialog.Branch = "develop";
         dialog.Arguments("/work/project", path => path).ToString().Should()
             .Be($"clone -v --bare --depth 1 --no-single-branch --progress --branch develop \"{Url}\" \"/work/project\"");
+    }
+
+    [TestCase(PartialCloneFilter.None, true, true, "--recurse-submodules --progress")]
+    [TestCase(PartialCloneFilter.Blobless, true, true, "--recurse-submodules --filter=blob:none --also-filter-submodules --progress")]
+    [TestCase(PartialCloneFilter.Treeless, true, false, "--recurse-submodules --filter=tree:0 --progress")]
+    [TestCase(PartialCloneFilter.Treeless, false, true, "--filter=tree:0 --progress")]
+    public void Arguments_should_filter_the_submodules_only_when_they_are_initialized(PartialCloneFilter filter,
+        bool initializeSubmodules, bool alsoFilterSubmodules, string options)
+    {
+        CloneDialog dialog = new()
+        {
+            From = Url,
+            PartialCloneFilter = filter,
+            InitializeAllSubmodules = initializeSubmodules,
+            AlsoFilterSubmodules = alsoFilterSubmodules,
+        };
+
+        dialog.Arguments("/work/project", path => path).ToString().Should()
+            .Be($"clone -v {options} \"{Url}\" \"/work/project\"");
     }
 
     [Test]

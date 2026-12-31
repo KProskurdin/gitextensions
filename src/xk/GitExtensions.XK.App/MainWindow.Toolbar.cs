@@ -34,6 +34,10 @@ public partial class MainWindow
         + $"Then hold {Hotkeys.CommandModifierName} in order to open the selected repository in a new instance.\n"
         + "Right click starts the \"Open repository\" dialog.";
 
+    // The worktrees in the drop-down, and the repository whose worktrees are being read for it; null while none is.
+    private IReadOnlyList<WorktreeInfo> _worktreesShown = [];
+    private string? _worktreesReadPath;
+
     // The widths the left panel and the commit info had before they were hidden by the layout toggles.
     private GridLength _leftPanelWidth = new(260);
     private GridLength _commitInfoHeight = new(292);
@@ -83,9 +87,7 @@ public partial class MainWindow
 
         // The menus are built before they open: Avalonia shows a menu whose items change while it opens as a thin line.
         ((PopulatingMenuFlyout)SubmodulesButton.Flyout!).Populating += (_, _) => ShowSubmodulesMenu();
-        PopulatingMenuFlyout worktrees = (PopulatingMenuFlyout)WorktreesButton.Flyout!;
-        worktrees.PopulateAsync = ShowWorktreesMenuAsync;
-        worktrees.ReportError = ex => ShowError(ex.Message);
+        ((PopulatingMenuFlyout)WorktreesButton.Flyout!).Populating += (_, _) => ShowWorktreesMenu();
         ((PopulatingMenuFlyout)WorkingDirButton.Flyout!).Populating += (_, _) => ShowWorkingDirMenu();
         ToolTip.SetTip(WorkingDirButton, UpstreamTranslation.ByText(WorkingDirToolTipText));
 
@@ -327,18 +329,53 @@ public partial class MainWindow
             Toolbar.SubmodulesMenu(RepositoryPath is { } path ? ShownSubmoduleStructure(path) : null), this);
 
     // Upstream's toolStripWorktrees_DropDownOpening: every worktree by its folder's name (the open one checked, those
-    // whose folders are gone disabled), then Create worktree..., Prune worktrees and Manage worktrees....
-    private async Task ShowWorktreesMenuAsync()
+    // whose folders are gone disabled), then Create worktree..., Prune worktrees and Manage worktrees.... The worktrees of
+    // the last refresh show at once, and the open menu is filled again when git now lists others (b60364c08): reading them
+    // can take long, such as for one on a share that is offline.
+    private void ShowWorktreesMenu()
     {
-        MenuFlyout flyout = (MenuFlyout)WorktreesButton.Flyout!;
-        flyout.Items.Clear();
+        ((MenuFlyout)WorktreesButton.Flyout!).Items.Clear();
         if (RepositoryPath is not { } path)
         {
             return;
         }
 
-        IReadOnlyList<WorktreeInfo> worktrees = await _repositoryService.GetWorktreesAsync(path);
-        MenuEntries.Fill(flyout.Items, Toolbar.WorktreesMenu(worktrees, path), this);
+        FillWorktreesMenu(_repository.Worktrees, path);
+
+        // A read still running fills the menu; a second one would only wait behind the same slow folder.
+        if (_worktreesReadPath != path)
+        {
+            Run(() => UpdateWorktreesMenuAsync(path));
+        }
+    }
+
+    private async Task UpdateWorktreesMenuAsync(string path)
+    {
+        _worktreesReadPath = path;
+        IReadOnlyList<WorktreeInfo> worktrees;
+        try
+        {
+            worktrees = await _repositoryService.GetWorktreesAsync(path);
+        }
+        finally
+        {
+            if (_worktreesReadPath == path)
+            {
+                _worktreesReadPath = null;
+            }
+        }
+
+        if (WorktreesButton.Flyout!.IsOpen && RepositoryPath == path
+                                           && !ManageWorktreeDialog.HasSameMenu(worktrees, _worktreesShown))
+        {
+            FillWorktreesMenu(worktrees, path);
+        }
+    }
+
+    private void FillWorktreesMenu(IReadOnlyList<WorktreeInfo> worktrees, string path)
+    {
+        _worktreesShown = worktrees;
+        MenuEntries.Fill(((MenuFlyout)WorktreesButton.Flyout!).Items, Toolbar.WorktreesMenu(worktrees, path), this);
     }
 
     // Upstream's WorktreeToolStripMenuItem_Click: opens the worktree at once, or says its folder is gone.

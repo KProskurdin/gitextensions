@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.InteropServices;
 using GitCommands;
 using GitExtensions.XK.Core.Avatars;
 using GitExtensions.XK.Core.BuildServer;
@@ -152,11 +153,12 @@ public static class AppServices
 
     /// <summary>
     ///  The terminal programs the browse window's Console tab can run, found once as upstream's registry finds them: none
-    ///  off Windows. Tests replace it.
+    ///  off x64 Windows. Tests replace it.
     /// </summary>
     public static IReadOnlyList<ConsoleEmulator> ConsoleEmulators
     {
-        get => _consoleEmulators ??= ConsoleEmulator.Available(OperatingSystem.IsWindows(), AppContext.BaseDirectory, PathUtil.TryFindShellPath);
+        get => _consoleEmulators ??= ConsoleEmulator.Available(OperatingSystem.IsWindows(),
+            RuntimeInformation.OSArchitecture, AppContext.BaseDirectory, PathUtil.TryFindShellPath);
         set => _consoleEmulators = value;
     }
 

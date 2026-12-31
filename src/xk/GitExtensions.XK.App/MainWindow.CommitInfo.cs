@@ -32,9 +32,10 @@ public partial class MainWindow
 
     // Upstream's FormBrowse.RevisionInfo_CommandClicked and RevisionGridControl.GoToRef: the commit, branch or tag is
     // selected in the grid, or with toggleSelection added to or taken from its selection (SetSelectedRevision). A name git
-    // does not know gets upstream's "No revision found." when showNoRevisionMessage asks for it.
+    // does not know gets upstream's "No revision found." when showNoRevisionMessage asks for it, and a commit the grid hides
+    // upstream's message for that unless showFilteredMessage is false.
     private async Task GoToRevisionAsync(string revision, bool showNoRevisionMessage = false,
-        bool toggleSelection = false)
+        bool toggleSelection = false, bool showFilteredMessage = true)
     {
         if (RepositoryPath is not { } path)
         {
@@ -72,7 +73,7 @@ public partial class MainWindow
             return;
         }
 
-        if (!SelectGridRow(index >= 0 ? index : null))
+        if (!SelectGridRow(index >= 0 ? index : null) && showFilteredMessage)
         {
             // As upstream, a commit the filters hide, such as a second parent with "first parent only".
             ShowRevisionFiltered(hash);
