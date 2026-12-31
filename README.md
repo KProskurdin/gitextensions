@@ -1,3 +1,6 @@
+> **This is Git Extensions XK**, a separate cross-platform fork of Git Extensions for Windows, Linux and macOS: see
+> [its own readme](.github/README.md). The rest of this page is the readme of Git Extensions itself.
+
 ![Git Extensions logo](https://cdn.rawgit.com/gitextensions/gitextensions/master/setup/assets/Logo/git-extensions-logo.svg)
 
 # Git Extensions

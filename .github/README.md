@@ -61,7 +61,7 @@ The settings of an installed Git Extensions are neither read nor changed. The se
 - [`docs/xk/PLAN.md`](../docs/xk/PLAN.md): how the fork is built and stays mergeable with upstream
 - [`docs/xk/PORTING-MAP.md`](../docs/xk/PORTING-MAP.md): what is ported, and how it differs from the Windows app
 - [Git Extensions' manual](https://git-extensions-documentation.readthedocs.org/): most of it applies here too
-- [`README.md`](../README.md): the readme of Git Extensions itself, kept unchanged
+- [`README.md`](../README.md): the readme of Git Extensions itself, with a note at its top that leads here
 
 ## License
 

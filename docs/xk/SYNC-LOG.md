@@ -14,7 +14,7 @@ and the items still open; the full entries before that are in git history.
 | Fork base (last upstream commit the fork contains) | `31a52ca31` fix(ssh): do not pin repo dir as PuTTY pageant wdir (merged 2026-12-20, `57e8e5cae`) |
 | Upstream `master` at last check | `31a52ca31` (2026-12-20, the fork base) |
 | Fork changes in upstream folders (`src/app`, `src/plugins`, `tests/app`, `setup`, `eng`) | 0 |
-| Changes at other upstream paths | `.gitignore` (one line), `CLAUDE.md` and `.github/README.md`; `PLAN.md` section 5 |
+| Changes at other upstream paths | `.gitignore` (one line), `README.md` (a note at the top), `CLAUDE.md` and `.github/README.md`; `PLAN.md` section 5 |
 | Seams (PLAN.md section 5) | 10 |
 | Next sync | When the maintainer chooses (PLAN.md section 9, question 9); overdue after 3 months without one |
 | Maintainer | KProskurdin (PLAN.md section 9, question 9) |
