@@ -10,6 +10,16 @@ It is a separate app. It installs and runs beside Git Extensions, with its own n
 settings. It is not made or supported by the Git Extensions team: report its problems in
 [this repository](https://github.com/KProskurdin/gitextensions/issues), not in theirs.
 
+## In short
+
+- **What it does:** commits, the revision graph, diffs, blame and file history, branches, tags and stashes, merge and rebase
+  with conflicts, remotes, submodules, worktrees, scripts and hotkeys, light and dark themes.
+- **Plugins:** all plugins that come with Git Extensions are included. Third-party plugins with Windows Forms
+  windows do not load.
+- **Left out:** the Windows Explorer menu and the Visual Studio extension are not part of this app; they come with Git
+  Extensions.
+- **Kept up to date:** new versions of Git Extensions are merged in regularly.
+
 ## Build and run
 
 You need the .NET SDK that [`global.json`](../global.json) names, and git.
