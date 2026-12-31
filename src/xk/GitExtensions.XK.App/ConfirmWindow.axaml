@@ -1,0 +1,43 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:GitExtensions.XK.Core.Presentation"
+        xmlns:local="using:GitExtensions.XK.App"
+        x:Class="GitExtensions.XK.App.ConfirmWindow" Classes="panel"
+        x:DataType="vm:ConfirmViewModel"
+        Title="{Binding Caption}"
+        MinWidth="240" SizeToContent="WidthAndHeight" CanResize="False" CanMinimize="False" CanMaximize="False"
+        WindowStartupLocation="CenterOwner">
+  <!-- A question before an action that cannot be undone, bound to ConfirmViewModel (PLAN.md principle 6). -->
+  <DockPanel MaxWidth="640">
+    <!-- As WinForms' task dialog: the check box and the buttons in the gray strip at the bottom, the footnote under it. -->
+    <Border DockPanel.Dock="Bottom" Classes="dialogFooter" Padding="12,9"
+            IsVisible="{Binding Footnote, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <TextBlock x:Name="FootnoteText" TextWrapping="Wrap" Text="{Binding Footnote}" />
+    </Border>
+    <Border DockPanel.Dock="Bottom" Classes="dialogFooter" Padding="12,8.66">
+      <DockPanel>
+        <CheckBox x:Name="DontShowAgainCheck" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,24,0"
+                  IsVisible="{Binding OfferDontShowAgain}" IsChecked="{Binding DontShowAgain}">
+          <AccessText Text="{Binding DontShowAgainText}" />
+        </CheckBox>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+          <!-- As Windows' Yes and No boxes: neither the title bar nor Esc closes them, only an answer. -->
+          <Button x:Name="ConfirmButton" Content="_Yes" Command="{Binding ConfirmCommand}"
+                  IsDefault="{Binding !DefaultIsCancel}" MinWidth="75" MinHeight="0" Height="24" Padding="8,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" />
+          <Button x:Name="CancelButton" Content="_No" Command="{Binding CancelCommand}"
+                  IsDefault="{Binding DefaultIsCancel}" MinWidth="75" MinHeight="0" Height="24" Padding="8,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <DockPanel Classes="messageArea" Classes.plain="{Binding IsPlain}"
+               Classes.narrow="{Binding IsNarrow}">
+      <Image x:Name="MessageIcon" DockPanel.Dock="Left" Width="32" Height="32" Margin="0,-1.33,12,0" VerticalAlignment="Top"
+             Source="{Binding Icon, Converter={x:Static local:MessageBoxIconConverter.Instance}}" />
+      <StackPanel Spacing="12" Margin="0,1.33" VerticalAlignment="Center">
+        <TextBlock x:Name="HeadingText" Classes="dialogHeading" Text="{Binding Heading}"
+                   IsVisible="{Binding Heading, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock x:Name="MessageText" TextWrapping="Wrap" LineHeight="16.66" Text="{Binding Message}" />
+      </StackPanel>
+    </DockPanel>
+  </DockPanel>
+</Window>

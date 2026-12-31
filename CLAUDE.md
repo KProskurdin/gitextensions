@@ -44,24 +44,26 @@ Deeper agent-oriented docs live in `.github/copilot-docs/` (start with `L0-found
 - Comments explain *why*, not *what*; extract magic numbers and repeated string literals to named `const`s. Non-private APIs get XML docs (multi-line `<summary>`); don't add them to plain interface/abstract implementations.
 - Commit messages follow Conventional Commits (e.g. `fix(diff): ...`). Note in the message when `GitExtensions.Extensibility/` is touched.
 
-## Cross-platform fork (`src/xplat`, `tests/xplat`, `docs/xplat`)
+## Cross-platform fork (`src/xk`, `tests/xk`, `docs/xk`)
+
+The fork's app is **Git Extensions XK** (executable `GitExtensionsXK`; `XK` in code, `xk` in paths), a separate app that installs and runs beside Git Extensions and keeps its own settings (`docs/xk/PLAN.md` section 9, question 18). Use `AppIdentity` for its name. Upstream's own translated texts keep "Git Extensions", as they are the keys of the translations.
 
 This repository is a fork that must stay mergeable with upstream (`gitextensions/gitextensions`) for as long as it lives, including after cross-platform development ends and even if the work is never accepted upstream. Treat mergeability as a requirement of every change, not only during development.
 
-- Do not edit upstream files to make the fork work. New code goes under `src/xplat`, `tests/xplat`, `docs/xplat` or `GitExtensions.xplat.slnx`. The only exceptions are the seams listed in `docs/xplat/PLAN.md` section 5.
-- A new seam must be added to that table with its reason, and must be carried by `XplatPatch` (or an additive file), never by a manual edit of the upstream file.
+- Do not edit upstream files to make the fork work. New code goes under `src/xk`, `tests/xk`, `docs/xk`, `.github/README.md` (the fork's readme; the root one is upstream's) or `GitExtensions.xk.slnx`. The only exceptions are the seams listed in `docs/xk/PLAN.md` section 5.
+- A new seam must be added to that table with its reason, and must be carried by `XKPatch` (or an additive file), never by a manual edit of the upstream file.
 - Do not rename, move, reformat or "tidy" upstream code, even when it looks wrong. Such changes conflict with every upstream merge.
-- Logic inside upstream WinForms forms is reimplemented in the new shell, never moved out of the form. Every reimplementation gets a row in `docs/xplat/PORTING-MAP.md`.
-- New UI in the Avalonia app (a window, dialog, user control or panel) uses MVVM: its state and commands live in a view model in `GitExtensions.Xplat.Core` with no Avalonia types, and the view binds to it with compiled bindings (`x:DataType`, `Command="{Binding ...}"`). Code-behind keeps only view concerns: focus, Avalonia-only behavior, platform services and the window's own dialogs behind interfaces the view model calls; button and menu actions are commands, and menus built in code become items a view model lists (MVVM everywhere, decided 2026-11-17). Reworking an existing window or control (new behavior, a layout change, or rewriting its logic; not a small fix) moves it to MVVM in the same change. View models get plain NUnit tests, not headless UI tests. View models use CommunityToolkit.Mvvm (`ObservableObject`, `[ObservableProperty]`, `[RelayCommand]`); no other MVVM library (PLAN.md principle 6, section 9 question 17). The pattern, its gotchas and the pieces to reuse are in `docs/xplat/MVVM.md`.
-- Upstream settings keys, registry names and file formats are read as they are; the fork does not rename or migrate them.
+- Logic inside upstream WinForms forms is reimplemented in the new shell, never moved out of the form. Every reimplementation gets a row in `docs/xk/PORTING-MAP.md`.
+- New UI in the Avalonia app (a window, dialog, user control or panel) uses MVVM: its state and commands live in a view model in `GitExtensions.XK.Core` with no Avalonia types, and the view binds to it with compiled bindings (`x:DataType`, `Command="{Binding ...}"`). Code-behind keeps only view concerns: focus, Avalonia-only behavior, platform services and the window's own dialogs behind interfaces the view model calls; button and menu actions are commands, and menus built in code become items a view model lists (MVVM everywhere, decided 2026-11-17). Reworking an existing window or control (new behavior, a layout change, or rewriting its logic; not a small fix) moves it to MVVM in the same change. View models get plain NUnit tests, not headless UI tests. View models use CommunityToolkit.Mvvm (`ObservableObject`, `[ObservableProperty]`, `[RelayCommand]`); no other MVVM library (PLAN.md principle 6, section 9 question 17). The pattern, its gotchas and the pieces to reuse are in `docs/xk/MVVM.md`.
+- Upstream settings keys, registry value names and file formats are read as they are; the fork does not rename or migrate them. Only the app's own data folder and registry key differ, and a repository's own `GitExtensions.settings` files keep their name.
 - Do not add new public types or members to upstream projects, and do not change `GitExtensions.Extensibility` (its interface version is public).
-- Windows-only tests are ignored with a reason in `XplatPlatformSkips.cs`; Linux expectations are separate `XplatLinux*.cs` tests, and macOS-only ones `XplatMac*.cs`. Do not change upstream test files.
-- Every milestone's exit criteria include: `tests/xplat/verify-upstream.sh` passes on the current `upstream/master`, and the seam count has not grown without a table entry.
-- When an upstream change breaks a seam anchor, the build must fail loudly. Fix the seam in `src/xplat`; do not copy the upstream file.
+- Windows-only tests are ignored with a reason in `XKPlatformSkips.cs`; Linux expectations are separate `XKLinux*.cs` tests, and macOS-only ones `XKMac*.cs`. Do not change upstream test files.
+- Every milestone's exit criteria include: `tests/xk/verify-upstream.sh` passes on the current `upstream/master`, and the seam count has not grown without a table entry.
+- When an upstream change breaks a seam anchor, the build must fail loudly. Fix the seam in `src/xk`; do not copy the upstream file.
 - Never move local `master` or create/commit branches on the user's behalf. The user commits and moves `master`.
 - Never run git commands that write the index (`git add`, `git mv`, `git rm`, `git stash`). Move and delete files with plain `mv` and `rm`; the user stages everything.
 - Tests must never run git in the repository itself (`TestAppBuilder` sets this up; do not bypass it).
 
 ### Working on macOS and Linux
 
-The app and its tests build with `GitExtensions.xplat.slnx`, not `GitExtensions.slnx`, which is WinForms and Windows-only. The commands above that name no project, `update-loc.cmd` and `src/native` do not apply. `docs/xplat/MACOS.md` has the setup, the commands, what a Mac cannot verify and the order of the work; read it before working on a Mac. Status reports say which OS a result comes from.
+The app and its tests build with `GitExtensions.xk.slnx`, not `GitExtensions.slnx`, which is WinForms and Windows-only. The commands above that name no project, `update-loc.cmd` and `src/native` do not apply. `docs/xk/MACOS.md` has the setup, the commands, what a Mac cannot verify and the order of the work; read it before working on a Mac. Status reports say which OS a result comes from.

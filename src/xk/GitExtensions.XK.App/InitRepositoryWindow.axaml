@@ -1,0 +1,44 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:GitExtensions.XK.App"
+        xmlns:vm="using:GitExtensions.XK.Core.Operations"
+        x:Class="GitExtensions.XK.App.InitRepositoryWindow" Classes="panel"
+        x:DataType="vm:InitRepositoryViewModel"
+        Title="Create new repository"
+        Width="542" MinHeight="187" SizeToContent="Height" CanMinimize="False" CanMaximize="False" WindowStartupLocation="CenterOwner">
+  <!-- Upstream's FormInit: the folder (the recent repositories in its list) with Browse, the repository type, and Create.
+       Bound to InitRepositoryViewModel (PLAN.md principle 6). -->
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Classes="dialogFooter">
+      <Grid ColumnDefinitions="Auto,*">
+        <Button x:Name="HelpButton" Content="?" Width="24" Padding="0" HorizontalContentAlignment="Center"
+                VerticalAlignment="Center" />
+        <Button x:Name="Init" Grid.Column="1" Content="Create" MinWidth="94" HorizontalAlignment="Right"
+                HorizontalContentAlignment="Center" IsDefault="True" Command="{Binding CreateCommand}" />
+      </Grid>
+    </Border>
+    <StackPanel Margin="12,12,12,8" Spacing="8">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+        <TextBlock x:Name="label1" Text="Directory" VerticalAlignment="Center" />
+        <ComboBox x:Name="DirectoryBox" Grid.Column="1" IsEditable="True" HorizontalAlignment="Stretch"
+                  ItemsSource="{Binding RecentDirectories}" Text="{Binding Directory}" />
+        <Button x:Name="Browse" Grid.Column="2" MinWidth="94" HorizontalContentAlignment="Center"
+                Command="{Binding BrowseCommand}">
+          <local:IconTextPanel>
+            <Image Source="{local:UpstreamImage BrowseFileExplorer}" Width="16" Height="16" />
+            <TextBlock Text="Browse..." VerticalAlignment="Center" />
+          </local:IconTextPanel>
+        </Button>
+      </Grid>
+      <HeaderedContentControl x:Name="groupBox1" Classes="groupBox" Header="Repository type">
+        <StackPanel Spacing="4">
+          <RadioButton x:Name="Personal" GroupName="RepositoryType" Content="Personal repository"
+                       IsChecked="{Binding Personal}" />
+          <RadioButton x:Name="Central" GroupName="RepositoryType"
+                       Content="Central repository, no working directory  (--bare --shared=all)"
+                       IsChecked="{Binding Central}" />
+        </StackPanel>
+      </HeaderedContentControl>
+    </StackPanel>
+  </DockPanel>
+</Window>

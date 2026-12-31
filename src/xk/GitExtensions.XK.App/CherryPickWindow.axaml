@@ -1,0 +1,65 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:GitExtensions.XK.App"
+        xmlns:vm="using:GitExtensions.XK.Core.Operations"
+        x:Class="GitExtensions.XK.App.CherryPickWindow" Classes="panel"
+        x:DataType="vm:CherryPickViewModel"
+        Title="Cherry pick commit"
+        Width="608" SizeToContent="Height" MinWidth="608" MinHeight="355" CanMinimize="False" CanMaximize="False"
+        WindowStartupLocation="CenterOwner">
+  <!-- Upstream's FormCherryPick: the commit's summary with a button to choose another, the parent of a merge, the commit
+       and reference options, and Cherry pick and Abort at the bottom right. Bound to
+       CherryPickViewModel (PLAN.md principle 6). -->
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Classes="dialogFooter" Padding="12,8.33,14,8.33">
+      <Grid ColumnDefinitions="Auto,*">
+        <Button x:Name="HelpButton" Content="?" Width="24" Padding="0" HorizontalContentAlignment="Center" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
+          <Button x:Name="btnPick" Content="_Cherry pick" MinWidth="107.66" HorizontalContentAlignment="Center" Height="24" MinHeight="0" Padding="8,0" VerticalContentAlignment="Center" IsDefault="True"
+                  Command="{Binding PickCommand}" />
+          <Button x:Name="btnAbort" Content="A_bort" MinWidth="73.33" HorizontalContentAlignment="Center" Height="24" MinHeight="0" Padding="8,0" VerticalContentAlignment="Center" IsCancel="True"
+                  Command="{Binding CancelCommand}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+    <StackPanel Margin="15,12" Spacing="4">
+      <TextBlock x:Name="lblBranchInfo" Margin="3.33,0,0,0" Text="Cherry pick this commit:" />
+      <local:CommitSummaryView x:Name="commitSummaryUserControl1" Margin="13,0,0,0" Summary="{Binding Summary}" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,5.33,3.33,2">
+        <Label x:Name="lblAnotherRev" Content="C_hoose another revision:" Target="btnChooseRevision" Padding="0"
+               VerticalAlignment="Center" />
+        <Button x:Name="btnChooseRevision" Width="24" Height="22.66" MinHeight="0" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Command="{Binding ChooseRevisionCommand}">
+          <Image Source="{local:UpstreamImage SelectRevision}" Width="16" Height="16" />
+        </Button>
+      </StackPanel>
+      <Label x:Name="lblParents" Content="This commit is a merge, select _parent:" Target="lvParentsList" Padding="0"
+             IsVisible="{Binding IsMerge}" />
+      <Border Classes="table list explorer" Margin="3,0,0,0" IsVisible="{Binding IsMerge}">
+        <DockPanel>
+          <local:TableRow DockPanel.Dock="Top" ColumnDefinitions="43,*,120,102">
+            <TextBlock Text="No." />
+            <TextBlock Grid.Column="1" Text="Message" />
+            <TextBlock Grid.Column="2" Text="Author" />
+            <TextBlock Grid.Column="3" Text="Date" />
+          </local:TableRow>
+          <ListBox x:Name="lvParentsList" IsVisible="{Binding IsMerge}" ItemsSource="{Binding Parents}"
+                   SelectedItem="{Binding SelectedParent}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:CherryPickParent">
+                <local:TableRow ColumnDefinitions="43,*,120,102">
+                  <TextBlock Text="{Binding Number}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Subject}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2" Text="{Binding Author}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="3" Text="{Binding Date}" TextTrimming="CharacterEllipsis" />
+                </local:TableRow>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+      <CheckBox x:Name="cbxAutoCommit" Content="_Automatically create a commit" IsChecked="{Binding AutoCommit}" />
+      <CheckBox x:Name="cbxAddReference" Margin="0,-3.33,0,0" Content="A_dd commit reference to commit message"
+                IsChecked="{Binding AddReference}" />
+    </StackPanel>
+  </DockPanel>
+</Window>

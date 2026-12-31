@@ -1,0 +1,21 @@
+<Project>
+  <!-- Shadow projects share their name with the upstream project they compile, so keep their outputs apart. -->
+  <PropertyGroup>
+    <OutDirName>xk\$(MSBuildProjectName)</OutDirName>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)..\..\src\xk\Directory.Build.props" />
+
+  <!-- Same settings as tests\Directory.Build.props, which the shadow projects bypass. -->
+  <PropertyGroup>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <DebugType>full</DebugType>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <CodeAnalysisRuleSet>$(RepoRoot)\eng\GitExtensionsTest.ruleset</CodeAnalysisRuleSet>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="AwesomeAssertions" />
+    <Compile Include="$(MSBuildThisFileDirectory)XKTestUserData.cs" Link="XKTestUserData.cs" />
+  </ItemGroup>
+</Project>

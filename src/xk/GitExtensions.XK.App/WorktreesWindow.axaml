@@ -1,0 +1,101 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:GitExtensions.XK.App"
+        xmlns:repo="using:GitExtensions.XK.Core.Repository"
+        xmlns:vm="using:GitExtensions.XK.Core.Operations"
+        x:Class="GitExtensions.XK.App.WorktreesWindow" Classes="panel"
+        x:DataType="vm:WorktreesViewModel"
+        Title="Existing worktrees"
+        Width="697" Height="361" MinWidth="694" MinHeight="161" CanMinimize="False" CanMaximize="False" WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <!-- Upstream's rows are as high as their text (AutoSizeRowsMode). -->
+    <Style Selector="Border.table ListBoxItem">
+      <Setter Property="MinHeight" Value="20" />
+    </Style>
+    <Style Selector="ListBoxItem local|TableRow">
+      <Setter Property="MinHeight" Value="20" />
+    </Style>
+    <Style Selector="ListBoxItem local|TableRow > TextBlock">
+      <Setter Property="Margin" Value="4,0.67" />
+    </Style>
+    <!-- Upstream strikes out the rows of worktrees whose folders are gone. -->
+    <Style Selector="local|TableRow.deleted TextBlock">
+      <Setter Property="TextDecorations" Value="Strikethrough" />
+    </Style>
+  </Window.Styles>
+  <!-- Upstream's FormManageWorktree: the worktrees with their path, type, branch and SHA-1, Delete selected and Open
+       selected under them on the right, and Prune deleted worktrees and Create... at the bottom. Bound to
+       WorktreesViewModel (PLAN.md principle 6). -->
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Classes="dialogFooter">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Button x:Name="PruneButton" Content="_Prune deleted worktrees" VerticalAlignment="Center"
+                Command="{Binding PruneCommand}" />
+        <Button x:Name="CreateButton" Grid.Column="2" MinWidth="96" Height="32" Margin="0,2,9,2" VerticalAlignment="Center"
+                Command="{Binding CreateCommand}">
+          <local:IconTextPanel ImageBeforeText="True">
+            <Image Source="{local:UpstreamImage FileStatusAdded}" Width="16" Height="16" />
+            <AccessText Text="_Create..." VerticalAlignment="Center" />
+          </local:IconTextPanel>
+        </Button>
+      </Grid>
+    </Border>
+    <Grid RowDefinitions="Auto,*,Auto" Margin="9">
+      <!-- Upstream's filter (3bc4dfdf9), focused when the window opens. -->
+      <Grid ColumnDefinitions="Auto,*" Margin="3,2,0,2">
+        <Label x:Name="WorktreeFilterLabel" Content="F_ilter worktrees:" Target="WorktreeFilterBox" VerticalAlignment="Center"
+               Padding="0,0,6,0" />
+        <TextBox x:Name="WorktreeFilterBox" Grid.Column="1" Text="{Binding Filter}" />
+      </Grid>
+      <Border Grid.Row="1" Classes="table" Margin="0,3">
+        <DockPanel Grid.IsSharedSizeScope="True">
+          <local:TableRow DockPanel.Dock="Top">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Path" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Type" />
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Branch" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Path" />
+            <TextBlock Grid.Column="1" Text="Type" />
+            <TextBlock Grid.Column="2" Text="Branch" />
+            <TextBlock Grid.Column="3" Text="SHA-1" />
+          </local:TableRow>
+          <ListBox x:Name="WorktreeList" ItemsSource="{Binding Worktrees}" SelectedIndex="{Binding SelectedIndex}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="repo:WorktreeInfo">
+                <local:TableRow Classes.deleted="{Binding IsDeleted}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Path" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Type" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Branch" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="{Binding Path}" />
+                  <TextBlock Grid.Column="1" Text="{Binding HeadType}" />
+                  <TextBlock Grid.Column="2" Text="{Binding Branch}" />
+                  <TextBlock Grid.Column="3" Text="{Binding Sha1}"
+                             FontFamily="{DynamicResource MonospaceFontFamily}" />
+                </local:TableRow>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+      <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="7.33" Margin="3,1.33,3,4">
+        <Button x:Name="DeleteButton" MinWidth="152" Height="32" Command="{Binding DeleteCommand}">
+          <local:IconTextPanel ImageBeforeText="True">
+            <Image Source="{local:UpstreamImage DeleteFile}" Width="16" Height="16" />
+            <AccessText Text="_Delete selected" VerticalAlignment="Center" />
+          </local:IconTextPanel>
+        </Button>
+        <Button x:Name="OpenButton" MinWidth="146" Height="32" IsDefault="True" Command="{Binding OpenCommand}">
+          <local:IconTextPanel ImageBeforeText="True">
+            <Image Source="{local:UpstreamImage BrowseFileExplorer}" Width="16" Height="16" />
+            <AccessText Text="_Open selected" VerticalAlignment="Center" />
+          </local:IconTextPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+  </DockPanel>
+</Window>

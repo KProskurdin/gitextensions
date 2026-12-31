@@ -1,0 +1,155 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fl="using:GitExtensions.XK.Core.Diff"
+        xmlns:fgc="using:GitCommands"
+        xmlns:fext="using:GitExtensions.Extensibility.Git"
+        xmlns:local="using:GitExtensions.XK.App"
+        xmlns:ops="using:GitExtensions.XK.Core.Operations"
+        x:Class="GitExtensions.XK.App.StashWindow"
+        x:DataType="ops:StashViewModel"
+        Title="Stash"
+        Width="708" Height="520" MinWidth="627" MinHeight="443" WindowStartupLocation="CenterOwner">
+  <!-- Upstream's FormStash: on the left the stash choice, its files, the message and the buttons; on the right the selected
+       file's diff. -->
+  <Grid x:Name="SplitGrid" ColumnDefinitions="280,5,*">
+    <Grid RowDefinitions="Auto,*,Auto,75,Auto">
+      <!-- Upstream's toolStrip1: "Show:" and the stashes, the working directory's changes first. -->
+      <DockPanel Classes="toolStrip" Margin="2">
+        <AccessText DockPanel.Dock="Left" Text="S_how:" VerticalAlignment="Center" Margin="2,0,5,0" />
+        <ComboBox x:Name="StashesBox" ItemsSource="{Binding Stashes}" SelectedIndex="{Binding SelectedStashIndex}" IsEnabled="{Binding !IsLoadingFiles}" HorizontalAlignment="Stretch" ToolTip.Tip="Select a stash">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="ops:StashChoice">
+              <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </DockPanel>
+      <!-- Upstream's Stashed file list: grouped by commit index and working directory for the working directory's changes;
+           above it upstream FileStatusList's toolbar (collapse, tree and group-by buttons) and filter box. -->
+      <DockPanel Grid.Row="1">
+        <StackPanel x:Name="FilesToolbar" DockPanel.Dock="Top" Classes="toolStrip" x:DataType="fl:FileListToolbarViewModel"
+                    DataContext="{x:Null}">
+          <local:ToolButton x:Name="FilesCollapseGroupsButton" Command="{Binding CollapseGroupsCommand}" IsVisible="{Binding IsCollapseGroupsVisible}" Image="CollapseAll"
+                            ToolTip.Tip="Collapse all groups, otherwise expand the selected group" />
+          <Rectangle Classes="toolSeparator" IsVisible="{Binding #FilesCollapseGroupsButton.IsVisible}" />
+          <local:ToolButton x:Name="FilesRefreshButton" Command="{Binding RefreshCommand}" Image="ReloadRevisions"
+                            ToolTip.Tip="Refresh artificial commit" />
+          <Rectangle Classes="toolSeparator" />
+          <local:ToolSplitButton x:Name="FilesAsTreeButton" Image="{Binding Grouping.TreeImage}" Command="{Binding Grouping.ToggleTreeCommand}" ToolTip.Tip="Toggle flat list / tree">
+            <local:ToolSplitButton.Flyout>
+              <MenuFlyout>
+                <MenuItem x:Name="FilesPathTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FilePath}}"
+                    Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FilePath}"
+                    Header="Group by file _path - tree" ToggleType="CheckBox"
+                          Icon="{local:UpstreamIcon FolderClosed}" />
+                <MenuItem x:Name="FilesPathFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FilePathFlat}}"
+                    Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FilePathFlat}"
+                    Header="Group by _file path - flat" ToggleType="CheckBox" />
+                <MenuItem x:Name="FilesExtensionTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FileExtension}}"
+                    Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileExtension}"
+                    Header="Group by file _extension - tree" ToggleType="CheckBox"
+                          Icon="{local:UpstreamIcon File}" />
+                <MenuItem x:Name="FilesExtensionFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FileExtensionFlat}}"
+                    Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileExtensionFlat}"
+                    Header="Group by file e_xtension - flat" ToggleType="CheckBox" />
+                <MenuItem x:Name="FilesStatusTreeMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FileStatus}}"
+                    Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileStatus}"
+                    Header="Group by file _status - tree" ToggleType="CheckBox"
+                          Icon="{local:UpstreamIcon FileStatusModified}" />
+                <MenuItem x:Name="FilesStatusFlatMenuItem" IsChecked="{Binding Grouping.Sorting, Mode=OneWay, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static fgc:DiffListSortType.FileStatusFlat}}"
+                    Command="{Binding Grouping.SetSortingCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileStatusFlat}"
+                    Header="Group by file s_tatus - flat" ToggleType="CheckBox" />
+                <Separator />
+                <MenuItem x:Name="FilesDenseTreeMenuItem" IsChecked="{Binding Grouping.DenseTree, Mode=OneWay}"
+                    IsEnabled="{Binding Grouping.CanDenseTree}" Command="{Binding Grouping.ToggleDenseTreeCommand}"
+                    Header="_Dense tree (merge single item with its folder node)"
+                          ToggleType="CheckBox" />
+                <MenuItem x:Name="FilesGroupNodesInFlatListMenuItem" IsChecked="{Binding Grouping.ShowGroupNodesInFlatList, Mode=OneWay}"
+                    IsEnabled="{Binding Grouping.CanShowGroupNodesInFlatList}"
+                    Command="{Binding Grouping.ToggleShowGroupNodesInFlatListCommand}"
+                    Header="Show _group nodes in flat list (if multiple)"
+                          ToggleType="CheckBox" />
+              </MenuFlyout>
+            </local:ToolSplitButton.Flyout>
+          </local:ToolSplitButton>
+          <Rectangle Classes="toolSeparator" />
+          <local:ToolToggleButton x:Name="FilesByPathButton" IsChecked="{Binding Grouping.IsByPath, Mode=OneWay}"
+                    Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FilePath}"
+                    Image="FolderClosed" ToolTip.Tip="Group by file path" />
+          <local:ToolToggleButton x:Name="FilesByExtensionButton" IsChecked="{Binding Grouping.IsByExtension, Mode=OneWay}"
+                    Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileExtension}"
+                    Image="File" ToolTip.Tip="Group by file type (extension)" />
+          <local:ToolToggleButton x:Name="FilesByStatusButton" IsChecked="{Binding Grouping.IsByStatus, Mode=OneWay}"
+                    Command="{Binding Grouping.GroupByCommand}" CommandParameter="{x:Static fgc:DiffListSortType.FileStatus}"
+                    Image="FileStatusModified" ToolTip.Tip="Group by diff status" />
+          <Rectangle Classes="toolSeparator" />
+          <!-- Its menu is filled by FileListSettingsMenu. -->
+          <local:ToolDropDownButton x:Name="FilesSettingsButton" Image="Settings" ToolTip.Tip="Settings" />
+        </StackPanel>
+        <local:FileFilterBox x:Name="FilesFilterBox" DockPanel.Dock="Top" Margin="0,0,0,2" />
+      <Panel>
+        <ListBox x:Name="FilesList" SelectionMode="Multiple">
+          <!-- Upstream FileStatusList's item menu as FormStash binds it (no file tree or grid filter items). -->
+          <ListBox.ContextMenu>
+            <local:FileStatusListMenu x:Name="FilesMenu" />
+          </ListBox.ContextMenu>
+          <ListBox.Styles>
+            <!-- A group's header is not a file: it cannot be selected (a folder row toggles on a click). -->
+            <Style Selector="ListBoxItem">
+              <Setter Property="IsHitTestVisible" Value="{ReflectionBinding IsSelectable, FallbackValue=True}" />
+            </Style>
+          </ListBox.Styles>
+          <ListBox.DataTemplates>
+            <!-- Upstream's folder node, or an extension or status group node. -->
+            <DataTemplate x:DataType="local:FileTreeRow">
+              <local:FileRowPanel Margin="{Binding Indent}" Lines="{Binding Lines}">
+                <local:ExpanderArrow DockPanel.Dock="Left" IsExpanded="{Binding IsExpanded}" IsVisible="{Binding HasExpander}" Margin="-14,0,2,0" />
+                <Image DockPanel.Dock="Left" Width="16" Height="16"
+                       Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
+                <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+              </local:FileRowPanel>
+            </DataTemplate>
+            <DataTemplate x:DataType="local:StashFileRow">
+              <!-- A file's name below its folder (FileRows), a group's header as it is. -->
+              <local:FileRowPanel Margin="{Binding $parent[ListBoxItem].(local:FileRows.Indent)}" Lines="{Binding $parent[ListBoxItem].(local:FileRows.Lines)}">
+                <Image DockPanel.Dock="Left" Width="16" Height="16"
+                       Source="{Binding Image, Converter={x:Static local:UpstreamImageConverter.Instance}}" />
+                <TextBlock Text="{Binding Text}" IsVisible="{Binding IsHeader}"
+                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Text}" />
+                <local:FileRowText GrayPart="{Binding $parent[ListBoxItem].(local:FileRows.OldText)}" FullText="{Binding $parent[ListBoxItem].(local:FileRows.Text)}" IsVisible="{Binding IsFile}"
+                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Text}" />
+              </local:FileRowPanel>
+            </DataTemplate>
+          </ListBox.DataTemplates>
+        </ListBox>
+        <!-- Upstream's Loading control, over the list while the files are read. -->
+        <ProgressBar x:Name="Loading" IsVisible="{Binding IsLoadingFiles}" IsIndeterminate="True" Width="120" MinWidth="120"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Panel>
+      </DockPanel>
+      <AccessText Grid.Row="2" Text="_Message:" Margin="0,6,0,3" />
+      <TextBox x:Name="MessageBox" Classes="info" BorderThickness="0" Padding="0,2" Text="{Binding Message}" IsReadOnly="{Binding IsMessageReadOnly}" Grid.Row="3" AcceptsReturn="True" TextWrapping="Wrap" />
+      <!-- Upstream's tableLayoutPanel1: the two options, then a button per row. -->
+      <Grid x:Name="OptionsGrid" Grid.Row="4" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+        <CheckBox x:Name="KeepIndexCheck" IsChecked="{Binding KeepIndex}" Content="_Keep index" Margin="3" HorizontalAlignment="Left"
+                  ToolTip.Tip="All changes already added to the index are left intact" />
+        <CheckBox x:Name="IncludeUntrackedCheck" IsChecked="{Binding IncludeUntracked}" Grid.Column="1" Content="_Include untracked files" Margin="3"
+                  HorizontalAlignment="Right" ToolTip.Tip="All untracked files are also stashed and then cleaned" />
+        <Button x:Name="StashAllButton" Command="{Binding StashAllCommand}" Grid.Row="1" Grid.ColumnSpan="2" Content="S_tash all changes" Margin="3,3,0,3"
+                MinHeight="25" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                ToolTip.Tip="Save local changes to a new stash, then revert local changes" />
+        <Button x:Name="StashSelectedButton" Command="{Binding StashSelectedCommand}" IsEnabled="{Binding CanStashSelected}" Grid.Row="2" Grid.ColumnSpan="2" Content="Stash _selected changes"
+                Margin="3,3,0,3" MinHeight="25" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                ToolTip.Tip="Stash changes for the selected files, then revert them to the original state" />
+        <Button x:Name="DropButton" Command="{Binding DropCommand}" IsEnabled="{Binding CanApplyOrDrop}" Grid.Row="3" Grid.ColumnSpan="2" Content="_Drop Selected Stash" Margin="3,3,0,3"
+                MinHeight="25" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                ToolTip.Tip="Remove the selected stash from the list" />
+        <Button x:Name="ApplyButton" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApplyOrDrop}" Grid.Row="4" Grid.ColumnSpan="2" Content="_Apply Selected Stash" Margin="3,3,0,3"
+                MinHeight="25" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                ToolTip.Tip="Apply the selected stash on top of the current working directory state" />
+      </Grid>
+    </Grid>
+    <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+    <local:DiffView x:Name="Diff" Grid.Column="2" />
+  </Grid>
+</Window>

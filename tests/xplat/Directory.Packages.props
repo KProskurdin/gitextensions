@@ -1,3 +1,0 @@
-<Project>
-  <Import Project="$(MSBuildThisFileDirectory)..\..\src\xplat\Directory.Packages.props" />
-</Project>

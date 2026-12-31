@@ -1,0 +1,152 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:GitExtensions.XK.App"
+        xmlns:ops="using:GitExtensions.XK.Core.Operations"
+        x:Class="GitExtensions.XK.App.RebaseWindow" Classes="panel"
+        x:DataType="ops:RebaseViewModel"
+        Title="Rebase"
+        Width="1034" Height="461" MinWidth="1034" MinHeight="461" WindowStartupLocation="CenterOwner">
+  <!-- Upstream's FormRebase (a GitExtensionsDialog): the help picture on the left; the branch, the options, the specific
+       range and the commits to re-apply with the rebase steps on the right; "There are unresolved merge conflicts" and
+       Rebase, Solve conflicts, Continue rebase and Abort at the bottom. -->
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Classes="dialogFooter">
+      <Grid ColumnDefinitions="Auto,*">
+        <Button x:Name="UnresolvedConflictsButton" Command="{Binding SolveConflictsCommand}" IsVisible="{Binding Buttons.UnresolvedConflicts}" MinWidth="213" MinHeight="27" BorderThickness="0"
+                CornerRadius="0" VerticalAlignment="Center" Margin="7,0,0,0"
+                Content="There are unresolved merge conflicts" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
+          <Button x:Name="RebaseButton" Command="{Binding RebaseCommand}" IsVisible="{Binding Buttons.Rebase}" MinWidth="100" VerticalAlignment="Center">
+            <local:IconTextPanel ImageBeforeText="True">
+              <Image Source="{local:UpstreamImage Rebase}" Width="16" Height="16" />
+              <TextBlock Text="Rebase" VerticalAlignment="Center" />
+            </local:IconTextPanel>
+          </Button>
+          <!-- Upstream's MergeToolPanel: yellow around Solve conflicts while there are conflicts. -->
+          <Border x:Name="MergeToolPanel" Padding="1" VerticalAlignment="Center">
+            <Button x:Name="SolveConflictsButton" Command="{Binding SolveConflictsCommand}" IsVisible="{Binding Buttons.SolveConflicts}" MinWidth="100">
+              <AccessText x:Name="SolveConflictsText" Text="{Binding SolveConflictsText}" />
+            </Button>
+          </Border>
+          <Button x:Name="ContinueButton" Command="{Binding ContinueCommand}" IsVisible="{Binding Buttons.Continue}" MinWidth="103" VerticalAlignment="Center">
+            <AccessText x:Name="ContinueText" Text="{Binding ContinueText}" />
+          </Button>
+          <Button x:Name="AbortButton" Command="{Binding AbortCommand}" IsVisible="{Binding Buttons.Steps}" MinWidth="75" VerticalAlignment="Center">
+            <AccessText Text="A_bort" />
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <Grid Margin="9" ColumnDefinitions="Auto,*">
+      <local:HelpImageView x:Name="HelpImage" Margin="3" />
+      <Grid Grid.Column="1" Margin="3" RowDefinitions="Auto,Auto,Auto,Auto,Auto,8,Auto,*,Auto">
+        <TextBlock Text="Rebase current branch on top of another branch" Margin="3,0" />
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,5">
+          <TextBlock Text="Current branch:" Margin="3,0" />
+          <TextBlock x:Name="CurrentBranchText" Text="{Binding CurrentBranch}" Margin="3,0" />
+        </StackPanel>
+        <StackPanel x:Name="RebasePanel" IsVisible="{Binding RebasePanelVisible}" Grid.Row="2" Orientation="Horizontal" Spacing="6" Margin="3,5,3,3">
+          <AccessText Text="_Rebase on" VerticalAlignment="Center" />
+          <ComboBox IsEditable="True" x:Name="BranchesBox" ItemsSource="{Binding Refs}" Text="{Binding Onto}" IsEnabled="{Binding Buttons.CanChangeBranch}" Width="270" />
+          <HyperlinkButton x:Name="ShowOptionsLink" Command="{Binding ShowOptionsCommand}" IsVisible="{Binding !OptionsVisible}" Content="Show options" Padding="0" VerticalAlignment="Center" />
+        </StackPanel>
+        <WrapPanel x:Name="OptionsTopPanel" IsVisible="{Binding OptionsVisible}" Grid.Row="3" ItemSpacing="0" LineSpacing="1" Margin="3,4,3,3">
+          <CheckBox x:Name="InteractiveCheck" IsChecked="{Binding Interactive}" Content="_Interactive Rebase" Margin="0,0,9,0" />
+          <CheckBox x:Name="PreserveMergesCheck" IsChecked="{Binding PreserveMerges}" Content="_Preserve Merges" Margin="0,0,9,0" />
+          <CheckBox x:Name="AutosquashCheck" IsChecked="{Binding AutoSquash}" IsEnabled="{Binding CanAutoSquash}" Content="Autos_quash" Margin="0,0,9,0" />
+          <CheckBox x:Name="AutoStashCheck" IsChecked="{Binding AutoStash}" IsEnabled="{Binding Buttons.AutoStash}" Content="A_uto stash" Margin="0,0,9,0" />
+          <CheckBox x:Name="IgnoreDateCheck" IsChecked="{Binding IgnoreDate}" IsEnabled="{Binding CanIgnoreDate}" Content="Ignore _date" Margin="0,0,9,0"
+                    ToolTip.Tip="Sets the author date to the current date (same as&#10;commit date), ignoring the original author date." />
+          <CheckBox x:Name="CommitterDateCheck" IsChecked="{Binding CommitterDateIsAuthorDate}" IsEnabled="{Binding CanCommitterDateIsAuthorDate}" Content="Co_mmitter date is author date" Margin="0,0,9,0"
+                    ToolTip.Tip="Sets the commit date to the original author date&#10;(instead of the current date)." />
+          <CheckBox x:Name="UpdateRefsCheck" IsChecked="{Binding UpdateRefs}" IsVisible="{Binding UpdateRefsVisible}" Content="Update dependent r_efs" Margin="0,0,9,0" />
+        </WrapPanel>
+        <StackPanel x:Name="OptionsBottomPanel" IsVisible="{Binding OptionsVisible}" Grid.Row="4" Orientation="Horizontal" Spacing="6"
+                    Margin="3,5,3,3">
+          <CheckBox x:Name="SpecificRangeCheck" IsChecked="{Binding SpecificRange}" Content="Specific ra_nge" />
+          <AccessText Text="_From (exc.)" VerticalAlignment="Center" />
+          <TextBox x:Name="FromBox" Text="{Binding From}" IsEnabled="{Binding SpecificRange}" Width="80" />
+          <Button x:Name="btnChooseFromRevision" Command="{Binding ChooseFromRevisionCommand}" IsEnabled="{Binding SpecificRange}" Width="25" Height="24" Padding="0"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+            <Image Source="{local:UpstreamImage SelectRevision}" Width="16" Height="16" />
+          </Button>
+          <AccessText Text="_To" VerticalAlignment="Center" />
+          <ComboBox IsEditable="True" x:Name="ToBox" ItemsSource="{Binding Heads}" Text="{Binding To}" IsEnabled="{Binding SpecificRange}" Width="184" />
+        </StackPanel>
+        <TextBlock Grid.Row="6" Text="Commits to re-apply:" Margin="3,4,3,0" />
+        <!-- Upstream's PatchGrid while it manages a rebase: Status, Action, Subject, Author, Date and Commit hash. -->
+        <Border Classes="table patchList" Grid.Row="7" Margin="3,2" MinHeight="100">
+          <DockPanel Grid.IsSharedSizeScope="True">
+            <local:TableRow DockPanel.Dock="Top">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Action" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="140" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Date" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Hash" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="Status" />
+              <TextBlock Grid.Column="1" Text="Action" />
+              <TextBlock Grid.Column="2" Text="Subject" />
+              <TextBlock Grid.Column="3" Text="Author" />
+              <TextBlock Grid.Column="4" Text="Date" />
+              <TextBlock Grid.Column="5" Text="Commit hash" TextTrimming="CharacterEllipsis" />
+            </local:TableRow>
+            <ListBox x:Name="PatchesList">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="local:RebasePatchRow">
+                  <local:TableRow ToolTip.Tip="{Binding Patch.Subject}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Action" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="140" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Date" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Hash" />
+              </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Patch.Status}" Foreground="{Binding Foreground}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding Patch.Action}" Foreground="{Binding Foreground}" />
+                    <TextBlock Grid.Column="2" Text="{Binding Subject}" Foreground="{Binding Foreground}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="3" Text="{Binding Patch.Author}" Foreground="{Binding Foreground}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="4" Text="{Binding Patch.Date}" Foreground="{Binding Foreground}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="5" Text="{Binding Patch.ShortHash}" Foreground="{Binding Foreground}" />
+                  </local:TableRow>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
+        <Grid Grid.Row="8" ColumnDefinitions="*,*" Margin="0,3">
+          <StackPanel Orientation="Horizontal" Spacing="6" Margin="3">
+            <Button x:Name="btnAddFiles" Command="{Binding AddFilesCommand}" IsVisible="{Binding Buttons.Steps}" MinWidth="79">
+              <local:IconTextPanel ImageBeforeText="True">
+                <Image Source="{local:UpstreamImage BulletAdd}" Width="16" Height="16" />
+                <AccessText Text="_Add files" VerticalAlignment="Center" />
+              </local:IconTextPanel>
+            </Button>
+            <Button x:Name="CommitButton" Command="{Binding CommitCommand}" IsVisible="{Binding Buttons.Steps}" MinWidth="86">
+              <local:IconTextPanel ImageBeforeText="True">
+                <Image Source="{local:UpstreamImage RepoStateStaged}" Width="16" Height="16" />
+                <AccessText Text="C_ommit..." VerticalAlignment="Center" />
+              </local:IconTextPanel>
+            </Button>
+            <Button x:Name="EditTodoButton" Command="{Binding EditTodoCommand}" IsVisible="{Binding Buttons.Steps}" MinWidth="90">
+              <local:IconTextPanel ImageBeforeText="True">
+                <Image Source="{local:UpstreamImage EditFile}" Width="16" Height="16" />
+                <AccessText Text="_Edit todo..." VerticalAlignment="Center" />
+              </local:IconTextPanel>
+            </Button>
+          </StackPanel>
+          <Button x:Name="SkipButton" Command="{Binding SkipCommand}" IsVisible="{Binding Buttons.Steps}" Grid.Column="1" MinWidth="183" HorizontalAlignment="Right"
+                  Margin="3">
+            <AccessText Text="S_kip currently applying commit" />
+          </Button>
+        </Grid>
+      </Grid>
+    </Grid>
+  </DockPanel>
+</Window>

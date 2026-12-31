@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UpstreamDir>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', '..', '..', 'plugins', 'BuildServerIntegration', 'AzureDevOpsIntegration'))</UpstreamDir>
+    <XKPluginUi>true</XKPluginUi>
+  </PropertyGroup>
+
+  <Import Project="..\..\..\eng\SharedSources.targets" />
+
+  <ItemGroup>
+    <!-- The WinForms settings control; Settings\SettingsUserControl.axaml here stands in for it. The adapter is
+         compiled as it is. -->
+    <Compile Remove="$(UpstreamDir)Settings\SettingsUserControl.cs;$(UpstreamDir)Settings\SettingsUserControl.Designer.cs" />
+    <EmbeddedResource Remove="$(UpstreamDir)Settings\SettingsUserControl.resx" />
+  </ItemGroup>
+
+  <!-- Seam S9 (docs/xk/PLAN.md section 5): a personal access token from git's credential helper goes as Basic, not
+       Bearer, and the sign-in page Azure DevOps answers an unauthenticated request with is reported as one, not as a
+       JSON error. See XKAzureDevOpsAuth. -->
+  <ItemGroup>
+    <XKPatch Include="ApiClient.cs"
+                Old="_httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(&quot;Bearer&quot;, bearerToken);"
+                New="_httpClient.DefaultRequestHeaders.Authorization = XKAzureDevOpsAuth.ForStoredCredential(bearerToken);" />
+    <XKPatch Include="ApiClient.cs"
+                Old="response.EnsureSuccessStatusCode();"
+                New="XKAzureDevOpsAuth.EnsureJsonResponse(response);" />
+  </ItemGroup>
+
+</Project>

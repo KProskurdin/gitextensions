@@ -1,0 +1,87 @@
+using Avalonia.Controls;
+using Avalonia.Input.Platform;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Threading;
+using GitCommands;
+using GitExtensions.XK.Core.Platform;
+using GitExtensions.XK.Ui;
+
+namespace GitExtensions.XK.App;
+
+/// <summary>
+///  Upstream's <c>FormAbout</c>, bound to <see cref="AboutViewModel"/>: the product and its links, a contributor thanked
+///  at random every second (a click opens <see cref="ContributorsWindow"/>), the donate badge, and the environment
+///  information with its copy button.
+/// </summary>
+public partial class AboutWindow : Window
+{
+    private const string LogoUri = "avares://GitExtensionsXK/Assets/git-extensions-logo-256px.png";
+
+    private readonly string? _gitVersion;
+
+    public AboutWindow()
+        : this(null)
+    {
+    }
+
+    /// <param name="gitVersion">git's version, or null when it is not known.</param>
+    public AboutWindow(string? gitVersion)
+    {
+        _gitVersion = gitVersion;
+        ViewModel = new AboutViewModel(new WindowDialogHost(this), AppSettings.ApplicationName,
+            Contributors.List(UpstreamResources.Team, UpstreamResources.Coders, UpstreamResources.Translators,
+                UpstreamResources.Designers),
+            new Random())
+        {
+            ShowContributors = () => new ContributorsWindow().ShowDialog(this),
+            CopyInformation = () => CopyInformationAsync(this, gitVersion),
+        };
+        DataContext = ViewModel;
+        InitializeComponent();
+        NativeDialogFrame.HideIcon(this);
+        UpstreamTranslation.Apply(this, AboutViewModel.Category);
+        logoPictureBox.Source = new Bitmap(AssetLoader.Open(new Uri(LogoUri)));
+        ToolTip.SetTip(copyButton, UpstreamTranslation.ByText(Contributors.CopyTooltip));
+
+        // View concerns: the timer that thanks the next contributor and the screen the information is read for; the
+        // clipboard and the contributors window are the view model's delegates.
+        DispatcherTimer thanksTimer = new() { Interval = Contributors.ThanksInterval };
+        thanksTimer.Tick += (_, _) => ViewModel.ThankNextContributor();
+        thanksTimer.Start();
+        Closed += (_, _) => thanksTimer.Stop();
+        Opened += (_, _) => ViewModel.ShowInformation(Information());
+    }
+
+    public AboutViewModel ViewModel { get; }
+
+    /// <summary>
+    ///  The contributor thanked at the moment.
+    /// </summary>
+    public string ThanksText => ViewModel.ThanksText;
+
+    /// <summary>
+    ///  Upstream's <c>UserEnvironmentInformation.GetInformation</c> for this window's screen and the app's build.
+    /// </summary>
+    public string Information() => Information(this, _gitVersion);
+
+    /// <summary>
+    ///  Upstream's <c>UserEnvironmentInformation.GetInformation</c> for <paramref name="window"/>'s screen and the app's
+    ///  build; without <paramref name="gitVersion"/>, git is asked as upstream asks it.
+    /// </summary>
+    public static string Information(TopLevel window, string? gitVersion)
+        => EnvironmentInformation.Information(AppSettings.ProductVersion, ThisAssembly.Git.Sha,
+            ThisAssembly.Git.IsDirty, gitVersion ?? EnvironmentInformation.CurrentGitVersion(), window.RenderScaling,
+            AppSettings.IsPortable());
+
+    /// <summary>
+    ///  Upstream's <c>UserEnvironmentInformation.CopyInformation</c>, without the Windows desktop runtimes.
+    /// </summary>
+    public static async Task CopyInformationAsync(TopLevel window, string? gitVersion)
+    {
+        if (window.Clipboard is { } clipboard)
+        {
+            await clipboard.SetTextAsync(Information(window, gitVersion));
+        }
+    }
+}

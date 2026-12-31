@@ -1,0 +1,3 @@
+<Project>
+  <Import Project="$(MSBuildThisFileDirectory)..\..\src\xk\Directory.Packages.props" />
+</Project>

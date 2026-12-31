@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:GitExtensions.XK.App"
+        xmlns:vm="using:GitExtensions.XK.Core.Platform"
+        x:Class="GitExtensions.XK.App.AboutWindow"
+        x:DataType="vm:AboutViewModel"
+        Title=" "
+        Width="601" SizeToContent="Height" MinHeight="318" CanResize="False" CanMinimize="False" CanMaximize="False"
+        WindowStartupLocation="CenterOwner">
+  <!-- Upstream's FormAbout: the logo, "get involved" and the donate badge on the left; the product name and description,
+       the team, the contributor thanked this second, the icons' credit, the environment information with its copy
+       button between two lines, and the warranty note on the right. Bound to AboutViewModel (PLAN.md principle 6). -->
+  <DockPanel>
+    <StackPanel x:Name="flowLayoutPanel1" DockPanel.Dock="Left" Width="157">
+      <Image x:Name="logoPictureBox" Width="128" Height="128"
+             Margin="12" Stretch="Uniform" />
+      <TextBlock x:Name="label2" Text="Git Extensions is open source. Get involved!" TextWrapping="Wrap"
+                 TextAlignment="Center" MaxWidth="133" Margin="12,4" />
+      <Button x:Name="pictureDonate" Width="145" Height="32" Margin="6,12,6,4" Padding="0" Background="Transparent"
+              BorderThickness="0" Cursor="Hand" Command="{Binding OpenUrlCommand}"
+              CommandParameter="{x:Static vm:DonateViewModel.DonationUrl}">
+        <Image Source="{local:UpstreamImage DonateBadge}" Stretch="Uniform" />
+      </Button>
+    </StackPanel>
+    <StackPanel x:Name="tableLayoutPanel1" Margin="12,22,12,0">
+      <HyperlinkButton x:Name="_NO_TRANSLATE_labelProductName" FontFamily="Tahoma" HorizontalAlignment="Center" Padding="0"
+                       FontSize="16" FontWeight="Bold" Content="{Binding ProductName}" Command="{Binding OpenUrlCommand}"
+                       CommandParameter="{x:Static vm:Contributors.ProjectUrl}" />
+      <TextBlock x:Name="_NO_TRANSLATE_labelProductDescription" FontFamily="Tahoma" Margin="0,-1,0,0" HorizontalAlignment="Center" FontWeight="Bold"
+                 FontSize="12" Text="Graphical user interface for Git on Windows, Linux and macOS" />
+      <TextBlock x:Name="_NO_TRANSLATE_labelCopyright" Margin="0,8,0,0" Text="A cross-platform fork of Git Extensions, by the Git Extensions team" />
+      <HyperlinkButton x:Name="_NO_TRANSLATE_ThanksTo" FontFamily="Tahoma" MinHeight="0" Height="16" Margin="0,0,0,-2" Padding="0" FontSize="11" HorizontalAlignment="Left"
+                       Command="{Binding ShowContributorsWindowCommand}">
+        <TextBlock x:Name="ThanksToText" TextTrimming="CharacterEllipsis" Text="{Binding ThanksText}" />
+      </HyperlinkButton>
+      <HyperlinkButton x:Name="linkLabelIcons" FontFamily="Tahoma" MinHeight="0" Height="16" Margin="0,0,0,-2" Padding="0" FontSize="11" HorizontalAlignment="Left"
+                       Content="Some icons by Yusuke Kamiyamane (CCA3)" Command="{Binding OpenUrlCommand}"
+                       CommandParameter="{x:Static vm:Contributors.IconsUrl}" />
+      <DockPanel x:Name="environmentInfo" Margin="-3,12,3,4">
+        <Separator x:Name="lblSeparatorTop" DockPanel.Dock="Top" Margin="0" />
+        <Separator x:Name="lblSeparatorBottom" DockPanel.Dock="Bottom" Margin="0" />
+        <Button x:Name="copyButton" DockPanel.Dock="Right" Width="25" Height="26" Padding="0" VerticalAlignment="Top"
+                Command="{Binding CopyEnvironmentInformationCommand}"
+                Margin="6,3,0,0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+          <Image Source="{local:UpstreamImage CopyToClipboard}" Width="16" Height="16" />
+        </Button>
+        <SelectableTextBlock x:Name="environmentIssueInfo" Margin="1,8,0,-2" TextWrapping="Wrap" Text="{Binding EnvironmentInfo}" />
+      </DockPanel>
+      <TextBlock x:Name="label1" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SystemControlDisabledBaseMediumLowBrush}"
+                 Text="This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY of FITNESS FOR A PARTICULAR PURPOSE." />
+    </StackPanel>
+  </DockPanel>
+</Window>

@@ -1,0 +1,92 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:GitExtensions.XK.App"
+        xmlns:vm="using:GitExtensions.XK.Core.Operations"
+        x:Class="GitExtensions.XK.App.ApplyPatchWindow"
+        x:DataType="vm:ApplyPatchViewModel"
+        Title="{Binding Title}"
+        Width="711" Height="436" MinWidth="711" MinHeight="410" WindowStartupLocation="CenterOwner">
+  <!-- Upstream's FormApplyPatch: the patch file or directory with Browse, Apply with its options, the patches of the
+       git am in progress, and the buttons to go on once it stopped. -->
+  <Grid ColumnDefinitions="*,150" RowDefinitions="Auto,*" Margin="6">
+    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="4">
+      <RadioButton x:Name="PatchFileMode" IsChecked="{Binding IsFileMode}" IsEnabled="{Binding Buttons.Apply}" GroupName="Mode" Content="Patch _file" />
+      <TextBox x:Name="PatchFile" Text="{Binding PatchFile}" IsEnabled="{Binding Buttons.FileBox}" Grid.Column="1" />
+      <Button x:Name="BrowsePatch" Command="{Binding BrowsePatchCommand}" IsEnabled="{Binding Buttons.FileBox}" Grid.Column="2" Content="B_rowse" MinWidth="100" HorizontalContentAlignment="Center" />
+      <RadioButton x:Name="PatchDirMode" IsChecked="{Binding IsFileMode, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:False}}" IsEnabled="{Binding Buttons.Apply}" Grid.Row="1" GroupName="Mode" Content="Patch _directory" />
+      <TextBox x:Name="PatchDir" Text="{Binding PatchDir}" IsEnabled="{Binding Buttons.DirectoryBox}" Grid.Row="1" Grid.Column="1" />
+      <Button x:Name="BrowseDir" Command="{Binding BrowseDirCommand}" IsEnabled="{Binding Buttons.DirectoryBox}" Grid.Row="1" Grid.Column="2" Content="Bro_wse" MinWidth="100"
+              HorizontalContentAlignment="Center" />
+    </Grid>
+    <StackPanel Grid.Column="1" Spacing="2" Margin="6,0,0,0">
+      <Button x:Name="Apply" IsDefault="True" Command="{Binding ApplyCommand}" IsEnabled="{Binding Buttons.Apply}" Content="Apply patch" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+      <CheckBox x:Name="IgnoreWhitespace" IsChecked="{Binding IgnoreWhitespace}" IsEnabled="{Binding Buttons.Apply}" Content="_Ignore Wh.spc." />
+      <CheckBox x:Name="SignOff" IsChecked="{Binding SignOff}" IsEnabled="{Binding Buttons.Apply}" Content="Sign-_Off" />
+    </StackPanel>
+    <Border Classes="table patchList" Grid.Row="1" Margin="0,6,0,0">
+      <DockPanel Grid.IsSharedSizeScope="True">
+        <local:TableRow DockPanel.Dock="Top">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
+            <ColumnDefinition Width="50" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="140" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="Date" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="Status" />
+          <TextBlock Grid.Column="1" Text="Name" />
+          <TextBlock Grid.Column="2" Text="Subject" />
+          <TextBlock Grid.Column="3" Text="Author" />
+          <TextBlock Grid.Column="4" Text="Date" />
+        </local:TableRow>
+        <ListBox x:Name="PatchGrid">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:RebasePatchRow">
+              <local:TableRow ToolTip.Tip="{Binding Patch.Subject}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" SharedSizeGroup="Status" />
+            <ColumnDefinition Width="50" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="140" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="Date" />
+          </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Patch.Status}" Foreground="{Binding Foreground}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Text="{Binding Patch.Name}" Foreground="{Binding Foreground}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2" Text="{Binding Subject}" Foreground="{Binding Foreground}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="3" Text="{Binding Patch.Author}" Foreground="{Binding Foreground}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="4" Text="{Binding Patch.Date}" Foreground="{Binding Foreground}"
+                           TextTrimming="CharacterEllipsis" />
+              </local:TableRow>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+    <!-- Upstream's PanelBR is a top-down FlowLayoutPanel: its controls in the order the designer adds them (MergeToolPanel,
+         a spacer, AddFiles, a spacer, ContinuePanel, Skip, Abort, SolveMergeConflicts). -->
+    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2" Margin="6,6,0,0">
+      <Border x:Name="MergeToolPanel" Padding="1">
+        <Button x:Name="Mergetool" Command="{Binding SolveConflictsCommand}" IsEnabled="{Binding Buttons.Mergetool}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+          <AccessText x:Name="MergetoolText" Text="_Solve conflicts" />
+        </Button>
+      </Border>
+      <Button x:Name="AddFiles" Command="{Binding AddFilesCommand}" IsEnabled="{Binding Buttons.AddFiles}" Content="_Add files" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+              Margin="0,15,0,0" />
+      <Border x:Name="ContinuePanel" Padding="1" Margin="0,15,0,0">
+        <Button x:Name="Resolved" Command="{Binding ResolvedCommand}" IsEnabled="{Binding Buttons.Resolved}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+          <AccessText x:Name="ResolvedText" Text="Conflicts resolved" />
+        </Button>
+      </Border>
+      <Button x:Name="Skip" Command="{Binding SkipCommand}" IsEnabled="{Binding Buttons.Skip}" Content="S_kip patch" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+      <Button x:Name="Abort" Command="{Binding AbortCommand}" IsEnabled="{Binding Buttons.Abort}" Content="A_bort patch" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+      <Button x:Name="SolveMergeConflicts" Command="{Binding SolveConflictsCommand}" IsVisible="{Binding Buttons.UnresolvedConflicts}" MinHeight="78" HorizontalAlignment="Stretch"
+              HorizontalContentAlignment="Center">
+        <TextBlock x:Name="SolveMergeConflictsText" Text="There are unresolved merge conflicts" TextWrapping="Wrap"
+                   TextAlignment="Center" />
+      </Button>
+    </StackPanel>
+  </Grid>
+</Window>

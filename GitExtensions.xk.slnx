@@ -1,0 +1,162 @@
+<Solution>
+  <!-- Cross-platform shadow projects: the shared core compiled unchanged as net10.0, plus its tests.
+       Kept separate from GitExtensions.slnx so upstream edits to that file do not conflict with this one. -->
+  <Folder Name="/analyzers/">
+    <!-- Upstream's project as it is: it targets netstandard2.0, so it needs no shadow. -->
+    <Project Path="src/app/GitExtensions.Analyzers.CSharp/GitExtensions.Analyzers.CSharp.csproj" />
+  </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/src/xk/">
+    <Project Path="src/xk/WinFormsShim/GitExtensions.XK.WinFormsShim.csproj" />
+    <Project Path="src/xk/GitExtensions.Extensibility/GitExtensions.Extensibility.csproj" />
+    <Project Path="src/xk/GitUIPluginInterfaces/GitUIPluginInterfaces.csproj" />
+    <Project Path="src/xk/GitExtUtils/GitExtUtils.csproj" />
+    <Project Path="src/xk/GitCommands/GitCommands.csproj" />
+    <Project Path="src/xk/ResourceManager/ResourceManager.csproj" />
+  </Folder>
+  <Folder Name="/src/xk/app/">
+    <Project Path="src/xk/GitExtensions.XK.Core/GitExtensions.XK.Core.csproj" />
+    <Project Path="src/xk/GitExtensions.XK.App/GitExtensions.XK.App.csproj" />
+    <Project Path="src/xk/GitExtensions.XK.Ui/GitExtensions.XK.Ui.csproj" />
+    <Project Path="src/xk/Git.hub/Git.hub.csproj" />
+    <Project Path="src/xk/NetSpell.SpellChecker/NetSpell.SpellChecker.csproj" />
+  </Folder>
+  <Folder Name="/src/xk/eng/">
+    <File Path="src/xk/eng/Generate-KeysShim.ps1" />
+    <File Path="src/xk/eng/Installer.wxs" />
+    <File Path="src/xk/eng/publish-app.sh" />
+    <File Path="src/xk/eng/SharedSources.targets" />
+    <File Path="src/xk/eng/SupportedOSPlatforms.cs" />
+    <File Path="src/xk/eng/XKFriends.cs" />
+    <File Path="src/xk/eng/XKPatch.targets" />
+  </Folder>
+  <Folder Name="/src/xk/plugins/">
+    <Project Path="src/xk/plugins/AutoCompileSubmodules/GitExtensions.Plugins.AutoCompileSubmodules.csproj" />
+    <Project Path="src/xk/plugins/BackgroundFetch/GitExtensions.Plugins.BackgroundFetch.csproj" />
+    <Project Path="src/xk/plugins/BuildServerIntegration/AppVeyorIntegration/GitExtensions.Plugins.AppVeyorIntegration.csproj" />
+    <Project Path="src/xk/plugins/BuildServerIntegration/AzureDevOpsIntegration/GitExtensions.Plugins.AzureDevOpsIntegration.csproj" />
+    <Project Path="src/xk/plugins/BuildServerIntegration/GitHubActionsIntegration/GitExtensions.Plugins.GitHubActionsIntegration.csproj" />
+    <Project Path="src/xk/plugins/BuildServerIntegration/GitlabIntegration/GitExtensions.Plugins.GitlabIntegration.csproj" />
+    <Project Path="src/xk/plugins/BuildServerIntegration/JenkinsIntegration/GitExtensions.Plugins.JenkinsIntegration.csproj" />
+    <Project Path="src/xk/plugins/BuildServerIntegration/TeamCityIntegration/GitExtensions.Plugins.TeamCityIntegration.csproj" />
+    <Project Path="src/xk/plugins/CreateLocalBranches/GitExtensions.Plugins.CreateLocalBranches.csproj" />
+    <Project Path="src/xk/plugins/DeleteUnusedBranches/GitExtensions.Plugins.DeleteUnusedBranches.csproj" />
+    <Project Path="src/xk/plugins/FindLargeFiles/GitExtensions.Plugins.FindLargeFiles.csproj" />
+    <Project Path="src/xk/plugins/GitHub3/GitExtensions.Plugins.GitHub3.csproj" />
+    <Project Path="src/xk/plugins/GitImpact/GitExtensions.Plugins.GitImpact.csproj" />
+    <Project Path="src/xk/plugins/GitStatistics/GitExtensions.Plugins.GitStatistics.csproj" />
+    <Project Path="src/xk/plugins/Gource/GitExtensions.Plugins.Gource.csproj" />
+    <Project Path="src/xk/plugins/ProxySwitcher/GitExtensions.Plugins.ProxySwitcher.csproj" />
+    <Project Path="src/xk/plugins/ReleaseNotesGenerator/GitExtensions.Plugins.ReleaseNotesGenerator.csproj" />
+    <File Path="src/xk/plugins/Directory.Build.props" />
+    <File Path="src/xk/plugins/Directory.Build.targets" />
+    <File Path="src/xk/plugins/Shared/UpstreamMessageBoxes.cs" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/xk/">
+    <Project Path="tests/xk/CommonTestUtils/CommonTestUtils.csproj" />
+    <Project Path="tests/xk/GitCommands.Tests/GitCommands.Tests.csproj" />
+    <Project Path="tests/xk/GitExtensions.Extensibility.Tests/GitExtensions.Extensibility.Tests.csproj" />
+    <Project Path="tests/xk/GitExtUtils.Tests/GitExtUtils.Tests.csproj" />
+    <Project Path="tests/xk/ResourceManager.Tests/ResourceManager.Tests.csproj" />
+    <Project Path="tests/xk/GitExtensions.XK.Core.Tests/GitExtensions.XK.Core.Tests.csproj" />
+    <Project Path="tests/xk/GitExtensions.XK.App.Tests/GitExtensions.XK.App.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/xk/plugins/">
+    <Project Path="tests/xk/plugins/DeleteUnusedBranches.Tests/DeleteUnusedBranches.Tests.csproj" />
+    <Project Path="tests/xk/plugins/GitUIPluginInterfaces.Tests/GitUIPluginInterfaces.Tests.csproj" />
+    <Project Path="tests/xk/plugins/ReleaseNotesGenerator.Tests/ReleaseNotesGenerator.Tests.csproj" />
+    <Project Path="tests/xk/plugins/BuildServerIntegration/AppVeyorIntegration.Tests/AppVeyorIntegration.Tests.csproj" />
+    <Project Path="tests/xk/plugins/BuildServerIntegration/AzureDevOpsIntegration.Tests/AzureDevOpsIntegration.Tests.csproj" />
+    <Project Path="tests/xk/plugins/BuildServerIntegration/GitHubActionsIntegration.Tests/GitHubActionsIntegration.Tests.csproj" />
+    <Project Path="tests/xk/plugins/BuildServerIntegration/GitlabIntegration.Tests/GitlabIntegration.Tests.csproj" />
+    <Project Path="tests/xk/plugins/BuildServerIntegration/JenkinsIntegration.Tests/JenkinsIntegration.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="CommonAssemblyInfo.cs" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="CLAUDE.md" />
+  </Folder>
+  <Folder Name="/Solution Items/eng/">
+    <File Path="eng/BannedSymbols.txt" />
+    <File Path="eng/GitExtensions.ruleset" />
+    <File Path="eng/GitExtensionsTest.ruleset" />
+    <File Path="eng/RepoLayout.props" />
+    <File Path="eng/Tests.props" />
+    <File Path="eng/Tests.targets" />
+    <File Path="eng/stylecop.json" />
+    <File Path="eng/vs-threading.MainThreadAssertingMethods.txt" />
+    <File Path="eng/vs-threading.MainThreadSwitchingMethods.txt" />
+    <File Path="eng/vs-threading.TypesRequiringMainThread.txt" />
+  </Folder>
+  <Folder Name="/Solution Items/xk/">
+    <File Path="src/xk/Directory.Build.props" />
+    <File Path="src/xk/Directory.Packages.props" />
+    <File Path="src/xk/eng/SharedSources.targets" />
+    <File Path="src/xk/eng/XKPatch.targets" />
+    <File Path="src/xk/eng/SupportedOSPlatforms.cs" />
+    <File Path="src/xk/eng/Generate-KeysShim.ps1" />
+    <File Path="tests/xk/Directory.Build.props" />
+    <File Path="tests/xk/Directory.Packages.props" />
+    <File Path="tests/xk/XKTestUserData.cs" />
+    <File Path="tests/xk/reference-pictures.ps1" />
+    <File Path="tests/xk/run-tests.sh" />
+    <File Path="tests/xk/run-with-watchdog.sh" />
+    <File Path="tests/xk/verify-upstream.sh" />
+    <File Path="tests/xk/xk-drift.sh" />
+    <File Path="tests/xk/port-drift.sh" />
+    <File Path="tests/xk/make-bench-repo.sh" />
+    <File Path="tests/xk/ci-report.py" />
+    <File Path=".github/workflows/xk.yml" />
+  </Folder>
+  <Folder Name="/Solution Items/xk/ui-comparison/">
+    <File Path=".claude/skills/ui-comparison/SKILL.md" />
+    <File Path="tests/xk/ui-comparison/CAPTURE.md" />
+    <File Path="tests/xk/ui-comparison/CRITERIA.md" />
+    <File Path="tests/xk/ui-comparison/capture-context-menus.ps1" />
+    <File Path="tests/xk/ui-comparison/capture-dialogs.ps1" />
+    <File Path="tests/xk/ui-comparison/capture-dropdowns.ps1" />
+    <File Path="tests/xk/ui-comparison/capture-main.ps1" />
+    <File Path="tests/xk/ui-comparison/capture-menus.ps1" />
+    <File Path="tests/xk/ui-comparison/capture-settings.ps1" />
+    <File Path="tests/xk/ui-comparison/capture-states.ps1" />
+    <File Path="tests/xk/ui-comparison/capture-use-cases.ps1" />
+    <File Path="tests/xk/ui-comparison/capture-verbs.ps1" />
+    <File Path="tests/xk/ui-comparison/common.ps1" />
+    <File Path="tests/xk/ui-comparison/fixtures.ps1" />
+    <File Path="tests/xk/ui-comparison/gitconfig" />
+    <File Path="tests/xk/ui-comparison/hidden-desktop.ps1" />
+    <File Path="tests/xk/ui-comparison/menudiff.ps1" />
+    <File Path="tests/xk/ui-comparison/pairs.ps1" />
+    <File Path="tests/xk/ui-comparison/popups.ps1" />
+    <File Path="tests/xk/ui-comparison/prepare.ps1" />
+    <File Path="tests/xk/ui-comparison/run-all.ps1" />
+    <File Path="tests/xk/ui-comparison/run-jobs.ps1" />
+    <File Path="tests/xk/ui-comparison/textdiff.ps1" />
+    <File Path="tests/xk/ui-comparison/use-cases.ps1" />
+    <File Path="tests/xk/ui-comparison/window-cases.ps1" />
+    <File Path="tests/xk/ui-comparison/report/Cmp.cs" />
+    <File Path="tests/xk/ui-comparison/report/build.ps1" />
+    <File Path="tests/xk/ui-comparison/report/menus.txt" />
+    <File Path="tests/xk/ui-comparison/report/metrics.ps1" />
+    <File Path="tests/xk/ui-comparison/report/sample-findings.html" />
+    <File Path="tests/xk/ui-comparison/report/sample-notpictured.html" />
+    <File Path="tests/xk/ui-comparison/report/settings.txt" />
+    <File Path="tests/xk/ui-comparison/report/template.html" />
+    <File Path="tests/xk/ui-comparison/report/use-cases.txt" />
+    <File Path="tests/xk/ui-comparison/report/windows.txt" />
+  </Folder>
+  <Folder Name="/Solution Items/xk/docs/">
+    <File Path="docs/xk/PLAN.md" />
+    <File Path="docs/xk/MACOS.md" />
+    <File Path="docs/xk/PORTING-MAP.md" />
+    <File Path="docs/xk/SYNC-LOG.md" />
+    <File Path="docs/xk/MVVM.md" />
+  </Folder>
+</Solution>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UpstreamDir>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', '..', 'plugins', 'UnitTests', 'DeleteUnusedBranches.Tests'))</UpstreamDir>
+    <!-- Upstream's UnitTests props derive it from the project name. -->
+    <RootNamespace>DeleteUnusedBranchesTests</RootNamespace>
+  </PropertyGroup>
+
+  <Import Project="..\..\..\..\src\xk\eng\SharedSources.targets" />
+
+  <!-- The shadow plugins leave the shared assemblies to the app (Private="false"), so the test project brings them. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\xk\plugins\DeleteUnusedBranches\GitExtensions.Plugins.DeleteUnusedBranches.csproj" />
+    <ProjectReference Include="..\..\..\..\src\xk\GitCommands\GitCommands.csproj" />
+    <ProjectReference Include="..\..\..\..\src\xk\GitUIPluginInterfaces\GitUIPluginInterfaces.csproj" />
+    <ProjectReference Include="..\..\..\..\src\xk\ResourceManager\ResourceManager.csproj" />
+    <ProjectReference Include="..\..\CommonTestUtils\CommonTestUtils.csproj" />
+    <!-- The fork's DeleteUnusedBranchesViewModel (XKDeleteUnusedBranchesViewModelTests.cs); the plugin leaves it to the app. -->
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+</Project>

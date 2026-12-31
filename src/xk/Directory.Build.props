@@ -1,0 +1,25 @@
+<Project>
+  <!-- Shadow projects share their name with the upstream project they compile, so keep their outputs apart. -->
+  <PropertyGroup>
+    <OutDirName>xk\$(MSBuildProjectName)</OutDirName>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)..\'))" />
+
+  <PropertyGroup>
+    <SolutionTargetFramework>net10.0</SolutionTargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
+    <UseWindowsForms>false</UseWindowsForms>
+  </PropertyGroup>
+
+  <!-- Upstream sources rely on the implicit usings that UseWindowsForms adds. -->
+  <ItemGroup>
+    <Using Include="System.Drawing" />
+    <Using Include="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)eng\SupportedOSPlatforms.cs" Link="Properties\SupportedOSPlatforms.cs" />
+  </ItemGroup>
+</Project>

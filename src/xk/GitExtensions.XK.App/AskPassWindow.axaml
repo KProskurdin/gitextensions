@@ -1,0 +1,19 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:platform="using:GitExtensions.XK.Core.Platform"
+        xmlns:vm="using:GitExtensions.XK.Core.Operations"
+        x:Class="GitExtensions.XK.App.AskPassWindow"
+        x:DataType="vm:AskPassViewModel"
+        Title="{x:Static platform:AppIdentity.Name}"
+        Width="480" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterScreen" Topmost="True">
+  <!-- Mirrors upstream's native GitExtSshAskPass dialog: git's or ssh's prompt, one answer, OK and Cancel. Bound to
+       AskPassViewModel (PLAN.md principle 6). -->
+  <StackPanel Margin="16" Spacing="10">
+    <TextBlock x:Name="PromptText" TextWrapping="Wrap" Text="{Binding Prompt}" />
+    <TextBox x:Name="AnswerBox" Text="{Binding Text}" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="OkButton" Content="OK" IsDefault="True" Command="{Binding OkCommand}" />
+      <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" Command="{Binding CancelCommand}" />
+    </StackPanel>
+  </StackPanel>
+</Window>

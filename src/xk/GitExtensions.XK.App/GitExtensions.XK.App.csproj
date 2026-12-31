@@ -1,0 +1,144 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- A GUI program on Windows: started from Explorer, or by git as its editor or askpass program, it gets no console
+         window. Standard output still reaches git through the handles git passes. Other OSes make no difference. -->
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>GitExtensionsXK</AssemblyName>
+    <!-- The upstream folder of the XKPatch items below: the repository's root. -->
+    <UpstreamDir>$(RepoRoot)</UpstreamDir>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RootNamespace>GitExtensions.XK.App</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- The repository turns publishing off for every project; the cross-platform app is published (src/xk/eng/publish-app.sh). -->
+    <IsPublishable>true</IsPublishable>
+  </PropertyGroup>
+
+  <Import Project="..\eng\XKPatch.targets" />
+
+  <!-- The app's own name in the properties of its files, which Windows shows (Task Manager, Explorer). The version stays
+       upstream's. -->
+  <ItemGroup>
+    <XKPatch Include="CommonAssemblyInfo.cs" Old="AssemblyTitle(&quot;Git Extensions&quot;)" New="AssemblyTitle(&quot;Git Extensions XK&quot;)" />
+    <XKPatch Include="CommonAssemblyInfo.cs" Old="AssemblyProduct(&quot;Git Extensions&quot;)" New="AssemblyProduct(&quot;Git Extensions XK&quot;)" />
+    <!-- As Directory.Build.props includes it: XKPatch removes the original by a path with one separator. -->
+    <Compile Remove="$(RepoRoot)\CommonAssemblyInfo.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The shared xk props add WinForms/Drawing namespaces to every project; they clash with Avalonia's control names. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The logo lives in setup/ and is linked, not copied, so the upstream asset stays the single source. -->
+    <AvaloniaResource Include="..\..\..\setup\assets\Logo\git-extensions-logo-256px.png" Link="Assets\git-extensions-logo-256px.png" />
+    <!-- The Dock's icon on macOS, 512 pixels for a Retina Dock (MacApplicationIcon). -->
+    <AvaloniaResource Include="..\..\..\setup\assets\Logo\git-extensions-logo-512px.png" Link="Assets\git-extensions-logo-512px.png" />
+    <!-- Upstream's icons and the resource list that names them, linked so a script's icon name (upstream's
+         GitUI.Properties.Images) finds the same picture (ScriptIcons.cs). -->
+    <AvaloniaResource Include="..\..\app\GitUI\Properties\Images.resx" Link="Assets\Upstream\Images.resx" />
+    <!-- Upstream's string resources: the contributor lists FormAbout and FormContributors show (UpstreamResources.cs). -->
+    <AvaloniaResource Include="..\..\app\GitUI\Properties\Resources.resx" Link="Assets\Upstream\Resources.resx" />
+    <AvaloniaResource Include="..\..\app\GitUI\Resources\Icons\*.png" Link="Assets\Upstream\Icons\%(Filename)%(Extension)" />
+    <!-- The dashboard's background pictures and wide logo, which upstream's resource list names too. -->
+    <AvaloniaResource Include="..\..\app\GitUI\Resources\Backgrounds\*.png" Link="Assets\Upstream\Backgrounds\%(Filename)%(Extension)" />
+    <!-- The help pictures of the pull, push, merge and rebase dialogs (HelpImageDisplayUserControl). -->
+    <AvaloniaResource Include="..\..\app\GitUI\Resources\Help\*.png" Link="Assets\Upstream\Help\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\..\..\setup\assets\Logo\GitExtensionsLogoWide.png" Link="Assets\Upstream\Logo\GitExtensionsLogoWide.png" />
+    <!-- The small logo of the settings tree's Git Extensions group (GitExtensionsLogo16). -->
+    <AvaloniaResource Include="..\..\..\setup\assets\Logo\git-extensions-logo-16px.png" Link="Assets\Upstream\Logo\git-extensions-logo-16px.png" />
+    <!-- Upstream's change log, which its Help > Changelog shows (GitUI.Properties.Resources.ChangeLog). -->
+    <AvaloniaResource Include="..\..\app\GitUI\Resources\ChangeLog.md" Link="Assets\Upstream\ChangeLog.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Upstream's theme files, linked into the Themes folder next to the app as upstream ships them (upstream's
+         ThemePathProvider looks there), so both apps have the same themes. -->
+    <Content Include="..\..\app\GitUI\Themes\*.css;..\..\app\GitUI\Themes\README.md" Link="Themes\%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Upstream's spelling dictionaries, in the Dictionaries folder next to the app as upstream's installer puts them
+         (AppSettings.GetDictionaryDir looks there). -->
+    <Content Include="..\..\..\setup\assets\Dictionaries\*.dic" Link="Dictionaries\%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Upstream's translations (Transifex), linked into the Translation folder next to the app as upstream ships them
+         (upstream's Translator looks there), for the language chosen in Settings > Appearance. -->
+    <Content Include="..\..\app\GitUI\Translation\*.xlf;..\..\app\GitUI\Translation\*.gif" Link="Translation\%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="Avalonia.AvaloniaEdit" />
+    <!-- The commit the app was built from, for the environment information (upstream's exe uses it the same way). -->
+    <PackageReference Include="GitInfo">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- ConEmu, the terminal of the Console tab, in the ConEmu folder next to the app as upstream ships it. It is a Windows
+       program, so only the Windows app has it. -->
+  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('win')) or ('$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('Windows')))">
+    <ShipsConEmu>true</ShipsConEmu>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(ShipsConEmu)' == 'true'">
+    <PackageReference Include="ConEmu.Core" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+    <Content Include="$(PkgConEmu_Core)\Tools\ConEmu\**\*" LinkBase="ConEmu">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GitCommands\GitCommands.csproj" />
+    <ProjectReference Include="..\GitExtensions.XK.Core\GitExtensions.XK.Core.csproj" />
+    <ProjectReference Include="..\GitExtensions.XK.Ui\GitExtensions.XK.Ui.csproj" />
+    <!-- The GitHub API client of the GitHub plugin, which ships with the app as upstream ships it. -->
+    <ProjectReference Include="..\Git.hub\Git.hub.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Upstream plugins built for the new shell (src/xk/plugins). Not referenced by the app: they go into the Plugins
+         folder, one subfolder per plugin, where upstream's ManagedExtensibility looks for them. -->
+    <ProjectReference Include="..\plugins\BackgroundFetch\GitExtensions.Plugins.BackgroundFetch.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+    <ProjectReference Include="..\plugins\AutoCompileSubmodules\GitExtensions.Plugins.AutoCompileSubmodules.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+    <ProjectReference Include="..\plugins\CreateLocalBranches\GitExtensions.Plugins.CreateLocalBranches.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+    <ProjectReference Include="..\plugins\ProxySwitcher\GitExtensions.Plugins.ProxySwitcher.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+    <ProjectReference Include="..\plugins\FindLargeFiles\GitExtensions.Plugins.FindLargeFiles.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+    <ProjectReference Include="..\plugins\DeleteUnusedBranches\GitExtensions.Plugins.DeleteUnusedBranches.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+    <ProjectReference Include="..\plugins\ReleaseNotesGenerator\GitExtensions.Plugins.ReleaseNotesGenerator.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+    <ProjectReference Include="..\plugins\Gource\GitExtensions.Plugins.Gource.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+    <ProjectReference Include="..\plugins\GitImpact\GitExtensions.Plugins.GitImpact.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+    <ProjectReference Include="..\plugins\GitStatistics\GitExtensions.Plugins.GitStatistics.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+    <ProjectReference Include="..\plugins\GitHub3\GitExtensions.Plugins.GitHub3.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+    <ProjectReference Include="..\plugins\BuildServerIntegration\AppVeyorIntegration\GitExtensions.Plugins.AppVeyorIntegration.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+    <ProjectReference Include="..\plugins\BuildServerIntegration\AzureDevOpsIntegration\GitExtensions.Plugins.AzureDevOpsIntegration.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+    <ProjectReference Include="..\plugins\BuildServerIntegration\GitHubActionsIntegration\GitExtensions.Plugins.GitHubActionsIntegration.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+    <ProjectReference Include="..\plugins\BuildServerIntegration\GitlabIntegration\GitExtensions.Plugins.GitlabIntegration.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+    <ProjectReference Include="..\plugins\BuildServerIntegration\JenkinsIntegration\GitExtensions.Plugins.JenkinsIntegration.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+    <ProjectReference Include="..\plugins\BuildServerIntegration\TeamCityIntegration\GitExtensions.Plugins.TeamCityIntegration.csproj" ReferenceOutputAssembly="false" OutputItemType="XKPlugin" />
+  </ItemGroup>
+
+  <!-- After the references are built, so their output paths are known; as content they reach the build output, the
+       publish folder and the output of projects that reference the app. -->
+  <Target Name="AddXKPlugins" AfterTargets="ResolveProjectReferences">
+    <ItemGroup>
+      <ContentWithTargetPath Include="@(XKPlugin)" TargetPath="Plugins\%(Filename)\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+</Project>

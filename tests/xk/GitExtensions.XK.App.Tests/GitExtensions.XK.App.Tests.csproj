@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <!-- The shared xk props add WinForms/Drawing namespaces to every project; they clash with Avalonia's control names. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless.NUnit" />
+    <!-- NUnit is raised to the version Avalonia.Headless.NUnit needs in Directory.Build.targets beside this file. -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\xk\GitExtensions.XK.App\GitExtensions.XK.App.csproj" />
+    <ProjectReference Include="..\..\..\src\xk\GitCommands\GitCommands.csproj" />
+  </ItemGroup>
+
+</Project>

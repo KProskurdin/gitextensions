@@ -1,0 +1,41 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:GitExtensions.XK.App"
+        xmlns:vm="using:GitExtensions.XK.Core.Platform"
+        x:Class="GitExtensions.XK.App.ContributorsWindow"
+        x:DataType="vm:ContributorsViewModel"
+        Title="{Binding Title}"
+        Width="624" Height="442" CanResize="False" CanMinimize="False" CanMaximize="False"
+        WindowStartupLocation="CenterOwner">
+  <!-- Upstream's FormContributors: the developers (team and contributors), translators and designers on three tabs, each
+       a read-only text filling its tab. Bound to ContributorsViewModel (PLAN.md principle 6). -->
+  <Window.Styles>
+    <Style Selector="TextBox.names">
+      <Setter Property="IsReadOnly" Value="True" />
+      <!-- Upstream sets the window color, and its bar takes room beside the text. -->
+      <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
+      <Setter Property="LineHeight" Value="16.66" />
+      <Setter Property="Padding" Value="3.33,1,0,0" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="AcceptsReturn" Value="True" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Visible" />
+    </Style>
+    <Style Selector="TextBox.names /template/ TextPresenter#PART_TextPresenter">
+      <Setter Property="Margin" Value="0,0,20.33,0" />
+    </Style>
+  </Window.Styles>
+  <TabControl x:Name="Tabs" Padding="0">
+    <local:PageTab x:Name="DevelopersTab" Header="{Binding DevelopersHeader}">
+      <TextBox x:Name="DevelopersText" Classes="names" Text="{Binding DevelopersText, Mode=OneWay}" />
+    </local:PageTab>
+    <local:PageTab x:Name="TranslatorsTab" Header="{Binding TranslatorsHeader}">
+      <TextBox x:Name="TranslatorsText" Classes="names" Text="{Binding TranslatorsText, Mode=OneWay}" />
+    </local:PageTab>
+    <local:PageTab x:Name="DesignersTab" Header="{Binding DesignersHeader}">
+      <TextBox x:Name="DesignersText" Classes="names" Text="{Binding DesignersText, Mode=OneWay}" />
+    </local:PageTab>
+  </TabControl>
+</Window>

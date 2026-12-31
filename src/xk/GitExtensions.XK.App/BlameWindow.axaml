@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:GitExtensions.XK.App"
+        xmlns:core="using:GitExtensions.XK.Core.CommitHistory"
+        x:Class="GitExtensions.XK.App.BlameWindow"
+        x:DataType="core:BlameWindowViewModel"
+        Title="{Binding Title}"
+        Width="784" Height="762">
+  <!-- Upstream's FormBlame around the shared BlameView; bound to BlameWindowViewModel (PLAN.md principle 6), which owns the
+       blame's view model. -->
+  <DockPanel Margin="4" LastChildFill="True">
+    <TextBlock x:Name="ErrorText" DockPanel.Dock="Top" Classes="errorText" Margin="0,0,0,8" Text="{Binding ErrorMessage}"
+               IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <local:BlameView x:Name="Blame" ViewModel="{Binding Blame}" />
+  </DockPanel>
+</Window>

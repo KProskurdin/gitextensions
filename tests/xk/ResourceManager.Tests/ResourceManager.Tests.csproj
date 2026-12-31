@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UpstreamDir>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', 'app', 'UnitTests', 'ResourceManager.Tests'))</UpstreamDir>
+    <!-- Upstream's UnitTests props derive it from the project name. -->
+    <RootNamespace>ResourceManagerTests</RootNamespace>
+  </PropertyGroup>
+
+  <Import Project="..\..\..\src\xk\eng\SharedSources.targets" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\xk\GitCommands\GitCommands.csproj" />
+    <ProjectReference Include="..\..\..\src\xk\GitUIPluginInterfaces\GitUIPluginInterfaces.csproj" />
+    <ProjectReference Include="..\..\..\src\xk\ResourceManager\ResourceManager.csproj" />
+    <ProjectReference Include="..\CommonTestUtils\CommonTestUtils.csproj" />
+  </ItemGroup>
+
+</Project>

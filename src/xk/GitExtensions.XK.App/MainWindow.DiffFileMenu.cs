@@ -1,0 +1,202 @@
+using Avalonia.Controls;
+using GitExtensions.Extensibility.Git;
+using GitExtensions.XK.Core.CommitHistory;
+using GitExtensions.XK.Core.Diff;
+using GitExtensions.XK.Core.Operations;
+using GitExtensions.XK.Core.Platform;
+using GitExtensions.XK.Core.Repository;
+using GitExtensions.XK.Ui;
+using MessageBoxButtons = System.Windows.Forms.MessageBoxButtons;
+using MessageBoxIcon = System.Windows.Forms.MessageBoxIcon;
+
+namespace GitExtensions.XK.App;
+
+/// <summary>
+///  The Diff tab's file list menu (<see cref="FileStatusListMenu"/>) bound as upstream's <c>RevisionDiffControl</c> binds
+///  it: with the File tree tab and the grid's filter.
+/// </summary>
+public partial class MainWindow
+{
+    private FileListMenuServices? _fileListMenuServices;
+
+    /// <summary>
+    ///  The git actions and windows of this window that file list menus use.
+    /// </summary>
+    private FileListMenuServices FileListMenuServices
+        => _fileListMenuServices ??= new FileListMenuServices(_actions,
+            (owner, path, file, revision, showBlame) => ShowFileHistory(owner, path, file, revision, showBlame),
+            (owner, path) => OfferToResolveConflictsAsync(owner, path));
+
+    private void WireDiffFileMenu()
+        => CommitFilesContextMenu.Bind(new FileStatusListMenuBinding
+        {
+            Owner = this,
+            Grouping = _diffFiles?.Toolbar.Grouping,
+            RepositoryPath = () => RepositoryPath,
+            Selection = DiffMenuSelection,
+            DescribeRevision = DescribeRevision,
+            Services = () => FileListMenuServices,
+            Refresh = RefreshRepository,
+            ShowInFileTree = file => Run(() => ShowInFileTreeAsync(file, blame: false)),
+            Blame = BlameDiffFile,
+            BlameChecked = () => _diffTabBlameFile is not null,
+            FilterFileInGrid = file => ApplyFilter(_commits.Filter with { PathFilter = file }),
+            RunScript = script =>
+                RunOnRepository(path => Scripts.RunAsync(script, path, SelectedHashes, FileScriptOptions())),
+            FocusedPath = () => (FileStatusListMenu.FocusedItem(CommitFilesList) as CommitFile)?.Path,
+            FindFile = new FileListFind(
+                () => [.. (_diffFiles?.Files ?? []).Select(file => (file.Path, file.DiffFile?.OldPath))],
+                file => _diffFiles?.SelectPath(file)),
+            Tree = _diffFiles?.MenuTree,
+            SelectFirstGroup = () => _diffFiles?.SelectFirstGroupFiles(),
+            Viewer = () => CommitDiff,
+            GitGrep = _diffGitGrep,
+            Submodules = () => DiffFileSubmodules(() => this),
+            CurrentCheckout = () => _commits.VisibleRows.FirstOrDefault(item => item.IsCheckedOut)?.Row.Hash,
+        });
+
+    // Upstream FileStatusList's submodule items over the left panel's submodule commands: open in a new instance, update,
+    // reset after upstream's question (asked once), stash and commit, each in the submodule's repository.
+    private FileListSubmodules DiffFileSubmodules(Func<Window> owner)
+    {
+        return new FileListSubmodules(
+            Open: async path =>
+            {
+                if (FullPath(path) is not { } full)
+                {
+                    return;
+                }
+
+                if (!Directory.Exists(full))
+                {
+                    await new MessageBoxWindow(
+                        string.Format(UpstreamTranslation.ByText(SubmoduleDirectoryDoesNotExistText), full, path),
+                        UpstreamTranslation.ByText(CannotOpenSubmoduleCaption), MessageBoxButtons.OK, MessageBoxIcon.Error).ShowDialog(owner());
+                    return;
+                }
+
+                BrowseWindows.OpenInNewInstance(_launcher, full);
+            },
+            Update: async paths =>
+            {
+                if (RepositoryPath is { } repository)
+                {
+                    foreach (string path in paths)
+                    {
+                        await InSubmoduleRepositoryAsync(repository, super => UpdateSubmodulesAsync(super, path));
+                    }
+                }
+            },
+            Reset: async paths =>
+            {
+                ResetChangesAction action = await ResetChangesWindow.ShowResetDialogAsync(owner(),
+                    hasExistingFiles: true, hasNewFiles: true);
+                if (action == ResetChangesAction.Cancel)
+                {
+                    return;
+                }
+
+                foreach (string full in paths.Select(FullPath).OfType<string>())
+                {
+                    await InSubmoduleRepositoryAsync(full, submodule => _actions.ResetAllChangesAsync(submodule,
+                        clean: action == ResetChangesAction.ResetAndDelete, onlyWorkTree: false));
+                }
+            },
+            Stash: async paths =>
+            {
+                foreach (string full in paths.Select(FullPath).OfType<string>())
+                {
+                    await InSubmoduleRepositoryAsync(full, submodule => _actions.StashAsync(submodule, "",
+                        _preferences.IncludeUntrackedFilesInManualStash, keepIndex: false));
+                }
+            },
+            Commit: async paths =>
+            {
+                foreach (string full in paths.Select(FullPath).OfType<string>())
+                {
+                    await CommitSubmoduleAsync(full);
+                }
+            });
+
+        string? FullPath(string path)
+            => RepositoryPath is { } repository
+                ? Path.Combine(repository, path.Replace('/', Path.DirectorySeparatorChar))
+                : null;
+    }
+
+    // Upstream RevisionDiffControl's BlameFile: the file's blame in the File tree tab. For the working directory, the index
+    // and several commits, the file history window's Blame tab.
+    private void BlameDiffFile()
+    {
+        if (RepositoryPath is not { } path
+            || DiffMenuSelection() is not { Files: [{ IsTracked: true } file, ..] } selection)
+        {
+            return;
+        }
+
+        if (_preferences.UseDiffViewerForBlame)
+        {
+            ToggleDiffTabBlame(file.Path);
+            return;
+        }
+
+        ObjectId second = DiffFileMenu.RevisionsOf(selection, file).Second;
+        if (!second.IsArtificial && SelectedRevisions.Count == 1)
+        {
+            Run(() => ShowInFileTreeAsync(file.Path, blame: true));
+        }
+        else
+        {
+            ShowFileHistory(this, path, file.Path, second.ToString(), showBlame: true);
+        }
+    }
+
+    // The Diff tab's selected files with the revisions they are shown between: each file's diff group (upstream's
+    // FileStatusItem).
+    private DiffMenuSelection? DiffMenuSelection()
+    {
+        // Upstream's SelectedItems: a single selected folder, group or diff group node stands for the files below it.
+        IFileListNode? node = FileListNodes.SelectedNode(CommitFilesList);
+        List<CommitFile> files =
+            [.. (node?.Files ?? CommitFilesList.SelectedItems?.Cast<object>() ?? []).OfType<CommitFile>()];
+        if (files is not [{ Group: { } firstGroup }, ..])
+        {
+            return null;
+        }
+
+        return new DiffMenuSelection(firstGroup.First, firstGroup.Second, ParentsOf(firstGroup.Second),
+        [
+            .. files.Select(file => file.Group is { } group
+                    ? new DiffMenuFile(file.Status, file.Path, file.DiffFile?.OldPath, file.DiffFile?.IsTracked ?? true,
+                        new DiffMenuRevisions(group.First, group.Second, ParentsOf(group.Second)))
+                    {
+                        IsSubmodule = file.IsSubmodule,
+                        IsRangeDiff = file.DiffFile?.IsRangeDiff == true,
+                        IsSkipWorktree = file.DiffFile?.IsSkipWorktree == true,
+                        IsAssumeUnchanged = file.DiffFile?.IsAssumeUnchanged == true,
+                    }
+                    : null)
+                .OfType<DiffMenuFile>()
+        ], node?.Folder);
+    }
+
+    // The parents of a grid row, as upstream's GitRevision has them.
+    private IReadOnlyList<ObjectId> ParentsOf(ObjectId id)
+    {
+        string hash = id.ToString();
+        return
+        [
+            .. (_commits.VisibleRows.FirstOrDefault(item => item.Row.Hash == hash)?.Row.ParentHashes ?? [])
+                .Select(parent => ObjectId.TryParse(parent, out ObjectId parentId) ? parentId : default)
+                .Where(parentId => !parentId.IsZero)
+        ];
+    }
+
+    // Upstream RevisionDiffControl's DescribeRevision: the working directory for none; the artificial rows by their
+    // subject; a commit by its short hash and its first branch or tag, or its subject.
+    private string DescribeRevision(ObjectId id) => RevisionDescriber()(id);
+
+    // DescribeRevision over the grid's rows as they are now, for a calculation off the UI thread.
+    private Func<ObjectId, string> RevisionDescriber()
+        => GridRevisions.Describer(_commits.VisibleRows.Select(item => item.Row));
+}
